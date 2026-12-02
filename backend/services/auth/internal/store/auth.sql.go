@@ -86,6 +86,15 @@ func (q *Queries) CreateRefreshToken(ctx context.Context, arg CreateRefreshToken
 	return err
 }
 
+const deleteEmailVerification = `-- name: DeleteEmailVerification :exec
+DELETE FROM email_verifications WHERE user_id = $1
+`
+
+func (q *Queries) DeleteEmailVerification(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteEmailVerification, userID)
+	return err
+}
+
 const deleteExpiredRefreshTokens = `-- name: DeleteExpiredRefreshTokens :execrows
 DELETE FROM refresh_tokens
 WHERE expires_at < $1
@@ -122,6 +131,54 @@ func (q *Queries) GetCredentialByEmail(ctx context.Context, email string) (GetCr
 		&i.PasswordHash,
 		&i.EmailVerified,
 		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getCredentialByUserID = `-- name: GetCredentialByUserID :one
+SELECT user_id, email, password_hash, email_verified, created_at
+FROM credentials
+WHERE user_id = $1
+`
+
+type GetCredentialByUserIDRow struct {
+	UserID        int64
+	Email         string
+	PasswordHash  pgtype.Text
+	EmailVerified bool
+	CreatedAt     time.Time
+}
+
+func (q *Queries) GetCredentialByUserID(ctx context.Context, userID int64) (GetCredentialByUserIDRow, error) {
+	row := q.db.QueryRow(ctx, getCredentialByUserID, userID)
+	var i GetCredentialByUserIDRow
+	err := row.Scan(
+		&i.UserID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.EmailVerified,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getEmailVerificationForUpdate = `-- name: GetEmailVerificationForUpdate :one
+SELECT user_id, email, code_hash, attempts, sent_at, expires_at
+FROM email_verifications
+WHERE user_id = $1
+FOR UPDATE
+`
+
+func (q *Queries) GetEmailVerificationForUpdate(ctx context.Context, userID int64) (EmailVerification, error) {
+	row := q.db.QueryRow(ctx, getEmailVerificationForUpdate, userID)
+	var i EmailVerification
+	err := row.Scan(
+		&i.UserID,
+		&i.Email,
+		&i.CodeHash,
+		&i.Attempts,
+		&i.SentAt,
+		&i.ExpiresAt,
 	)
 	return i, err
 }
@@ -172,6 +229,42 @@ func (q *Queries) GetRefreshTokenForUpdate(ctx context.Context, tokenHash []byte
 	return i, err
 }
 
+const incrementEmailVerificationAttempts = `-- name: IncrementEmailVerificationAttempts :exec
+UPDATE email_verifications SET attempts = attempts + 1
+WHERE user_id = $1
+`
+
+func (q *Queries) IncrementEmailVerificationAttempts(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, incrementEmailVerificationAttempts, userID)
+	return err
+}
+
+const listIdentityProviders = `-- name: ListIdentityProviders :many
+SELECT provider FROM identities
+WHERE user_id = $1
+ORDER BY provider
+`
+
+func (q *Queries) ListIdentityProviders(ctx context.Context, userID int64) ([]string, error) {
+	rows, err := q.db.Query(ctx, listIdentityProviders, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var provider string
+		if err := rows.Scan(&provider); err != nil {
+			return nil, err
+		}
+		items = append(items, provider)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markEmailVerified = `-- name: MarkEmailVerified :exec
 UPDATE credentials SET email_verified = true
 WHERE user_id = $1 AND email = $2
@@ -220,4 +313,34 @@ func (q *Queries) RevokeRefreshTokenFamily(ctx context.Context, arg RevokeRefres
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const upsertEmailVerification = `-- name: UpsertEmailVerification :exec
+INSERT INTO email_verifications (user_id, email, code_hash, attempts, sent_at, expires_at)
+VALUES ($1, $2, $3, 0, $4, $5)
+ON CONFLICT (user_id) DO UPDATE
+SET email = EXCLUDED.email,
+    code_hash = EXCLUDED.code_hash,
+    attempts = 0,
+    sent_at = EXCLUDED.sent_at,
+    expires_at = EXCLUDED.expires_at
+`
+
+type UpsertEmailVerificationParams struct {
+	UserID    int64
+	Email     string
+	CodeHash  []byte
+	SentAt    time.Time
+	ExpiresAt time.Time
+}
+
+func (q *Queries) UpsertEmailVerification(ctx context.Context, arg UpsertEmailVerificationParams) error {
+	_, err := q.db.Exec(ctx, upsertEmailVerification,
+		arg.UserID,
+		arg.Email,
+		arg.CodeHash,
+		arg.SentAt,
+		arg.ExpiresAt,
+	)
+	return err
 }

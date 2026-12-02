@@ -18,6 +18,15 @@ type Credential struct {
 	EmailVerified bool
 }
 
+type EmailVerification struct {
+	UserID    int64
+	Email     string
+	CodeHash  []byte
+	Attempts  int32
+	SentAt    time.Time
+	ExpiresAt time.Time
+}
+
 type Identity struct {
 	Provider  string
 	Subject   string

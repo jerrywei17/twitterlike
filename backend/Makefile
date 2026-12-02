@@ -49,7 +49,7 @@ DEV_JWT_SIGNING_KEY := xlHVmPpN7kAwu0xS4lio0faty2I5G/zHHfZE0nAIV/Y=
 run-auth:
 	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/auth?sslmode=disable \
 	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8082 KAFKA_AUTO_CREATE_TOPICS=true \
-	JWT_SIGNING_KEY=$(DEV_JWT_SIGNING_KEY) JWT_KEY_ID=dev-1 \
+	JWT_SIGNING_KEY=$(DEV_JWT_SIGNING_KEY) JWT_KEY_ID=dev-1 MAIL_MODE=smtp SMTP_ADDR=localhost:1025 \
 	go run ./services/auth/cmd/auth
 
 run-gateway:

@@ -22,6 +22,7 @@ import (
 	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
 	"github.com/twitterlike/backend/libs/outbox"
 	"github.com/twitterlike/backend/services/auth/internal/google"
+	"github.com/twitterlike/backend/services/auth/internal/mailer"
 	"github.com/twitterlike/backend/services/auth/internal/password"
 	"github.com/twitterlike/backend/services/auth/internal/store"
 	"github.com/twitterlike/backend/services/auth/internal/token"
@@ -74,6 +75,7 @@ type Service struct {
 	pool       *pgxpool.Pool
 	ids        IDGenerator
 	google     GoogleVerifier // nil 表示未啟用 Google 登入
+	mailer     mailer.Mailer  // nil 表示無法寄信
 	issuer     *token.Issuer
 	refreshTTL time.Duration
 	hashParams password.Params
@@ -161,6 +163,7 @@ func (s *Service) Register(ctx context.Context, email, pw string) (Tokens, error
 	if err != nil {
 		return Tokens{}, err
 	}
+	s.sendInitialVerification(ctx, userID)
 	return out, nil
 }
 

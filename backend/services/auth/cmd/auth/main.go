@@ -28,6 +28,7 @@ import (
 	"github.com/twitterlike/backend/libs/server"
 	"github.com/twitterlike/backend/services/auth/internal/google"
 	"github.com/twitterlike/backend/services/auth/internal/handler"
+	"github.com/twitterlike/backend/services/auth/internal/mailer"
 	"github.com/twitterlike/backend/services/auth/internal/service"
 	"github.com/twitterlike/backend/services/auth/internal/token"
 	"github.com/twitterlike/backend/services/auth/migrations"
@@ -55,6 +56,14 @@ type Config struct {
 	// 未設定時 Google 登入回傳 UNIMPLEMENTED。
 	GoogleClientIDs []string `env:"GOOGLE_CLIENT_IDS" envSeparator:","`
 	GoogleJWKSURL   string   `env:"GOOGLE_JWKS_URL"` // 測試用；預設為 Google 官方
+
+	// 寄信：log（只寫日誌，本機開發用）或 smtp。
+	MailMode       string `env:"MAIL_MODE" envDefault:"log"`
+	MailFrom       string `env:"MAIL_FROM" envDefault:"twitterlike <no-reply@twitterlike.local>"`
+	SMTPAddr       string `env:"SMTP_ADDR" envDefault:"localhost:1025"`
+	SMTPUsername   string `env:"SMTP_USERNAME"`
+	SMTPPassword   string `env:"SMTP_PASSWORD,unset"`
+	SMTPRequireTLS bool   `env:"SMTP_REQUIRE_TLS" envDefault:"false"`
 }
 
 func main() {
@@ -104,6 +113,19 @@ func run() error {
 	svc, err := service.New(pool, ids, issuer, cfg.RefreshTokenTTL)
 	if err != nil {
 		return err
+	}
+	switch cfg.MailMode {
+	case "smtp":
+		svc.WithMailer(&mailer.SMTP{
+			Addr: cfg.SMTPAddr, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword,
+			From: cfg.MailFrom, RequireTLS: cfg.SMTPRequireTLS,
+		})
+		slog.Info("mail: smtp", "addr", cfg.SMTPAddr)
+	case "log":
+		svc.WithMailer(mailer.Log{})
+		slog.Warn("mail: log mode — emails are written to logs, not sent; do not use in production")
+	default:
+		return fmt.Errorf("MAIL_MODE must be log or smtp, got %q", cfg.MailMode)
 	}
 	if len(cfg.GoogleClientIDs) > 0 {
 		gv, err := google.NewVerifier(ctx, cfg.GoogleClientIDs, cfg.GoogleJWKSURL)

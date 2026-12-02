@@ -44,12 +44,15 @@ type Route struct {
 func Routes() map[string]Route {
 	return map[string]Route{
 		// auth
-		authv1connect.AuthServiceRegisterProcedure:         {UpstreamAuth, Public, RateAuth},
-		authv1connect.AuthServiceLoginProcedure:            {UpstreamAuth, Public, RateAuth},
-		authv1connect.AuthServiceRefreshTokenProcedure:     {UpstreamAuth, Public, RateAuth},
-		authv1connect.AuthServiceLogoutProcedure:           {UpstreamAuth, Public, RateAuth},
-		authv1connect.AuthServiceSignInWithGoogleProcedure: {UpstreamAuth, Public, RateAuth},
-		authv1connect.AuthServiceLinkGoogleProcedure:       {UpstreamAuth, Required, RateAuth},
+		authv1connect.AuthServiceRegisterProcedure:              {UpstreamAuth, Public, RateAuth},
+		authv1connect.AuthServiceLoginProcedure:                 {UpstreamAuth, Public, RateAuth},
+		authv1connect.AuthServiceRefreshTokenProcedure:          {UpstreamAuth, Public, RateAuth},
+		authv1connect.AuthServiceLogoutProcedure:                {UpstreamAuth, Public, RateAuth},
+		authv1connect.AuthServiceSignInWithGoogleProcedure:      {UpstreamAuth, Public, RateAuth},
+		authv1connect.AuthServiceLinkGoogleProcedure:            {UpstreamAuth, Required, RateAuth},
+		authv1connect.AuthServiceSendEmailVerificationProcedure: {UpstreamAuth, Required, RateAuth},
+		authv1connect.AuthServiceVerifyEmailProcedure:           {UpstreamAuth, Required, RateAuth},
+		authv1connect.AuthServiceGetAccountProcedure:            {UpstreamAuth, Required, RateRead},
 
 		// tweet（BatchGetTweets 只給內部服務，不開放）
 		tweetv1connect.TweetServiceCreateTweetProcedure: {UpstreamTweet, Required, RateWrite},

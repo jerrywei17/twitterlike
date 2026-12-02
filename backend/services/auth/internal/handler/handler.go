@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -74,6 +75,47 @@ func (h *Handler) LinkGoogle(ctx context.Context, req *authv1.LinkGoogleRequest)
 	return &authv1.LinkGoogleResponse{}, nil
 }
 
+func (h *Handler) SendEmailVerification(ctx context.Context, _ *authv1.SendEmailVerificationRequest) (*authv1.SendEmailVerificationResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	exp, err := h.svc.SendEmailVerification(ctx, userID)
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &authv1.SendEmailVerificationResponse{ExpireTime: timestamppb.New(exp)}, nil
+}
+
+func (h *Handler) VerifyEmail(ctx context.Context, req *authv1.VerifyEmailRequest) (*authv1.VerifyEmailResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.VerifyEmail(ctx, userID, req.GetCode()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &authv1.VerifyEmailResponse{}, nil
+}
+
+func (h *Handler) GetAccount(ctx context.Context, _ *authv1.GetAccountRequest) (*authv1.GetAccountResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	a, err := h.svc.GetAccount(ctx, userID)
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &authv1.GetAccountResponse{
+		UserId:          a.UserID,
+		Email:           a.Email,
+		EmailVerified:   a.EmailVerified,
+		HasPassword:     a.HasPassword,
+		LinkedProviders: a.LinkedProviders,
+	}, nil
+}
+
 // JWKS 提供 GET /.well-known/jwks.json，給 gateway 取得驗章公鑰。
 func JWKS(body []byte) http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
@@ -93,7 +135,19 @@ func toProto(t service.Tokens) *authv1.TokenPair {
 }
 
 func toConnectError(ctx context.Context, err error) error {
+	var tooSoon *service.TooSoonError
 	switch {
+	case errors.As(err, &tooSoon):
+		cerr := connect.NewError(connect.CodeResourceExhausted, err)
+		cerr.Meta().Set("Retry-After", strconv.Itoa(max(1, int(tooSoon.RetryAfter.Seconds()+0.999))))
+		return cerr
+	case errors.Is(err, service.ErrInvalidCode):
+		return connect.NewError(connect.CodeInvalidArgument, err)
+	case errors.Is(err, service.ErrEmailAlreadyVerified), errors.Is(err, service.ErrNoPendingCode),
+		errors.Is(err, service.ErrCodeExpired), errors.Is(err, service.ErrTooManyAttempts):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
+	case errors.Is(err, service.ErrMailUnavailable):
+		return connect.NewError(connect.CodeUnavailable, err)
 	case errors.Is(err, service.ErrInvalidArgument):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, service.ErrEmailTaken):

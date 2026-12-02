@@ -47,6 +47,13 @@ const (
 	AuthServiceSignInWithGoogleProcedure = "/twitterlike.auth.v1.AuthService/SignInWithGoogle"
 	// AuthServiceLinkGoogleProcedure is the fully-qualified name of the AuthService's LinkGoogle RPC.
 	AuthServiceLinkGoogleProcedure = "/twitterlike.auth.v1.AuthService/LinkGoogle"
+	// AuthServiceSendEmailVerificationProcedure is the fully-qualified name of the AuthService's
+	// SendEmailVerification RPC.
+	AuthServiceSendEmailVerificationProcedure = "/twitterlike.auth.v1.AuthService/SendEmailVerification"
+	// AuthServiceVerifyEmailProcedure is the fully-qualified name of the AuthService's VerifyEmail RPC.
+	AuthServiceVerifyEmailProcedure = "/twitterlike.auth.v1.AuthService/VerifyEmail"
+	// AuthServiceGetAccountProcedure is the fully-qualified name of the AuthService's GetAccount RPC.
+	AuthServiceGetAccountProcedure = "/twitterlike.auth.v1.AuthService/GetAccount"
 )
 
 // AuthServiceClient is a client for the twitterlike.auth.v1.AuthService service.
@@ -71,6 +78,14 @@ type AuthServiceClient interface {
 	SignInWithGoogle(context.Context, *v1.SignInWithGoogleRequest) (*v1.SignInWithGoogleResponse, error)
 	// 把 Google 帳號綁定到目前登入的帳號（需登入）。
 	LinkGoogle(context.Context, *v1.LinkGoogleRequest) (*v1.LinkGoogleResponse, error)
+	// 寄送（或重寄）email 驗證碼到目前帳號的 email（需登入）。註冊時會自動寄一次。
+	// 已驗證：FAILED_PRECONDITION；距上次寄送太近：RESOURCE_EXHAUSTED（附 Retry-After）。
+	SendEmailVerification(context.Context, *v1.SendEmailVerificationRequest) (*v1.SendEmailVerificationResponse, error)
+	// 以驗證碼完成 email 驗證（需登入）。
+	// 驗證碼錯誤：INVALID_ARGUMENT；過期、嘗試次數過多或沒有待驗證的碼：FAILED_PRECONDITION（請重寄）。
+	VerifyEmail(context.Context, *v1.VerifyEmailRequest) (*v1.VerifyEmailResponse, error)
+	// 取得目前帳號的登入相關資訊（需登入）。
+	GetAccount(context.Context, *v1.GetAccountRequest) (*v1.GetAccountResponse, error)
 }
 
 // NewAuthServiceClient constructs a client for the twitterlike.auth.v1.AuthService service. By
@@ -120,17 +135,39 @@ func NewAuthServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(authServiceMethods.ByName("LinkGoogle")),
 			connect.WithClientOptions(opts...),
 		),
+		sendEmailVerification: connect.NewClient[v1.SendEmailVerificationRequest, v1.SendEmailVerificationResponse](
+			httpClient,
+			baseURL+AuthServiceSendEmailVerificationProcedure,
+			connect.WithSchema(authServiceMethods.ByName("SendEmailVerification")),
+			connect.WithClientOptions(opts...),
+		),
+		verifyEmail: connect.NewClient[v1.VerifyEmailRequest, v1.VerifyEmailResponse](
+			httpClient,
+			baseURL+AuthServiceVerifyEmailProcedure,
+			connect.WithSchema(authServiceMethods.ByName("VerifyEmail")),
+			connect.WithClientOptions(opts...),
+		),
+		getAccount: connect.NewClient[v1.GetAccountRequest, v1.GetAccountResponse](
+			httpClient,
+			baseURL+AuthServiceGetAccountProcedure,
+			connect.WithSchema(authServiceMethods.ByName("GetAccount")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // authServiceClient implements AuthServiceClient.
 type authServiceClient struct {
-	register         *connect.Client[v1.RegisterRequest, v1.RegisterResponse]
-	login            *connect.Client[v1.LoginRequest, v1.LoginResponse]
-	refreshToken     *connect.Client[v1.RefreshTokenRequest, v1.RefreshTokenResponse]
-	logout           *connect.Client[v1.LogoutRequest, v1.LogoutResponse]
-	signInWithGoogle *connect.Client[v1.SignInWithGoogleRequest, v1.SignInWithGoogleResponse]
-	linkGoogle       *connect.Client[v1.LinkGoogleRequest, v1.LinkGoogleResponse]
+	register              *connect.Client[v1.RegisterRequest, v1.RegisterResponse]
+	login                 *connect.Client[v1.LoginRequest, v1.LoginResponse]
+	refreshToken          *connect.Client[v1.RefreshTokenRequest, v1.RefreshTokenResponse]
+	logout                *connect.Client[v1.LogoutRequest, v1.LogoutResponse]
+	signInWithGoogle      *connect.Client[v1.SignInWithGoogleRequest, v1.SignInWithGoogleResponse]
+	linkGoogle            *connect.Client[v1.LinkGoogleRequest, v1.LinkGoogleResponse]
+	sendEmailVerification *connect.Client[v1.SendEmailVerificationRequest, v1.SendEmailVerificationResponse]
+	verifyEmail           *connect.Client[v1.VerifyEmailRequest, v1.VerifyEmailResponse]
+	getAccount            *connect.Client[v1.GetAccountRequest, v1.GetAccountResponse]
 }
 
 // Register calls twitterlike.auth.v1.AuthService.Register.
@@ -187,6 +224,33 @@ func (c *authServiceClient) LinkGoogle(ctx context.Context, req *v1.LinkGoogleRe
 	return nil, err
 }
 
+// SendEmailVerification calls twitterlike.auth.v1.AuthService.SendEmailVerification.
+func (c *authServiceClient) SendEmailVerification(ctx context.Context, req *v1.SendEmailVerificationRequest) (*v1.SendEmailVerificationResponse, error) {
+	response, err := c.sendEmailVerification.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// VerifyEmail calls twitterlike.auth.v1.AuthService.VerifyEmail.
+func (c *authServiceClient) VerifyEmail(ctx context.Context, req *v1.VerifyEmailRequest) (*v1.VerifyEmailResponse, error) {
+	response, err := c.verifyEmail.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetAccount calls twitterlike.auth.v1.AuthService.GetAccount.
+func (c *authServiceClient) GetAccount(ctx context.Context, req *v1.GetAccountRequest) (*v1.GetAccountResponse, error) {
+	response, err := c.getAccount.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // AuthServiceHandler is an implementation of the twitterlike.auth.v1.AuthService service.
 type AuthServiceHandler interface {
 	// 以 email + 密碼註冊，成功後直接登入。
@@ -209,6 +273,14 @@ type AuthServiceHandler interface {
 	SignInWithGoogle(context.Context, *v1.SignInWithGoogleRequest) (*v1.SignInWithGoogleResponse, error)
 	// 把 Google 帳號綁定到目前登入的帳號（需登入）。
 	LinkGoogle(context.Context, *v1.LinkGoogleRequest) (*v1.LinkGoogleResponse, error)
+	// 寄送（或重寄）email 驗證碼到目前帳號的 email（需登入）。註冊時會自動寄一次。
+	// 已驗證：FAILED_PRECONDITION；距上次寄送太近：RESOURCE_EXHAUSTED（附 Retry-After）。
+	SendEmailVerification(context.Context, *v1.SendEmailVerificationRequest) (*v1.SendEmailVerificationResponse, error)
+	// 以驗證碼完成 email 驗證（需登入）。
+	// 驗證碼錯誤：INVALID_ARGUMENT；過期、嘗試次數過多或沒有待驗證的碼：FAILED_PRECONDITION（請重寄）。
+	VerifyEmail(context.Context, *v1.VerifyEmailRequest) (*v1.VerifyEmailResponse, error)
+	// 取得目前帳號的登入相關資訊（需登入）。
+	GetAccount(context.Context, *v1.GetAccountRequest) (*v1.GetAccountResponse, error)
 }
 
 // NewAuthServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -254,6 +326,25 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(authServiceMethods.ByName("LinkGoogle")),
 		connect.WithHandlerOptions(opts...),
 	)
+	authServiceSendEmailVerificationHandler := connect.NewUnaryHandlerSimple(
+		AuthServiceSendEmailVerificationProcedure,
+		svc.SendEmailVerification,
+		connect.WithSchema(authServiceMethods.ByName("SendEmailVerification")),
+		connect.WithHandlerOptions(opts...),
+	)
+	authServiceVerifyEmailHandler := connect.NewUnaryHandlerSimple(
+		AuthServiceVerifyEmailProcedure,
+		svc.VerifyEmail,
+		connect.WithSchema(authServiceMethods.ByName("VerifyEmail")),
+		connect.WithHandlerOptions(opts...),
+	)
+	authServiceGetAccountHandler := connect.NewUnaryHandlerSimple(
+		AuthServiceGetAccountProcedure,
+		svc.GetAccount,
+		connect.WithSchema(authServiceMethods.ByName("GetAccount")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.auth.v1.AuthService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AuthServiceRegisterProcedure:
@@ -268,6 +359,12 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 			authServiceSignInWithGoogleHandler.ServeHTTP(w, r)
 		case AuthServiceLinkGoogleProcedure:
 			authServiceLinkGoogleHandler.ServeHTTP(w, r)
+		case AuthServiceSendEmailVerificationProcedure:
+			authServiceSendEmailVerificationHandler.ServeHTTP(w, r)
+		case AuthServiceVerifyEmailProcedure:
+			authServiceVerifyEmailHandler.ServeHTTP(w, r)
+		case AuthServiceGetAccountProcedure:
+			authServiceGetAccountHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -299,4 +396,16 @@ func (UnimplementedAuthServiceHandler) SignInWithGoogle(context.Context, *v1.Sig
 
 func (UnimplementedAuthServiceHandler) LinkGoogle(context.Context, *v1.LinkGoogleRequest) (*v1.LinkGoogleResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.auth.v1.AuthService.LinkGoogle is not implemented"))
+}
+
+func (UnimplementedAuthServiceHandler) SendEmailVerification(context.Context, *v1.SendEmailVerificationRequest) (*v1.SendEmailVerificationResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.auth.v1.AuthService.SendEmailVerification is not implemented"))
+}
+
+func (UnimplementedAuthServiceHandler) VerifyEmail(context.Context, *v1.VerifyEmailRequest) (*v1.VerifyEmailResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.auth.v1.AuthService.VerifyEmail is not implemented"))
+}
+
+func (UnimplementedAuthServiceHandler) GetAccount(context.Context, *v1.GetAccountRequest) (*v1.GetAccountResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.auth.v1.AuthService.GetAccount is not implemented"))
 }

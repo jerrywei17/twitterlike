@@ -17,7 +17,7 @@
 sqlc 與 protoc 外掛以 `go.mod` 的 `tool` 鎖定版本，不需另外安裝。
 
 ```bash
-# 在 workspace 根目錄起基礎設施
+# 在 workspace 根目錄起基礎設施（含 Mailpit：本機信件可在 http://localhost:8025 查看）
 docker compose up -d
 
 # 在 backend/
@@ -82,3 +82,10 @@ curl localhost:8082/.well-known/jwks.json   # gateway 驗章用的公鑰
 
 帳號合併規則：以 Google 的 `sub` 識別帳號。若已有同 email 的密碼帳號，**只有在該 email 已驗證時才自動合併**；
 否則回 `already_exists`，使用者需先以密碼登入，再呼叫 `AuthService/LinkGoogle` 綁定（防止他人預先以該 email 註冊來接管帳號）。
+
+### Email 驗證
+- 註冊後自動寄出 6 位數驗證碼（寄送失敗不影響註冊，可再呼叫 `SendEmailVerification` 重寄）。
+- `VerifyEmail` 輸入驗證碼；`GetAccount` 可查 `email_verified`。
+- 驗證碼 15 分鐘有效、每組最多試 5 次、重寄間隔 60 秒（`RESOURCE_EXHAUSTED` 附 `Retry-After`）。
+- 寄信設定：`MAIL_MODE=smtp` + `SMTP_ADDR` / `SMTP_USERNAME` / `SMTP_PASSWORD` / `MAIL_FROM`；
+  `MAIL_MODE=log` 只把信寫進日誌（預設，僅供開發）。`make run-auth` 使用本機 Mailpit。
