@@ -21,8 +21,12 @@ type Outbox struct {
 }
 
 type Tweet struct {
-	ID        int64
-	AuthorID  int64
-	Text      string
-	CreatedAt time.Time
+	ID               int64
+	AuthorID         int64
+	Text             string
+	CreatedAt        time.Time
+	InReplyToTweetID int64
+	InReplyToUserID  int64
+	ConversationID   int64
+	ReplyCount       int64
 }

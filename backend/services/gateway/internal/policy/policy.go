@@ -65,8 +65,11 @@ func Routes() map[string]Route {
 		authv1connect.AuthServiceResetPasswordProcedure:         {UpstreamAuth, Public, RateAuth},
 
 		// tweet（BatchGetTweets 只給內部服務，不開放）
-		tweetv1connect.TweetServiceCreateTweetProcedure: {UpstreamTweet, Verified, RateWrite},
-		tweetv1connect.TweetServiceGetTweetProcedure:    {UpstreamTweet, Optional, RateRead},
+		tweetv1connect.TweetServiceCreateTweetProcedure:    {UpstreamTweet, Verified, RateWrite},
+		tweetv1connect.TweetServiceGetTweetProcedure:       {UpstreamTweet, Optional, RateRead},
+		tweetv1connect.TweetServiceDeleteTweetProcedure:    {UpstreamTweet, Verified, RateWrite},
+		tweetv1connect.TweetServiceListUserTweetsProcedure: {UpstreamTweet, Optional, RateRead},
+		tweetv1connect.TweetServiceListRepliesProcedure:    {UpstreamTweet, Optional, RateRead},
 
 		// user
 		userv1connect.UserServiceGetMeProcedure:                   {UpstreamUser, Required, RateRead},

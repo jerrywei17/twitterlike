@@ -8,7 +8,7 @@
 - `contracts/`：API 唯一定義來源（Protobuf），合併後打 tag `contracts/vX.Y.Z`
 - `gen/`：`buf generate` 產物（commit 進 repo，勿手改）
 - `services/`：各自獨立部署、各自的資料庫。目前已有：`gateway`、`auth`、`user`、`graph`、`tweet`、`timeline`（含 `fanout` worker）
-- `libs/`：基礎設施共用（config、log、idgen、authctx、jwtauth、server、pgxutil、kafkax、redisx、rpcclient、outbox、inbox、consumer、testutil），不放業務邏輯
+- `libs/`：基礎設施共用（config、log、idgen、authctx、jwtauth、server、pgxutil、kafkax、redisx、rpcclient、pagetoken、outbox、inbox、consumer、testutil），不放業務邏輯
 - `deploy/Dockerfile`：所有服務共用（`--build-arg SERVICE=<name>`）
 
 ## 本機開發
@@ -106,7 +106,7 @@ curl localhost:8082/.well-known/jwks.json   # gateway 驗章用的公鑰
 - 生產端：在業務交易中 `outbox.Enqueue`，由 `outbox.Relay` 送進 Kafka（header：`event-id`、`event-type`）。
 - 消費端：`libs/consumer` 依 `event-type` 分派；處理函式以 `inbox.Process` 去重，並與資料變更在同一個交易。
   暫時性錯誤會重試（暫停該批後續事件以保持順序），`consumer.Permanent` 包裝的錯誤記錄後略過。
-- 目前的事件：`auth.events.v1`（`UserRegistered`、`UserDeleted`）、`tweet.events.v1`（`TweetCreated`）、
+- 目前的事件：`auth.events.v1`（`UserRegistered`、`UserDeleted`）、`tweet.events.v1`（`TweetCreated`、`TweetDeleted`）、
   `graph.events.v1`（`UserFollowed`、`UserUnfollowed`）。
 
 ### User
@@ -120,6 +120,14 @@ curl localhost:8082/.well-known/jwks.json   # gateway 驗章用的公鑰
 - 清單只回傳使用者 ID，客戶端以 `UserService.BatchGetProfiles` 取得個人檔案。
 - 追蹤數與關係在同一交易更新；依 user_id 順序更新計數避免互相追蹤時死結。每人最多追蹤 5,000 人。
 - 由 auth 事件維護已知使用者；帳號刪除時移除其所有關係並修正對方計數。
+
+### Tweet
+- `CreateTweet`（`in_reply_to_tweet_id` 非 0 為回覆）、`GetTweet`、`DeleteTweet`（只有作者能刪）、
+  `ListUserTweets`（個人頁面，最新在前；預設不含回覆，`include_replies` 為回覆分頁）、`ListReplies`（直接回覆，最早在前）。
+  `BatchGetTweets` 只給內部服務。
+- 回覆帶 `in_reply_to_tweet_id`、`in_reply_to_user_id`、`conversation_id`（討論串第一則）；`reply_count` 為直接回覆數，與回覆同交易維護。
+- 刪除是實際刪除；回覆保留並仍指向已刪除的貼文（客戶端顯示「此貼文已刪除」），不能再回覆已刪除的貼文。
+- 回覆不進首頁 timeline。刪除時 fanout 移除作者自己的副本，追蹤者首頁的副本在讀取時略過。
 
 ### Timeline
 - `services/timeline` 有兩個執行檔：`cmd/timeline`（讀取 API）與 `cmd/fanout`（事件 worker），共用 `internal/store`（Redis）。

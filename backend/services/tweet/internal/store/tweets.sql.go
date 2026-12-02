@@ -10,16 +10,33 @@ import (
 	"time"
 )
 
+const addReplyCount = `-- name: AddReplyCount :exec
+UPDATE tweets SET reply_count = reply_count + $1 WHERE id = $2
+`
+
+type AddReplyCountParams struct {
+	Delta int64
+	ID    int64
+}
+
+func (q *Queries) AddReplyCount(ctx context.Context, arg AddReplyCountParams) error {
+	_, err := q.db.Exec(ctx, addReplyCount, arg.Delta, arg.ID)
+	return err
+}
+
 const createTweet = `-- name: CreateTweet :exec
-INSERT INTO tweets (id, author_id, text, created_at)
-VALUES ($1, $2, $3, $4)
+INSERT INTO tweets (id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 `
 
 type CreateTweetParams struct {
-	ID        int64
-	AuthorID  int64
-	Text      string
-	CreatedAt time.Time
+	ID               int64
+	AuthorID         int64
+	Text             string
+	CreatedAt        time.Time
+	InReplyToTweetID int64
+	InReplyToUserID  int64
+	ConversationID   int64
 }
 
 func (q *Queries) CreateTweet(ctx context.Context, arg CreateTweetParams) error {
@@ -28,14 +45,35 @@ func (q *Queries) CreateTweet(ctx context.Context, arg CreateTweetParams) error 
 		arg.AuthorID,
 		arg.Text,
 		arg.CreatedAt,
+		arg.InReplyToTweetID,
+		arg.InReplyToUserID,
+		arg.ConversationID,
 	)
 	return err
 }
 
+const deleteTweet = `-- name: DeleteTweet :one
+DELETE FROM tweets WHERE id = $1 RETURNING id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count
+`
+
+func (q *Queries) DeleteTweet(ctx context.Context, id int64) (Tweet, error) {
+	row := q.db.QueryRow(ctx, deleteTweet, id)
+	var i Tweet
+	err := row.Scan(
+		&i.ID,
+		&i.AuthorID,
+		&i.Text,
+		&i.CreatedAt,
+		&i.InReplyToTweetID,
+		&i.InReplyToUserID,
+		&i.ConversationID,
+		&i.ReplyCount,
+	)
+	return i, err
+}
+
 const getTweet = `-- name: GetTweet :one
-SELECT id, author_id, text, created_at
-FROM tweets
-WHERE id = $1
+SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count FROM tweets WHERE id = $1
 `
 
 func (q *Queries) GetTweet(ctx context.Context, id int64) (Tweet, error) {
@@ -46,14 +84,16 @@ func (q *Queries) GetTweet(ctx context.Context, id int64) (Tweet, error) {
 		&i.AuthorID,
 		&i.Text,
 		&i.CreatedAt,
+		&i.InReplyToTweetID,
+		&i.InReplyToUserID,
+		&i.ConversationID,
+		&i.ReplyCount,
 	)
 	return i, err
 }
 
 const getTweetsByIDs = `-- name: GetTweetsByIDs :many
-SELECT id, author_id, text, created_at
-FROM tweets
-WHERE id = ANY($1::BIGINT[])
+SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count FROM tweets WHERE id = ANY($1::BIGINT[])
 `
 
 func (q *Queries) GetTweetsByIDs(ctx context.Context, ids []int64) ([]Tweet, error) {
@@ -70,6 +110,136 @@ func (q *Queries) GetTweetsByIDs(ctx context.Context, ids []int64) ([]Tweet, err
 			&i.AuthorID,
 			&i.Text,
 			&i.CreatedAt,
+			&i.InReplyToTweetID,
+			&i.InReplyToUserID,
+			&i.ConversationID,
+			&i.ReplyCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listReplies = `-- name: ListReplies :many
+SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count FROM tweets
+WHERE in_reply_to_tweet_id = $1 AND id > $2
+ORDER BY id
+LIMIT $3
+`
+
+type ListRepliesParams struct {
+	TweetID int64
+	AfterID int64
+	MaxRows int32
+}
+
+func (q *Queries) ListReplies(ctx context.Context, arg ListRepliesParams) ([]Tweet, error) {
+	rows, err := q.db.Query(ctx, listReplies, arg.TweetID, arg.AfterID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Tweet
+	for rows.Next() {
+		var i Tweet
+		if err := rows.Scan(
+			&i.ID,
+			&i.AuthorID,
+			&i.Text,
+			&i.CreatedAt,
+			&i.InReplyToTweetID,
+			&i.InReplyToUserID,
+			&i.ConversationID,
+			&i.ReplyCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUserPosts = `-- name: ListUserPosts :many
+SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count FROM tweets
+WHERE author_id = $1 AND in_reply_to_tweet_id = 0 AND id < $2
+ORDER BY id DESC
+LIMIT $3
+`
+
+type ListUserPostsParams struct {
+	AuthorID int64
+	BeforeID int64
+	MaxRows  int32
+}
+
+func (q *Queries) ListUserPosts(ctx context.Context, arg ListUserPostsParams) ([]Tweet, error) {
+	rows, err := q.db.Query(ctx, listUserPosts, arg.AuthorID, arg.BeforeID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Tweet
+	for rows.Next() {
+		var i Tweet
+		if err := rows.Scan(
+			&i.ID,
+			&i.AuthorID,
+			&i.Text,
+			&i.CreatedAt,
+			&i.InReplyToTweetID,
+			&i.InReplyToUserID,
+			&i.ConversationID,
+			&i.ReplyCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUserTweets = `-- name: ListUserTweets :many
+SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count FROM tweets
+WHERE author_id = $1 AND id < $2
+ORDER BY id DESC
+LIMIT $3
+`
+
+type ListUserTweetsParams struct {
+	AuthorID int64
+	BeforeID int64
+	MaxRows  int32
+}
+
+func (q *Queries) ListUserTweets(ctx context.Context, arg ListUserTweetsParams) ([]Tweet, error) {
+	rows, err := q.db.Query(ctx, listUserTweets, arg.AuthorID, arg.BeforeID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Tweet
+	for rows.Next() {
+		var i Tweet
+		if err := rows.Scan(
+			&i.ID,
+			&i.AuthorID,
+			&i.Text,
+			&i.CreatedAt,
+			&i.InReplyToTweetID,
+			&i.InReplyToUserID,
+			&i.ConversationID,
+			&i.ReplyCount,
 		); err != nil {
 			return nil, err
 		}

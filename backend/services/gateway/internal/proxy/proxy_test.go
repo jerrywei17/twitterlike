@@ -23,7 +23,9 @@ import (
 )
 
 // fakeTweet 是上游 tweet 服務：回傳收到的身分，讓測試確認 gateway 轉發了什麼。
-type fakeTweet struct{}
+type fakeTweet struct {
+	tweetv1connect.UnimplementedTweetServiceHandler
+}
 
 func (fakeTweet) CreateTweet(ctx context.Context, req *tweetv1.CreateTweetRequest) (*tweetv1.CreateTweetResponse, error) {
 	id, err := authctx.RequireUserID(ctx)

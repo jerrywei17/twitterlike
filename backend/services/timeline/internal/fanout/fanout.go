@@ -89,7 +89,13 @@ func (f *Fanout) TweetCreated(ctx context.Context, authorID, tweetID int64) erro
 func Handlers(f *Fanout) map[string]consumer.Handler {
 	return map[string]consumer.Handler{
 		name(&eventsv1.TweetCreated{}): decode(func(ctx context.Context, ev *eventsv1.TweetCreated) error {
+			if ev.GetInReplyToTweetId() != 0 {
+				return nil // 回覆不進首頁 timeline，只出現在討論串與個人頁面的回覆分頁
+			}
 			return f.TweetCreated(ctx, ev.GetAuthorId(), ev.GetTweetId())
+		}),
+		name(&eventsv1.TweetDeleted{}): decode(func(ctx context.Context, ev *eventsv1.TweetDeleted) error {
+			return f.store.RemoveTweet(ctx, ev.GetAuthorId(), ev.GetTweetId())
 		}),
 		name(&eventsv1.UserFollowed{}): decode(func(ctx context.Context, ev *eventsv1.UserFollowed) error {
 			return f.store.Backfill(ctx, ev.GetFollowerId(), ev.GetFolloweeId(), f.cfg.BackfillCount)

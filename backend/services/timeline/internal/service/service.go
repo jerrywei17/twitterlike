@@ -3,17 +3,15 @@ package service
 
 import (
 	"context"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
-	"strconv"
-	"strings"
 
 	graphv1 "github.com/twitterlike/backend/gen/twitterlike/graph/v1"
 	timelinev1 "github.com/twitterlike/backend/gen/twitterlike/timeline/v1"
 	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
 	userv1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
+	"github.com/twitterlike/backend/libs/pagetoken"
 	"github.com/twitterlike/backend/services/timeline/internal/store"
 )
 
@@ -143,18 +141,12 @@ func (s *Service) hydrate(ctx context.Context, ids []int64) ([]*timelinev1.Timel
 
 const pageTokenPrefix = "t1:"
 
-func encodePageToken(beforeID int64) string {
-	return base64.RawURLEncoding.EncodeToString([]byte(pageTokenPrefix + strconv.FormatInt(beforeID, 10)))
-}
+func encodePageToken(cursor int64) string { return pagetoken.Encode(pageTokenPrefix, cursor) }
 
 func decodePageToken(tok string) (int64, error) {
-	b, err := base64.RawURLEncoding.DecodeString(tok)
-	if err == nil {
-		if rest, ok := strings.CutPrefix(string(b), pageTokenPrefix); ok {
-			if v, err := strconv.ParseInt(rest, 10, 64); err == nil && v > 0 {
-				return v, nil
-			}
-		}
+	v, err := pagetoken.Decode(pageTokenPrefix, tok)
+	if err != nil {
+		return 0, fmt.Errorf("%w: %w", ErrInvalidArgument, err)
 	}
-	return 0, fmt.Errorf("%w: invalid page_token", ErrInvalidArgument)
+	return v, nil
 }

@@ -41,6 +41,15 @@ const (
 	// TweetServiceBatchGetTweetsProcedure is the fully-qualified name of the TweetService's
 	// BatchGetTweets RPC.
 	TweetServiceBatchGetTweetsProcedure = "/twitterlike.tweet.v1.TweetService/BatchGetTweets"
+	// TweetServiceDeleteTweetProcedure is the fully-qualified name of the TweetService's DeleteTweet
+	// RPC.
+	TweetServiceDeleteTweetProcedure = "/twitterlike.tweet.v1.TweetService/DeleteTweet"
+	// TweetServiceListUserTweetsProcedure is the fully-qualified name of the TweetService's
+	// ListUserTweets RPC.
+	TweetServiceListUserTweetsProcedure = "/twitterlike.tweet.v1.TweetService/ListUserTweets"
+	// TweetServiceListRepliesProcedure is the fully-qualified name of the TweetService's ListReplies
+	// RPC.
+	TweetServiceListRepliesProcedure = "/twitterlike.tweet.v1.TweetService/ListReplies"
 )
 
 // TweetServiceClient is a client for the twitterlike.tweet.v1.TweetService service.
@@ -51,6 +60,13 @@ type TweetServiceClient interface {
 	GetTweet(context.Context, *v1.GetTweetRequest) (*v1.GetTweetResponse, error)
 	// 批次取得貼文（timeline hydrate 用）。找不到的 ID 不會出現在結果中。
 	BatchGetTweets(context.Context, *v1.BatchGetTweetsRequest) (*v1.BatchGetTweetsResponse, error)
+	// 刪除自己的貼文。不存在：NOT_FOUND；不是作者：PERMISSION_DENIED。
+	// 回覆不會一併刪除，其 in_reply_to_tweet_id 仍指向已刪除的貼文。
+	DeleteTweet(context.Context, *v1.DeleteTweetRequest) (*v1.DeleteTweetResponse, error)
+	// 某使用者的貼文，最新在前（個人頁面）。預設不含回覆。
+	ListUserTweets(context.Context, *v1.ListUserTweetsRequest) (*v1.ListUserTweetsResponse, error)
+	// 某則貼文的直接回覆，最早在前。
+	ListReplies(context.Context, *v1.ListRepliesRequest) (*v1.ListRepliesResponse, error)
 }
 
 // NewTweetServiceClient constructs a client for the twitterlike.tweet.v1.TweetService service. By
@@ -84,6 +100,26 @@ func NewTweetServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		deleteTweet: connect.NewClient[v1.DeleteTweetRequest, v1.DeleteTweetResponse](
+			httpClient,
+			baseURL+TweetServiceDeleteTweetProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("DeleteTweet")),
+			connect.WithClientOptions(opts...),
+		),
+		listUserTweets: connect.NewClient[v1.ListUserTweetsRequest, v1.ListUserTweetsResponse](
+			httpClient,
+			baseURL+TweetServiceListUserTweetsProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("ListUserTweets")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		listReplies: connect.NewClient[v1.ListRepliesRequest, v1.ListRepliesResponse](
+			httpClient,
+			baseURL+TweetServiceListRepliesProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("ListReplies")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -92,6 +128,9 @@ type tweetServiceClient struct {
 	createTweet    *connect.Client[v1.CreateTweetRequest, v1.CreateTweetResponse]
 	getTweet       *connect.Client[v1.GetTweetRequest, v1.GetTweetResponse]
 	batchGetTweets *connect.Client[v1.BatchGetTweetsRequest, v1.BatchGetTweetsResponse]
+	deleteTweet    *connect.Client[v1.DeleteTweetRequest, v1.DeleteTweetResponse]
+	listUserTweets *connect.Client[v1.ListUserTweetsRequest, v1.ListUserTweetsResponse]
+	listReplies    *connect.Client[v1.ListRepliesRequest, v1.ListRepliesResponse]
 }
 
 // CreateTweet calls twitterlike.tweet.v1.TweetService.CreateTweet.
@@ -121,6 +160,33 @@ func (c *tweetServiceClient) BatchGetTweets(ctx context.Context, req *v1.BatchGe
 	return nil, err
 }
 
+// DeleteTweet calls twitterlike.tweet.v1.TweetService.DeleteTweet.
+func (c *tweetServiceClient) DeleteTweet(ctx context.Context, req *v1.DeleteTweetRequest) (*v1.DeleteTweetResponse, error) {
+	response, err := c.deleteTweet.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListUserTweets calls twitterlike.tweet.v1.TweetService.ListUserTweets.
+func (c *tweetServiceClient) ListUserTweets(ctx context.Context, req *v1.ListUserTweetsRequest) (*v1.ListUserTweetsResponse, error) {
+	response, err := c.listUserTweets.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListReplies calls twitterlike.tweet.v1.TweetService.ListReplies.
+func (c *tweetServiceClient) ListReplies(ctx context.Context, req *v1.ListRepliesRequest) (*v1.ListRepliesResponse, error) {
+	response, err := c.listReplies.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // TweetServiceHandler is an implementation of the twitterlike.tweet.v1.TweetService service.
 type TweetServiceHandler interface {
 	// 以目前使用者身分發文。
@@ -129,6 +195,13 @@ type TweetServiceHandler interface {
 	GetTweet(context.Context, *v1.GetTweetRequest) (*v1.GetTweetResponse, error)
 	// 批次取得貼文（timeline hydrate 用）。找不到的 ID 不會出現在結果中。
 	BatchGetTweets(context.Context, *v1.BatchGetTweetsRequest) (*v1.BatchGetTweetsResponse, error)
+	// 刪除自己的貼文。不存在：NOT_FOUND；不是作者：PERMISSION_DENIED。
+	// 回覆不會一併刪除，其 in_reply_to_tweet_id 仍指向已刪除的貼文。
+	DeleteTweet(context.Context, *v1.DeleteTweetRequest) (*v1.DeleteTweetResponse, error)
+	// 某使用者的貼文，最新在前（個人頁面）。預設不含回覆。
+	ListUserTweets(context.Context, *v1.ListUserTweetsRequest) (*v1.ListUserTweetsResponse, error)
+	// 某則貼文的直接回覆，最早在前。
+	ListReplies(context.Context, *v1.ListRepliesRequest) (*v1.ListRepliesResponse, error)
 }
 
 // NewTweetServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -158,6 +231,26 @@ func NewTweetServiceHandler(svc TweetServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	tweetServiceDeleteTweetHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceDeleteTweetProcedure,
+		svc.DeleteTweet,
+		connect.WithSchema(tweetServiceMethods.ByName("DeleteTweet")),
+		connect.WithHandlerOptions(opts...),
+	)
+	tweetServiceListUserTweetsHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceListUserTweetsProcedure,
+		svc.ListUserTweets,
+		connect.WithSchema(tweetServiceMethods.ByName("ListUserTweets")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	tweetServiceListRepliesHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceListRepliesProcedure,
+		svc.ListReplies,
+		connect.WithSchema(tweetServiceMethods.ByName("ListReplies")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.tweet.v1.TweetService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case TweetServiceCreateTweetProcedure:
@@ -166,6 +259,12 @@ func NewTweetServiceHandler(svc TweetServiceHandler, opts ...connect.HandlerOpti
 			tweetServiceGetTweetHandler.ServeHTTP(w, r)
 		case TweetServiceBatchGetTweetsProcedure:
 			tweetServiceBatchGetTweetsHandler.ServeHTTP(w, r)
+		case TweetServiceDeleteTweetProcedure:
+			tweetServiceDeleteTweetHandler.ServeHTTP(w, r)
+		case TweetServiceListUserTweetsProcedure:
+			tweetServiceListUserTweetsHandler.ServeHTTP(w, r)
+		case TweetServiceListRepliesProcedure:
+			tweetServiceListRepliesHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -185,4 +284,16 @@ func (UnimplementedTweetServiceHandler) GetTweet(context.Context, *v1.GetTweetRe
 
 func (UnimplementedTweetServiceHandler) BatchGetTweets(context.Context, *v1.BatchGetTweetsRequest) (*v1.BatchGetTweetsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.BatchGetTweets is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) DeleteTweet(context.Context, *v1.DeleteTweetRequest) (*v1.DeleteTweetResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.DeleteTweet is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) ListUserTweets(context.Context, *v1.ListUserTweetsRequest) (*v1.ListUserTweetsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.ListUserTweets is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) ListReplies(context.Context, *v1.ListRepliesRequest) (*v1.ListRepliesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.ListReplies is not implemented"))
 }

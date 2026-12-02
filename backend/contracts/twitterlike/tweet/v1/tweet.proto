@@ -17,6 +17,17 @@ service TweetService {
   rpc BatchGetTweets(BatchGetTweetsRequest) returns (BatchGetTweetsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 刪除自己的貼文。不存在：NOT_FOUND；不是作者：PERMISSION_DENIED。
+  // 回覆不會一併刪除，其 in_reply_to_tweet_id 仍指向已刪除的貼文。
+  rpc DeleteTweet(DeleteTweetRequest) returns (DeleteTweetResponse);
+  // 某使用者的貼文，最新在前（個人頁面）。預設不含回覆。
+  rpc ListUserTweets(ListUserTweetsRequest) returns (ListUserTweetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 某則貼文的直接回覆，最早在前。
+  rpc ListReplies(ListRepliesRequest) returns (ListRepliesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message Tweet {
@@ -25,11 +36,21 @@ message Tweet {
   int64 author_id = 2;
   string text = 3;
   google.protobuf.Timestamp create_time = 4;
+  // 回覆的對象；0 表示不是回覆。對象可能已被刪除。
+  int64 in_reply_to_tweet_id = 5;
+  // 被回覆貼文的作者；0 表示不是回覆。
+  int64 in_reply_to_user_id = 6;
+  // 討論串的第一則貼文 ID；不是回覆時等於 id。
+  int64 conversation_id = 7;
+  // 直接回覆數。
+  int64 reply_count = 8;
 }
 
 message CreateTweetRequest {
   // 1–280 個字元（Unicode code point）。
   string text = 1;
+  // 要回覆的貼文；0 表示一般發文。對象不存在：NOT_FOUND。
+  int64 in_reply_to_tweet_id = 2;
 }
 
 message CreateTweetResponse {
@@ -52,4 +73,38 @@ message BatchGetTweetsRequest {
 message BatchGetTweetsResponse {
   // 依 request 的 ids 順序排列。
   repeated Tweet tweets = 1;
+}
+
+message DeleteTweetRequest {
+  int64 id = 1;
+}
+
+message DeleteTweetResponse {}
+
+message ListUserTweetsRequest {
+  int64 user_id = 1;
+  // 1–100，預設 20。
+  int32 page_size = 2;
+  // 上一頁回傳的 next_page_token；第一頁留空。
+  string page_token = 3;
+  // 是否包含回覆（個人頁面的「回覆」分頁）。
+  bool include_replies = 4;
+}
+
+message ListUserTweetsResponse {
+  repeated Tweet tweets = 1;
+  // 空字串表示沒有下一頁。
+  string next_page_token = 2;
+}
+
+message ListRepliesRequest {
+  int64 tweet_id = 1;
+  // 1–100，預設 20。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListRepliesResponse {
+  repeated Tweet tweets = 1;
+  string next_page_token = 2;
 }

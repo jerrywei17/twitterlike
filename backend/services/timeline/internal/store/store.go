@@ -95,6 +95,16 @@ func (s *Store) RemoveAuthor(ctx context.Context, followerID, followeeID int64) 
 	return s.rdb.ZRem(ctx, HomeKey(followerID), args...).Err()
 }
 
+// RemoveTweet 從作者的近期貼文與首頁移除已刪除的貼文。
+// 追蹤者首頁中的副本不逐一移除（可能上萬筆），讀取時 hydrate 會略過。
+func (s *Store) RemoveTweet(ctx context.Context, authorID, tweetID int64) error {
+	p := s.rdb.Pipeline()
+	p.ZRem(ctx, UserKey(authorID), member(tweetID))
+	p.ZRem(ctx, HomeKey(authorID), member(tweetID))
+	_, err := p.Exec(ctx)
+	return err
+}
+
 // DeleteUser 刪除使用者的首頁與近期貼文。
 func (s *Store) DeleteUser(ctx context.Context, userID int64) error {
 	return s.rdb.Del(ctx, HomeKey(userID), UserKey(userID)).Err()

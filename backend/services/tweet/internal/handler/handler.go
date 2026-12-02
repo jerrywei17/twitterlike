@@ -29,7 +29,7 @@ func (h *Handler) CreateTweet(ctx context.Context, req *tweetv1.CreateTweetReque
 	if err != nil {
 		return nil, err
 	}
-	t, err := h.svc.Create(ctx, userID, req.GetText())
+	t, err := h.svc.Create(ctx, userID, req.GetText(), req.GetInReplyToTweetId())
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
@@ -49,19 +49,54 @@ func (h *Handler) BatchGetTweets(ctx context.Context, req *tweetv1.BatchGetTweet
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
+	return &tweetv1.BatchGetTweetsResponse{Tweets: toProtos(ts)}, nil
+}
+
+func (h *Handler) DeleteTweet(ctx context.Context, req *tweetv1.DeleteTweetRequest) (*tweetv1.DeleteTweetResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.Delete(ctx, userID, req.GetId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.DeleteTweetResponse{}, nil
+}
+
+func (h *Handler) ListUserTweets(ctx context.Context, req *tweetv1.ListUserTweetsRequest) (*tweetv1.ListUserTweetsResponse, error) {
+	p, err := h.svc.ListByAuthor(ctx, req.GetUserId(), req.GetIncludeReplies(), req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.ListUserTweetsResponse{Tweets: toProtos(p.Tweets), NextPageToken: p.NextPageToken}, nil
+}
+
+func (h *Handler) ListReplies(ctx context.Context, req *tweetv1.ListRepliesRequest) (*tweetv1.ListRepliesResponse, error) {
+	p, err := h.svc.ListReplies(ctx, req.GetTweetId(), req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.ListRepliesResponse{Tweets: toProtos(p.Tweets), NextPageToken: p.NextPageToken}, nil
+}
+
+func toProtos(ts []store.Tweet) []*tweetv1.Tweet {
 	out := make([]*tweetv1.Tweet, len(ts))
 	for i, t := range ts {
 		out[i] = toProto(t)
 	}
-	return &tweetv1.BatchGetTweetsResponse{Tweets: out}, nil
+	return out
 }
 
 func toProto(t store.Tweet) *tweetv1.Tweet {
 	return &tweetv1.Tweet{
-		Id:         t.ID,
-		AuthorId:   t.AuthorID,
-		Text:       t.Text,
-		CreateTime: timestamppb.New(t.CreatedAt),
+		Id:               t.ID,
+		AuthorId:         t.AuthorID,
+		Text:             t.Text,
+		CreateTime:       timestamppb.New(t.CreatedAt),
+		InReplyToTweetId: t.InReplyToTweetID,
+		InReplyToUserId:  t.InReplyToUserID,
+		ConversationId:   t.ConversationID,
+		ReplyCount:       t.ReplyCount,
 	}
 }
 
@@ -71,6 +106,8 @@ func toConnectError(ctx context.Context, err error) error {
 		return connect.NewError(connect.CodeNotFound, err)
 	case errors.Is(err, service.ErrInvalidArgument):
 		return connect.NewError(connect.CodeInvalidArgument, err)
+	case errors.Is(err, service.ErrPermissionDenied):
+		return connect.NewError(connect.CodePermissionDenied, err)
 	case errors.Is(err, context.Canceled):
 		return connect.NewError(connect.CodeCanceled, err)
 	case errors.Is(err, context.DeadlineExceeded):

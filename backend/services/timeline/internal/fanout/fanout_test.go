@@ -118,6 +118,25 @@ func TestFanout(t *testing.T) {
 		t.Errorf("after unfollow: home(20) = %v", got)
 	}
 
+	// 回覆不推送
+	handle(&eventsv1.TweetCreated{TweetId: 102, AuthorId: 1, InReplyToTweetId: 200, ConversationId: 200})
+	if got := home(10); !slices.Equal(got, []int64{101, 100}) {
+		t.Errorf("reply pushed: home(10) = %v", got)
+	}
+	if got := home(1); !slices.Equal(got, []int64{101, 100}) {
+		t.Errorf("reply in author's home: %v", got)
+	}
+
+	// 刪除：從作者的近期貼文與首頁移除，之後追蹤也不會回填
+	handle(&eventsv1.TweetDeleted{TweetId: 101, AuthorId: 1})
+	if got := home(1); !slices.Equal(got, []int64{100}) {
+		t.Errorf("after delete: home(1) = %v", got)
+	}
+	handle(&eventsv1.UserFollowed{FollowerId: 21, FolloweeId: 1})
+	if got := home(21); !slices.Equal(got, []int64{100}) {
+		t.Errorf("backfill after delete: home(21) = %v", got)
+	}
+
 	handle(&eventsv1.UserDeleted{UserId: 10})
 	if got := home(10); len(got) != 0 {
 		t.Errorf("deleted user home = %v", got)

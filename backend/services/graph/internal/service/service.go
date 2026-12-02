@@ -3,12 +3,10 @@ package service
 
 import (
 	"context"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"math"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -18,6 +16,7 @@ import (
 
 	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
 	"github.com/twitterlike/backend/libs/outbox"
+	"github.com/twitterlike/backend/libs/pagetoken"
 	"github.com/twitterlike/backend/services/graph/internal/store"
 )
 
@@ -316,21 +315,14 @@ func toSet(ids []int64) map[int64]bool {
 	return m
 }
 
-// 分頁 token：不透明字串，內容為游標（上一頁最後一筆的關係 ID）。
 const pageTokenPrefix = "g1:"
 
-func encodePageToken(cursor int64) string {
-	return base64.RawURLEncoding.EncodeToString([]byte(pageTokenPrefix + strconv.FormatInt(cursor, 10)))
-}
+func encodePageToken(cursor int64) string { return pagetoken.Encode(pageTokenPrefix, cursor) }
 
 func decodePageToken(tok string) (int64, error) {
-	b, err := base64.RawURLEncoding.DecodeString(tok)
-	if err == nil {
-		if rest, ok := strings.CutPrefix(string(b), pageTokenPrefix); ok {
-			if v, err := strconv.ParseInt(rest, 10, 64); err == nil && v > 0 {
-				return v, nil
-			}
-		}
+	v, err := pagetoken.Decode(pageTokenPrefix, tok)
+	if err != nil {
+		return 0, fmt.Errorf("%w: %w", ErrInvalidArgument, err)
 	}
-	return 0, fmt.Errorf("%w: invalid page_token", ErrInvalidArgument)
+	return v, nil
 }

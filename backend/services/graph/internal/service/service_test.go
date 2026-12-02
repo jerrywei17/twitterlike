@@ -251,20 +251,6 @@ func TestDeleteUser(t *testing.T) {
 	}
 }
 
-func TestPageToken(t *testing.T) {
-	for _, v := range []int64{1, 123456789012345678} {
-		got, err := decodePageToken(encodePageToken(v))
-		if err != nil || got != v {
-			t.Errorf("round trip %d = %d, %v", v, got, err)
-		}
-	}
-	for _, bad := range []string{"", "!!!", encodePageToken(0), "Zzox"} {
-		if _, err := decodePageToken(bad); err == nil {
-			t.Errorf("decode(%q) accepted", bad)
-		}
-	}
-}
-
 func TestListPopularFollowing(t *testing.T) {
 	svc, ctx := setup(t, 1, 2, 3, 4)
 	_ = svc.Follow(ctx, 1, 2)
