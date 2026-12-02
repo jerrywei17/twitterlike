@@ -1,0 +1,91 @@
+// Package handler 把 Connect RPC 轉接到 service 層。
+package handler
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+
+	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	authv1 "github.com/twitterlike/backend/gen/twitterlike/auth/v1"
+	"github.com/twitterlike/backend/gen/twitterlike/auth/v1/authv1connect"
+	"github.com/twitterlike/backend/services/auth/internal/service"
+)
+
+type Handler struct {
+	svc *service.Service
+}
+
+var _ authv1connect.AuthServiceHandler = (*Handler)(nil)
+
+func New(svc *service.Service) *Handler { return &Handler{svc: svc} }
+
+func (h *Handler) Register(ctx context.Context, req *authv1.RegisterRequest) (*authv1.RegisterResponse, error) {
+	t, err := h.svc.Register(ctx, req.GetEmail(), req.GetPassword())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &authv1.RegisterResponse{UserId: t.UserID, Tokens: toProto(t)}, nil
+}
+
+func (h *Handler) Login(ctx context.Context, req *authv1.LoginRequest) (*authv1.LoginResponse, error) {
+	t, err := h.svc.Login(ctx, req.GetEmail(), req.GetPassword())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &authv1.LoginResponse{UserId: t.UserID, Tokens: toProto(t)}, nil
+}
+
+func (h *Handler) RefreshToken(ctx context.Context, req *authv1.RefreshTokenRequest) (*authv1.RefreshTokenResponse, error) {
+	t, err := h.svc.Refresh(ctx, req.GetRefreshToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &authv1.RefreshTokenResponse{UserId: t.UserID, Tokens: toProto(t)}, nil
+}
+
+func (h *Handler) Logout(ctx context.Context, req *authv1.LogoutRequest) (*authv1.LogoutResponse, error) {
+	if err := h.svc.Logout(ctx, req.GetRefreshToken()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &authv1.LogoutResponse{}, nil
+}
+
+// JWKS 提供 GET /.well-known/jwks.json，給 gateway 取得驗章公鑰。
+func JWKS(body []byte) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "public, max-age=300")
+		_, _ = w.Write(body)
+	}
+}
+
+func toProto(t service.Tokens) *authv1.TokenPair {
+	return &authv1.TokenPair{
+		AccessToken:            t.AccessToken,
+		AccessTokenExpireTime:  timestamppb.New(t.AccessExpiresAt),
+		RefreshToken:           t.RefreshToken,
+		RefreshTokenExpireTime: timestamppb.New(t.RefreshExpiresAt),
+	}
+}
+
+func toConnectError(ctx context.Context, err error) error {
+	switch {
+	case errors.Is(err, service.ErrInvalidArgument):
+		return connect.NewError(connect.CodeInvalidArgument, err)
+	case errors.Is(err, service.ErrEmailTaken):
+		return connect.NewError(connect.CodeAlreadyExists, err)
+	case errors.Is(err, service.ErrInvalidCredentials), errors.Is(err, service.ErrInvalidRefreshToken):
+		return connect.NewError(connect.CodeUnauthenticated, err)
+	case errors.Is(err, context.Canceled):
+		return connect.NewError(connect.CodeCanceled, err)
+	case errors.Is(err, context.DeadlineExceeded):
+		return connect.NewError(connect.CodeDeadlineExceeded, err)
+	default:
+		slog.ErrorContext(ctx, "internal error", "err", err)
+		return connect.NewError(connect.CodeInternal, errors.New("internal error"))
+	}
+}

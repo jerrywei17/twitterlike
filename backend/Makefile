@@ -1,6 +1,6 @@
 SERVICES := $(notdir $(wildcard services/*))
 
-.PHONY: generate lint test test-short build docker db-create run-tweet check-generated
+.PHONY: generate lint test test-short build docker db-create run-tweet run-auth check-generated
 
 ## 程式碼產生（產物 commit 進 repo）
 generate:
@@ -42,3 +42,12 @@ run-tweet:
 	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/tweet?sslmode=disable \
 	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8081 KAFKA_AUTO_CREATE_TOPICS=true \
 	go run ./services/tweet/cmd/tweet
+
+# 僅供本機開發的 JWT 簽章金鑰；正式環境的金鑰放在 Secret Manager，不可使用這把。
+DEV_JWT_SIGNING_KEY := xlHVmPpN7kAwu0xS4lio0faty2I5G/zHHfZE0nAIV/Y=
+
+run-auth:
+	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/auth?sslmode=disable \
+	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8082 KAFKA_AUTO_CREATE_TOPICS=true \
+	JWT_SIGNING_KEY=$(DEV_JWT_SIGNING_KEY) JWT_KEY_ID=dev-1 \
+	go run ./services/auth/cmd/auth

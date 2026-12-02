@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package twitterlike.events.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Kafka topic：auth.events.v1，key = user_id。
+// 消費端須以 Kafka header event-id 去重（at-least-once 投遞）。
+
+// 新帳號建立。user 服務據此建立個人檔案。
+message UserRegistered {
+  int64 event_id = 1;
+  int64 user_id = 2;
+  google.protobuf.Timestamp create_time = 3;
+}

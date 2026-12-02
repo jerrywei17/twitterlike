@@ -1,0 +1,174 @@
+// auth 服務：帳號憑證、access / refresh token 簽發與撤銷、JWKS。
+package main
+
+import (
+	"context"
+	"crypto/ed25519"
+	"encoding/base64"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"connectrpc.com/connect"
+	"golang.org/x/sync/errgroup"
+
+	"github.com/twitterlike/backend/gen/twitterlike/auth/v1/authv1connect"
+	"github.com/twitterlike/backend/libs/authctx"
+	"github.com/twitterlike/backend/libs/config"
+	"github.com/twitterlike/backend/libs/idgen"
+	"github.com/twitterlike/backend/libs/kafkax"
+	"github.com/twitterlike/backend/libs/observability"
+	"github.com/twitterlike/backend/libs/outbox"
+	"github.com/twitterlike/backend/libs/pgxutil"
+	"github.com/twitterlike/backend/libs/server"
+	"github.com/twitterlike/backend/services/auth/internal/handler"
+	"github.com/twitterlike/backend/services/auth/internal/service"
+	"github.com/twitterlike/backend/services/auth/internal/token"
+	"github.com/twitterlike/backend/services/auth/migrations"
+)
+
+type Config struct {
+	config.Common
+	DatabaseURL   string `env:"DATABASE_URL,required"`
+	NodeID        int64  `env:"NODE_ID" envDefault:"0"`
+	MigrateOnBoot bool   `env:"MIGRATE_ON_BOOT" envDefault:"false"`
+	Kafka         kafkax.Config
+	OutboxRelay   bool `env:"OUTBOX_RELAY_ENABLED" envDefault:"true"`
+
+	// 簽章私鑰：base64（標準編碼）的 32 bytes Ed25519 seed。
+	JWTSigningKey string `env:"JWT_SIGNING_KEY,required,unset"`
+	JWTKeyID      string `env:"JWT_KEY_ID,required"`
+	// 金鑰輪替用：舊公鑰，格式 "kid=base64公鑰,kid2=..."，只發布在 JWKS 不用來簽章。
+	JWTPreviousPublicKeys string        `env:"JWT_PREVIOUS_PUBLIC_KEYS"`
+	JWTIssuer             string        `env:"JWT_ISSUER" envDefault:"twitterlike-auth"`
+	JWTAudience           string        `env:"JWT_AUDIENCE" envDefault:"twitterlike"`
+	AccessTokenTTL        time.Duration `env:"ACCESS_TOKEN_TTL" envDefault:"15m"`
+	RefreshTokenTTL       time.Duration `env:"REFRESH_TOKEN_TTL" envDefault:"720h"`
+}
+
+func main() {
+	if err := run(); err != nil {
+		slog.Error("fatal", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	cfg, err := config.Load[Config]()
+	if err != nil {
+		return err
+	}
+	if cfg.ServiceName == "" {
+		cfg.ServiceName = "auth"
+	}
+	observability.NewLogger(cfg.ServiceName, cfg.LogLevel, cfg.LogFormat)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	issuer, err := newIssuer(cfg)
+	if err != nil {
+		return err
+	}
+	jwks, err := issuer.JWKS()
+	if err != nil {
+		return err
+	}
+
+	pool, err := pgxutil.NewPool(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	if cfg.MigrateOnBoot {
+		if err := pgxutil.Migrate(ctx, pool, migrations.FS); err != nil {
+			return err
+		}
+	}
+
+	ids, err := idgen.New(cfg.NodeID)
+	if err != nil {
+		return fmt.Errorf("idgen: %w", err)
+	}
+	svc, err := service.New(pool, ids, issuer, cfg.RefreshTokenTTL)
+	if err != nil {
+		return err
+	}
+
+	mux := http.NewServeMux()
+	mux.Handle(authv1connect.NewAuthServiceHandler(
+		handler.New(svc),
+		connect.WithInterceptors(authctx.Interceptor()),
+	))
+	mux.Handle("GET /.well-known/jwks.json", handler.JWKS(jwks))
+
+	g, ctx := errgroup.WithContext(ctx)
+	if cfg.OutboxRelay {
+		kafka, err := kafkax.NewClient(ctx, cfg.Kafka, cfg.ServiceName)
+		if err != nil {
+			return err
+		}
+		defer kafka.Close()
+		relay := outbox.NewRelay(pool, kafka)
+		g.Go(func() error { return relay.Run(ctx) })
+	}
+	g.Go(func() error { return cleanupLoop(ctx, svc) })
+	g.Go(func() error {
+		return server.Run(ctx, server.Options{
+			Addr:    cfg.HTTPAddr,
+			Handler: mux,
+			Ready:   []server.Check{pool.Ping},
+		})
+	})
+	return g.Wait()
+}
+
+func newIssuer(cfg Config) (*token.Issuer, error) {
+	priv, err := token.ParseSeed(cfg.JWTSigningKey)
+	if err != nil {
+		return nil, err
+	}
+	var prev []token.PublicKey
+	for _, item := range strings.Split(cfg.JWTPreviousPublicKeys, ",") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
+		}
+		kid, b64, ok := strings.Cut(item, "=")
+		pub, err := base64.StdEncoding.DecodeString(b64)
+		if !ok || kid == "" || err != nil || len(pub) != ed25519.PublicKeySize {
+			return nil, fmt.Errorf("JWT_PREVIOUS_PUBLIC_KEYS: malformed entry %q", item)
+		}
+		prev = append(prev, token.PublicKey{ID: kid, Key: pub})
+	}
+	return token.NewIssuer(token.IssuerConfig{
+		Signing:  token.Key{ID: cfg.JWTKeyID, PrivateKey: priv},
+		Previous: prev,
+		Issuer:   cfg.JWTIssuer,
+		Audience: cfg.JWTAudience,
+		TTL:      cfg.AccessTokenTTL,
+	})
+}
+
+// cleanupLoop 每小時刪除過期的 refresh token。
+func cleanupLoop(ctx context.Context, svc *service.Service) error {
+	t := time.NewTicker(time.Hour)
+	defer t.Stop()
+	for {
+		if n, err := svc.DeleteExpired(ctx); err != nil && ctx.Err() == nil {
+			slog.WarnContext(ctx, "delete expired refresh tokens failed", "err", err)
+		} else if n > 0 {
+			slog.InfoContext(ctx, "deleted expired refresh tokens", "count", n)
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-t.C:
+		}
+	}
+}

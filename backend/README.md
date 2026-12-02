@@ -7,7 +7,7 @@
 ## 結構
 - `contracts/`：API 唯一定義來源（Protobuf），合併後打 tag `contracts/vX.Y.Z`
 - `gen/`：`buf generate` 產物（commit 進 repo，勿手改）
-- `services/`：各自獨立部署、各自的資料庫。目前已有：`tweet`
+- `services/`：各自獨立部署、各自的資料庫。目前已有：`tweet`、`auth`
 - `libs/`：基礎設施共用（config、log、idgen、authctx、server、pgxutil、kafkax、outbox、testutil），不放業務邏輯
 - `deploy/Dockerfile`：所有服務共用（`--build-arg SERVICE=<name>`）
 
@@ -23,6 +23,7 @@ docker compose up -d
 # 在 backend/
 make db-create      # 為每個服務建立獨立 database
 make run-tweet      # 啟動 tweet 服務於 :8081（自動 migrate；outbox relay 把事件送進 Kafka）
+make run-auth       # 啟動 auth 服務於 :8082（使用 Makefile 內的開發用 JWT 金鑰）
 make generate       # 改了 .proto 或 queries/*.sql 後重新產生
 make test           # 含 testcontainers 整合測試（需要 Docker）
 make test-short     # 只跑不需 Docker 的測試
@@ -37,3 +38,17 @@ curl -XPOST localhost:8081/twitterlike.tweet.v1.TweetService/CreateTweet \
 ```
 
 `X-Twitterlike-User-Id` 正式環境由 gateway 驗證 JWT 後填入（見 `libs/authctx`）。
+
+註冊 / 登入（不需事先登入）：
+
+```bash
+curl -XPOST localhost:8082/twitterlike.auth.v1.AuthService/Register \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"alice@example.com","password":"correct horse"}'
+curl localhost:8082/.well-known/jwks.json   # gateway 驗章用的公鑰
+```
+
+### JWT 金鑰
+- 產生：`head -c32 /dev/urandom | base64`，放入 `JWT_SIGNING_KEY`，並給一個新的 `JWT_KEY_ID`。
+- 輪替：換上新金鑰與新 kid，把舊公鑰放進 `JWT_PREVIOUS_PUBLIC_KEYS`（`kid=base64公鑰`），
+  等舊 access token 全部過期（預設 15 分鐘）後再移除。
