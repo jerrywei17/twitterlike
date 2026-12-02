@@ -23,6 +23,7 @@ import (
 	"github.com/twitterlike/backend/libs/rpcclient"
 	"github.com/twitterlike/backend/libs/server"
 	"github.com/twitterlike/backend/services/timeline/internal/handler"
+	"github.com/twitterlike/backend/services/timeline/internal/rebuild"
 	"github.com/twitterlike/backend/services/timeline/internal/service"
 	"github.com/twitterlike/backend/services/timeline/internal/store"
 )
@@ -63,11 +64,13 @@ func run() error {
 
 	hc := rpcclient.NewHTTPClient(cfg.UpstreamTimeout)
 	grpc := connect.WithGRPC()
+	st := store.New(rdb)
+	graph := graphv1connect.NewGraphServiceClient(hc, cfg.GraphURL, grpc)
+	tweets := tweetv1connect.NewTweetServiceClient(hc, cfg.TweetURL, grpc)
 	svc := service.New(
-		store.New(rdb),
-		graphv1connect.NewGraphServiceClient(hc, cfg.GraphURL, grpc),
-		tweetv1connect.NewTweetServiceClient(hc, cfg.TweetURL, grpc),
+		st, graph, tweets,
 		userv1connect.NewUserServiceClient(hc, cfg.UserURL, grpc),
+		rebuild.New(st, tweets, graph),
 		cfg.CelebrityThreshold,
 	)
 

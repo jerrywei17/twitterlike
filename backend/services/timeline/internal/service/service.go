@@ -12,6 +12,7 @@ import (
 	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
 	userv1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
 	"github.com/twitterlike/backend/libs/pagetoken"
+	"github.com/twitterlike/backend/services/timeline/internal/rebuild"
 	"github.com/twitterlike/backend/services/timeline/internal/store"
 )
 
@@ -42,11 +43,12 @@ type Service struct {
 	graph              Graph
 	tweets             Tweets
 	users              Users
+	rebuild            *rebuild.Rebuilder
 	celebrityThreshold int64
 }
 
-func New(st *store.Store, graph Graph, tweets Tweets, users Users, celebrityThreshold int64) *Service {
-	return &Service{store: st, graph: graph, tweets: tweets, users: users, celebrityThreshold: celebrityThreshold}
+func New(st *store.Store, graph Graph, tweets Tweets, users Users, rb *rebuild.Rebuilder, celebrityThreshold int64) *Service {
+	return &Service{store: st, graph: graph, tweets: tweets, users: users, rebuild: rb, celebrityThreshold: celebrityThreshold}
 }
 
 type Page struct {
@@ -78,6 +80,7 @@ func (s *Service) Home(ctx context.Context, userID int64, pageSize int32, pageTo
 	for _, id := range pop.GetUserIds() {
 		keys = append(keys, store.UserKey(id))
 	}
+	s.ensureComplete(ctx, userID, pop.GetUserIds(), keys)
 
 	ids, err := s.store.Page(ctx, keys, before, int64(pageSize)+1) // 多取一筆判斷是否有下一頁
 	if err != nil {
@@ -93,6 +96,30 @@ func (s *Service) Home(ctx context.Context, userID int64, pageSize int32, pageTo
 		return Page{}, err
 	}
 	return Page{Items: items, NextPageToken: next}, nil
+}
+
+// ensureComplete 重建沒有完整標記的首頁與大帳號近期貼文（新使用者第一次讀取、或 Redis 遺失資料後）。
+// 重建失敗時降級：用現有內容回應，下次讀取再試。
+func (s *Service) ensureComplete(ctx context.Context, userID int64, popular []int64, keys []string) {
+	done, err := s.store.Complete(ctx, keys...)
+	if err != nil {
+		slog.WarnContext(ctx, "check timeline completeness failed", "err", err)
+		return
+	}
+	if !done[0] {
+		if err := s.rebuild.Home(ctx, userID); err != nil {
+			slog.WarnContext(ctx, "rebuild home timeline failed", "user_id", userID, "err", err)
+		}
+	}
+	var missing []int64
+	for i, ok := range done[1:] {
+		if !ok {
+			missing = append(missing, popular[i])
+		}
+	}
+	if err := s.rebuild.UserLists(ctx, missing); err != nil {
+		slog.WarnContext(ctx, "rebuild recent tweets failed", "err", err)
+	}
 }
 
 // hydrate 依 ids 順序組出貼文與作者；已刪除的貼文或作者會被略過。

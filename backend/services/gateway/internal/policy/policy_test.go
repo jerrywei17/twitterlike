@@ -10,6 +10,7 @@ import (
 func TestInternalOnlyNotExposed(t *testing.T) {
 	for _, p := range []string{
 		tweetv1connect.TweetServiceBatchGetTweetsProcedure,
+		tweetv1connect.TweetServiceBatchListRecentTweetIdsProcedure,
 		graphv1connect.GraphServiceListPopularFollowingProcedure,
 	} {
 		if _, ok := Routes()[p]; ok {

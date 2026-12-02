@@ -15,6 +15,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
 	"github.com/twitterlike/backend/libs/config"
 	"github.com/twitterlike/backend/libs/consumer"
 	"github.com/twitterlike/backend/libs/kafkax"
@@ -23,6 +24,7 @@ import (
 	"github.com/twitterlike/backend/libs/rpcclient"
 	"github.com/twitterlike/backend/libs/server"
 	"github.com/twitterlike/backend/services/timeline/internal/fanout"
+	"github.com/twitterlike/backend/services/timeline/internal/rebuild"
 	"github.com/twitterlike/backend/services/timeline/internal/store"
 )
 
@@ -32,6 +34,7 @@ type Config struct {
 	Kafka         kafkax.Config
 	ConsumerGroup string `env:"KAFKA_CONSUMER_GROUP" envDefault:"fanout"`
 	GraphURL      string `env:"GRAPH_URL,required"`
+	TweetURL      string `env:"TWEET_URL,required"`
 	// 須與 timeline 設定相同。
 	CelebrityThreshold int64         `env:"CELEBRITY_FOLLOWER_THRESHOLD" envDefault:"10000"`
 	BackfillCount      int64         `env:"FOLLOW_BACKFILL_COUNT" envDefault:"50"`
@@ -61,8 +64,11 @@ func run() error {
 	rdb := redisx.NewClient(cfg.Redis)
 	defer rdb.Close()
 
-	graph := graphv1connect.NewGraphServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.GraphURL, connect.WithGRPC())
-	f := fanout.New(store.New(rdb), graph, fanout.Config{
+	hc := rpcclient.NewHTTPClient(cfg.UpstreamTimeout)
+	graph := graphv1connect.NewGraphServiceClient(hc, cfg.GraphURL, connect.WithGRPC())
+	tweets := tweetv1connect.NewTweetServiceClient(hc, cfg.TweetURL, connect.WithGRPC())
+	st := store.New(rdb)
+	f := fanout.New(st, graph, rebuild.New(st, tweets, graph), fanout.Config{
 		CelebrityThreshold: cfg.CelebrityThreshold,
 		BackfillCount:      cfg.BackfillCount,
 	})

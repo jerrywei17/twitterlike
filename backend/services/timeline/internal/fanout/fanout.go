@@ -15,6 +15,7 @@ import (
 	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
 	graphv1 "github.com/twitterlike/backend/gen/twitterlike/graph/v1"
 	"github.com/twitterlike/backend/libs/consumer"
+	"github.com/twitterlike/backend/services/timeline/internal/rebuild"
 	"github.com/twitterlike/backend/services/timeline/internal/store"
 )
 
@@ -28,6 +29,7 @@ const (
 
 // Graph 是 fanout 需要的 graph 服務 API（graphv1connect.GraphServiceClient 滿足此介面）。
 type Graph interface {
+	rebuild.Graph
 	GetFollowCounts(context.Context, *graphv1.GetFollowCountsRequest) (*graphv1.GetFollowCountsResponse, error)
 	ListFollowers(context.Context, *graphv1.ListFollowersRequest) (*graphv1.ListFollowersResponse, error)
 }
@@ -40,13 +42,14 @@ type Config struct {
 }
 
 type Fanout struct {
-	store *store.Store
-	graph Graph
-	cfg   Config
+	store   *store.Store
+	graph   Graph
+	rebuild *rebuild.Rebuilder
+	cfg     Config
 }
 
-func New(st *store.Store, graph Graph, cfg Config) *Fanout {
-	return &Fanout{store: st, graph: graph, cfg: cfg}
+func New(st *store.Store, graph Graph, rb *rebuild.Rebuilder, cfg Config) *Fanout {
+	return &Fanout{store: st, graph: graph, rebuild: rb, cfg: cfg}
 }
 
 // TweetCreated 推送新貼文給作者的追蹤者（大帳號除外）。
@@ -97,10 +100,17 @@ func Handlers(f *Fanout) map[string]consumer.Handler {
 		name(&eventsv1.TweetDeleted{}): decode(func(ctx context.Context, ev *eventsv1.TweetDeleted) error {
 			return f.store.RemoveTweet(ctx, ev.GetAuthorId(), ev.GetTweetId())
 		}),
+		// 回填與移除都依賴作者近期貼文，先確保它是完整的（Redis 遺失資料時從 tweet 服務重建）。
 		name(&eventsv1.UserFollowed{}): decode(func(ctx context.Context, ev *eventsv1.UserFollowed) error {
+			if err := f.rebuild.EnsureUserLists(ctx, ev.GetFolloweeId()); err != nil {
+				return err
+			}
 			return f.store.Backfill(ctx, ev.GetFollowerId(), ev.GetFolloweeId(), f.cfg.BackfillCount)
 		}),
 		name(&eventsv1.UserUnfollowed{}): decode(func(ctx context.Context, ev *eventsv1.UserUnfollowed) error {
+			if err := f.rebuild.EnsureUserLists(ctx, ev.GetFolloweeId()); err != nil {
+				return err
+			}
 			return f.store.RemoveAuthor(ctx, ev.GetFollowerId(), ev.GetFolloweeId())
 		}),
 		name(&eventsv1.UserDeleted{}): decode(func(ctx context.Context, ev *eventsv1.UserDeleted) error {

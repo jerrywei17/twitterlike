@@ -16,12 +16,14 @@ import (
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
 	"github.com/twitterlike/backend/libs/authctx"
 	"github.com/twitterlike/backend/libs/config"
+	"github.com/twitterlike/backend/libs/consumer"
 	"github.com/twitterlike/backend/libs/idgen"
 	"github.com/twitterlike/backend/libs/kafkax"
 	"github.com/twitterlike/backend/libs/observability"
 	"github.com/twitterlike/backend/libs/outbox"
 	"github.com/twitterlike/backend/libs/pgxutil"
 	"github.com/twitterlike/backend/libs/server"
+	"github.com/twitterlike/backend/services/tweet/internal/events"
 	"github.com/twitterlike/backend/services/tweet/internal/handler"
 	"github.com/twitterlike/backend/services/tweet/internal/service"
 	"github.com/twitterlike/backend/services/tweet/migrations"
@@ -35,6 +37,8 @@ type Config struct {
 	Kafka         kafkax.Config
 	// 關閉時只寫 outbox 不送 Kafka（例如另外部署獨立的 relay）。
 	OutboxRelay bool `env:"OUTBOX_RELAY_ENABLED" envDefault:"true"`
+	// 消費 auth 事件（帳號刪除時刪除其貼文）。
+	ConsumerGroup string `env:"KAFKA_CONSUMER_GROUP" envDefault:"tweet"`
 }
 
 func main() {
@@ -91,6 +95,16 @@ func run() error {
 		relay := outbox.NewRelay(pool, kafka)
 		g.Go(func() error { return relay.Run(ctx) })
 	}
+	cons, err := consumer.New(ctx, cfg.Kafka, cfg.ServiceName, consumer.Config{
+		Group:    cfg.ConsumerGroup,
+		Topics:   []string{events.TopicAuthEvents},
+		Handlers: events.Handlers(svc),
+	})
+	if err != nil {
+		return err
+	}
+	defer cons.Close()
+	g.Go(func() error { return cons.Run(ctx) })
 	g.Go(func() error {
 		return server.Run(ctx, server.Options{
 			Addr:    cfg.HTTPAddr,

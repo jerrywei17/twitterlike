@@ -24,6 +24,10 @@ service TweetService {
   rpc ListUserTweets(ListUserTweetsRequest) returns (ListUserTweetsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 多位使用者各自最新的貼文 ID（不含回覆）。內部服務用：重建 timeline 快取。
+  rpc BatchListRecentTweetIds(BatchListRecentTweetIdsRequest) returns (BatchListRecentTweetIdsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // 某則貼文的直接回覆，最早在前。
   rpc ListReplies(ListRepliesRequest) returns (ListRepliesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -107,4 +111,22 @@ message ListRepliesRequest {
 message ListRepliesResponse {
   repeated Tweet tweets = 1;
   string next_page_token = 2;
+}
+
+message BatchListRecentTweetIdsRequest {
+  // 最多 100 個。
+  repeated int64 user_ids = 1;
+  // 每位使用者最多回傳幾則，1–200。
+  int32 limit_per_user = 2;
+}
+
+message BatchListRecentTweetIdsResponse {
+  // 沒有貼文的使用者不會出現。
+  repeated UserTweetIds users = 1;
+}
+
+message UserTweetIds {
+  int64 user_id = 1;
+  // 最新在前。
+  repeated int64 tweet_ids = 2;
 }

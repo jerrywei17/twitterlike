@@ -72,6 +72,34 @@ func TestStore(t *testing.T) {
 	want(page([]string{HomeKey(2), UserKey(1), HomeKey(1), "tl:home:missing"}, 0, 4), 15, 14, 13, 12)
 	want(page([]string{HomeKey(2), UserKey(1), HomeKey(1)}, base+11, 10), 3, 2, 1, 0)
 
+	// 完整標記：不出現在分頁、回填、移除中，也不被裁掉
+	if c, _ := s.Complete(ctx, HomeKey(5)); c[0] {
+		t.Error("new key marked complete")
+	}
+	if err := s.FillHome(ctx, 5, []int64{base + 20, base + 21}); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []int64{22, 23, 24, 25, 26} {
+		_ = s.PushToHomes(ctx, []int64{5}, base+id)
+	}
+	if c, _ := s.Complete(ctx, HomeKey(5), HomeKey(6)); !c[0] || c[1] {
+		t.Errorf("complete = %v, want [true false]", c)
+	}
+	want(page([]string{HomeKey(5)}, 0, 10), 26, 25, 24, 23, 22)
+	if err := s.FillUser(ctx, 7, []int64{base + 30}); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.Backfill(ctx, 8, 7, 5)
+	want(page([]string{HomeKey(8)}, 0, 10), 30)
+	if c, _ := s.Complete(ctx, HomeKey(8)); c[0] {
+		t.Error("backfill copied the completeness marker")
+	}
+	_ = s.FillHome(ctx, 8, nil)
+	_ = s.RemoveAuthor(ctx, 8, 7)
+	if c, _ := s.Complete(ctx, HomeKey(8)); !c[0] {
+		t.Error("RemoveAuthor removed the completeness marker")
+	}
+
 	if err := s.DeleteUser(ctx, 1); err != nil {
 		t.Fatal(err)
 	}

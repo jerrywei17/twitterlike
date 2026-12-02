@@ -1,0 +1,34 @@
+// Package events 處理 tweet 服務訂閱的事件。
+package events
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+
+	"google.golang.org/protobuf/proto"
+
+	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
+	"github.com/twitterlike/backend/libs/consumer"
+	"github.com/twitterlike/backend/services/tweet/internal/service"
+)
+
+const TopicAuthEvents = "auth.events.v1"
+
+// Handlers 回傳事件處理函式。刪除所有貼文本身是冪等的，不需要 inbox 去重。
+func Handlers(svc *service.Service) map[string]consumer.Handler {
+	return map[string]consumer.Handler{
+		string(proto.MessageName(&eventsv1.UserDeleted{})): func(ctx context.Context, e consumer.Event) error {
+			var ev eventsv1.UserDeleted
+			if err := proto.Unmarshal(e.Payload, &ev); err != nil {
+				return consumer.Permanent(fmt.Errorf("decode UserDeleted: %w", err))
+			}
+			n, err := svc.DeleteAllByAuthor(ctx, ev.GetUserId())
+			if err != nil {
+				return err
+			}
+			slog.InfoContext(ctx, "deleted tweets of deleted user", "user_id", ev.GetUserId(), "tweets", n)
+			return nil
+		},
+	}
+}

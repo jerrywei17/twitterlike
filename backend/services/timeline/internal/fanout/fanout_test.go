@@ -12,8 +12,10 @@ import (
 
 	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
 	graphv1 "github.com/twitterlike/backend/gen/twitterlike/graph/v1"
+	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
 	"github.com/twitterlike/backend/libs/consumer"
 	"github.com/twitterlike/backend/libs/testutil/redistest"
+	"github.com/twitterlike/backend/services/timeline/internal/rebuild"
 	"github.com/twitterlike/backend/services/timeline/internal/store"
 )
 
@@ -48,6 +50,23 @@ func (g *fakeGraph) ListFollowers(_ context.Context, r *graphv1.ListFollowersReq
 	return resp, nil
 }
 
+func (g *fakeGraph) ListFollowing(context.Context, *graphv1.ListFollowingRequest) (*graphv1.ListFollowingResponse, error) {
+	return &graphv1.ListFollowingResponse{}, nil
+}
+
+// fakeTweets 模擬 tweet 服務：作者 1 在 Redis 之外還有一則較舊的貼文 50（用來驗證回填前會重建）。
+type fakeTweets struct{}
+
+func (fakeTweets) BatchListRecentTweetIds(_ context.Context, r *tweetv1.BatchListRecentTweetIdsRequest) (*tweetv1.BatchListRecentTweetIdsResponse, error) {
+	resp := &tweetv1.BatchListRecentTweetIdsResponse{}
+	for _, u := range r.GetUserIds() {
+		if u == 1 {
+			resp.Users = append(resp.Users, &tweetv1.UserTweetIds{UserId: 1, TweetIds: []int64{50}})
+		}
+	}
+	return resp, nil
+}
+
 func ev(t *testing.T, m proto.Message) consumer.Event {
 	b, err := proto.Marshal(m)
 	if err != nil {
@@ -63,7 +82,7 @@ func TestFanout(t *testing.T) {
 		1: {10, 11, 12, 13, 14}, // 一般帳號（跨 3 頁）
 		2: {10, 11, 12, 13, 14, 15},
 	}}
-	hs := Handlers(New(st, g, Config{CelebrityThreshold: 6, BackfillCount: 2}))
+	hs := Handlers(New(st, g, rebuild.New(st, fakeTweets{}, g), Config{CelebrityThreshold: 6, BackfillCount: 3}))
 	handle := func(m proto.Message) {
 		t.Helper()
 		e := ev(t, m)
@@ -108,9 +127,9 @@ func TestFanout(t *testing.T) {
 	g.failList = false
 	handle(&eventsv1.TweetCreated{TweetId: 101, AuthorId: 1})
 
-	// 追蹤回填最近 2 則；取消追蹤全部移除
+	// 追蹤：先重建作者近期貼文（補回 50），再回填最近 3 則；取消追蹤全部移除
 	handle(&eventsv1.UserFollowed{FollowerId: 20, FolloweeId: 1})
-	if got := home(20); !slices.Equal(got, []int64{101, 100}) {
+	if got := home(20); !slices.Equal(got, []int64{101, 100, 50}) {
 		t.Errorf("backfill: home(20) = %v", got)
 	}
 	handle(&eventsv1.UserUnfollowed{FollowerId: 20, FolloweeId: 1})
@@ -133,7 +152,7 @@ func TestFanout(t *testing.T) {
 		t.Errorf("after delete: home(1) = %v", got)
 	}
 	handle(&eventsv1.UserFollowed{FollowerId: 21, FolloweeId: 1})
-	if got := home(21); !slices.Equal(got, []int64{100}) {
+	if got := home(21); !slices.Equal(got, []int64{100, 50}) {
 		t.Errorf("backfill after delete: home(21) = %v", got)
 	}
 

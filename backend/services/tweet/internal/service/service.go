@@ -198,6 +198,73 @@ func (s *Service) ListReplies(ctx context.Context, tweetID int64, pageSize int32
 	return page(rows, limit), nil
 }
 
+const (
+	MaxRecentUsers   = 100
+	MaxRecentPerUser = 200
+	purgeBatchSize   = 1000
+)
+
+// RecentIDsByAuthors 回傳每位作者最新的貼文 ID（不含回覆，最新在前）；沒有貼文的作者不會出現。
+func (s *Service) RecentIDsByAuthors(ctx context.Context, authorIDs []int64, perAuthor int32) (map[int64][]int64, error) {
+	if len(authorIDs) > MaxRecentUsers {
+		return nil, fmt.Errorf("%w: at most %d user ids", ErrInvalidArgument, MaxRecentUsers)
+	}
+	if perAuthor < 1 || perAuthor > MaxRecentPerUser {
+		return nil, fmt.Errorf("%w: limit_per_user must be 1-%d", ErrInvalidArgument, MaxRecentPerUser)
+	}
+	out := map[int64][]int64{}
+	if len(authorIDs) == 0 {
+		return out, nil
+	}
+	rows, err := store.New(s.pool).RecentPostIDsByAuthors(ctx, store.RecentPostIDsByAuthorsParams{AuthorIds: authorIDs, PerAuthor: perAuthor})
+	if err != nil {
+		return nil, fmt.Errorf("recent ids: %w", err)
+	}
+	for _, r := range rows {
+		out[r.AuthorID] = append(out[r.AuthorID], r.ID)
+	}
+	return out, nil
+}
+
+// DeleteAllByAuthor 刪除作者的所有貼文（帳號刪除時），並修正其回覆對象的回覆數。
+// 每批一個交易，避免大帳號產生超大交易；中途失敗重試時從剩下的繼續（冪等）。
+// 不逐則發出 TweetDeleted：消費端應處理 UserDeleted。
+func (s *Service) DeleteAllByAuthor(ctx context.Context, authorID int64) (int, error) {
+	total := 0
+	for {
+		var n int
+		err := pgxutil.InTx(ctx, s.pool, func(tx pgx.Tx) error {
+			q := store.New(tx)
+			parents, err := q.DeleteTweetsOfAuthor(ctx, store.DeleteTweetsOfAuthorParams{AuthorID: authorID, MaxRows: purgeBatchSize})
+			if err != nil {
+				return fmt.Errorf("delete tweets: %w", err)
+			}
+			n = len(parents)
+			counts := map[int64]int64{}
+			for _, p := range parents {
+				if p != 0 {
+					counts[p]++
+				}
+			}
+			if len(counts) == 0 {
+				return nil
+			}
+			ids, ns := make([]int64, 0, len(counts)), make([]int64, 0, len(counts))
+			for id, c := range counts {
+				ids, ns = append(ids, id), append(ns, c)
+			}
+			return q.SubtractReplyCounts(ctx, store.SubtractReplyCountsParams{AuthorID: authorID, Ids: ids, Counts: ns})
+		})
+		if err != nil {
+			return total, err
+		}
+		total += n
+		if n < purgeBatchSize {
+			return total, nil
+		}
+	}
+}
+
 const pageTokenPrefix = "tw1:"
 
 // pageArgs 驗證分頁參數；沒有 token 時游標為 start。

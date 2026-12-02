@@ -274,3 +274,72 @@ func TestConcurrentDelete(t *testing.T) {
 		t.Errorf("successes = %d, reply_count = %d; want 1, 1", ok.Load(), got.ReplyCount)
 	}
 }
+
+func TestRecentIDsAndPurge(t *testing.T) {
+	pool := pgtest.New(t, migrations.FS)
+	ids, _ := idgen.New(1)
+	svc := New(pool, ids)
+	ctx := context.Background()
+	mk := func(author int64, replyTo int64) store.Tweet {
+		t.Helper()
+		tw, err := svc.Create(ctx, author, "x", replyTo)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tw
+	}
+	a1, a2, a3 := mk(1, 0), mk(1, 0), mk(1, 0)
+	b1 := mk(2, 0)
+	mk(1, b1.ID) // 1 回覆 2：不算在近期貼文；刪除帳號時要扣 b1 的回覆數
+	mk(1, a1.ID) // 自己回覆自己
+	mk(2, a2.ID) // 2 回覆 1：1 刪除後成為孤兒回覆
+
+	got, err := svc.RecentIDsByAuthors(ctx, []int64{1, 2, 3}, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cmp.Equal(got, map[int64][]int64{1: {a3.ID, a2.ID}, 2: {b1.ID}}) {
+		t.Errorf("recent = %v", got)
+	}
+	for _, c := range []struct {
+		users []int64
+		per   int32
+	}{{make([]int64, MaxRecentUsers+1), 1}, {[]int64{1}, 0}, {[]int64{1}, MaxRecentPerUser + 1}} {
+		if _, err := svc.RecentIDsByAuthors(ctx, c.users, c.per); !errors.Is(err, ErrInvalidArgument) {
+			t.Errorf("users=%d per=%d: err = %v", len(c.users), c.per, err)
+		}
+	}
+
+	n, err := svc.DeleteAllByAuthor(ctx, 1)
+	if err != nil || n != 5 {
+		t.Fatalf("purge = %d, %v; want 5", n, err)
+	}
+	if n, err := svc.DeleteAllByAuthor(ctx, 1); err != nil || n != 0 { // 重送
+		t.Fatalf("purge again = %d, %v", n, err)
+	}
+	b, _ := svc.Get(ctx, b1.ID)
+	if b.ReplyCount != 0 {
+		t.Errorf("b1 reply_count = %d, want 0", b.ReplyCount)
+	}
+	var left int
+	_ = pool.QueryRow(ctx, `SELECT count(*) FROM tweets`).Scan(&left)
+	if left != 2 {
+		t.Errorf("remaining tweets = %d, want 2 (user 2's)", left)
+	}
+}
+
+// 超過一批的貼文也要全部刪除。
+func TestPurgeMultipleBatches(t *testing.T) {
+	pool := pgtest.New(t, migrations.FS)
+	ids, _ := idgen.New(1)
+	svc := New(pool, ids)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `INSERT INTO tweets (id, author_id, text, created_at, conversation_id)
+		SELECT g, 1, 'x', now(), g FROM generate_series(1, $1) g`, purgeBatchSize*2+5); err != nil {
+		t.Fatal(err)
+	}
+	n, err := svc.DeleteAllByAuthor(ctx, 1)
+	if err != nil || n != purgeBatchSize*2+5 {
+		t.Fatalf("purge = %d, %v", n, err)
+	}
+}

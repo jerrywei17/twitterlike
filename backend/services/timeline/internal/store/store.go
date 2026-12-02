@@ -2,6 +2,10 @@
 //
 // 兩者都是只存貼文 ID 的 sorted set。Snowflake ID 超過 2^53，放進 float64 score 會失去精度，
 // 因此所有成員 score 皆為 0，成員為 19 位數補零的 ID：字典序即時間順序，以 BYLEX 精確分頁。
+//
+// 完整標記：從資料來源（tweet、graph）重建過的 set 含有成員 "~"。它在字典序上大於所有數字，
+// 不會被裁掉，分頁時也排除在外。沒有標記的 set 可能不完整（例如 Redis 資料遺失後只收到新的推送），
+// 讀取前需重建（見 internal/rebuild）。
 package store
 
 import (
@@ -38,14 +42,26 @@ func UserKey(userID int64) string { return "tl:user:" + strconv.FormatInt(userID
 
 func member(id int64) string { return fmt.Sprintf("%019d", id) }
 
+const complete = "~"
+
+// 排除完整標記的上界。
+const top = "(" + complete
+
 func addTrim(ctx context.Context, p redis.Pipeliner, key string, capacity int64, members ...string) {
 	zs := make([]redis.Z, len(members))
 	for i, m := range members {
 		zs[i] = redis.Z{Member: m}
 	}
 	p.ZAdd(ctx, key, zs...)
-	p.ZRemRangeByRank(ctx, key, 0, -(capacity + 1)) // 只留最新的 capacity 則
+	trimScript.Eval(ctx, p, []string{key}, capacity)
 }
+
+// trimScript 只留最新的 ARGV[1] 則貼文；有完整標記時多留一個位置給它（它排在最後，不會被裁掉）。
+var trimScript = redis.NewScript(`
+local keep = tonumber(ARGV[1])
+if redis.call('ZSCORE', KEYS[1], '` + complete + `') then keep = keep + 1 end
+return redis.call('ZREMRANGEBYRANK', KEYS[1], 0, -(keep + 1))
+`)
 
 // AddTweet 把新貼文寫入作者的近期貼文與作者自己的首頁。
 func (s *Store) AddTweet(ctx context.Context, authorID, tweetID int64) error {
@@ -71,7 +87,7 @@ func (s *Store) PushToHomes(ctx context.Context, userIDs []int64, tweetID int64)
 
 // Backfill 把 followee 最近 n 則貼文放進 follower 的首頁（剛追蹤時）。
 func (s *Store) Backfill(ctx context.Context, followerID, followeeID int64, n int64) error {
-	ms, err := s.rdb.ZRevRange(ctx, UserKey(followeeID), 0, n-1).Result()
+	ms, err := s.rdb.ZRangeArgs(ctx, redis.ZRangeArgs{Key: UserKey(followeeID), Start: top, Stop: "-", ByLex: true, Rev: true, Count: n}).Result()
 	if err != nil || len(ms) == 0 {
 		return err
 	}
@@ -84,7 +100,7 @@ func (s *Store) Backfill(ctx context.Context, followerID, followeeID int64, n in
 // RemoveAuthor 從 follower 的首頁移除 followee 的貼文（取消追蹤時）。
 // 只能移除仍在 followee 近期貼文中的那些；更舊的會隨首頁上限自然淘汰。
 func (s *Store) RemoveAuthor(ctx context.Context, followerID, followeeID int64) error {
-	ms, err := s.rdb.ZRange(ctx, UserKey(followeeID), 0, -1).Result()
+	ms, err := s.rdb.ZRangeArgs(ctx, redis.ZRangeArgs{Key: UserKey(followeeID), Start: top, Stop: "-", ByLex: true, Rev: true}).Result()
 	if err != nil || len(ms) == 0 {
 		return err
 	}
@@ -105,6 +121,45 @@ func (s *Store) RemoveTweet(ctx context.Context, authorID, tweetID int64) error 
 	return err
 }
 
+// Complete 回傳各 key 是否有完整標記。
+func (s *Store) Complete(ctx context.Context, keys ...string) ([]bool, error) {
+	p := s.rdb.Pipeline()
+	cmds := make([]*redis.FloatCmd, len(keys))
+	for i, k := range keys {
+		cmds[i] = p.ZScore(ctx, k, complete)
+	}
+	if _, err := p.Exec(ctx); err != nil && err != redis.Nil {
+		return nil, err
+	}
+	out := make([]bool, len(keys))
+	for i, c := range cmds {
+		out[i] = c.Err() == nil
+	}
+	return out, nil
+}
+
+// FillHome 以重建結果補齊首頁並標記為完整。與既有內容取聯集（不會蓋掉重建期間的新推送）。
+func (s *Store) FillHome(ctx context.Context, userID int64, tweetIDs []int64) error {
+	return s.fill(ctx, HomeKey(userID), s.homeCap, tweetIDs)
+}
+
+// FillUser 以重建結果補齊作者近期貼文並標記為完整。
+func (s *Store) FillUser(ctx context.Context, authorID int64, tweetIDs []int64) error {
+	return s.fill(ctx, UserKey(authorID), s.userCap, tweetIDs)
+}
+
+func (s *Store) fill(ctx context.Context, key string, capacity int64, ids []int64) error {
+	ms := make([]string, 0, len(ids)+1)
+	for _, id := range ids {
+		ms = append(ms, member(id))
+	}
+	ms = append(ms, complete)
+	p := s.rdb.TxPipeline()
+	addTrim(ctx, p, key, capacity, ms...)
+	_, err := p.Exec(ctx)
+	return err
+}
+
 // DeleteUser 刪除使用者的首頁與近期貼文。
 func (s *Store) DeleteUser(ctx context.Context, userID int64) error {
 	return s.rdb.Del(ctx, HomeKey(userID), UserKey(userID)).Err()
@@ -112,7 +167,7 @@ func (s *Store) DeleteUser(ctx context.Context, userID int64) error {
 
 // Page 合併多個 key，回傳早於 beforeID（0 表示不限）的最新 limit 則貼文 ID（去重、由新到舊）。
 func (s *Store) Page(ctx context.Context, keys []string, beforeID int64, limit int64) ([]int64, error) {
-	upper := "+"
+	upper := top
 	if beforeID > 0 {
 		upper = "(" + member(beforeID)
 	}

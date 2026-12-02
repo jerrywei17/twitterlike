@@ -74,5 +74,5 @@ run-timeline:
 	go run ./services/timeline/cmd/timeline
 
 run-fanout:
-	LOG_FORMAT=text HTTP_ADDR=:8086 GRAPH_URL=http://localhost:8084 KAFKA_AUTO_CREATE_TOPICS=true \
+	LOG_FORMAT=text HTTP_ADDR=:8086 GRAPH_URL=http://localhost:8084 TWEET_URL=http://localhost:8081 KAFKA_AUTO_CREATE_TOPICS=true \
 	go run ./services/timeline/cmd/fanout

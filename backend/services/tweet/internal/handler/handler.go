@@ -79,6 +79,21 @@ func (h *Handler) ListReplies(ctx context.Context, req *tweetv1.ListRepliesReque
 	return &tweetv1.ListRepliesResponse{Tweets: toProtos(p.Tweets), NextPageToken: p.NextPageToken}, nil
 }
 
+func (h *Handler) BatchListRecentTweetIds(ctx context.Context, req *tweetv1.BatchListRecentTweetIdsRequest) (*tweetv1.BatchListRecentTweetIdsResponse, error) {
+	m, err := h.svc.RecentIDsByAuthors(ctx, req.GetUserIds(), req.GetLimitPerUser())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	resp := &tweetv1.BatchListRecentTweetIdsResponse{}
+	for _, uid := range req.GetUserIds() { // 依 request 順序；重複的只回一次
+		if ids, ok := m[uid]; ok {
+			resp.Users = append(resp.Users, &tweetv1.UserTweetIds{UserId: uid, TweetIds: ids})
+			delete(m, uid)
+		}
+	}
+	return resp, nil
+}
+
 func toProtos(ts []store.Tweet) []*tweetv1.Tweet {
 	out := make([]*tweetv1.Tweet, len(ts))
 	for i, t := range ts {

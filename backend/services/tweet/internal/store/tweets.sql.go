@@ -72,6 +72,38 @@ func (q *Queries) DeleteTweet(ctx context.Context, id int64) (Tweet, error) {
 	return i, err
 }
 
+const deleteTweetsOfAuthor = `-- name: DeleteTweetsOfAuthor :many
+DELETE FROM tweets
+WHERE id IN (SELECT tweets.id FROM tweets WHERE tweets.author_id = $1 LIMIT $2)
+RETURNING in_reply_to_tweet_id
+`
+
+type DeleteTweetsOfAuthorParams struct {
+	AuthorID int64
+	MaxRows  int32
+}
+
+// 帳號刪除：分批刪除（每批一個交易），回傳被刪貼文所回覆的對象以修正回覆數。
+func (q *Queries) DeleteTweetsOfAuthor(ctx context.Context, arg DeleteTweetsOfAuthorParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, deleteTweetsOfAuthor, arg.AuthorID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var in_reply_to_tweet_id int64
+		if err := rows.Scan(&in_reply_to_tweet_id); err != nil {
+			return nil, err
+		}
+		items = append(items, in_reply_to_tweet_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getTweet = `-- name: GetTweet :one
 SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count FROM tweets WHERE id = $1
 `
@@ -249,4 +281,64 @@ func (q *Queries) ListUserTweets(ctx context.Context, arg ListUserTweetsParams) 
 		return nil, err
 	}
 	return items, nil
+}
+
+const recentPostIDsByAuthors = `-- name: RecentPostIDsByAuthors :many
+SELECT a.author_id::BIGINT AS author_id, t.id
+FROM unnest($1::BIGINT[]) AS a(author_id)
+CROSS JOIN LATERAL (
+    SELECT tweets.id FROM tweets
+    WHERE tweets.author_id = a.author_id AND tweets.in_reply_to_tweet_id = 0
+    ORDER BY tweets.id DESC
+    LIMIT $2::INT
+) t
+ORDER BY 1, 2 DESC
+`
+
+type RecentPostIDsByAuthorsParams struct {
+	AuthorIds []int64
+	PerAuthor int32
+}
+
+type RecentPostIDsByAuthorsRow struct {
+	AuthorID int64
+	ID       int64
+}
+
+func (q *Queries) RecentPostIDsByAuthors(ctx context.Context, arg RecentPostIDsByAuthorsParams) ([]RecentPostIDsByAuthorsRow, error) {
+	rows, err := q.db.Query(ctx, recentPostIDsByAuthors, arg.AuthorIds, arg.PerAuthor)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RecentPostIDsByAuthorsRow
+	for rows.Next() {
+		var i RecentPostIDsByAuthorsRow
+		if err := rows.Scan(&i.AuthorID, &i.ID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const subtractReplyCounts = `-- name: SubtractReplyCounts :exec
+UPDATE tweets t SET reply_count = t.reply_count - d.n
+FROM (SELECT unnest($2::BIGINT[]) AS id, unnest($3::BIGINT[]) AS n) d
+WHERE t.id = d.id AND t.author_id <> $1
+`
+
+type SubtractReplyCountsParams struct {
+	AuthorID int64
+	Ids      []int64
+	Counts   []int64
+}
+
+// 不更新同一作者的貼文（它們也會被刪除）。
+func (q *Queries) SubtractReplyCounts(ctx context.Context, arg SubtractReplyCountsParams) error {
+	_, err := q.db.Exec(ctx, subtractReplyCounts, arg.AuthorID, arg.Ids, arg.Counts)
+	return err
 }
