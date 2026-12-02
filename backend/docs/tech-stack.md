@@ -100,12 +100,12 @@ backend/
 │     ├─ queries/*.sql                   # sqlc 輸入
 │     └─ migrations/*.sql                # goose
 ├─ libs/                                 # 只放基礎設施
-│  ├─ idgen/  observability/  authctx/  config/  server/  pgxutil/  kafkax/  redisx/  rpcclient/  outbox/  inbox/  consumer/  testutil/
-├─ deploy/Dockerfile                     # 共用，ARG SERVICE
-├─ docker-compose.services.yml           # 給 workspace compose include
+│  ├─ idgen/  observability/  authctx/  jwtauth/  config/  server/  pgxutil/  kafkax/  redisx/  rpcclient/  pagetoken/  outbox/  inbox/  consumer/  testutil/
+├─ deploy/Dockerfile                     # 共用，ARG SERVICE（與 CMD：一個服務多個執行檔時）
+├─ docker-compose.services.yml           # （規劃中）給 workspace compose include
 └─ docs/
    ├─ tech-stack.md                      # 本文件
-   └─ adr/                               # 架構決策紀錄
+   └─ adr/                               # （規劃中）架構決策紀錄
 ```
 
 規則：`services/A/internal` 不可被 `services/B` import（Go 的 `internal` 機制強制）；共用的只有 `libs/` 與 `gen/`。
