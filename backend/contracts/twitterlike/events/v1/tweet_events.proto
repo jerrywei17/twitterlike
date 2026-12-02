@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package twitterlike.events.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Kafka topic：tweet.events.v1，key = author_id（同一作者事件保序）。
+// 消費端須以 event_id 去重（at-least-once 投遞）。
+
+message TweetCreated {
+  int64 event_id = 1;
+  int64 tweet_id = 2;
+  int64 author_id = 3;
+  google.protobuf.Timestamp create_time = 4;
+}

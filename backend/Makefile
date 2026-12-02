@@ -1,0 +1,44 @@
+SERVICES := $(notdir $(wildcard services/*))
+
+.PHONY: generate lint test test-short build docker db-create run-tweet check-generated
+
+## 程式碼產生（產物 commit 進 repo）
+generate:
+	buf generate
+	@for s in $(SERVICES); do \
+		if [ -f services/$$s/sqlc.yaml ]; then (cd services/$$s && go tool sqlc generate) || exit 1; fi; \
+	done
+
+## CI 用：重新產生後不應有 diff
+check-generated: generate
+	git diff --exit-code -- gen services
+
+lint:
+	buf lint
+	go vet ./...
+
+test:
+	go test -race ./...
+
+test-short:
+	go test -short ./...
+
+build:
+	go build ./...
+
+docker:
+	@for s in $(SERVICES); do \
+		docker build --build-arg SERVICE=$$s -t twitterlike/$$s:dev -f deploy/Dockerfile . || exit 1; \
+	done
+
+## 在 workspace 的 Postgres 中為每個服務建立獨立 database
+db-create:
+	@for s in $(SERVICES); do \
+		docker compose -p twitterlike exec -T postgres psql -U twitterlike -tc "SELECT 1 FROM pg_database WHERE datname='$$s'" | grep -q 1 || \
+		docker compose -p twitterlike exec -T postgres psql -U twitterlike -c "CREATE DATABASE $$s"; \
+	done
+
+run-tweet:
+	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/tweet?sslmode=disable \
+	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8081 \
+	go run ./services/tweet/cmd/tweet

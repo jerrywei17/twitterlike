@@ -1,0 +1,83 @@
+// Package handler 把 Connect RPC 轉接到 service 層，並負責錯誤碼與型別轉換。
+package handler
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+
+	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
+	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
+	"github.com/twitterlike/backend/libs/authctx"
+	"github.com/twitterlike/backend/services/tweet/internal/service"
+	"github.com/twitterlike/backend/services/tweet/internal/store"
+)
+
+type Handler struct {
+	svc *service.Service
+}
+
+var _ tweetv1connect.TweetServiceHandler = (*Handler)(nil)
+
+func New(svc *service.Service) *Handler { return &Handler{svc: svc} }
+
+func (h *Handler) CreateTweet(ctx context.Context, req *tweetv1.CreateTweetRequest) (*tweetv1.CreateTweetResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	t, err := h.svc.Create(ctx, userID, req.GetText())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.CreateTweetResponse{Tweet: toProto(t)}, nil
+}
+
+func (h *Handler) GetTweet(ctx context.Context, req *tweetv1.GetTweetRequest) (*tweetv1.GetTweetResponse, error) {
+	t, err := h.svc.Get(ctx, req.GetId())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.GetTweetResponse{Tweet: toProto(t)}, nil
+}
+
+func (h *Handler) BatchGetTweets(ctx context.Context, req *tweetv1.BatchGetTweetsRequest) (*tweetv1.BatchGetTweetsResponse, error) {
+	ts, err := h.svc.BatchGet(ctx, req.GetIds())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	out := make([]*tweetv1.Tweet, len(ts))
+	for i, t := range ts {
+		out[i] = toProto(t)
+	}
+	return &tweetv1.BatchGetTweetsResponse{Tweets: out}, nil
+}
+
+func toProto(t store.Tweet) *tweetv1.Tweet {
+	return &tweetv1.Tweet{
+		Id:         t.ID,
+		AuthorId:   t.AuthorID,
+		Text:       t.Text,
+		CreateTime: timestamppb.New(t.CreatedAt),
+	}
+}
+
+func toConnectError(ctx context.Context, err error) error {
+	switch {
+	case errors.Is(err, service.ErrNotFound):
+		return connect.NewError(connect.CodeNotFound, err)
+	case errors.Is(err, service.ErrInvalidArgument):
+		return connect.NewError(connect.CodeInvalidArgument, err)
+	case errors.Is(err, context.Canceled):
+		return connect.NewError(connect.CodeCanceled, err)
+	case errors.Is(err, context.DeadlineExceeded):
+		return connect.NewError(connect.CodeDeadlineExceeded, err)
+	default:
+		// 不把內部錯誤細節回傳給呼叫者。
+		slog.ErrorContext(ctx, "internal error", "err", err)
+		return connect.NewError(connect.CodeInternal, errors.New("internal error"))
+	}
+}

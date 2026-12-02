@@ -69,7 +69,7 @@
 ### 4.2 事件與一致性
 - 寫 DB 與發事件使用 **Transactional Outbox**：同一個交易寫入業務資料與 outbox 表，再由 relay 送進 Kafka，避免「寫成功但事件遺失」。
 - 消費端必須**冪等**（以事件 ID 去重）。
-- 事件 schema 放在 `contracts/events/`，同樣受 `buf breaking` 保護。
+- 事件 schema 放在 `contracts/twitterlike/events/v1/`，同樣受 `buf breaking` 保護。
 
 ### 4.3 API 相容性
 - `contracts/` 只新增欄位與 RPC，不改型別、不重用欄位編號；刪除前先標 `deprecated`。
@@ -88,7 +88,7 @@ backend/
 ├─ buf.yaml  buf.gen.yaml
 ├─ contracts/
 │  ├─ twitterlike/<service>/v1/*.proto   # 對外與內部 API
-│  └─ events/v1/*.proto                  # Kafka 事件
+│  └─ twitterlike/events/v1/*.proto      # Kafka 事件
 ├─ gen/                                  # buf 產生的 Go 程式碼（commit 進 repo）
 ├─ services/
 │  └─ tweet/
@@ -100,7 +100,7 @@ backend/
 │     ├─ queries/*.sql                   # sqlc 輸入
 │     └─ migrations/*.sql                # goose
 ├─ libs/                                 # 只放基礎設施
-│  ├─ idgen/  observability/  authctx/  config/  kafkax/  outbox/  pgx/
+│  ├─ idgen/  observability/  authctx/  config/  server/  pgxutil/  testutil/  （規劃中：kafkax/  outbox/）
 ├─ deploy/Dockerfile                     # 共用，ARG SERVICE
 ├─ docker-compose.services.yml           # 給 workspace compose include
 └─ docs/

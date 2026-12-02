@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package twitterlike.tweet.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// TweetService 負責發文與讀取貼文。
+// 呼叫者身分由 gateway / mobile-bff 驗證後，以 metadata 傳入（見 libs/authctx）。
+service TweetService {
+  // 以目前使用者身分發文。
+  rpc CreateTweet(CreateTweetRequest) returns (CreateTweetResponse);
+  // 取得單則貼文。
+  rpc GetTweet(GetTweetRequest) returns (GetTweetResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 批次取得貼文（timeline hydrate 用）。找不到的 ID 不會出現在結果中。
+  rpc BatchGetTweets(BatchGetTweetsRequest) returns (BatchGetTweetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message Tweet {
+  // Snowflake ID。JSON 中以字串表示（int64），客戶端請當作不透明字串。
+  int64 id = 1;
+  int64 author_id = 2;
+  string text = 3;
+  google.protobuf.Timestamp create_time = 4;
+}
+
+message CreateTweetRequest {
+  // 1–280 個字元（Unicode code point）。
+  string text = 1;
+}
+
+message CreateTweetResponse {
+  Tweet tweet = 1;
+}
+
+message GetTweetRequest {
+  int64 id = 1;
+}
+
+message GetTweetResponse {
+  Tweet tweet = 1;
+}
+
+message BatchGetTweetsRequest {
+  // 最多 100 個。
+  repeated int64 ids = 1;
+}
+
+message BatchGetTweetsResponse {
+  // 依 request 的 ids 順序排列。
+  repeated Tweet tweets = 1;
+}

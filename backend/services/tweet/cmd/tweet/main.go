@@ -1,0 +1,83 @@
+// tweet 服務：發文與讀取貼文。
+package main
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"connectrpc.com/connect"
+
+	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
+	"github.com/twitterlike/backend/libs/authctx"
+	"github.com/twitterlike/backend/libs/config"
+	"github.com/twitterlike/backend/libs/idgen"
+	"github.com/twitterlike/backend/libs/observability"
+	"github.com/twitterlike/backend/libs/pgxutil"
+	"github.com/twitterlike/backend/libs/server"
+	"github.com/twitterlike/backend/services/tweet/internal/handler"
+	"github.com/twitterlike/backend/services/tweet/internal/service"
+	"github.com/twitterlike/backend/services/tweet/migrations"
+)
+
+type Config struct {
+	config.Common
+	DatabaseURL   string `env:"DATABASE_URL,required"`
+	NodeID        int64  `env:"NODE_ID" envDefault:"0"`             // Snowflake 節點編號，每個執行個體唯一
+	MigrateOnBoot bool   `env:"MIGRATE_ON_BOOT" envDefault:"false"` // 本機開發用；正式環境由部署流程執行
+}
+
+func main() {
+	if err := run(); err != nil {
+		slog.Error("fatal", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	cfg, err := config.Load[Config]()
+	if err != nil {
+		return err
+	}
+	if cfg.ServiceName == "" {
+		cfg.ServiceName = "tweet"
+	}
+	observability.NewLogger(cfg.ServiceName, cfg.LogLevel, cfg.LogFormat)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	pool, err := pgxutil.NewPool(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	if cfg.MigrateOnBoot {
+		if err := pgxutil.Migrate(ctx, pool, migrations.FS); err != nil {
+			return err
+		}
+	}
+
+	ids, err := idgen.New(cfg.NodeID)
+	if err != nil {
+		return fmt.Errorf("idgen: %w", err)
+	}
+
+	svc := service.New(pool, ids)
+	mux := http.NewServeMux()
+	mux.Handle(tweetv1connect.NewTweetServiceHandler(
+		handler.New(svc),
+		connect.WithInterceptors(authctx.Interceptor()),
+	))
+
+	return server.Run(ctx, server.Options{
+		Addr:    cfg.HTTPAddr,
+		Handler: mux,
+		Ready:   []server.Check{pool.Ping},
+	})
+}

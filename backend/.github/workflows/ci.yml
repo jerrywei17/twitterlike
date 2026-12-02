@@ -1,0 +1,41 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: bufbuild/buf-action@v1
+        with:
+          setup_only: true
+      - name: buf lint
+        run: buf lint
+      - name: buf breaking
+        if: github.event_name == 'pull_request'
+        run: |
+          # base 分支還沒有 contracts 時（第一次加入）沒有可比較的對象
+          if git cat-file -e "origin/${{ github.base_ref }}:contracts" 2>/dev/null; then
+            buf breaking --against ".git#ref=origin/${{ github.base_ref }}"
+          else
+            echo "no contracts on base branch; skipping"
+          fi
+      - name: generated code is up to date
+        run: make check-generated
+      - run: go vet ./...
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: latest
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - name: test
+        run: go test -race ./...
