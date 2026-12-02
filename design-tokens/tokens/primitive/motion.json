@@ -1,0 +1,14 @@
+{
+  "duration": {
+    "$type": "duration",
+    "fast":   { "$value": "100ms", "$description": "按讚、切換等即時回饋" },
+    "normal": { "$value": "200ms", "$description": "選單、popover 出現" },
+    "slow":   { "$value": "300ms", "$description": "對話框、頁面層級轉場" }
+  },
+  "easing": {
+    "$type": "cubicBezier",
+    "standard":   { "$value": [0.2, 0, 0, 1] },
+    "decelerate": { "$value": [0, 0, 0, 1], "$description": "進場" },
+    "accelerate": { "$value": [0.3, 0, 1, 1], "$description": "退場" }
+  }
+}

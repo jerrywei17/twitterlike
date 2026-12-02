@@ -1,0 +1,18 @@
+{
+  "name": "@twitterlike/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "twitterlike 三平台共用的 design tokens（DTCG JSON → CSS / Swift / Kotlin）",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check"
+  },
+  "devDependencies": {
+    "style-dictionary": "^5.8.0"
+  },
+  "packageManager": "pnpm@10.34.5"
+}

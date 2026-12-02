@@ -1,0 +1,38 @@
+{
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "sans": {
+        "$value": ["system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "sans-serif"],
+        "$description": "只有 web 使用；iOS 用系統字（SF Pro / PingFang），Android 用系統字（Roboto / Noto Sans CJK）。"
+      }
+    },
+    "size": {
+      "$type": "dimension",
+      "xs":  { "$value": "12px" },
+      "sm":  { "$value": "14px" },
+      "md":  { "$value": "15px" },
+      "lg":  { "$value": "17px" },
+      "xl":  { "$value": "20px" },
+      "2xl": { "$value": "23px" },
+      "3xl": { "$value": "31px" }
+    },
+    "line-height": {
+      "$type": "dimension",
+      "xs":  { "$value": "16px" },
+      "sm":  { "$value": "20px" },
+      "md":  { "$value": "20px" },
+      "lg":  { "$value": "24px" },
+      "xl":  { "$value": "24px" },
+      "2xl": { "$value": "28px" },
+      "3xl": { "$value": "36px" }
+    },
+    "weight": {
+      "$type": "fontWeight",
+      "regular":   { "$value": 400 },
+      "medium":    { "$value": 500 },
+      "bold":      { "$value": 700 },
+      "extrabold": { "$value": 800 }
+    }
+  }
+}
