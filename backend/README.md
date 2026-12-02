@@ -7,8 +7,8 @@
 ## 結構
 - `contracts/`：API 唯一定義來源（Protobuf），合併後打 tag `contracts/vX.Y.Z`
 - `gen/`：`buf generate` 產物（commit 進 repo，勿手改）
-- `services/`：各自獨立部署、各自的資料庫。目前已有：`gateway`、`auth`、`tweet`
-- `libs/`：基礎設施共用（config、log、idgen、authctx、jwtauth、server、pgxutil、kafkax、outbox、testutil），不放業務邏輯
+- `services/`：各自獨立部署、各自的資料庫。目前已有：`gateway`、`auth`、`user`、`tweet`
+- `libs/`：基礎設施共用（config、log、idgen、authctx、jwtauth、server、pgxutil、kafkax、outbox、inbox、consumer、testutil），不放業務邏輯
 - `deploy/Dockerfile`：所有服務共用（`--build-arg SERVICE=<name>`）
 
 ## 本機開發
@@ -24,7 +24,8 @@ docker compose up -d
 make db-create      # 為每個服務建立獨立 database
 make run-tweet      # 啟動 tweet 服務於 :8081（自動 migrate；outbox relay 把事件送進 Kafka）
 make run-auth       # 啟動 auth 服務於 :8082（使用 Makefile 內的開發用 JWT 金鑰）
-make run-gateway    # 啟動 gateway 於 :8080（對外入口；需先啟動 auth、tweet）
+make run-user       # 啟動 user 服務於 :8083（消費 auth 事件建立個人檔案）
+make run-gateway    # 啟動 gateway 於 :8080（對外入口；需先啟動 auth、tweet、user）
 make generate       # 改了 .proto 或 queries/*.sql 後重新產生
 make test           # 含 testcontainers 整合測試（需要 Docker）
 make test-short     # 只跑不需 Docker 的測試
@@ -97,3 +98,14 @@ curl localhost:8082/.well-known/jwks.json   # gateway 驗章用的公鑰
 - web 頁面呼叫 `ResetPassword(token, new_password)`。成功後該帳號所有登入都會被登出，email 視為已驗證。
 - 寄信設定：`MAIL_MODE=smtp` + `SMTP_ADDR` / `SMTP_USERNAME` / `SMTP_PASSWORD` / `MAIL_FROM`；
   `MAIL_MODE=log` 只把信寫進日誌（預設，僅供開發）。`make run-auth` 使用本機 Mailpit。
+
+### 事件
+- 生產端：在業務交易中 `outbox.Enqueue`，由 `outbox.Relay` 送進 Kafka（header：`event-id`、`event-type`）。
+- 消費端：`libs/consumer` 依 `event-type` 分派；處理函式以 `inbox.Process` 去重，並與資料變更在同一個交易。
+  暫時性錯誤會重試（暫停該批後續事件以保持順序），`consumer.Permanent` 包裝的錯誤記錄後略過。
+- 目前的事件：`auth.events.v1`（`UserRegistered`、`UserDeleted`）、`tweet.events.v1`（`TweetCreated`）。
+
+### User
+- 個人檔案由 `UserRegistered` 事件建立（預設 handle `user_xxxxxxxx`），`UserDeleted` 時刪除。
+  建立前 `GetMe` 回 `unavailable`，客戶端重試即可（通常 1 秒內）。
+- handle：4–15 字元英數與底線、不分大小寫唯一、有保留字。頭像目前只來自 Google，之後由 media 服務上傳。

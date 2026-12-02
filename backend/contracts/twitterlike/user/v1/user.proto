@@ -1,0 +1,109 @@
+syntax = "proto3";
+
+package twitterlike.user.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// UserService 管理使用者的公開個人檔案。帳號憑證屬於 AuthService。
+//
+// 個人檔案在註冊後由事件非同步建立（通常 1 秒內）；建立前呼叫 GetMe 會得到 UNAVAILABLE，請重試。
+service UserService {
+  // 取得自己的個人檔案（需登入）。
+  rpc GetMe(GetMeRequest) returns (GetMeResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 更新顯示名稱與自我介紹（需登入且 email 已驗證）。只更新有設定的欄位。
+  rpc UpdateProfile(UpdateProfileRequest) returns (UpdateProfileResponse);
+  // 變更 @handle（需登入且 email 已驗證）。已被使用：ALREADY_EXISTS；格式不符或保留字：INVALID_ARGUMENT。
+  rpc ChangeHandle(ChangeHandleRequest) returns (ChangeHandleResponse);
+  // 檢查 handle 是否可用。
+  rpc CheckHandleAvailability(CheckHandleAvailabilityRequest) returns (CheckHandleAvailabilityResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 以使用者 ID 取得個人檔案。
+  rpc GetProfile(GetProfileRequest) returns (GetProfileResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 以 handle 取得個人檔案（不分大小寫）。
+  rpc GetProfileByHandle(GetProfileByHandleRequest) returns (GetProfileByHandleResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 批次取得個人檔案（內部服務用，timeline hydrate）。找不到的 ID 不會出現在結果中。
+  rpc BatchGetProfiles(BatchGetProfilesRequest) returns (BatchGetProfilesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message Profile {
+  int64 user_id = 1;
+  // 不含 @，保留使用者輸入的大小寫。
+  string handle = 2;
+  // 可能為空字串，客戶端此時顯示 handle。
+  string display_name = 3;
+  string bio = 4;
+  // 可能為空字串。
+  string avatar_url = 5;
+  google.protobuf.Timestamp create_time = 6;
+}
+
+message GetMeRequest {}
+
+message GetMeResponse {
+  Profile profile = 1;
+}
+
+message UpdateProfileRequest {
+  // 最多 50 個字元，不可含換行。
+  optional string display_name = 1;
+  // 最多 160 個字元。
+  optional string bio = 2;
+}
+
+message UpdateProfileResponse {
+  Profile profile = 1;
+}
+
+message ChangeHandleRequest {
+  // 4–15 個字元，只能包含英文字母、數字、底線；可帶或不帶開頭的 @。
+  string handle = 1;
+}
+
+message ChangeHandleResponse {
+  Profile profile = 1;
+}
+
+message CheckHandleAvailabilityRequest {
+  string handle = 1;
+}
+
+message CheckHandleAvailabilityResponse {
+  bool available = 1;
+  // available 為 false 時的原因：INVALID、RESERVED、TAKEN。
+  string reason = 2;
+}
+
+message GetProfileRequest {
+  int64 user_id = 1;
+}
+
+message GetProfileResponse {
+  Profile profile = 1;
+}
+
+message GetProfileByHandleRequest {
+  string handle = 1;
+}
+
+message GetProfileByHandleResponse {
+  Profile profile = 1;
+}
+
+message BatchGetProfilesRequest {
+  // 最多 100 個。
+  repeated int64 user_ids = 1;
+}
+
+message BatchGetProfilesResponse {
+  // 依 request 順序；重複的 ID 只回傳一次。
+  repeated Profile profiles = 1;
+}

@@ -5,6 +5,7 @@ package policy
 import (
 	"github.com/twitterlike/backend/gen/twitterlike/auth/v1/authv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
 )
 
 // Access 是 RPC 需要的身分。
@@ -34,6 +35,7 @@ const (
 const (
 	UpstreamAuth  = "auth"
 	UpstreamTweet = "tweet"
+	UpstreamUser  = "user"
 )
 
 type Route struct {
@@ -61,5 +63,13 @@ func Routes() map[string]Route {
 		// tweet（BatchGetTweets 只給內部服務，不開放）
 		tweetv1connect.TweetServiceCreateTweetProcedure: {UpstreamTweet, Verified, RateWrite},
 		tweetv1connect.TweetServiceGetTweetProcedure:    {UpstreamTweet, Optional, RateRead},
+
+		// user（BatchGetProfiles 只給內部服務）
+		userv1connect.UserServiceGetMeProcedure:                   {UpstreamUser, Required, RateRead},
+		userv1connect.UserServiceUpdateProfileProcedure:           {UpstreamUser, Verified, RateWrite},
+		userv1connect.UserServiceChangeHandleProcedure:            {UpstreamUser, Verified, RateWrite},
+		userv1connect.UserServiceCheckHandleAvailabilityProcedure: {UpstreamUser, Optional, RateRead},
+		userv1connect.UserServiceGetProfileProcedure:              {UpstreamUser, Optional, RateRead},
+		userv1connect.UserServiceGetProfileByHandleProcedure:      {UpstreamUser, Optional, RateRead},
 	}
 }

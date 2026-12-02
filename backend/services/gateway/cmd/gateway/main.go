@@ -33,6 +33,7 @@ type Config struct {
 	// 內部服務位址
 	AuthURL  string `env:"AUTH_URL,required"`
 	TweetURL string `env:"TWEET_URL,required"`
+	UserURL  string `env:"USER_URL,required"`
 
 	// 預設為 AUTH_URL + /.well-known/jwks.json
 	JWKSURL     string `env:"JWKS_URL"`
@@ -75,6 +76,7 @@ func run() error {
 	for name, raw := range map[string]string{
 		policy.UpstreamAuth:  cfg.AuthURL,
 		policy.UpstreamTweet: cfg.TweetURL,
+		policy.UpstreamUser:  cfg.UserURL,
 	} {
 		u, err := url.Parse(raw)
 		if err != nil || u.Scheme == "" || u.Host == "" {
