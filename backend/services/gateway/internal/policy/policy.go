@@ -5,6 +5,7 @@ package policy
 import (
 	"github.com/twitterlike/backend/gen/twitterlike/auth/v1/authv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/notification/v1/notificationv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/timeline/v1/timelinev1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
@@ -35,11 +36,12 @@ const (
 
 // 上游服務名稱，對應 gateway 設定中的 URL。
 const (
-	UpstreamAuth     = "auth"
-	UpstreamTweet    = "tweet"
-	UpstreamUser     = "user"
-	UpstreamGraph    = "graph"
-	UpstreamTimeline = "timeline"
+	UpstreamAuth         = "auth"
+	UpstreamTweet        = "tweet"
+	UpstreamUser         = "user"
+	UpstreamGraph        = "graph"
+	UpstreamTimeline     = "timeline"
+	UpstreamNotification = "notification"
 )
 
 type Route struct {
@@ -52,12 +54,14 @@ type Route struct {
 func Routes() map[string]Route {
 	return map[string]Route{
 		// auth
-		authv1connect.AuthServiceRegisterProcedure:              {UpstreamAuth, Public, RateAuth},
-		authv1connect.AuthServiceLoginProcedure:                 {UpstreamAuth, Public, RateAuth},
-		authv1connect.AuthServiceRefreshTokenProcedure:          {UpstreamAuth, Public, RateAuth},
-		authv1connect.AuthServiceLogoutProcedure:                {UpstreamAuth, Public, RateAuth},
-		authv1connect.AuthServiceSignInWithGoogleProcedure:      {UpstreamAuth, Public, RateAuth},
-		authv1connect.AuthServiceLinkGoogleProcedure:            {UpstreamAuth, Required, RateAuth},
+		authv1connect.AuthServiceRegisterProcedure:         {UpstreamAuth, Public, RateAuth},
+		authv1connect.AuthServiceLoginProcedure:            {UpstreamAuth, Public, RateAuth},
+		authv1connect.AuthServiceRefreshTokenProcedure:     {UpstreamAuth, Public, RateAuth},
+		authv1connect.AuthServiceLogoutProcedure:           {UpstreamAuth, Public, RateAuth},
+		authv1connect.AuthServiceSignInWithGoogleProcedure: {UpstreamAuth, Public, RateAuth},
+		authv1connect.AuthServiceLinkGoogleProcedure:       {UpstreamAuth, Required, RateAuth},
+		// 未驗證 email 的帳號也能刪除自己；需再次輸入密碼，因此與登入同樣嚴格限流
+		authv1connect.AuthServiceDeleteAccountProcedure:         {UpstreamAuth, Required, RateAuth},
 		authv1connect.AuthServiceSendEmailVerificationProcedure: {UpstreamAuth, Required, RateAuth},
 		authv1connect.AuthServiceVerifyEmailProcedure:           {UpstreamAuth, Required, RateAuth},
 		authv1connect.AuthServiceGetAccountProcedure:            {UpstreamAuth, Required, RateRead},
@@ -65,11 +69,18 @@ func Routes() map[string]Route {
 		authv1connect.AuthServiceResetPasswordProcedure:         {UpstreamAuth, Public, RateAuth},
 
 		// tweet（BatchGetTweets 只給內部服務，不開放）
-		tweetv1connect.TweetServiceCreateTweetProcedure:    {UpstreamTweet, Verified, RateWrite},
-		tweetv1connect.TweetServiceGetTweetProcedure:       {UpstreamTweet, Optional, RateRead},
-		tweetv1connect.TweetServiceDeleteTweetProcedure:    {UpstreamTweet, Verified, RateWrite},
-		tweetv1connect.TweetServiceListUserTweetsProcedure: {UpstreamTweet, Optional, RateRead},
-		tweetv1connect.TweetServiceListRepliesProcedure:    {UpstreamTweet, Optional, RateRead},
+		tweetv1connect.TweetServiceCreateTweetProcedure:         {UpstreamTweet, Verified, RateWrite},
+		tweetv1connect.TweetServiceGetTweetProcedure:            {UpstreamTweet, Optional, RateRead},
+		tweetv1connect.TweetServiceDeleteTweetProcedure:         {UpstreamTweet, Verified, RateWrite},
+		tweetv1connect.TweetServiceListUserTweetsProcedure:      {UpstreamTweet, Optional, RateRead},
+		tweetv1connect.TweetServiceListRepliesProcedure:         {UpstreamTweet, Optional, RateRead},
+		tweetv1connect.TweetServiceLikeTweetProcedure:           {UpstreamTweet, Verified, RateWrite},
+		tweetv1connect.TweetServiceUnlikeTweetProcedure:         {UpstreamTweet, Verified, RateWrite},
+		tweetv1connect.TweetServiceRetweetProcedure:             {UpstreamTweet, Verified, RateWrite},
+		tweetv1connect.TweetServiceUnretweetProcedure:           {UpstreamTweet, Verified, RateWrite},
+		tweetv1connect.TweetServiceListLikedTweetsProcedure:     {UpstreamTweet, Optional, RateRead},
+		tweetv1connect.TweetServiceListLikingUsersProcedure:     {UpstreamTweet, Optional, RateRead},
+		tweetv1connect.TweetServiceListRetweetingUsersProcedure: {UpstreamTweet, Optional, RateRead},
 
 		// user
 		userv1connect.UserServiceGetMeProcedure:                   {UpstreamUser, Required, RateRead},
@@ -91,5 +102,10 @@ func Routes() map[string]Route {
 
 		// timeline
 		timelinev1connect.TimelineServiceGetHomeTimelineProcedure: {UpstreamTimeline, Required, RateRead},
+
+		// notification（標示已讀只改自己的狀態，未驗證帳號也可以）
+		notificationv1connect.NotificationServiceListNotificationsProcedure:          {UpstreamNotification, Required, RateRead},
+		notificationv1connect.NotificationServiceGetUnreadNotificationCountProcedure: {UpstreamNotification, Required, RateRead},
+		notificationv1connect.NotificationServiceMarkNotificationsReadProcedure:      {UpstreamNotification, Required, RateRead},
 	}
 }

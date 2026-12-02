@@ -58,6 +58,9 @@ const (
 	// AuthServiceResetPasswordProcedure is the fully-qualified name of the AuthService's ResetPassword
 	// RPC.
 	AuthServiceResetPasswordProcedure = "/twitterlike.auth.v1.AuthService/ResetPassword"
+	// AuthServiceDeleteAccountProcedure is the fully-qualified name of the AuthService's DeleteAccount
+	// RPC.
+	AuthServiceDeleteAccountProcedure = "/twitterlike.auth.v1.AuthService/DeleteAccount"
 	// AuthServiceGetAccountProcedure is the fully-qualified name of the AuthService's GetAccount RPC.
 	AuthServiceGetAccountProcedure = "/twitterlike.auth.v1.AuthService/GetAccount"
 )
@@ -99,6 +102,11 @@ type AuthServiceClient interface {
 	// 並視為已驗證 email。token 無效或過期：INVALID_ARGUMENT。
 	ResetPassword(context.Context, *v1.ResetPasswordRequest) (*v1.ResetPasswordResponse, error)
 	// 取得目前帳號的登入相關資訊（需登入）。
+	// 永久刪除目前使用者的帳號（需登入）。需再次確認身分：有密碼的帳號提供 password；
+	// 只用 Google 登入的帳號提供新取得的 google_id_token（sub 須為已綁定的帳號）。
+	// 確認失敗：PERMISSION_DENIED。刪除後所有 refresh token 失效，並發出 UserDeleted，
+	// 各服務刪除此使用者的資料並拒絕其後續寫入（尚未過期的 access token 也無法再寫入）。
+	DeleteAccount(context.Context, *v1.DeleteAccountRequest) (*v1.DeleteAccountResponse, error)
 	GetAccount(context.Context, *v1.GetAccountRequest) (*v1.GetAccountResponse, error)
 }
 
@@ -173,6 +181,12 @@ func NewAuthServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(authServiceMethods.ByName("ResetPassword")),
 			connect.WithClientOptions(opts...),
 		),
+		deleteAccount: connect.NewClient[v1.DeleteAccountRequest, v1.DeleteAccountResponse](
+			httpClient,
+			baseURL+AuthServiceDeleteAccountProcedure,
+			connect.WithSchema(authServiceMethods.ByName("DeleteAccount")),
+			connect.WithClientOptions(opts...),
+		),
 		getAccount: connect.NewClient[v1.GetAccountRequest, v1.GetAccountResponse](
 			httpClient,
 			baseURL+AuthServiceGetAccountProcedure,
@@ -195,6 +209,7 @@ type authServiceClient struct {
 	verifyEmail           *connect.Client[v1.VerifyEmailRequest, v1.VerifyEmailResponse]
 	requestPasswordReset  *connect.Client[v1.RequestPasswordResetRequest, v1.RequestPasswordResetResponse]
 	resetPassword         *connect.Client[v1.ResetPasswordRequest, v1.ResetPasswordResponse]
+	deleteAccount         *connect.Client[v1.DeleteAccountRequest, v1.DeleteAccountResponse]
 	getAccount            *connect.Client[v1.GetAccountRequest, v1.GetAccountResponse]
 }
 
@@ -288,6 +303,15 @@ func (c *authServiceClient) ResetPassword(ctx context.Context, req *v1.ResetPass
 	return nil, err
 }
 
+// DeleteAccount calls twitterlike.auth.v1.AuthService.DeleteAccount.
+func (c *authServiceClient) DeleteAccount(ctx context.Context, req *v1.DeleteAccountRequest) (*v1.DeleteAccountResponse, error) {
+	response, err := c.deleteAccount.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // GetAccount calls twitterlike.auth.v1.AuthService.GetAccount.
 func (c *authServiceClient) GetAccount(ctx context.Context, req *v1.GetAccountRequest) (*v1.GetAccountResponse, error) {
 	response, err := c.getAccount.CallUnary(ctx, connect.NewRequest(req))
@@ -334,6 +358,11 @@ type AuthServiceHandler interface {
 	// 並視為已驗證 email。token 無效或過期：INVALID_ARGUMENT。
 	ResetPassword(context.Context, *v1.ResetPasswordRequest) (*v1.ResetPasswordResponse, error)
 	// 取得目前帳號的登入相關資訊（需登入）。
+	// 永久刪除目前使用者的帳號（需登入）。需再次確認身分：有密碼的帳號提供 password；
+	// 只用 Google 登入的帳號提供新取得的 google_id_token（sub 須為已綁定的帳號）。
+	// 確認失敗：PERMISSION_DENIED。刪除後所有 refresh token 失效，並發出 UserDeleted，
+	// 各服務刪除此使用者的資料並拒絕其後續寫入（尚未過期的 access token 也無法再寫入）。
+	DeleteAccount(context.Context, *v1.DeleteAccountRequest) (*v1.DeleteAccountResponse, error)
 	GetAccount(context.Context, *v1.GetAccountRequest) (*v1.GetAccountResponse, error)
 }
 
@@ -404,6 +433,12 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(authServiceMethods.ByName("ResetPassword")),
 		connect.WithHandlerOptions(opts...),
 	)
+	authServiceDeleteAccountHandler := connect.NewUnaryHandlerSimple(
+		AuthServiceDeleteAccountProcedure,
+		svc.DeleteAccount,
+		connect.WithSchema(authServiceMethods.ByName("DeleteAccount")),
+		connect.WithHandlerOptions(opts...),
+	)
 	authServiceGetAccountHandler := connect.NewUnaryHandlerSimple(
 		AuthServiceGetAccountProcedure,
 		svc.GetAccount,
@@ -433,6 +468,8 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 			authServiceRequestPasswordResetHandler.ServeHTTP(w, r)
 		case AuthServiceResetPasswordProcedure:
 			authServiceResetPasswordHandler.ServeHTTP(w, r)
+		case AuthServiceDeleteAccountProcedure:
+			authServiceDeleteAccountHandler.ServeHTTP(w, r)
 		case AuthServiceGetAccountProcedure:
 			authServiceGetAccountHandler.ServeHTTP(w, r)
 		default:
@@ -482,6 +519,10 @@ func (UnimplementedAuthServiceHandler) RequestPasswordReset(context.Context, *v1
 
 func (UnimplementedAuthServiceHandler) ResetPassword(context.Context, *v1.ResetPasswordRequest) (*v1.ResetPasswordResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.auth.v1.AuthService.ResetPassword is not implemented"))
+}
+
+func (UnimplementedAuthServiceHandler) DeleteAccount(context.Context, *v1.DeleteAccountRequest) (*v1.DeleteAccountResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.auth.v1.AuthService.DeleteAccount is not implemented"))
 }
 
 func (UnimplementedAuthServiceHandler) GetAccount(context.Context, *v1.GetAccountRequest) (*v1.GetAccountResponse, error) {

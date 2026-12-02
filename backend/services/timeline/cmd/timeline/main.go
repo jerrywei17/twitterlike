@@ -64,9 +64,11 @@ func run() error {
 
 	hc := rpcclient.NewHTTPClient(cfg.UpstreamTimeout)
 	grpc := connect.WithGRPC()
+	// 把目前使用者轉傳給 tweet（liked / retweeted 依讀者而定）。
+	asViewer := connect.WithInterceptors(authctx.Interceptor())
 	st := store.New(rdb)
 	graph := graphv1connect.NewGraphServiceClient(hc, cfg.GraphURL, grpc)
-	tweets := tweetv1connect.NewTweetServiceClient(hc, cfg.TweetURL, grpc)
+	tweets := tweetv1connect.NewTweetServiceClient(hc, cfg.TweetURL, grpc, asViewer)
 	svc := service.New(
 		st, graph, tweets,
 		userv1connect.NewUserServiceClient(hc, cfg.UserURL, grpc),

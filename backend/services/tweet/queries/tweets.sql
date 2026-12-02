@@ -43,14 +43,95 @@ CROSS JOIN LATERAL (
 ) t
 ORDER BY 1, 2 DESC;
 
--- 帳號刪除：分批刪除（每批一個交易），回傳被刪貼文所回覆的對象以修正回覆數。
+-- 帳號刪除：分批刪除（每批一個交易），回傳被刪貼文所回覆／轉推的對象以修正計數。
 -- name: DeleteTweetsOfAuthor :many
 DELETE FROM tweets
 WHERE id IN (SELECT tweets.id FROM tweets WHERE tweets.author_id = @author_id LIMIT @max_rows)
-RETURNING in_reply_to_tweet_id;
+RETURNING in_reply_to_tweet_id, retweet_of_tweet_id;
+
+-- 帳號刪除：別人對此使用者貼文的轉推（原文已刪除）。
+-- name: DeleteRetweetsOfUser :execrows
+DELETE FROM tweets
+WHERE id IN (
+    SELECT tweets.id FROM tweets
+    WHERE tweets.retweet_of_user_id = @user_id AND tweets.retweet_of_tweet_id <> 0
+    LIMIT @max_rows
+);
+
+-- 帳號刪除：此使用者的按讚，回傳被按讚的貼文以修正按讚數。
+-- name: DeleteLikesOfUser :many
+DELETE FROM likes
+WHERE (tweet_id, user_id) IN (SELECT l.tweet_id, l.user_id FROM likes l WHERE l.user_id = @user_id LIMIT @max_rows)
+RETURNING tweet_id;
+
+-- name: SubtractRetweetCounts :exec
+UPDATE tweets t SET retweet_count = t.retweet_count - d.n
+FROM (SELECT unnest(@ids::BIGINT[]) AS id, unnest(@counts::BIGINT[]) AS n) d
+WHERE t.id = d.id AND t.author_id <> @author_id;
+
+-- 不需排除任何作者：按讚者自己的貼文若被刪除，其按讚已由 FK cascade 一併刪除。
+-- name: SubtractLikeCounts :exec
+UPDATE tweets t SET like_count = t.like_count - d.n
+FROM (SELECT unnest(@ids::BIGINT[]) AS id, unnest(@counts::BIGINT[]) AS n) d
+WHERE t.id = d.id;
 
 -- 不更新同一作者的貼文（它們也會被刪除）。
 -- name: SubtractReplyCounts :exec
 UPDATE tweets t SET reply_count = t.reply_count - d.n
 FROM (SELECT unnest(@ids::BIGINT[]) AS id, unnest(@counts::BIGINT[]) AS n) d
 WHERE t.id = d.id AND t.author_id <> @author_id;
+
+-- name: AddLikeCount :execrows
+UPDATE tweets SET like_count = like_count + @delta WHERE id = @id;
+
+-- name: AddRetweetCount :execrows
+UPDATE tweets SET retweet_count = retweet_count + @delta WHERE id = @id;
+
+-- name: InsertLike :execrows
+INSERT INTO likes (tweet_id, user_id, id, created_at)
+VALUES (@tweet_id, @user_id, @id, @created_at)
+ON CONFLICT DO NOTHING;
+
+-- name: DeleteLike :execrows
+DELETE FROM likes WHERE tweet_id = @tweet_id AND user_id = @user_id;
+
+-- name: InsertRetweet :execrows
+INSERT INTO tweets (id, author_id, text, created_at, conversation_id, retweet_of_tweet_id, retweet_of_user_id)
+VALUES (@id, @author_id, '', @created_at, @id, @retweet_of_tweet_id, @retweet_of_user_id)
+ON CONFLICT (author_id, retweet_of_tweet_id) WHERE retweet_of_tweet_id <> 0 DO NOTHING;
+
+-- name: GetRetweet :one
+SELECT * FROM tweets WHERE author_id = @author_id AND retweet_of_tweet_id = @tweet_id;
+
+-- name: DeleteRetweet :one
+DELETE FROM tweets WHERE author_id = @author_id AND retweet_of_tweet_id = @tweet_id RETURNING id;
+
+-- 刪除原文時一併刪除其轉推。
+-- name: DeleteRetweetsOf :execrows
+DELETE FROM tweets WHERE retweet_of_tweet_id = @tweet_id AND retweet_of_tweet_id <> 0;
+
+-- name: ListLikedTweets :many
+SELECT sqlc.embed(t), l.id AS like_id
+FROM likes l JOIN tweets t ON t.id = l.tweet_id
+WHERE l.user_id = @user_id AND l.id < @before_id
+ORDER BY l.id DESC
+LIMIT @max_rows;
+
+-- name: ListLikingUsers :many
+SELECT user_id, id FROM likes
+WHERE tweet_id = @tweet_id AND id < @before_id
+ORDER BY id DESC
+LIMIT @max_rows;
+
+-- name: ListRetweetingUsers :many
+SELECT author_id AS user_id, id FROM tweets
+WHERE retweet_of_tweet_id = @tweet_id AND retweet_of_tweet_id <> 0 AND id < @before_id
+ORDER BY id DESC
+LIMIT @max_rows;
+
+-- name: LikedAmong :many
+SELECT tweet_id FROM likes WHERE user_id = @user_id AND tweet_id = ANY(@tweet_ids::BIGINT[]);
+
+-- name: RetweetedAmong :many
+SELECT retweet_of_tweet_id FROM tweets
+WHERE author_id = @user_id AND retweet_of_tweet_id = ANY(@tweet_ids::BIGINT[]) AND retweet_of_tweet_id <> 0;

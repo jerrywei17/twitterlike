@@ -98,6 +98,8 @@ func toConnectError(ctx context.Context, err error) error {
 		return connect.NewError(connect.CodeNotFound, err)
 	case errors.Is(err, service.ErrInvalidArgument):
 		return connect.NewError(connect.CodeInvalidArgument, err)
+	case errors.Is(err, service.ErrUserDeleted):
+		return connect.NewError(connect.CodeUnauthenticated, errors.New("account has been deleted"))
 	case errors.Is(err, service.ErrFollowLimit):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, context.Canceled):

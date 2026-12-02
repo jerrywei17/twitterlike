@@ -28,6 +28,26 @@ service TweetService {
   rpc BatchListRecentTweetIds(BatchListRecentTweetIdsRequest) returns (BatchListRecentTweetIdsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 按讚（需登入且 email 已驗證）。已按讚時視為成功。對象是轉推時改為原文。不存在：NOT_FOUND。
+  rpc LikeTweet(LikeTweetRequest) returns (LikeTweetResponse);
+  // 取消按讚。未按讚時視為成功。
+  rpc UnlikeTweet(UnlikeTweetRequest) returns (UnlikeTweetResponse);
+  // 轉推（需登入且 email 已驗證）。已轉推時回傳既有的轉推。對象是轉推時改為原文。不存在：NOT_FOUND。
+  rpc Retweet(RetweetRequest) returns (RetweetResponse);
+  // 取消轉推（tweet_id 為原文 ID）。未轉推時視為成功。
+  rpc Unretweet(UnretweetRequest) returns (UnretweetResponse);
+  // 某使用者按讚過的貼文，最近按讚的在前（個人頁面「喜歡」分頁）。
+  rpc ListLikedTweets(ListLikedTweetsRequest) returns (ListLikedTweetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 對某則貼文按讚的使用者，最近的在前。
+  rpc ListLikingUsers(ListLikingUsersRequest) returns (ListLikingUsersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 轉推某則貼文的使用者，最近的在前。
+  rpc ListRetweetingUsers(ListRetweetingUsersRequest) returns (ListRetweetingUsersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // 某則貼文的直接回覆，最早在前。
   rpc ListReplies(ListRepliesRequest) returns (ListRepliesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -48,6 +68,17 @@ message Tweet {
   int64 conversation_id = 7;
   // 直接回覆數。
   int64 reply_count = 8;
+  // 轉推時為原文 ID；0 表示不是轉推。轉推的 text 為空字串。
+  int64 retweet_of_tweet_id = 9;
+  // 原文作者；0 表示不是轉推。
+  int64 retweet_of_user_id = 10;
+  // 轉推時附上原文（只有一層，原文的此欄位為空）；原文已刪除時為空。
+  Tweet retweeted_tweet = 11;
+  int64 like_count = 12;
+  int64 retweet_count = 13;
+  // 目前使用者是否已按讚／轉推此貼文；未登入時為 false。轉推列本身恆為 false，請看 retweeted_tweet。
+  bool liked = 14;
+  bool retweeted = 15;
 }
 
 message CreateTweetRequest {
@@ -129,4 +160,67 @@ message UserTweetIds {
   int64 user_id = 1;
   // 最新在前。
   repeated int64 tweet_ids = 2;
+}
+
+message LikeTweetRequest {
+  int64 tweet_id = 1;
+}
+
+message LikeTweetResponse {}
+
+message UnlikeTweetRequest {
+  int64 tweet_id = 1;
+}
+
+message UnlikeTweetResponse {}
+
+message RetweetRequest {
+  int64 tweet_id = 1;
+}
+
+message RetweetResponse {
+  // 轉推本身（retweeted_tweet 為原文）。
+  Tweet tweet = 1;
+}
+
+message UnretweetRequest {
+  int64 tweet_id = 1;
+}
+
+message UnretweetResponse {}
+
+message ListLikedTweetsRequest {
+  int64 user_id = 1;
+  // 1–100，預設 20。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListLikedTweetsResponse {
+  repeated Tweet tweets = 1;
+  string next_page_token = 2;
+}
+
+message ListLikingUsersRequest {
+  int64 tweet_id = 1;
+  // 1–100，預設 20。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListLikingUsersResponse {
+  repeated int64 user_ids = 1;
+  string next_page_token = 2;
+}
+
+message ListRetweetingUsersRequest {
+  int64 tweet_id = 1;
+  // 1–100，預設 20。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListRetweetingUsersResponse {
+  repeated int64 user_ids = 1;
+  string next_page_token = 2;
 }

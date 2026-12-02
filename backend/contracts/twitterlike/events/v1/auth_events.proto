@@ -29,4 +29,6 @@ enum UserDeletedReason {
   USER_DELETED_REASON_UNSPECIFIED = 0;
   // 註冊後超過期限仍未驗證 email，自動刪除。
   USER_DELETED_REASON_UNVERIFIED_EXPIRED = 1;
+  // 使用者自行刪除帳號。
+  USER_DELETED_REASON_USER_REQUESTED = 2;
 }

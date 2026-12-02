@@ -17,6 +17,7 @@ import (
 	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
 	"github.com/twitterlike/backend/libs/outbox"
 	"github.com/twitterlike/backend/libs/pagetoken"
+	"github.com/twitterlike/backend/libs/tombstone"
 	"github.com/twitterlike/backend/services/graph/internal/store"
 )
 
@@ -33,6 +34,8 @@ var (
 	ErrNotFound        = errors.New("user not found")
 	ErrInvalidArgument = errors.New("invalid argument")
 	ErrFollowLimit     = fmt.Errorf("following limit of %d reached", MaxFollowing)
+	// ErrUserDeleted：呼叫者的帳號已刪除（尚未過期的 access token）。
+	ErrUserDeleted = tombstone.ErrUserDeleted
 )
 
 type IDGenerator interface {
@@ -56,6 +59,15 @@ func (s *Service) Follow(ctx context.Context, follower, followee int64) error {
 	}
 	now := s.now().UTC().Truncate(time.Microsecond)
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if err := tombstone.Guard(ctx, tx, follower); err != nil {
+			return err
+		}
+		// 對象已刪除時視為不存在；共享鎖確保它不會在本交易 commit 前被清除而留下孤兒關係。
+		if err := tombstone.Guard(ctx, tx, followee); errors.Is(err, tombstone.ErrUserDeleted) {
+			return ErrNotFound
+		} else if err != nil {
+			return err
+		}
 		q := store.New(tx)
 		known, err := q.IsKnownUser(ctx, followee)
 		if err != nil {
@@ -88,6 +100,9 @@ func (s *Service) Follow(ctx context.Context, follower, followee int64) error {
 func (s *Service) Unfollow(ctx context.Context, follower, followee int64) error {
 	now := s.now().UTC()
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if err := tombstone.Guard(ctx, tx, follower); err != nil {
+			return err
+		}
 		q := store.New(tx)
 		n, err := q.DeleteFollow(ctx, store.DeleteFollowParams{FollowerID: follower, FolloweeID: followee})
 		if err != nil {
@@ -277,6 +292,12 @@ func (s *Service) ListPopularFollowing(ctx context.Context, userID, minFollowers
 // RegisterUser 記錄新使用者（事件處理，冪等）。
 func (s *Service) RegisterUser(ctx context.Context, tx pgx.Tx, userID int64) error {
 	return store.New(tx).AddKnownUser(ctx, userID)
+}
+
+// BuryUser 記錄使用者已刪除，之後他的追蹤／取消追蹤一律被拒、別人也不能追蹤他。
+// 須在獨立交易中呼叫並 commit 後，再呼叫 DeleteUser（見 libs/tombstone）。
+func (s *Service) BuryUser(ctx context.Context, userID int64) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return tombstone.Bury(ctx, tx, userID) })
 }
 
 // DeleteUser 移除使用者的所有追蹤關係並修正對方的計數（事件處理，冪等）。

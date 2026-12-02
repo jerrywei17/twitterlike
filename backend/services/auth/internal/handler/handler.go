@@ -150,6 +150,17 @@ func toProto(t service.Tokens) *authv1.TokenPair {
 	}
 }
 
+func (h *Handler) DeleteAccount(ctx context.Context, req *authv1.DeleteAccountRequest) (*authv1.DeleteAccountResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.DeleteAccount(ctx, userID, req.GetPassword(), req.GetGoogleIdToken(), req.GetGoogleNonce()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &authv1.DeleteAccountResponse{}, nil
+}
+
 func toConnectError(ctx context.Context, err error) error {
 	var tooSoon *service.TooSoonError
 	switch {
@@ -157,6 +168,9 @@ func toConnectError(ctx context.Context, err error) error {
 		cerr := connect.NewError(connect.CodeResourceExhausted, err)
 		cerr.Meta().Set("Retry-After", strconv.Itoa(max(1, int(tooSoon.RetryAfter.Seconds()+0.999))))
 		return cerr
+	case errors.Is(err, service.ErrReauthFailed):
+		slog.InfoContext(ctx, "delete account re-authentication failed", "err", err)
+		return connect.NewError(connect.CodePermissionDenied, service.ErrReauthFailed)
 	case errors.Is(err, service.ErrInvalidCode), errors.Is(err, service.ErrInvalidResetToken):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, service.ErrLinkRequiresVerifiedEmail):

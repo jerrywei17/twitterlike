@@ -134,11 +134,17 @@ func (s *Service) hydrate(ctx context.Context, ids []int64) ([]*timelinev1.Timel
 	tweets := make(map[int64]*tweetv1.Tweet, len(tr.GetTweets()))
 	var authors []int64
 	seen := map[int64]bool{}
+	addAuthor := func(id int64) {
+		if !seen[id] {
+			seen[id] = true
+			authors = append(authors, id)
+		}
+	}
 	for _, t := range tr.GetTweets() {
 		tweets[t.GetId()] = t
-		if !seen[t.GetAuthorId()] {
-			seen[t.GetAuthorId()] = true
-			authors = append(authors, t.GetAuthorId())
+		addAuthor(t.GetAuthorId())
+		if o := t.GetRetweetedTweet(); o != nil {
+			addAuthor(o.GetAuthorId())
 		}
 	}
 	profiles := map[int64]*userv1.Profile{}
@@ -152,6 +158,7 @@ func (s *Service) hydrate(ctx context.Context, ids []int64) ([]*timelinev1.Timel
 		}
 	}
 	items := make([]*timelinev1.TimelineItem, 0, len(ids))
+	shown := map[int64]bool{} // 同一則內容（原文與其轉推）在一頁中只出現一次，保留最新的那一則
 	for _, id := range ids {
 		t, ok := tweets[id]
 		if !ok {
@@ -161,7 +168,21 @@ func (s *Service) hydrate(ctx context.Context, ids []int64) ([]*timelinev1.Timel
 		if !ok {
 			continue
 		}
-		items = append(items, &timelinev1.TimelineItem{Tweet: t, Author: p})
+		item := &timelinev1.TimelineItem{Tweet: t, Author: p}
+		content := t.GetId()
+		if o := t.GetRetweetedTweet(); o != nil {
+			op, ok := profiles[o.GetAuthorId()]
+			if !ok {
+				continue
+			}
+			item.RetweetedTweetAuthor = op
+			content = o.GetId()
+		}
+		if shown[content] {
+			continue
+		}
+		shown[content] = true
+		items = append(items, item)
 	}
 	return items, nil
 }

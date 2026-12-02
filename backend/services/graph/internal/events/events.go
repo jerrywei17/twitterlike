@@ -37,6 +37,10 @@ func Handlers(pool *pgxpool.Pool, svc *service.Service) map[string]consumer.Hand
 			if err := proto.Unmarshal(e.Payload, &ev); err != nil {
 				return consumer.Permanent(fmt.Errorf("decode UserDeleted: %w", err))
 			}
+			// 先寫墓碑並 commit（等進行中的追蹤寫入結束），再刪除關係。
+			if err := svc.BuryUser(ctx, ev.GetUserId()); err != nil {
+				return err
+			}
 			_, err := inbox.Process(ctx, pool, ConsumerName, e.ID, func(tx pgx.Tx) error {
 				return svc.DeleteUser(ctx, tx, ev.GetUserId())
 			})

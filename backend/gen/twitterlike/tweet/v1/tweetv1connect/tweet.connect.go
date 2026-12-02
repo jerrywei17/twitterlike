@@ -50,6 +50,24 @@ const (
 	// TweetServiceBatchListRecentTweetIdsProcedure is the fully-qualified name of the TweetService's
 	// BatchListRecentTweetIds RPC.
 	TweetServiceBatchListRecentTweetIdsProcedure = "/twitterlike.tweet.v1.TweetService/BatchListRecentTweetIds"
+	// TweetServiceLikeTweetProcedure is the fully-qualified name of the TweetService's LikeTweet RPC.
+	TweetServiceLikeTweetProcedure = "/twitterlike.tweet.v1.TweetService/LikeTweet"
+	// TweetServiceUnlikeTweetProcedure is the fully-qualified name of the TweetService's UnlikeTweet
+	// RPC.
+	TweetServiceUnlikeTweetProcedure = "/twitterlike.tweet.v1.TweetService/UnlikeTweet"
+	// TweetServiceRetweetProcedure is the fully-qualified name of the TweetService's Retweet RPC.
+	TweetServiceRetweetProcedure = "/twitterlike.tweet.v1.TweetService/Retweet"
+	// TweetServiceUnretweetProcedure is the fully-qualified name of the TweetService's Unretweet RPC.
+	TweetServiceUnretweetProcedure = "/twitterlike.tweet.v1.TweetService/Unretweet"
+	// TweetServiceListLikedTweetsProcedure is the fully-qualified name of the TweetService's
+	// ListLikedTweets RPC.
+	TweetServiceListLikedTweetsProcedure = "/twitterlike.tweet.v1.TweetService/ListLikedTweets"
+	// TweetServiceListLikingUsersProcedure is the fully-qualified name of the TweetService's
+	// ListLikingUsers RPC.
+	TweetServiceListLikingUsersProcedure = "/twitterlike.tweet.v1.TweetService/ListLikingUsers"
+	// TweetServiceListRetweetingUsersProcedure is the fully-qualified name of the TweetService's
+	// ListRetweetingUsers RPC.
+	TweetServiceListRetweetingUsersProcedure = "/twitterlike.tweet.v1.TweetService/ListRetweetingUsers"
 	// TweetServiceListRepliesProcedure is the fully-qualified name of the TweetService's ListReplies
 	// RPC.
 	TweetServiceListRepliesProcedure = "/twitterlike.tweet.v1.TweetService/ListReplies"
@@ -70,6 +88,20 @@ type TweetServiceClient interface {
 	ListUserTweets(context.Context, *v1.ListUserTweetsRequest) (*v1.ListUserTweetsResponse, error)
 	// 多位使用者各自最新的貼文 ID（不含回覆）。內部服務用：重建 timeline 快取。
 	BatchListRecentTweetIds(context.Context, *v1.BatchListRecentTweetIdsRequest) (*v1.BatchListRecentTweetIdsResponse, error)
+	// 按讚（需登入且 email 已驗證）。已按讚時視為成功。對象是轉推時改為原文。不存在：NOT_FOUND。
+	LikeTweet(context.Context, *v1.LikeTweetRequest) (*v1.LikeTweetResponse, error)
+	// 取消按讚。未按讚時視為成功。
+	UnlikeTweet(context.Context, *v1.UnlikeTweetRequest) (*v1.UnlikeTweetResponse, error)
+	// 轉推（需登入且 email 已驗證）。已轉推時回傳既有的轉推。對象是轉推時改為原文。不存在：NOT_FOUND。
+	Retweet(context.Context, *v1.RetweetRequest) (*v1.RetweetResponse, error)
+	// 取消轉推（tweet_id 為原文 ID）。未轉推時視為成功。
+	Unretweet(context.Context, *v1.UnretweetRequest) (*v1.UnretweetResponse, error)
+	// 某使用者按讚過的貼文，最近按讚的在前（個人頁面「喜歡」分頁）。
+	ListLikedTweets(context.Context, *v1.ListLikedTweetsRequest) (*v1.ListLikedTweetsResponse, error)
+	// 對某則貼文按讚的使用者，最近的在前。
+	ListLikingUsers(context.Context, *v1.ListLikingUsersRequest) (*v1.ListLikingUsersResponse, error)
+	// 轉推某則貼文的使用者，最近的在前。
+	ListRetweetingUsers(context.Context, *v1.ListRetweetingUsersRequest) (*v1.ListRetweetingUsersResponse, error)
 	// 某則貼文的直接回覆，最早在前。
 	ListReplies(context.Context, *v1.ListRepliesRequest) (*v1.ListRepliesResponse, error)
 }
@@ -125,6 +157,51 @@ func NewTweetServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		likeTweet: connect.NewClient[v1.LikeTweetRequest, v1.LikeTweetResponse](
+			httpClient,
+			baseURL+TweetServiceLikeTweetProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("LikeTweet")),
+			connect.WithClientOptions(opts...),
+		),
+		unlikeTweet: connect.NewClient[v1.UnlikeTweetRequest, v1.UnlikeTweetResponse](
+			httpClient,
+			baseURL+TweetServiceUnlikeTweetProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("UnlikeTweet")),
+			connect.WithClientOptions(opts...),
+		),
+		retweet: connect.NewClient[v1.RetweetRequest, v1.RetweetResponse](
+			httpClient,
+			baseURL+TweetServiceRetweetProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("Retweet")),
+			connect.WithClientOptions(opts...),
+		),
+		unretweet: connect.NewClient[v1.UnretweetRequest, v1.UnretweetResponse](
+			httpClient,
+			baseURL+TweetServiceUnretweetProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("Unretweet")),
+			connect.WithClientOptions(opts...),
+		),
+		listLikedTweets: connect.NewClient[v1.ListLikedTweetsRequest, v1.ListLikedTweetsResponse](
+			httpClient,
+			baseURL+TweetServiceListLikedTweetsProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("ListLikedTweets")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		listLikingUsers: connect.NewClient[v1.ListLikingUsersRequest, v1.ListLikingUsersResponse](
+			httpClient,
+			baseURL+TweetServiceListLikingUsersProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("ListLikingUsers")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		listRetweetingUsers: connect.NewClient[v1.ListRetweetingUsersRequest, v1.ListRetweetingUsersResponse](
+			httpClient,
+			baseURL+TweetServiceListRetweetingUsersProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("ListRetweetingUsers")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 		listReplies: connect.NewClient[v1.ListRepliesRequest, v1.ListRepliesResponse](
 			httpClient,
 			baseURL+TweetServiceListRepliesProcedure,
@@ -143,6 +220,13 @@ type tweetServiceClient struct {
 	deleteTweet             *connect.Client[v1.DeleteTweetRequest, v1.DeleteTweetResponse]
 	listUserTweets          *connect.Client[v1.ListUserTweetsRequest, v1.ListUserTweetsResponse]
 	batchListRecentTweetIds *connect.Client[v1.BatchListRecentTweetIdsRequest, v1.BatchListRecentTweetIdsResponse]
+	likeTweet               *connect.Client[v1.LikeTweetRequest, v1.LikeTweetResponse]
+	unlikeTweet             *connect.Client[v1.UnlikeTweetRequest, v1.UnlikeTweetResponse]
+	retweet                 *connect.Client[v1.RetweetRequest, v1.RetweetResponse]
+	unretweet               *connect.Client[v1.UnretweetRequest, v1.UnretweetResponse]
+	listLikedTweets         *connect.Client[v1.ListLikedTweetsRequest, v1.ListLikedTweetsResponse]
+	listLikingUsers         *connect.Client[v1.ListLikingUsersRequest, v1.ListLikingUsersResponse]
+	listRetweetingUsers     *connect.Client[v1.ListRetweetingUsersRequest, v1.ListRetweetingUsersResponse]
 	listReplies             *connect.Client[v1.ListRepliesRequest, v1.ListRepliesResponse]
 }
 
@@ -200,6 +284,69 @@ func (c *tweetServiceClient) BatchListRecentTweetIds(ctx context.Context, req *v
 	return nil, err
 }
 
+// LikeTweet calls twitterlike.tweet.v1.TweetService.LikeTweet.
+func (c *tweetServiceClient) LikeTweet(ctx context.Context, req *v1.LikeTweetRequest) (*v1.LikeTweetResponse, error) {
+	response, err := c.likeTweet.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UnlikeTweet calls twitterlike.tweet.v1.TweetService.UnlikeTweet.
+func (c *tweetServiceClient) UnlikeTweet(ctx context.Context, req *v1.UnlikeTweetRequest) (*v1.UnlikeTweetResponse, error) {
+	response, err := c.unlikeTweet.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// Retweet calls twitterlike.tweet.v1.TweetService.Retweet.
+func (c *tweetServiceClient) Retweet(ctx context.Context, req *v1.RetweetRequest) (*v1.RetweetResponse, error) {
+	response, err := c.retweet.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// Unretweet calls twitterlike.tweet.v1.TweetService.Unretweet.
+func (c *tweetServiceClient) Unretweet(ctx context.Context, req *v1.UnretweetRequest) (*v1.UnretweetResponse, error) {
+	response, err := c.unretweet.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListLikedTweets calls twitterlike.tweet.v1.TweetService.ListLikedTweets.
+func (c *tweetServiceClient) ListLikedTweets(ctx context.Context, req *v1.ListLikedTweetsRequest) (*v1.ListLikedTweetsResponse, error) {
+	response, err := c.listLikedTweets.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListLikingUsers calls twitterlike.tweet.v1.TweetService.ListLikingUsers.
+func (c *tweetServiceClient) ListLikingUsers(ctx context.Context, req *v1.ListLikingUsersRequest) (*v1.ListLikingUsersResponse, error) {
+	response, err := c.listLikingUsers.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListRetweetingUsers calls twitterlike.tweet.v1.TweetService.ListRetweetingUsers.
+func (c *tweetServiceClient) ListRetweetingUsers(ctx context.Context, req *v1.ListRetweetingUsersRequest) (*v1.ListRetweetingUsersResponse, error) {
+	response, err := c.listRetweetingUsers.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // ListReplies calls twitterlike.tweet.v1.TweetService.ListReplies.
 func (c *tweetServiceClient) ListReplies(ctx context.Context, req *v1.ListRepliesRequest) (*v1.ListRepliesResponse, error) {
 	response, err := c.listReplies.CallUnary(ctx, connect.NewRequest(req))
@@ -224,6 +371,20 @@ type TweetServiceHandler interface {
 	ListUserTweets(context.Context, *v1.ListUserTweetsRequest) (*v1.ListUserTweetsResponse, error)
 	// 多位使用者各自最新的貼文 ID（不含回覆）。內部服務用：重建 timeline 快取。
 	BatchListRecentTweetIds(context.Context, *v1.BatchListRecentTweetIdsRequest) (*v1.BatchListRecentTweetIdsResponse, error)
+	// 按讚（需登入且 email 已驗證）。已按讚時視為成功。對象是轉推時改為原文。不存在：NOT_FOUND。
+	LikeTweet(context.Context, *v1.LikeTweetRequest) (*v1.LikeTweetResponse, error)
+	// 取消按讚。未按讚時視為成功。
+	UnlikeTweet(context.Context, *v1.UnlikeTweetRequest) (*v1.UnlikeTweetResponse, error)
+	// 轉推（需登入且 email 已驗證）。已轉推時回傳既有的轉推。對象是轉推時改為原文。不存在：NOT_FOUND。
+	Retweet(context.Context, *v1.RetweetRequest) (*v1.RetweetResponse, error)
+	// 取消轉推（tweet_id 為原文 ID）。未轉推時視為成功。
+	Unretweet(context.Context, *v1.UnretweetRequest) (*v1.UnretweetResponse, error)
+	// 某使用者按讚過的貼文，最近按讚的在前（個人頁面「喜歡」分頁）。
+	ListLikedTweets(context.Context, *v1.ListLikedTweetsRequest) (*v1.ListLikedTweetsResponse, error)
+	// 對某則貼文按讚的使用者，最近的在前。
+	ListLikingUsers(context.Context, *v1.ListLikingUsersRequest) (*v1.ListLikingUsersResponse, error)
+	// 轉推某則貼文的使用者，最近的在前。
+	ListRetweetingUsers(context.Context, *v1.ListRetweetingUsersRequest) (*v1.ListRetweetingUsersResponse, error)
 	// 某則貼文的直接回覆，最早在前。
 	ListReplies(context.Context, *v1.ListRepliesRequest) (*v1.ListRepliesResponse, error)
 }
@@ -275,6 +436,51 @@ func NewTweetServiceHandler(svc TweetServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	tweetServiceLikeTweetHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceLikeTweetProcedure,
+		svc.LikeTweet,
+		connect.WithSchema(tweetServiceMethods.ByName("LikeTweet")),
+		connect.WithHandlerOptions(opts...),
+	)
+	tweetServiceUnlikeTweetHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceUnlikeTweetProcedure,
+		svc.UnlikeTweet,
+		connect.WithSchema(tweetServiceMethods.ByName("UnlikeTweet")),
+		connect.WithHandlerOptions(opts...),
+	)
+	tweetServiceRetweetHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceRetweetProcedure,
+		svc.Retweet,
+		connect.WithSchema(tweetServiceMethods.ByName("Retweet")),
+		connect.WithHandlerOptions(opts...),
+	)
+	tweetServiceUnretweetHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceUnretweetProcedure,
+		svc.Unretweet,
+		connect.WithSchema(tweetServiceMethods.ByName("Unretweet")),
+		connect.WithHandlerOptions(opts...),
+	)
+	tweetServiceListLikedTweetsHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceListLikedTweetsProcedure,
+		svc.ListLikedTweets,
+		connect.WithSchema(tweetServiceMethods.ByName("ListLikedTweets")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	tweetServiceListLikingUsersHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceListLikingUsersProcedure,
+		svc.ListLikingUsers,
+		connect.WithSchema(tweetServiceMethods.ByName("ListLikingUsers")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	tweetServiceListRetweetingUsersHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceListRetweetingUsersProcedure,
+		svc.ListRetweetingUsers,
+		connect.WithSchema(tweetServiceMethods.ByName("ListRetweetingUsers")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	tweetServiceListRepliesHandler := connect.NewUnaryHandlerSimple(
 		TweetServiceListRepliesProcedure,
 		svc.ListReplies,
@@ -296,6 +502,20 @@ func NewTweetServiceHandler(svc TweetServiceHandler, opts ...connect.HandlerOpti
 			tweetServiceListUserTweetsHandler.ServeHTTP(w, r)
 		case TweetServiceBatchListRecentTweetIdsProcedure:
 			tweetServiceBatchListRecentTweetIdsHandler.ServeHTTP(w, r)
+		case TweetServiceLikeTweetProcedure:
+			tweetServiceLikeTweetHandler.ServeHTTP(w, r)
+		case TweetServiceUnlikeTweetProcedure:
+			tweetServiceUnlikeTweetHandler.ServeHTTP(w, r)
+		case TweetServiceRetweetProcedure:
+			tweetServiceRetweetHandler.ServeHTTP(w, r)
+		case TweetServiceUnretweetProcedure:
+			tweetServiceUnretweetHandler.ServeHTTP(w, r)
+		case TweetServiceListLikedTweetsProcedure:
+			tweetServiceListLikedTweetsHandler.ServeHTTP(w, r)
+		case TweetServiceListLikingUsersProcedure:
+			tweetServiceListLikingUsersHandler.ServeHTTP(w, r)
+		case TweetServiceListRetweetingUsersProcedure:
+			tweetServiceListRetweetingUsersHandler.ServeHTTP(w, r)
 		case TweetServiceListRepliesProcedure:
 			tweetServiceListRepliesHandler.ServeHTTP(w, r)
 		default:
@@ -329,6 +549,34 @@ func (UnimplementedTweetServiceHandler) ListUserTweets(context.Context, *v1.List
 
 func (UnimplementedTweetServiceHandler) BatchListRecentTweetIds(context.Context, *v1.BatchListRecentTweetIdsRequest) (*v1.BatchListRecentTweetIdsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.BatchListRecentTweetIds is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) LikeTweet(context.Context, *v1.LikeTweetRequest) (*v1.LikeTweetResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.LikeTweet is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) UnlikeTweet(context.Context, *v1.UnlikeTweetRequest) (*v1.UnlikeTweetResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.UnlikeTweet is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) Retweet(context.Context, *v1.RetweetRequest) (*v1.RetweetResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.Retweet is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) Unretweet(context.Context, *v1.UnretweetRequest) (*v1.UnretweetResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.Unretweet is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) ListLikedTweets(context.Context, *v1.ListLikedTweetsRequest) (*v1.ListLikedTweetsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.ListLikedTweets is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) ListLikingUsers(context.Context, *v1.ListLikingUsersRequest) (*v1.ListLikingUsersResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.ListLikingUsers is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) ListRetweetingUsers(context.Context, *v1.ListRetweetingUsersRequest) (*v1.ListRetweetingUsersResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.ListRetweetingUsers is not implemented"))
 }
 
 func (UnimplementedTweetServiceHandler) ListReplies(context.Context, *v1.ListRepliesRequest) (*v1.ListRepliesResponse, error) {

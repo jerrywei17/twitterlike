@@ -100,7 +100,7 @@ backend/
 │     ├─ queries/*.sql                   # sqlc 輸入
 │     └─ migrations/*.sql                # goose
 ├─ libs/                                 # 只放基礎設施
-│  ├─ idgen/  observability/  authctx/  jwtauth/  config/  server/  pgxutil/  kafkax/  redisx/  rpcclient/  pagetoken/  outbox/  inbox/  consumer/  testutil/
+│  ├─ idgen/  observability/  authctx/  jwtauth/  config/  server/  pgxutil/  kafkax/  redisx/  rpcclient/  pagetoken/  tombstone/  outbox/  inbox/  consumer/  testutil/
 ├─ deploy/Dockerfile                     # 共用，ARG SERVICE（與 CMD：一個服務多個執行檔時）
 ├─ docker-compose.services.yml           # （規劃中）給 workspace compose include
 └─ docs/

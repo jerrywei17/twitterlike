@@ -13,7 +13,6 @@ import (
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
 	"github.com/twitterlike/backend/libs/authctx"
 	"github.com/twitterlike/backend/services/tweet/internal/service"
-	"github.com/twitterlike/backend/services/tweet/internal/store"
 )
 
 type Handler struct {
@@ -23,6 +22,12 @@ type Handler struct {
 var _ tweetv1connect.TweetServiceHandler = (*Handler)(nil)
 
 func New(svc *service.Service) *Handler { return &Handler{svc: svc} }
+
+// viewer 是目前使用者；未登入為 0（liked / retweeted 一律為 false）。
+func viewer(ctx context.Context) int64 {
+	id, _ := authctx.UserID(ctx)
+	return id
+}
 
 func (h *Handler) CreateTweet(ctx context.Context, req *tweetv1.CreateTweetRequest) (*tweetv1.CreateTweetResponse, error) {
 	userID, err := authctx.RequireUserID(ctx)
@@ -37,7 +42,7 @@ func (h *Handler) CreateTweet(ctx context.Context, req *tweetv1.CreateTweetReque
 }
 
 func (h *Handler) GetTweet(ctx context.Context, req *tweetv1.GetTweetRequest) (*tweetv1.GetTweetResponse, error) {
-	t, err := h.svc.Get(ctx, req.GetId())
+	t, err := h.svc.Get(ctx, viewer(ctx), req.GetId())
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
@@ -45,7 +50,7 @@ func (h *Handler) GetTweet(ctx context.Context, req *tweetv1.GetTweetRequest) (*
 }
 
 func (h *Handler) BatchGetTweets(ctx context.Context, req *tweetv1.BatchGetTweetsRequest) (*tweetv1.BatchGetTweetsResponse, error) {
-	ts, err := h.svc.BatchGet(ctx, req.GetIds())
+	ts, err := h.svc.BatchGet(ctx, viewer(ctx), req.GetIds())
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
@@ -64,19 +69,11 @@ func (h *Handler) DeleteTweet(ctx context.Context, req *tweetv1.DeleteTweetReque
 }
 
 func (h *Handler) ListUserTweets(ctx context.Context, req *tweetv1.ListUserTweetsRequest) (*tweetv1.ListUserTweetsResponse, error) {
-	p, err := h.svc.ListByAuthor(ctx, req.GetUserId(), req.GetIncludeReplies(), req.GetPageSize(), req.GetPageToken())
+	p, err := h.svc.ListByAuthor(ctx, viewer(ctx), req.GetUserId(), req.GetIncludeReplies(), req.GetPageSize(), req.GetPageToken())
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
 	return &tweetv1.ListUserTweetsResponse{Tweets: toProtos(p.Tweets), NextPageToken: p.NextPageToken}, nil
-}
-
-func (h *Handler) ListReplies(ctx context.Context, req *tweetv1.ListRepliesRequest) (*tweetv1.ListRepliesResponse, error) {
-	p, err := h.svc.ListReplies(ctx, req.GetTweetId(), req.GetPageSize(), req.GetPageToken())
-	if err != nil {
-		return nil, toConnectError(ctx, err)
-	}
-	return &tweetv1.ListRepliesResponse{Tweets: toProtos(p.Tweets), NextPageToken: p.NextPageToken}, nil
 }
 
 func (h *Handler) BatchListRecentTweetIds(ctx context.Context, req *tweetv1.BatchListRecentTweetIdsRequest) (*tweetv1.BatchListRecentTweetIdsResponse, error) {
@@ -94,7 +91,84 @@ func (h *Handler) BatchListRecentTweetIds(ctx context.Context, req *tweetv1.Batc
 	return resp, nil
 }
 
-func toProtos(ts []store.Tweet) []*tweetv1.Tweet {
+func (h *Handler) ListReplies(ctx context.Context, req *tweetv1.ListRepliesRequest) (*tweetv1.ListRepliesResponse, error) {
+	p, err := h.svc.ListReplies(ctx, viewer(ctx), req.GetTweetId(), req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.ListRepliesResponse{Tweets: toProtos(p.Tweets), NextPageToken: p.NextPageToken}, nil
+}
+
+func (h *Handler) LikeTweet(ctx context.Context, req *tweetv1.LikeTweetRequest) (*tweetv1.LikeTweetResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.Like(ctx, userID, req.GetTweetId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.LikeTweetResponse{}, nil
+}
+
+func (h *Handler) UnlikeTweet(ctx context.Context, req *tweetv1.UnlikeTweetRequest) (*tweetv1.UnlikeTweetResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.Unlike(ctx, userID, req.GetTweetId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.UnlikeTweetResponse{}, nil
+}
+
+func (h *Handler) Retweet(ctx context.Context, req *tweetv1.RetweetRequest) (*tweetv1.RetweetResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	t, err := h.svc.Retweet(ctx, userID, req.GetTweetId())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.RetweetResponse{Tweet: toProto(t)}, nil
+}
+
+func (h *Handler) Unretweet(ctx context.Context, req *tweetv1.UnretweetRequest) (*tweetv1.UnretweetResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.Unretweet(ctx, userID, req.GetTweetId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.UnretweetResponse{}, nil
+}
+
+func (h *Handler) ListLikedTweets(ctx context.Context, req *tweetv1.ListLikedTweetsRequest) (*tweetv1.ListLikedTweetsResponse, error) {
+	p, err := h.svc.ListLiked(ctx, viewer(ctx), req.GetUserId(), req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.ListLikedTweetsResponse{Tweets: toProtos(p.Tweets), NextPageToken: p.NextPageToken}, nil
+}
+
+func (h *Handler) ListLikingUsers(ctx context.Context, req *tweetv1.ListLikingUsersRequest) (*tweetv1.ListLikingUsersResponse, error) {
+	p, err := h.svc.ListLikingUsers(ctx, req.GetTweetId(), req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.ListLikingUsersResponse{UserIds: p.UserIDs, NextPageToken: p.NextPageToken}, nil
+}
+
+func (h *Handler) ListRetweetingUsers(ctx context.Context, req *tweetv1.ListRetweetingUsersRequest) (*tweetv1.ListRetweetingUsersResponse, error) {
+	p, err := h.svc.ListRetweetingUsers(ctx, req.GetTweetId(), req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.ListRetweetingUsersResponse{UserIds: p.UserIDs, NextPageToken: p.NextPageToken}, nil
+}
+
+func toProtos(ts []service.View) []*tweetv1.Tweet {
 	out := make([]*tweetv1.Tweet, len(ts))
 	for i, t := range ts {
 		out[i] = toProto(t)
@@ -102,17 +176,27 @@ func toProtos(ts []store.Tweet) []*tweetv1.Tweet {
 	return out
 }
 
-func toProto(t store.Tweet) *tweetv1.Tweet {
-	return &tweetv1.Tweet{
-		Id:               t.ID,
-		AuthorId:         t.AuthorID,
-		Text:             t.Text,
-		CreateTime:       timestamppb.New(t.CreatedAt),
-		InReplyToTweetId: t.InReplyToTweetID,
-		InReplyToUserId:  t.InReplyToUserID,
-		ConversationId:   t.ConversationID,
-		ReplyCount:       t.ReplyCount,
+func toProto(v service.View) *tweetv1.Tweet {
+	t := &tweetv1.Tweet{
+		Id:               v.ID,
+		AuthorId:         v.AuthorID,
+		Text:             v.Text,
+		CreateTime:       timestamppb.New(v.CreatedAt),
+		InReplyToTweetId: v.InReplyToTweetID,
+		InReplyToUserId:  v.InReplyToUserID,
+		ConversationId:   v.ConversationID,
+		ReplyCount:       v.ReplyCount,
+		RetweetOfTweetId: v.RetweetOfTweetID,
+		RetweetOfUserId:  v.RetweetOfUserID,
+		LikeCount:        v.LikeCount,
+		RetweetCount:     v.RetweetCount,
+		Liked:            v.Liked,
+		Retweeted:        v.Retweeted,
 	}
+	if v.Original != nil {
+		t.RetweetedTweet = toProto(*v.Original)
+	}
+	return t
 }
 
 func toConnectError(ctx context.Context, err error) error {
@@ -123,6 +207,8 @@ func toConnectError(ctx context.Context, err error) error {
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, service.ErrPermissionDenied):
 		return connect.NewError(connect.CodePermissionDenied, err)
+	case errors.Is(err, service.ErrUserDeleted):
+		return connect.NewError(connect.CodeUnauthenticated, errors.New("account has been deleted"))
 	case errors.Is(err, context.Canceled):
 		return connect.NewError(connect.CodeCanceled, err)
 	case errors.Is(err, context.DeadlineExceeded):

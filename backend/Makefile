@@ -1,6 +1,6 @@
 SERVICES := $(notdir $(wildcard services/*))
 
-.PHONY: generate lint test test-short build docker db-create run-tweet run-auth run-user run-graph run-timeline run-fanout run-gateway check-generated
+.PHONY: generate lint test test-short build docker db-create run-tweet run-auth run-user run-graph run-timeline run-fanout run-notification run-gateway check-generated
 
 ## 程式碼產生（產物 commit 進 repo）
 generate:
@@ -55,7 +55,7 @@ run-auth:
 	go run ./services/auth/cmd/auth
 
 run-gateway:
-	AUTH_URL=http://localhost:8082 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 GRAPH_URL=http://localhost:8084 TIMELINE_URL=http://localhost:8085 \
+	AUTH_URL=http://localhost:8082 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 GRAPH_URL=http://localhost:8084 TIMELINE_URL=http://localhost:8085 NOTIFICATION_URL=http://localhost:8087 \
 	LOG_FORMAT=text HTTP_ADDR=:8080 CORS_ALLOWED_ORIGINS=http://localhost:3000 \
 	go run ./services/gateway/cmd/gateway
 
@@ -76,3 +76,9 @@ run-timeline:
 run-fanout:
 	LOG_FORMAT=text HTTP_ADDR=:8086 GRAPH_URL=http://localhost:8084 TWEET_URL=http://localhost:8081 KAFKA_AUTO_CREATE_TOPICS=true \
 	go run ./services/timeline/cmd/fanout
+
+run-notification:
+	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/notification?sslmode=disable \
+	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8087 KAFKA_AUTO_CREATE_TOPICS=true \
+	TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 \
+	go run ./services/notification/cmd/notification

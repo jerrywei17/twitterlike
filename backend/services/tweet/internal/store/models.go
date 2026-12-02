@@ -10,6 +10,18 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type DeletedUser struct {
+	UserID    int64
+	DeletedAt time.Time
+}
+
+type Like struct {
+	TweetID   int64
+	UserID    int64
+	ID        int64
+	CreatedAt time.Time
+}
+
 type Outbox struct {
 	ID          int64
 	Topic       string
@@ -29,4 +41,8 @@ type Tweet struct {
 	InReplyToUserID  int64
 	ConversationID   int64
 	ReplyCount       int64
+	RetweetOfTweetID int64
+	RetweetOfUserID  int64
+	LikeCount        int64
+	RetweetCount     int64
 }

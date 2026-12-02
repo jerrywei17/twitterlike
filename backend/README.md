@@ -7,15 +7,17 @@
 
 | 領域 | 功能 |
 |---|---|
-| 帳號 | email + 密碼註冊登入、Google 登入（含帳號合併／綁定）、access token + 可撤銷的 refresh token、登出 |
+| 帳號 | email + 密碼註冊登入、Google 登入（含帳號合併／綁定）、access token + 可撤銷的 refresh token、登出、刪除帳號（再次確認身分，各服務清除資料） |
 | Email | 6 位數驗證碼驗證 email；未驗證帳號只能讀、7 天未驗證自動刪除；忘記密碼（重設連結） |
 | 個人檔案 | handle（可改，不分大小寫唯一、保留字）、顯示名稱、自我介紹、頭像；以 ID 或 handle 查詢、批次查詢 |
 | 追蹤 | 追蹤／取消追蹤、追蹤者與追蹤中清單（分頁）、追蹤數、與多位使用者的關係（追蹤按鈕狀態）；每人最多追蹤 5,000 人 |
 | 貼文 | 發文（280 字）、回覆（多層討論串、回覆數）、刪除、個人頁面貼文列表（貼文／含回覆）、某則貼文的回覆列表 |
+| 互動 | 按讚／取消、轉推／取消（按讚數、轉推數、「我是否已按讚／轉推」）、個人頁面「喜歡」分頁、按讚者與轉推者列表 |
+| 通知 | 追蹤、按讚、轉推、回覆通知；取消行為或刪除貼文時撤回；未讀數、標示已讀 |
 | 首頁 timeline | 追蹤對象與自己的貼文，最新在前、游標分頁；混合式 fan-out（一般帳號推送、大帳號讀取時合併）；Redis 遺失資料時自動重建 |
 | 平台 | 單一對外入口 gateway：JWT 驗證、per-RPC 開放清單、Redis 限流、CORS；服務間以 Kafka 事件同步資料 |
 
-尚未實作：按讚、轉推／引用、通知、媒體上傳、搜尋、封鎖／靜音、Apple 登入、mobile-bff。
+尚未實作：引用轉推、@提及、推播（APNs／FCM）、媒體上傳、搜尋、封鎖／靜音、Apple 登入、mobile-bff。
 
 ## 技術棧
 
@@ -41,9 +43,10 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
                        │ JWT 驗證、限流   user :8083   │ Postgres（每服務一個 database）
                        │                  graph :8084  │
                        │                  tweet :8081 ─┘
+                       ├────────────────► notification :8087 ─┘
                        └────────────────► timeline :8085 ──► Redis ◄── fanout（worker）
                                                 │ hydrate：tweet、user、graph
-            auth / graph / tweet ── outbox ──► Kafka ──► user、graph、tweet、fanout
+            auth / graph / tweet ── outbox ──► Kafka ──► user、graph、tweet、fanout、notification
 ```
 
 | 服務 | 職責 | 資料 | 發出事件 | 消費事件 |
@@ -52,7 +55,8 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
 | `auth` | 帳號、密碼、Google 登入、token、email 驗證、忘記密碼 | Postgres `auth` | `UserRegistered`、`UserDeleted` | — |
 | `user` | 公開個人檔案與 handle | Postgres `user` | — | auth |
 | `graph` | 追蹤關係與追蹤數 | Postgres `graph` | `UserFollowed`、`UserUnfollowed` | auth |
-| `tweet` | 貼文、回覆、刪除、作者貼文列表 | Postgres `tweet` | `TweetCreated`、`TweetDeleted` | auth（刪除帳號的貼文） |
+| `tweet` | 貼文、回覆、轉推、按讚、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料） |
+| `notification` | 通知產生、列表、已讀狀態 | Postgres `notification` | — | auth、graph、tweet |
 | `timeline` | 首頁 timeline 讀取（合併、重建、hydrate） | Redis | — | — |
 | `fanout` | 把貼文推入追蹤者的首頁（與 timeline 同目錄，獨立部署） | Redis | — | tweet、graph、auth |
 
@@ -81,6 +85,7 @@ docs/tech-stack.md                    # 技術選擇與理由
 | `pgxutil`、`redisx`、`kafkax`、`rpcclient` | Postgres 連線／交易／migration、Redis、Kafka、服務間 Connect client |
 | `outbox`、`inbox`、`consumer` | 事件發送（outbox + relay）、去重、Kafka consumer group |
 | `idgen`、`pagetoken` | Snowflake ID、分頁 token |
+| `tombstone` | 已刪除使用者的墓碑：拒絕刪除後（舊 token）的寫入，且與資料清除互斥 |
 | `testutil/{pgtest,redistest,kafkatest}` | 整合測試用的一次性容器 |
 
 ## 本機開發
@@ -99,6 +104,7 @@ make run-graph      # :8084
 make run-tweet      # :8081
 make run-timeline   # :8085
 make run-fanout     # 健康檢查 :8086
+make run-notification # :8087
 make run-gateway    # :8080（對外入口；需先啟動上面的服務）
 
 make generate       # 改了 .proto 或 queries/*.sql 後重新產生
@@ -130,6 +136,7 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   `Public`（不需登入）、`Optional`、`Required`（需登入）、`Verified`（需登入且 email 已驗證；所有寫入都用這個，`policy_test` 會檢查）。
   只給內部服務用的 RPC 不放進清單，並加進 `TestInternalOnlyNotExposed`。
 - **事件消費必須冪等**：在業務交易中以 `outbox.Enqueue` 發事件；消費端用 `inbox.Process` 去重，或確保操作本身冪等。
+- **會寫入使用者資料的服務要處理 `UserDeleted`**：清除該使用者的資料，並以 `libs/tombstone` 拒絕其後續寫入（見下方「刪除帳號」）。
 - `libs/` 只放基礎設施；服務之間不共用資料庫。
 
 ## 各服務細節
@@ -154,6 +161,16 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   web 頁面呼叫 `ResetPassword(token, new_password)`；成功後所有登入都被登出，email 視為已驗證。
 - 寄信：`MAIL_MODE=smtp` + `SMTP_ADDR`／`SMTP_USERNAME`／`SMTP_PASSWORD`／`MAIL_FROM`；`MAIL_MODE=log` 只寫日誌（開發用）。
 
+- **刪除帳號**：`DeleteAccount` 需再次確認身分（有密碼的帳號用密碼；只用 Google 的帳號用新取得的 Google ID token），
+  確認失敗回 `permission_denied`（與登入同樣嚴格限流）。立即刪除帳號資料並發出 `UserDeleted`（reason `USER_REQUESTED`）。
+
+### 刪除帳號的資料清除
+- 收到 `UserDeleted` 時：user 刪除個人檔案；graph 刪除追蹤關係並修正對方計數；tweet 刪除他的貼文、轉推、按讚與別人對他貼文的轉推並修正計數；
+  timeline 刪除他的快取；notification 刪除他收到與造成的通知。
+- 刪除後尚未過期的 access token（最多 15 分鐘）仍能通過 gateway。graph、tweet、notification 以 `libs/tombstone` 處理：
+  先寫入墓碑（等進行中的寫入交易結束）再清除資料，之後他的寫入一律回 `unauthenticated`（"account has been deleted"），
+  因此不會留下刪除後才寫入的資料。
+
 ### User
 - 個人檔案由 `UserRegistered` 建立（預設 handle `user_xxxxxxxx`），`UserDeleted` 時刪除。建立前 `GetMe` 回 `unavailable`，客戶端重試即可（通常 1 秒內）。
 - handle 4–15 字元英數與底線、不分大小寫唯一；顯示名稱 ≤ 50 字、自我介紹 ≤ 160 字。頭像目前只來自 Google，之後由 media 服務上傳。
@@ -168,6 +185,10 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - 回覆：`CreateTweet` 帶 `in_reply_to_tweet_id`；貼文含 `in_reply_to_user_id`、`conversation_id`（討論串第一則）、`reply_count`（直接回覆數，與回覆同交易維護）。
 - 刪除：只有作者能刪，實際刪除；回覆保留並仍指向已刪除的貼文（客戶端顯示「此貼文已刪除」），不能再回覆已刪除的貼文。
 - 帳號刪除（`UserDeleted`）時刪除該使用者所有貼文：每 1,000 則一個交易，並修正他人貼文的回覆數。
+- 按讚：`LikeTweet`／`UnlikeTweet` 冪等；`like_count` 與按讚紀錄同交易維護；貼文刪除時按讚一併刪除。
+- 轉推：轉推本身是一則 text 為空的貼文（`retweet_of_tweet_id` 指向原文），每人對同一則原文最多一則；對轉推按讚、回覆、轉推都會改為原文。
+  回傳轉推時附上原文（`retweeted_tweet`）；刪除原文時其轉推一併刪除。
+- `liked`、`retweeted` 依呼叫者而定（未登入為 false）；內部服務呼叫時以 `authctx.Interceptor` 轉傳使用者身分。
 - `BatchGetTweets`、`BatchListRecentTweetIds` 只給內部服務。
 
 ### Timeline 與 fanout
@@ -179,7 +200,14 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   graph 故障時降級為只回傳首頁中的內容。
 - **重建**：從資料來源重建過的 set 帶有完整標記（成員 `~`）。沒有標記的（新使用者、或 Redis 遺失資料）在使用前自動重建：
   首頁由 graph 的追蹤清單與 tweet 的近期貼文重建，作者近期貼文由 tweet 重建；重建失敗時用現有內容回應，下次再試。
+- 轉推與一般貼文一樣推送；同一則內容（原文與其轉推）在一頁中只顯示最新的一則。轉推項目附 `retweeted_tweet_author`。
 - `CELEBRITY_FOLLOWER_THRESHOLD`（預設 10000）在 timeline 與 fanout 必須設定相同。
+
+### Notification
+- 類型：追蹤（`FOLLOW`）、按讚（`LIKE`）、轉推（`RETWEET`）、回覆（`REPLY`，`tweet` 為回覆本身）。自己對自己的行為不通知。
+- 通知 ID 即產生它的事件 ID（時間排序、重送冪等）；同一人對同一則貼文的同類行為只保留一則。
+- 取消追蹤／按讚、取消轉推、刪除貼文時撤回對應通知。列表略過行為者或貼文已不存在的通知。
+- 已讀以「最後已讀 ID」記錄（只會前進）；`GetUnreadNotificationCount` 上限 999。
 
 ### 事件
 - 生產端在業務交易中 `outbox.Enqueue`，由 `outbox.Relay` 送進 Kafka（header：`event-id`、`event-type`；key 為使用者 ID 以保證同一人的事件有序）。
@@ -189,12 +217,12 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 |---|---|
 | `auth.events.v1` | `UserRegistered`、`UserDeleted` |
 | `graph.events.v1` | `UserFollowed`、`UserUnfollowed` |
-| `tweet.events.v1` | `TweetCreated`、`TweetDeleted` |
+| `tweet.events.v1` | `TweetCreated`（含回覆、轉推）、`TweetDeleted`、`TweetLiked`、`TweetUnliked` |
 
 ## 已知限制
 
-- 熱門帳號的追蹤數、熱門貼文的回覆數都是單列更新，大量同時寫入時會成為瓶頸；量大時改為分片計數或 Redis 累計。
+- 熱門帳號的追蹤數、熱門貼文的回覆／按讚／轉推數都是單列更新，大量同時寫入時會成為瓶頸；量大時改為分片計數或 Redis 累計。
+- 刪除原文時其轉推、按讚在同一交易刪除；極熱門的貼文會是大交易。
+- 刪除帳號是立即的，沒有停用期與復原。通知不合併（「A 和其他 5 人」），也還沒有推播。
 - 取消追蹤只移除對方最近 200 則；更舊的會隨首頁上限自然淘汰。刪除貼文時，追蹤者首頁中的副本於讀取時略過，該頁可能少於要求則數。
 - fanout 逐一處理事件，追蹤者很多的推送會延遲後續事件；之後依 partition 平行處理，並只推給近期活躍使用者。
-- 目前只有「未驗證帳號逾期」會刪除帳號，而未驗證帳號不能發文。之後加入使用者自行刪除帳號時，
-  需處理刪除後舊 access token（最多 15 分鐘）仍可發文的情況（例如 tweet 記錄已刪除的使用者並拒絕）。

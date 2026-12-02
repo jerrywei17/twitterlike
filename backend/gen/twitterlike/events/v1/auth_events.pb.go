@@ -28,6 +28,8 @@ const (
 	UserDeletedReason_USER_DELETED_REASON_UNSPECIFIED UserDeletedReason = 0
 	// 註冊後超過期限仍未驗證 email，自動刪除。
 	UserDeletedReason_USER_DELETED_REASON_UNVERIFIED_EXPIRED UserDeletedReason = 1
+	// 使用者自行刪除帳號。
+	UserDeletedReason_USER_DELETED_REASON_USER_REQUESTED UserDeletedReason = 2
 )
 
 // Enum value maps for UserDeletedReason.
@@ -35,10 +37,12 @@ var (
 	UserDeletedReason_name = map[int32]string{
 		0: "USER_DELETED_REASON_UNSPECIFIED",
 		1: "USER_DELETED_REASON_UNVERIFIED_EXPIRED",
+		2: "USER_DELETED_REASON_USER_REQUESTED",
 	}
 	UserDeletedReason_value = map[string]int32{
 		"USER_DELETED_REASON_UNSPECIFIED":        0,
 		"USER_DELETED_REASON_UNVERIFIED_EXPIRED": 1,
+		"USER_DELETED_REASON_USER_REQUESTED":     2,
 	}
 )
 
@@ -234,10 +238,11 @@ const file_twitterlike_events_v1_auth_events_proto_rawDesc = "" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12;\n" +
 	"\vdelete_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"deleteTime\x12@\n" +
-	"\x06reason\x18\x04 \x01(\x0e2(.twitterlike.events.v1.UserDeletedReasonR\x06reason*d\n" +
+	"\x06reason\x18\x04 \x01(\x0e2(.twitterlike.events.v1.UserDeletedReasonR\x06reason*\x8c\x01\n" +
 	"\x11UserDeletedReason\x12#\n" +
 	"\x1fUSER_DELETED_REASON_UNSPECIFIED\x10\x00\x12*\n" +
-	"&USER_DELETED_REASON_UNVERIFIED_EXPIRED\x10\x01B\xe5\x01\n" +
+	"&USER_DELETED_REASON_UNVERIFIED_EXPIRED\x10\x01\x12&\n" +
+	"\"USER_DELETED_REASON_USER_REQUESTED\x10\x02B\xe5\x01\n" +
 	"\x19com.twitterlike.events.v1B\x0fAuthEventsProtoP\x01ZAgithub.com/twitterlike/backend/gen/twitterlike/events/v1;eventsv1\xa2\x02\x03TEX\xaa\x02\x15Twitterlike.Events.V1\xca\x02\x15Twitterlike\\Events\\V1\xe2\x02!Twitterlike\\Events\\V1\\GPBMetadata\xea\x02\x17Twitterlike::Events::V1b\x06proto3"
 
 var (

@@ -14,7 +14,6 @@ import (
 	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
 	"github.com/twitterlike/backend/libs/idgen"
 	"github.com/twitterlike/backend/libs/testutil/pgtest"
-	"github.com/twitterlike/backend/services/tweet/internal/store"
 	"github.com/twitterlike/backend/services/tweet/migrations"
 )
 
@@ -56,7 +55,7 @@ func TestServiceIntegration(t *testing.T) {
 	}
 
 	t.Run("get returns created tweet", func(t *testing.T) {
-		got, err := svc.Get(ctx, created.ID)
+		got, err := svc.Get(ctx, 0, created.ID)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -66,7 +65,7 @@ func TestServiceIntegration(t *testing.T) {
 	})
 
 	t.Run("get missing", func(t *testing.T) {
-		if _, err := svc.Get(ctx, 1); !errors.Is(err, ErrNotFound) {
+		if _, err := svc.Get(ctx, 0, 1); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("err = %v, want ErrNotFound", err)
 		}
 	})
@@ -95,17 +94,17 @@ func TestServiceIntegration(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := svc.BatchGet(ctx, []int64{second.ID, 1, created.ID, second.ID})
+		got, err := svc.BatchGet(ctx, 0, []int64{second.ID, 1, created.ID, second.ID})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if diff := cmp.Diff([]store.Tweet{second, created}, got); diff != "" {
+		if diff := cmp.Diff([]View{second, created}, got); diff != "" {
 			t.Errorf("mismatch (-want +got):\n%s", diff)
 		}
 	})
 
 	t.Run("batch get too many", func(t *testing.T) {
-		_, err := svc.BatchGet(ctx, make([]int64, MaxBatchSize+1))
+		_, err := svc.BatchGet(ctx, 0, make([]int64, MaxBatchSize+1))
 		if !errors.Is(err, ErrInvalidArgument) {
 			t.Fatalf("err = %v, want ErrInvalidArgument", err)
 		}
@@ -130,7 +129,7 @@ func TestRepliesDeleteAndLists(t *testing.T) {
 	ids, _ := idgen.New(1)
 	svc := New(pool, ids)
 	ctx := context.Background()
-	mustCreate := func(author int64, text string, replyTo int64) store.Tweet {
+	mustCreate := func(author int64, text string, replyTo int64) View {
 		t.Helper()
 		tw, err := svc.Create(ctx, author, text, replyTo)
 		if err != nil {
@@ -138,9 +137,9 @@ func TestRepliesDeleteAndLists(t *testing.T) {
 		}
 		return tw
 	}
-	get := func(id int64) store.Tweet {
+	get := func(id int64) View {
 		t.Helper()
-		tw, err := svc.Get(ctx, id)
+		tw, err := svc.Get(ctx, 0, id)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -182,24 +181,24 @@ func TestRepliesDeleteAndLists(t *testing.T) {
 	})
 
 	t.Run("list replies oldest first with pagination", func(t *testing.T) {
-		p1, err := svc.ListReplies(ctx, root.ID, 1, "")
+		p1, err := svc.ListReplies(ctx, 0, root.ID, 1, "")
 		if err != nil || !cmp.Equal(texts(p1), []string{"r1"}) || p1.NextPageToken == "" {
 			t.Fatalf("page 1 = %v %q %v", texts(p1), p1.NextPageToken, err)
 		}
-		p2, err := svc.ListReplies(ctx, root.ID, 1, p1.NextPageToken)
+		p2, err := svc.ListReplies(ctx, 0, root.ID, 1, p1.NextPageToken)
 		if err != nil || !cmp.Equal(texts(p2), []string{"r2"}) || p2.NextPageToken != "" {
 			t.Fatalf("page 2 = %v %q %v", texts(p2), p2.NextPageToken, err)
 		}
 	})
 
 	t.Run("user tweets: posts only vs with replies", func(t *testing.T) {
-		posts, _ := svc.ListByAuthor(ctx, 1, false, 0, "")
-		all, _ := svc.ListByAuthor(ctx, 1, true, 0, "")
+		posts, _ := svc.ListByAuthor(ctx, 0, 1, false, 0, "")
+		all, _ := svc.ListByAuthor(ctx, 0, 1, true, 0, "")
 		if !cmp.Equal(texts(posts), []string{"root"}) || !cmp.Equal(texts(all), []string{"r2", "root"}) {
 			t.Errorf("posts = %v, all = %v", texts(posts), texts(all))
 		}
-		p1, _ := svc.ListByAuthor(ctx, 1, true, 1, "")
-		p2, _ := svc.ListByAuthor(ctx, 1, true, 1, p1.NextPageToken)
+		p1, _ := svc.ListByAuthor(ctx, 0, 1, true, 1, "")
+		p2, _ := svc.ListByAuthor(ctx, 0, 1, true, 1, p1.NextPageToken)
 		if !cmp.Equal(texts(p1), []string{"r2"}) || !cmp.Equal(texts(p2), []string{"root"}) || p2.NextPageToken != "" {
 			t.Errorf("paged = %v %v", texts(p1), texts(p2))
 		}
@@ -207,7 +206,7 @@ func TestRepliesDeleteAndLists(t *testing.T) {
 			size  int32
 			token string
 		}{{MaxPageSize + 1, ""}, {-1, ""}, {5, "junk"}} {
-			if _, err := svc.ListByAuthor(ctx, 1, false, c.size, c.token); !errors.Is(err, ErrInvalidArgument) {
+			if _, err := svc.ListByAuthor(ctx, 0, 1, false, c.size, c.token); !errors.Is(err, ErrInvalidArgument) {
 				t.Errorf("size=%d token=%q: err = %v", c.size, c.token, err)
 			}
 		}
@@ -269,7 +268,7 @@ func TestConcurrentDelete(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	got, _ := svc.Get(ctx, root.ID)
+	got, _ := svc.Get(ctx, 0, root.ID)
 	if ok.Load() != 1 || got.ReplyCount != 1 {
 		t.Errorf("successes = %d, reply_count = %d; want 1, 1", ok.Load(), got.ReplyCount)
 	}
@@ -280,7 +279,7 @@ func TestRecentIDsAndPurge(t *testing.T) {
 	ids, _ := idgen.New(1)
 	svc := New(pool, ids)
 	ctx := context.Background()
-	mk := func(author int64, replyTo int64) store.Tweet {
+	mk := func(author int64, replyTo int64) View {
 		t.Helper()
 		tw, err := svc.Create(ctx, author, "x", replyTo)
 		if err != nil {
@@ -310,14 +309,14 @@ func TestRecentIDsAndPurge(t *testing.T) {
 		}
 	}
 
-	n, err := svc.DeleteAllByAuthor(ctx, 1)
-	if err != nil || n != 5 {
-		t.Fatalf("purge = %d, %v; want 5", n, err)
+	res, err := svc.DeleteAllByAuthor(ctx, 1)
+	if err != nil || res.Tweets != 5 {
+		t.Fatalf("purge = %+v, %v; want 5 tweets", res, err)
 	}
-	if n, err := svc.DeleteAllByAuthor(ctx, 1); err != nil || n != 0 { // 重送
-		t.Fatalf("purge again = %d, %v", n, err)
+	if res, err := svc.DeleteAllByAuthor(ctx, 1); err != nil || res != (PurgeResult{}) { // 重送
+		t.Fatalf("purge again = %+v, %v", res, err)
 	}
-	b, _ := svc.Get(ctx, b1.ID)
+	b, _ := svc.Get(ctx, 0, b1.ID)
 	if b.ReplyCount != 0 {
 		t.Errorf("b1 reply_count = %d, want 0", b.ReplyCount)
 	}
@@ -338,8 +337,8 @@ func TestPurgeMultipleBatches(t *testing.T) {
 		SELECT g, 1, 'x', now(), g FROM generate_series(1, $1) g`, purgeBatchSize*2+5); err != nil {
 		t.Fatal(err)
 	}
-	n, err := svc.DeleteAllByAuthor(ctx, 1)
-	if err != nil || n != purgeBatchSize*2+5 {
-		t.Fatalf("purge = %d, %v", n, err)
+	res, err := svc.DeleteAllByAuthor(ctx, 1)
+	if err != nil || res.Tweets != purgeBatchSize*2+5 {
+		t.Fatalf("purge = %+v, %v", res, err)
 	}
 }

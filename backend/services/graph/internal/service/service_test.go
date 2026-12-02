@@ -267,3 +267,26 @@ func TestListPopularFollowing(t *testing.T) {
 		t.Errorf("min 0: err = %v", err)
 	}
 }
+
+func TestTombstone(t *testing.T) {
+	svc, ctx := setup(t, 1, 2, 3)
+	_ = svc.Follow(ctx, 1, 2)
+	if err := svc.BuryUser(ctx, 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := pgx.BeginFunc(ctx, svc.pool, func(tx pgx.Tx) error { return svc.DeleteUser(ctx, tx, 1) }); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Follow(ctx, 1, 3); !errors.Is(err, ErrUserDeleted) {
+		t.Errorf("deleted user follows: err = %v", err)
+	}
+	if err := svc.Unfollow(ctx, 1, 2); !errors.Is(err, ErrUserDeleted) {
+		t.Errorf("deleted user unfollows: err = %v", err)
+	}
+	if err := svc.Follow(ctx, 3, 1); !errors.Is(err, ErrNotFound) {
+		t.Errorf("follow deleted user: err = %v", err)
+	}
+	if c := counts(t, svc, 2); c.Followers != 0 {
+		t.Errorf("counts(2) = %+v", c)
+	}
+}

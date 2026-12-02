@@ -10,6 +10,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type DeletedUser struct {
+	UserID    int64
+	DeletedAt time.Time
+}
+
 type Follow struct {
 	FollowerID int64
 	FolloweeID int64

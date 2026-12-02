@@ -4,7 +4,8 @@ package twitterlike.events.v1;
 
 import "google/protobuf/timestamp.proto";
 
-// Kafka topic：tweet.events.v1，key = author_id（同一作者事件保序）。
+// Kafka topic：tweet.events.v1，key = 行為者的使用者 ID（發文／刪除：作者；按讚：按讚的人），同一人的事件保序。
+// 刪除原文時，其轉推一併刪除但不個別發出 TweetDeleted；帳號刪除時其貼文與按讚一併刪除，消費端請處理 UserDeleted。
 // 消費端須以 event_id 去重（at-least-once 投遞）。
 
 message TweetCreated {
@@ -17,6 +18,9 @@ message TweetCreated {
   int64 in_reply_to_user_id = 6;
   // 討論串的第一則貼文 ID；不是回覆時等於 tweet_id。
   int64 conversation_id = 7;
+  // 轉推時為原文與原文作者；0 表示不是轉推。
+  int64 retweet_of_tweet_id = 8;
+  int64 retweet_of_user_id = 9;
 }
 
 // 貼文已刪除。消費端應移除其副本（timeline、搜尋索引、通知等）。
@@ -25,4 +29,23 @@ message TweetDeleted {
   int64 tweet_id = 2;
   int64 author_id = 3;
   google.protobuf.Timestamp delete_time = 4;
+}
+
+// 按讚（key = user_id）。
+message TweetLiked {
+  int64 event_id = 1;
+  int64 tweet_id = 2;
+  int64 tweet_author_id = 3;
+  // 按讚的人。
+  int64 user_id = 4;
+  google.protobuf.Timestamp create_time = 5;
+}
+
+// 取消按讚（key = user_id）。
+message TweetUnliked {
+  int64 event_id = 1;
+  int64 tweet_id = 2;
+  int64 tweet_author_id = 3;
+  int64 user_id = 4;
+  google.protobuf.Timestamp create_time = 5;
 }

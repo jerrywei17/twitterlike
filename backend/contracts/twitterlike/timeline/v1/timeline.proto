@@ -28,6 +28,10 @@ message GetHomeTimelineResponse {
 }
 
 message TimelineItem {
+  // 轉推時是轉推本身，原文在 tweet.retweeted_tweet。
   twitterlike.tweet.v1.Tweet tweet = 1;
+  // tweet 的作者（轉推時是轉推的人）。
   twitterlike.user.v1.Profile author = 2;
+  // 轉推時為原文作者。
+  twitterlike.user.v1.Profile retweeted_tweet_author = 3;
 }

@@ -33,8 +33,11 @@ type TweetCreated struct {
 	InReplyToUserId  int64 `protobuf:"varint,6,opt,name=in_reply_to_user_id,json=inReplyToUserId,proto3" json:"in_reply_to_user_id,omitempty"`
 	// 討論串的第一則貼文 ID；不是回覆時等於 tweet_id。
 	ConversationId int64 `protobuf:"varint,7,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// 轉推時為原文與原文作者；0 表示不是轉推。
+	RetweetOfTweetId int64 `protobuf:"varint,8,opt,name=retweet_of_tweet_id,json=retweetOfTweetId,proto3" json:"retweet_of_tweet_id,omitempty"`
+	RetweetOfUserId  int64 `protobuf:"varint,9,opt,name=retweet_of_user_id,json=retweetOfUserId,proto3" json:"retweet_of_user_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *TweetCreated) Reset() {
@@ -116,6 +119,20 @@ func (x *TweetCreated) GetConversationId() int64 {
 	return 0
 }
 
+func (x *TweetCreated) GetRetweetOfTweetId() int64 {
+	if x != nil {
+		return x.RetweetOfTweetId
+	}
+	return 0
+}
+
+func (x *TweetCreated) GetRetweetOfUserId() int64 {
+	if x != nil {
+		return x.RetweetOfUserId
+	}
+	return 0
+}
+
 // 貼文已刪除。消費端應移除其副本（timeline、搜尋索引、通知等）。
 type TweetDeleted struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -185,11 +202,166 @@ func (x *TweetDeleted) GetDeleteTime() *timestamppb.Timestamp {
 	return nil
 }
 
+// 按讚（key = user_id）。
+type TweetLiked struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	EventId       int64                  `protobuf:"varint,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	TweetId       int64                  `protobuf:"varint,2,opt,name=tweet_id,json=tweetId,proto3" json:"tweet_id,omitempty"`
+	TweetAuthorId int64                  `protobuf:"varint,3,opt,name=tweet_author_id,json=tweetAuthorId,proto3" json:"tweet_author_id,omitempty"`
+	// 按讚的人。
+	UserId        int64                  `protobuf:"varint,4,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TweetLiked) Reset() {
+	*x = TweetLiked{}
+	mi := &file_twitterlike_events_v1_tweet_events_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TweetLiked) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TweetLiked) ProtoMessage() {}
+
+func (x *TweetLiked) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_events_v1_tweet_events_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TweetLiked.ProtoReflect.Descriptor instead.
+func (*TweetLiked) Descriptor() ([]byte, []int) {
+	return file_twitterlike_events_v1_tweet_events_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *TweetLiked) GetEventId() int64 {
+	if x != nil {
+		return x.EventId
+	}
+	return 0
+}
+
+func (x *TweetLiked) GetTweetId() int64 {
+	if x != nil {
+		return x.TweetId
+	}
+	return 0
+}
+
+func (x *TweetLiked) GetTweetAuthorId() int64 {
+	if x != nil {
+		return x.TweetAuthorId
+	}
+	return 0
+}
+
+func (x *TweetLiked) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *TweetLiked) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
+// 取消按讚（key = user_id）。
+type TweetUnliked struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	EventId       int64                  `protobuf:"varint,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	TweetId       int64                  `protobuf:"varint,2,opt,name=tweet_id,json=tweetId,proto3" json:"tweet_id,omitempty"`
+	TweetAuthorId int64                  `protobuf:"varint,3,opt,name=tweet_author_id,json=tweetAuthorId,proto3" json:"tweet_author_id,omitempty"`
+	UserId        int64                  `protobuf:"varint,4,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TweetUnliked) Reset() {
+	*x = TweetUnliked{}
+	mi := &file_twitterlike_events_v1_tweet_events_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TweetUnliked) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TweetUnliked) ProtoMessage() {}
+
+func (x *TweetUnliked) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_events_v1_tweet_events_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TweetUnliked.ProtoReflect.Descriptor instead.
+func (*TweetUnliked) Descriptor() ([]byte, []int) {
+	return file_twitterlike_events_v1_tweet_events_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *TweetUnliked) GetEventId() int64 {
+	if x != nil {
+		return x.EventId
+	}
+	return 0
+}
+
+func (x *TweetUnliked) GetTweetId() int64 {
+	if x != nil {
+		return x.TweetId
+	}
+	return 0
+}
+
+func (x *TweetUnliked) GetTweetAuthorId() int64 {
+	if x != nil {
+		return x.TweetAuthorId
+	}
+	return 0
+}
+
+func (x *TweetUnliked) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *TweetUnliked) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
 var File_twitterlike_events_v1_tweet_events_proto protoreflect.FileDescriptor
 
 const file_twitterlike_events_v1_tweet_events_proto_rawDesc = "" +
 	"\n" +
-	"(twitterlike/events/v1/tweet_events.proto\x12\x15twitterlike.events.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa5\x02\n" +
+	"(twitterlike/events/v1/tweet_events.proto\x12\x15twitterlike.events.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x81\x03\n" +
 	"\fTweetCreated\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x19\n" +
 	"\btweet_id\x18\x02 \x01(\x03R\atweetId\x12\x1b\n" +
@@ -198,13 +370,30 @@ const file_twitterlike_events_v1_tweet_events_proto_rawDesc = "" +
 	"createTime\x12.\n" +
 	"\x14in_reply_to_tweet_id\x18\x05 \x01(\x03R\x10inReplyToTweetId\x12,\n" +
 	"\x13in_reply_to_user_id\x18\x06 \x01(\x03R\x0finReplyToUserId\x12'\n" +
-	"\x0fconversation_id\x18\a \x01(\x03R\x0econversationId\"\x9e\x01\n" +
+	"\x0fconversation_id\x18\a \x01(\x03R\x0econversationId\x12-\n" +
+	"\x13retweet_of_tweet_id\x18\b \x01(\x03R\x10retweetOfTweetId\x12+\n" +
+	"\x12retweet_of_user_id\x18\t \x01(\x03R\x0fretweetOfUserId\"\x9e\x01\n" +
 	"\fTweetDeleted\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x19\n" +
 	"\btweet_id\x18\x02 \x01(\x03R\atweetId\x12\x1b\n" +
 	"\tauthor_id\x18\x03 \x01(\x03R\bauthorId\x12;\n" +
 	"\vdelete_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"deleteTimeB\xe6\x01\n" +
+	"deleteTime\"\xc0\x01\n" +
+	"\n" +
+	"TweetLiked\x12\x19\n" +
+	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x19\n" +
+	"\btweet_id\x18\x02 \x01(\x03R\atweetId\x12&\n" +
+	"\x0ftweet_author_id\x18\x03 \x01(\x03R\rtweetAuthorId\x12\x17\n" +
+	"\auser_id\x18\x04 \x01(\x03R\x06userId\x12;\n" +
+	"\vcreate_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\"\xc2\x01\n" +
+	"\fTweetUnliked\x12\x19\n" +
+	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x19\n" +
+	"\btweet_id\x18\x02 \x01(\x03R\atweetId\x12&\n" +
+	"\x0ftweet_author_id\x18\x03 \x01(\x03R\rtweetAuthorId\x12\x17\n" +
+	"\auser_id\x18\x04 \x01(\x03R\x06userId\x12;\n" +
+	"\vcreate_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTimeB\xe6\x01\n" +
 	"\x19com.twitterlike.events.v1B\x10TweetEventsProtoP\x01ZAgithub.com/twitterlike/backend/gen/twitterlike/events/v1;eventsv1\xa2\x02\x03TEX\xaa\x02\x15Twitterlike.Events.V1\xca\x02\x15Twitterlike\\Events\\V1\xe2\x02!Twitterlike\\Events\\V1\\GPBMetadata\xea\x02\x17Twitterlike::Events::V1b\x06proto3"
 
 var (
@@ -219,20 +408,24 @@ func file_twitterlike_events_v1_tweet_events_proto_rawDescGZIP() []byte {
 	return file_twitterlike_events_v1_tweet_events_proto_rawDescData
 }
 
-var file_twitterlike_events_v1_tweet_events_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_twitterlike_events_v1_tweet_events_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_twitterlike_events_v1_tweet_events_proto_goTypes = []any{
 	(*TweetCreated)(nil),          // 0: twitterlike.events.v1.TweetCreated
 	(*TweetDeleted)(nil),          // 1: twitterlike.events.v1.TweetDeleted
-	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
+	(*TweetLiked)(nil),            // 2: twitterlike.events.v1.TweetLiked
+	(*TweetUnliked)(nil),          // 3: twitterlike.events.v1.TweetUnliked
+	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
 }
 var file_twitterlike_events_v1_tweet_events_proto_depIdxs = []int32{
-	2, // 0: twitterlike.events.v1.TweetCreated.create_time:type_name -> google.protobuf.Timestamp
-	2, // 1: twitterlike.events.v1.TweetDeleted.delete_time:type_name -> google.protobuf.Timestamp
-	2, // [2:2] is the sub-list for method output_type
-	2, // [2:2] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	4, // 0: twitterlike.events.v1.TweetCreated.create_time:type_name -> google.protobuf.Timestamp
+	4, // 1: twitterlike.events.v1.TweetDeleted.delete_time:type_name -> google.protobuf.Timestamp
+	4, // 2: twitterlike.events.v1.TweetLiked.create_time:type_name -> google.protobuf.Timestamp
+	4, // 3: twitterlike.events.v1.TweetUnliked.create_time:type_name -> google.protobuf.Timestamp
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_events_v1_tweet_events_proto_init() }
@@ -246,7 +439,7 @@ func file_twitterlike_events_v1_tweet_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_events_v1_tweet_events_proto_rawDesc), len(file_twitterlike_events_v1_tweet_events_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

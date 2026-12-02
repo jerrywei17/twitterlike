@@ -43,41 +43,45 @@ func (s *Service) deleteUnverifiedBatch(ctx context.Context, before time.Time) (
 		if len(ids) == 0 {
 			return nil
 		}
-		for _, del := range []func(context.Context, []int64) error{
-			q.DeleteRefreshTokensForUsers,
-			q.DeleteEmailVerificationsForUsers,
-			q.DeletePasswordResetsForUsers,
-			q.DeleteIdentitiesForUsers,
-			q.DeleteCredentials,
-		} {
-			if err := del(ctx, ids); err != nil {
-				return fmt.Errorf("delete: %w", err)
-			}
-		}
-		now := timestamppb.New(s.now())
-		for _, id := range ids {
-			eventID, err := s.ids.Next()
-			if err != nil {
-				return err
-			}
-			if err := outbox.Enqueue(ctx, tx, outbox.Message{
-				ID:    eventID,
-				Topic: TopicAuthEvents,
-				Key:   []byte(strconv.FormatInt(id, 10)),
-				Event: &eventsv1.UserDeleted{
-					EventId:    eventID,
-					UserId:     id,
-					DeleteTime: now,
-					Reason:     eventsv1.UserDeletedReason_USER_DELETED_REASON_UNVERIFIED_EXPIRED,
-				},
-			}); err != nil {
-				return err
-			}
+		if err := s.deleteUsers(ctx, tx, ids, eventsv1.UserDeletedReason_USER_DELETED_REASON_UNVERIFIED_EXPIRED); err != nil {
+			return err
 		}
 		deleted = len(ids)
 		return nil
 	})
 	return deleted, err
+}
+
+// deleteUsers 在交易中刪除帳號的所有資料（呼叫端須已鎖住這些 credentials 列），並為每位使用者發出 UserDeleted。
+func (s *Service) deleteUsers(ctx context.Context, tx pgx.Tx, ids []int64, reason eventsv1.UserDeletedReason) error {
+	q := store.New(tx)
+	for _, del := range []func(context.Context, []int64) error{
+		q.DeleteRefreshTokensForUsers,
+		q.DeleteEmailVerificationsForUsers,
+		q.DeletePasswordResetsForUsers,
+		q.DeleteIdentitiesForUsers,
+		q.DeleteCredentials,
+	} {
+		if err := del(ctx, ids); err != nil {
+			return fmt.Errorf("delete: %w", err)
+		}
+	}
+	now := timestamppb.New(s.now())
+	for _, id := range ids {
+		eventID, err := s.ids.Next()
+		if err != nil {
+			return err
+		}
+		if err := outbox.Enqueue(ctx, tx, outbox.Message{
+			ID:    eventID,
+			Topic: TopicAuthEvents,
+			Key:   []byte(strconv.FormatInt(id, 10)),
+			Event: &eventsv1.UserDeleted{EventId: eventID, UserId: id, DeleteTime: now, Reason: reason},
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // DeleteExpiredPasswordResets 刪除過期的重設 token。

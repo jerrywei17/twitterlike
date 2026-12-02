@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package twitterlike.notification.v1;
+
+import "google/protobuf/timestamp.proto";
+import "twitterlike/tweet/v1/tweet.proto";
+import "twitterlike/user/v1/user.proto";
+
+// NotificationService 提供目前使用者的通知（皆需登入）。
+service NotificationService {
+  // 通知列表，最新在前。一頁可能少於 page_size（行為者或貼文已刪除）；是否有下一頁只看 next_page_token。
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 未讀通知數（上限 999）。
+  rpc GetUnreadNotificationCount(GetUnreadNotificationCountRequest) returns (GetUnreadNotificationCountResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 把 id <= up_to_id 的通知標示為已讀；up_to_id 為 0 時全部標示為已讀。
+  rpc MarkNotificationsRead(MarkNotificationsReadRequest) returns (MarkNotificationsReadResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+enum NotificationType {
+  NOTIFICATION_TYPE_UNSPECIFIED = 0;
+  // actor 追蹤了你。
+  NOTIFICATION_TYPE_FOLLOW = 1;
+  // actor 對你的 tweet 按讚。
+  NOTIFICATION_TYPE_LIKE = 2;
+  // actor 轉推了你的 tweet。
+  NOTIFICATION_TYPE_RETWEET = 3;
+  // actor 回覆了你；tweet 是回覆本身。
+  NOTIFICATION_TYPE_REPLY = 4;
+}
+
+message Notification {
+  int64 id = 1;
+  NotificationType type = 2;
+  twitterlike.user.v1.Profile actor = 3;
+  // FOLLOW 時為空。
+  twitterlike.tweet.v1.Tweet tweet = 4;
+  google.protobuf.Timestamp create_time = 5;
+  bool read = 6;
+}
+
+message ListNotificationsRequest {
+  // 1–100，預設 20。
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListNotificationsResponse {
+  repeated Notification notifications = 1;
+  string next_page_token = 2;
+}
+
+message GetUnreadNotificationCountRequest {}
+
+message GetUnreadNotificationCountResponse {
+  int64 count = 1;
+}
+
+message MarkNotificationsReadRequest {
+  int64 up_to_id = 1;
+}
+
+message MarkNotificationsReadResponse {}

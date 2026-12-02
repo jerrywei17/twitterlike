@@ -15,7 +15,7 @@ import (
 
 const TopicAuthEvents = "auth.events.v1"
 
-// Handlers 回傳事件處理函式。刪除所有貼文本身是冪等的，不需要 inbox 去重。
+// Handlers 回傳事件處理函式。清除使用者資料本身是冪等的，不需要 inbox 去重。
 func Handlers(svc *service.Service) map[string]consumer.Handler {
 	return map[string]consumer.Handler{
 		string(proto.MessageName(&eventsv1.UserDeleted{})): func(ctx context.Context, e consumer.Event) error {
@@ -23,11 +23,12 @@ func Handlers(svc *service.Service) map[string]consumer.Handler {
 			if err := proto.Unmarshal(e.Payload, &ev); err != nil {
 				return consumer.Permanent(fmt.Errorf("decode UserDeleted: %w", err))
 			}
-			n, err := svc.DeleteAllByAuthor(ctx, ev.GetUserId())
+			res, err := svc.DeleteAllByAuthor(ctx, ev.GetUserId())
 			if err != nil {
 				return err
 			}
-			slog.InfoContext(ctx, "deleted tweets of deleted user", "user_id", ev.GetUserId(), "tweets", n)
+			slog.InfoContext(ctx, "purged deleted user", "user_id", ev.GetUserId(),
+				"tweets", res.Tweets, "retweets_of_user", res.RetweetsOfUser, "likes", res.Likes)
 			return nil
 		},
 	}

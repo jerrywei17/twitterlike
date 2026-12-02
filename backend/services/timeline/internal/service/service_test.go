@@ -191,3 +191,29 @@ func TestHomeAfterRedisLoss(t *testing.T) {
 		t.Errorf("after FLUSHALL = %v, want %v", got, want)
 	}
 }
+
+func TestHomeRetweets(t *testing.T) {
+	ctx := context.Background()
+	st := store.New(redistest.New(t))
+	orig := &tweetv1.Tweet{Id: 10, AuthorId: 5, Text: "orig"}
+	f := &fakes{
+		following: map[int64][]int64{1: {2, 5}},
+		tweets: map[int64]*tweetv1.Tweet{
+			10: orig,
+			11: {Id: 11, AuthorId: 2, RetweetOfTweetId: 10, RetweetOfUserId: 5, RetweetedTweet: orig},
+			12: {Id: 12, AuthorId: 2, RetweetOfTweetId: 99, RetweetOfUserId: 6, RetweetedTweet: &tweetv1.Tweet{Id: 99, AuthorId: 6}},
+		},
+		profiles: map[int64]*userv1.Profile{2: {UserId: 2, Handle: "two"}, 5: {UserId: 5, Handle: "five"}},
+	}
+	svc := New(st, f, f, f, rebuild.New(st, f, f), 10)
+	_ = st.FillHome(ctx, 1, []int64{10, 11, 12})
+	p, err := svc.Home(ctx, 1, 0, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 12：原文作者已刪除 → 略過；11 是 10 的轉推 → 只顯示較新的 11
+	if len(p.Items) != 1 || p.Items[0].GetTweet().GetId() != 11 ||
+		p.Items[0].GetAuthor().GetHandle() != "two" || p.Items[0].GetRetweetedTweetAuthor().GetHandle() != "five" {
+		t.Fatalf("items = %v", p.Items)
+	}
+}

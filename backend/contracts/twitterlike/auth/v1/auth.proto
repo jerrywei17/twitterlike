@@ -53,6 +53,11 @@ service AuthService {
   rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse);
 
   // 取得目前帳號的登入相關資訊（需登入）。
+  // 永久刪除目前使用者的帳號（需登入）。需再次確認身分：有密碼的帳號提供 password；
+  // 只用 Google 登入的帳號提供新取得的 google_id_token（sub 須為已綁定的帳號）。
+  // 確認失敗：PERMISSION_DENIED。刪除後所有 refresh token 失效，並發出 UserDeleted，
+  // 各服務刪除此使用者的資料並拒絕其後續寫入（尚未過期的 access token 也無法再寫入）。
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
   rpc GetAccount(GetAccountRequest) returns (GetAccountResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -172,3 +177,12 @@ message GetAccountResponse {
   // 已綁定的第三方登入，例如 "google"。
   repeated string linked_providers = 5;
 }
+
+message DeleteAccountRequest {
+  string password = 1;
+  string google_id_token = 2;
+  // 取得 google_id_token 時使用的 nonce（若有）。
+  string google_nonce = 3;
+}
+
+message DeleteAccountResponse {}
