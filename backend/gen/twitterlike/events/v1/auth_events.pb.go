@@ -22,6 +22,53 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type UserDeletedReason int32
+
+const (
+	UserDeletedReason_USER_DELETED_REASON_UNSPECIFIED UserDeletedReason = 0
+	// 註冊後超過期限仍未驗證 email，自動刪除。
+	UserDeletedReason_USER_DELETED_REASON_UNVERIFIED_EXPIRED UserDeletedReason = 1
+)
+
+// Enum value maps for UserDeletedReason.
+var (
+	UserDeletedReason_name = map[int32]string{
+		0: "USER_DELETED_REASON_UNSPECIFIED",
+		1: "USER_DELETED_REASON_UNVERIFIED_EXPIRED",
+	}
+	UserDeletedReason_value = map[string]int32{
+		"USER_DELETED_REASON_UNSPECIFIED":        0,
+		"USER_DELETED_REASON_UNVERIFIED_EXPIRED": 1,
+	}
+)
+
+func (x UserDeletedReason) Enum() *UserDeletedReason {
+	p := new(UserDeletedReason)
+	*p = x
+	return p
+}
+
+func (x UserDeletedReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (UserDeletedReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_twitterlike_events_v1_auth_events_proto_enumTypes[0].Descriptor()
+}
+
+func (UserDeletedReason) Type() protoreflect.EnumType {
+	return &file_twitterlike_events_v1_auth_events_proto_enumTypes[0]
+}
+
+func (x UserDeletedReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use UserDeletedReason.Descriptor instead.
+func (UserDeletedReason) EnumDescriptor() ([]byte, []int) {
+	return file_twitterlike_events_v1_auth_events_proto_rawDescGZIP(), []int{0}
+}
+
 // 新帳號建立。user 服務據此建立個人檔案。
 type UserRegistered struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
@@ -100,6 +147,75 @@ func (x *UserRegistered) GetAvatarUrl() string {
 	return ""
 }
 
+// 帳號已刪除。其他服務應清除該使用者的資料。
+type UserDeleted struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	EventId       int64                  `protobuf:"varint,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	DeleteTime    *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=delete_time,json=deleteTime,proto3" json:"delete_time,omitempty"`
+	Reason        UserDeletedReason      `protobuf:"varint,4,opt,name=reason,proto3,enum=twitterlike.events.v1.UserDeletedReason" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UserDeleted) Reset() {
+	*x = UserDeleted{}
+	mi := &file_twitterlike_events_v1_auth_events_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserDeleted) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserDeleted) ProtoMessage() {}
+
+func (x *UserDeleted) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_events_v1_auth_events_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserDeleted.ProtoReflect.Descriptor instead.
+func (*UserDeleted) Descriptor() ([]byte, []int) {
+	return file_twitterlike_events_v1_auth_events_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *UserDeleted) GetEventId() int64 {
+	if x != nil {
+		return x.EventId
+	}
+	return 0
+}
+
+func (x *UserDeleted) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *UserDeleted) GetDeleteTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DeleteTime
+	}
+	return nil
+}
+
+func (x *UserDeleted) GetReason() UserDeletedReason {
+	if x != nil {
+		return x.Reason
+	}
+	return UserDeletedReason_USER_DELETED_REASON_UNSPECIFIED
+}
+
 var File_twitterlike_events_v1_auth_events_proto protoreflect.FileDescriptor
 
 const file_twitterlike_events_v1_auth_events_proto_rawDesc = "" +
@@ -112,7 +228,16 @@ const file_twitterlike_events_v1_auth_events_proto_rawDesc = "" +
 	"createTime\x12!\n" +
 	"\fdisplay_name\x18\x04 \x01(\tR\vdisplayName\x12\x1d\n" +
 	"\n" +
-	"avatar_url\x18\x05 \x01(\tR\tavatarUrlB\xe5\x01\n" +
+	"avatar_url\x18\x05 \x01(\tR\tavatarUrl\"\xc0\x01\n" +
+	"\vUserDeleted\x12\x19\n" +
+	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12;\n" +
+	"\vdelete_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"deleteTime\x12@\n" +
+	"\x06reason\x18\x04 \x01(\x0e2(.twitterlike.events.v1.UserDeletedReasonR\x06reason*d\n" +
+	"\x11UserDeletedReason\x12#\n" +
+	"\x1fUSER_DELETED_REASON_UNSPECIFIED\x10\x00\x12*\n" +
+	"&USER_DELETED_REASON_UNVERIFIED_EXPIRED\x10\x01B\xe5\x01\n" +
 	"\x19com.twitterlike.events.v1B\x0fAuthEventsProtoP\x01ZAgithub.com/twitterlike/backend/gen/twitterlike/events/v1;eventsv1\xa2\x02\x03TEX\xaa\x02\x15Twitterlike.Events.V1\xca\x02\x15Twitterlike\\Events\\V1\xe2\x02!Twitterlike\\Events\\V1\\GPBMetadata\xea\x02\x17Twitterlike::Events::V1b\x06proto3"
 
 var (
@@ -127,18 +252,23 @@ func file_twitterlike_events_v1_auth_events_proto_rawDescGZIP() []byte {
 	return file_twitterlike_events_v1_auth_events_proto_rawDescData
 }
 
-var file_twitterlike_events_v1_auth_events_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_twitterlike_events_v1_auth_events_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_twitterlike_events_v1_auth_events_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_twitterlike_events_v1_auth_events_proto_goTypes = []any{
-	(*UserRegistered)(nil),        // 0: twitterlike.events.v1.UserRegistered
-	(*timestamppb.Timestamp)(nil), // 1: google.protobuf.Timestamp
+	(UserDeletedReason)(0),        // 0: twitterlike.events.v1.UserDeletedReason
+	(*UserRegistered)(nil),        // 1: twitterlike.events.v1.UserRegistered
+	(*UserDeleted)(nil),           // 2: twitterlike.events.v1.UserDeleted
+	(*timestamppb.Timestamp)(nil), // 3: google.protobuf.Timestamp
 }
 var file_twitterlike_events_v1_auth_events_proto_depIdxs = []int32{
-	1, // 0: twitterlike.events.v1.UserRegistered.create_time:type_name -> google.protobuf.Timestamp
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	3, // 0: twitterlike.events.v1.UserRegistered.create_time:type_name -> google.protobuf.Timestamp
+	3, // 1: twitterlike.events.v1.UserDeleted.delete_time:type_name -> google.protobuf.Timestamp
+	0, // 2: twitterlike.events.v1.UserDeleted.reason:type_name -> twitterlike.events.v1.UserDeletedReason
+	3, // [3:3] is the sub-list for method output_type
+	3, // [3:3] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_events_v1_auth_events_proto_init() }
@@ -151,13 +281,14 @@ func file_twitterlike_events_v1_auth_events_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_events_v1_auth_events_proto_rawDesc), len(file_twitterlike_events_v1_auth_events_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   1,
+			NumEnums:      1,
+			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_twitterlike_events_v1_auth_events_proto_goTypes,
 		DependencyIndexes: file_twitterlike_events_v1_auth_events_proto_depIdxs,
+		EnumInfos:         file_twitterlike_events_v1_auth_events_proto_enumTypes,
 		MessageInfos:      file_twitterlike_events_v1_auth_events_proto_msgTypes,
 	}.Build()
 	File_twitterlike_events_v1_auth_events_proto = out.File

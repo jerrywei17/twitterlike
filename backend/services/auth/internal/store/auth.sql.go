@@ -60,6 +60,30 @@ func (q *Queries) CreateIdentity(ctx context.Context, arg CreateIdentityParams) 
 	return err
 }
 
+const createPasswordReset = `-- name: CreatePasswordReset :exec
+INSERT INTO password_resets (id, user_id, token_hash, created_at, expires_at)
+VALUES ($1, $2, $3, $4, $5)
+`
+
+type CreatePasswordResetParams struct {
+	ID        int64
+	UserID    int64
+	TokenHash []byte
+	CreatedAt time.Time
+	ExpiresAt time.Time
+}
+
+func (q *Queries) CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) error {
+	_, err := q.db.Exec(ctx, createPasswordReset,
+		arg.ID,
+		arg.UserID,
+		arg.TokenHash,
+		arg.CreatedAt,
+		arg.ExpiresAt,
+	)
+	return err
+}
+
 const createRefreshToken = `-- name: CreateRefreshToken :exec
 INSERT INTO refresh_tokens (id, user_id, family_id, token_hash, created_at, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6)
@@ -86,6 +110,15 @@ func (q *Queries) CreateRefreshToken(ctx context.Context, arg CreateRefreshToken
 	return err
 }
 
+const deleteCredentials = `-- name: DeleteCredentials :exec
+DELETE FROM credentials WHERE user_id = ANY($1::BIGINT[])
+`
+
+func (q *Queries) DeleteCredentials(ctx context.Context, userIds []int64) error {
+	_, err := q.db.Exec(ctx, deleteCredentials, userIds)
+	return err
+}
+
 const deleteEmailVerification = `-- name: DeleteEmailVerification :exec
 DELETE FROM email_verifications WHERE user_id = $1
 `
@@ -93,6 +126,28 @@ DELETE FROM email_verifications WHERE user_id = $1
 func (q *Queries) DeleteEmailVerification(ctx context.Context, userID int64) error {
 	_, err := q.db.Exec(ctx, deleteEmailVerification, userID)
 	return err
+}
+
+const deleteEmailVerificationsForUsers = `-- name: DeleteEmailVerificationsForUsers :exec
+DELETE FROM email_verifications WHERE user_id = ANY($1::BIGINT[])
+`
+
+func (q *Queries) DeleteEmailVerificationsForUsers(ctx context.Context, userIds []int64) error {
+	_, err := q.db.Exec(ctx, deleteEmailVerificationsForUsers, userIds)
+	return err
+}
+
+const deleteExpiredPasswordResets = `-- name: DeleteExpiredPasswordResets :execrows
+DELETE FROM password_resets
+WHERE expires_at < $1
+`
+
+func (q *Queries) DeleteExpiredPasswordResets(ctx context.Context, before time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredPasswordResets, before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deleteExpiredRefreshTokens = `-- name: DeleteExpiredRefreshTokens :execrows
@@ -106,6 +161,33 @@ func (q *Queries) DeleteExpiredRefreshTokens(ctx context.Context, before time.Ti
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const deleteIdentitiesForUsers = `-- name: DeleteIdentitiesForUsers :exec
+DELETE FROM identities WHERE user_id = ANY($1::BIGINT[])
+`
+
+func (q *Queries) DeleteIdentitiesForUsers(ctx context.Context, userIds []int64) error {
+	_, err := q.db.Exec(ctx, deleteIdentitiesForUsers, userIds)
+	return err
+}
+
+const deletePasswordResetsForUsers = `-- name: DeletePasswordResetsForUsers :exec
+DELETE FROM password_resets WHERE user_id = ANY($1::BIGINT[])
+`
+
+func (q *Queries) DeletePasswordResetsForUsers(ctx context.Context, userIds []int64) error {
+	_, err := q.db.Exec(ctx, deletePasswordResetsForUsers, userIds)
+	return err
+}
+
+const deleteRefreshTokensForUsers = `-- name: DeleteRefreshTokensForUsers :exec
+DELETE FROM refresh_tokens WHERE user_id = ANY($1::BIGINT[])
+`
+
+func (q *Queries) DeleteRefreshTokensForUsers(ctx context.Context, userIds []int64) error {
+	_, err := q.db.Exec(ctx, deleteRefreshTokensForUsers, userIds)
+	return err
 }
 
 const getCredentialByEmail = `-- name: GetCredentialByEmail :one
@@ -162,8 +244,36 @@ func (q *Queries) GetCredentialByUserID(ctx context.Context, userID int64) (GetC
 	return i, err
 }
 
+const getCredentialByUserIDForUpdate = `-- name: GetCredentialByUserIDForUpdate :one
+SELECT user_id, email, password_hash, email_verified, created_at
+FROM credentials
+WHERE user_id = $1
+FOR UPDATE
+`
+
+type GetCredentialByUserIDForUpdateRow struct {
+	UserID        int64
+	Email         string
+	PasswordHash  pgtype.Text
+	EmailVerified bool
+	CreatedAt     time.Time
+}
+
+func (q *Queries) GetCredentialByUserIDForUpdate(ctx context.Context, userID int64) (GetCredentialByUserIDForUpdateRow, error) {
+	row := q.db.QueryRow(ctx, getCredentialByUserIDForUpdate, userID)
+	var i GetCredentialByUserIDForUpdateRow
+	err := row.Scan(
+		&i.UserID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.EmailVerified,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getEmailVerificationForUpdate = `-- name: GetEmailVerificationForUpdate :one
-SELECT user_id, email, code_hash, attempts, sent_at, expires_at
+SELECT user_id, email, code_hash, attempts, sent_at, expires_at, window_start, window_sends
 FROM email_verifications
 WHERE user_id = $1
 FOR UPDATE
@@ -179,6 +289,8 @@ func (q *Queries) GetEmailVerificationForUpdate(ctx context.Context, userID int6
 		&i.Attempts,
 		&i.SentAt,
 		&i.ExpiresAt,
+		&i.WindowStart,
+		&i.WindowSends,
 	)
 	return i, err
 }
@@ -203,6 +315,27 @@ func (q *Queries) GetIdentity(ctx context.Context, arg GetIdentityParams) (Ident
 		&i.UserID,
 		&i.Email,
 		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getPasswordResetForUpdate = `-- name: GetPasswordResetForUpdate :one
+SELECT id, user_id, token_hash, created_at, expires_at, used_at
+FROM password_resets
+WHERE token_hash = $1
+FOR UPDATE
+`
+
+func (q *Queries) GetPasswordResetForUpdate(ctx context.Context, tokenHash []byte) (PasswordReset, error) {
+	row := q.db.QueryRow(ctx, getPasswordResetForUpdate, tokenHash)
+	var i PasswordReset
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.TokenHash,
+		&i.CreatedAt,
+		&i.ExpiresAt,
+		&i.UsedAt,
 	)
 	return i, err
 }
@@ -239,6 +372,22 @@ func (q *Queries) IncrementEmailVerificationAttempts(ctx context.Context, userID
 	return err
 }
 
+const invalidatePasswordResets = `-- name: InvalidatePasswordResets :exec
+UPDATE password_resets
+SET used_at = $1::TIMESTAMPTZ
+WHERE user_id = $2 AND used_at IS NULL
+`
+
+type InvalidatePasswordResetsParams struct {
+	UsedAt time.Time
+	UserID int64
+}
+
+func (q *Queries) InvalidatePasswordResets(ctx context.Context, arg InvalidatePasswordResetsParams) error {
+	_, err := q.db.Exec(ctx, invalidatePasswordResets, arg.UsedAt, arg.UserID)
+	return err
+}
+
 const listIdentityProviders = `-- name: ListIdentityProviders :many
 SELECT provider FROM identities
 WHERE user_id = $1
@@ -265,6 +414,41 @@ func (q *Queries) ListIdentityProviders(ctx context.Context, userID int64) ([]st
 	return items, nil
 }
 
+const lockExpiredUnverifiedUsers = `-- name: LockExpiredUnverifiedUsers :many
+SELECT user_id
+FROM credentials
+WHERE NOT email_verified AND created_at < $1::TIMESTAMPTZ
+ORDER BY created_at
+LIMIT $2
+FOR UPDATE SKIP LOCKED
+`
+
+type LockExpiredUnverifiedUsersParams struct {
+	Before  time.Time
+	MaxRows int32
+}
+
+// FOR UPDATE 會在鎖定後重新檢查條件：鎖定期間剛完成驗證的帳號不會被選中。
+func (q *Queries) LockExpiredUnverifiedUsers(ctx context.Context, arg LockExpiredUnverifiedUsersParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, lockExpiredUnverifiedUsers, arg.Before, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var user_id int64
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markEmailVerified = `-- name: MarkEmailVerified :exec
 UPDATE credentials SET email_verified = true
 WHERE user_id = $1 AND email = $2
@@ -278,6 +462,49 @@ type MarkEmailVerifiedParams struct {
 func (q *Queries) MarkEmailVerified(ctx context.Context, arg MarkEmailVerifiedParams) error {
 	_, err := q.db.Exec(ctx, markEmailVerified, arg.UserID, arg.Email)
 	return err
+}
+
+const passwordResetStats = `-- name: PasswordResetStats :one
+SELECT count(*)::INT AS sends,
+       coalesce(max(created_at), 'epoch')::TIMESTAMPTZ AS last_sent
+FROM password_resets
+WHERE user_id = $1 AND created_at > $2::TIMESTAMPTZ
+`
+
+type PasswordResetStatsParams struct {
+	UserID int64
+	Since  time.Time
+}
+
+type PasswordResetStatsRow struct {
+	Sends    int32
+	LastSent time.Time
+}
+
+func (q *Queries) PasswordResetStats(ctx context.Context, arg PasswordResetStatsParams) (PasswordResetStatsRow, error) {
+	row := q.db.QueryRow(ctx, passwordResetStats, arg.UserID, arg.Since)
+	var i PasswordResetStatsRow
+	err := row.Scan(&i.Sends, &i.LastSent)
+	return i, err
+}
+
+const revokeAllRefreshTokensForUser = `-- name: RevokeAllRefreshTokensForUser :execrows
+UPDATE refresh_tokens
+SET revoked_at = $1::TIMESTAMPTZ
+WHERE user_id = $2 AND revoked_at IS NULL
+`
+
+type RevokeAllRefreshTokensForUserParams struct {
+	RevokedAt time.Time
+	UserID    int64
+}
+
+func (q *Queries) RevokeAllRefreshTokensForUser(ctx context.Context, arg RevokeAllRefreshTokensForUserParams) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeAllRefreshTokensForUser, arg.RevokedAt, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const revokeRefreshToken = `-- name: RevokeRefreshToken :exec
@@ -315,23 +542,43 @@ func (q *Queries) RevokeRefreshTokenFamily(ctx context.Context, arg RevokeRefres
 	return result.RowsAffected(), nil
 }
 
+const setPasswordAndVerifyEmail = `-- name: SetPasswordAndVerifyEmail :exec
+UPDATE credentials
+SET password_hash = $2, email_verified = true
+WHERE user_id = $1
+`
+
+type SetPasswordAndVerifyEmailParams struct {
+	UserID       int64
+	PasswordHash pgtype.Text
+}
+
+func (q *Queries) SetPasswordAndVerifyEmail(ctx context.Context, arg SetPasswordAndVerifyEmailParams) error {
+	_, err := q.db.Exec(ctx, setPasswordAndVerifyEmail, arg.UserID, arg.PasswordHash)
+	return err
+}
+
 const upsertEmailVerification = `-- name: UpsertEmailVerification :exec
-INSERT INTO email_verifications (user_id, email, code_hash, attempts, sent_at, expires_at)
-VALUES ($1, $2, $3, 0, $4, $5)
+INSERT INTO email_verifications (user_id, email, code_hash, attempts, sent_at, expires_at, window_start, window_sends)
+VALUES ($1, $2, $3, 0, $4, $5, $6, $7)
 ON CONFLICT (user_id) DO UPDATE
 SET email = EXCLUDED.email,
     code_hash = EXCLUDED.code_hash,
     attempts = 0,
     sent_at = EXCLUDED.sent_at,
-    expires_at = EXCLUDED.expires_at
+    expires_at = EXCLUDED.expires_at,
+    window_start = EXCLUDED.window_start,
+    window_sends = EXCLUDED.window_sends
 `
 
 type UpsertEmailVerificationParams struct {
-	UserID    int64
-	Email     string
-	CodeHash  []byte
-	SentAt    time.Time
-	ExpiresAt time.Time
+	UserID      int64
+	Email       string
+	CodeHash    []byte
+	SentAt      time.Time
+	ExpiresAt   time.Time
+	WindowStart time.Time
+	WindowSends int32
 }
 
 func (q *Queries) UpsertEmailVerification(ctx context.Context, arg UpsertEmailVerificationParams) error {
@@ -341,6 +588,8 @@ func (q *Queries) UpsertEmailVerification(ctx context.Context, arg UpsertEmailVe
 		arg.CodeHash,
 		arg.SentAt,
 		arg.ExpiresAt,
+		arg.WindowStart,
+		arg.WindowSends,
 	)
 	return err
 }

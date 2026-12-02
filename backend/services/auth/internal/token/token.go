@@ -78,22 +78,32 @@ func NewIssuer(c IssuerConfig) (*Issuer, error) {
 	}, nil
 }
 
+// Claims 是 access token 的內容。
+type Claims struct {
+	jwt.RegisteredClaims
+	// email 是否已驗證（OIDC 標準 claim 名稱）。未驗證的帳號只能讀取。
+	EmailVerified bool `json:"email_verified"`
+}
+
 // Issue 簽發 access token，sub = userID。
-func (i *Issuer) Issue(userID int64) (string, time.Time, error) {
+func (i *Issuer) Issue(userID int64, emailVerified bool) (string, time.Time, error) {
 	now := i.now()
 	exp := now.Add(i.ttl)
 	jti := make([]byte, 16)
 	if _, err := rand.Read(jti); err != nil {
 		return "", time.Time{}, err
 	}
-	t := jwt.NewWithClaims(jwt.SigningMethodEdDSA, jwt.RegisteredClaims{
-		Subject:   strconv.FormatInt(userID, 10),
-		Issuer:    i.issuer,
-		Audience:  jwt.ClaimStrings{i.audience},
-		IssuedAt:  jwt.NewNumericDate(now),
-		NotBefore: jwt.NewNumericDate(now),
-		ExpiresAt: jwt.NewNumericDate(exp),
-		ID:        base64.RawURLEncoding.EncodeToString(jti),
+	t := jwt.NewWithClaims(jwt.SigningMethodEdDSA, Claims{
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   strconv.FormatInt(userID, 10),
+			Issuer:    i.issuer,
+			Audience:  jwt.ClaimStrings{i.audience},
+			IssuedAt:  jwt.NewNumericDate(now),
+			NotBefore: jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(exp),
+			ID:        base64.RawURLEncoding.EncodeToString(jti),
+		},
+		EmailVerified: emailVerified,
 	})
 	t.Header["kid"] = i.signing.ID
 	s, err := t.SignedString(i.signing.PrivateKey)

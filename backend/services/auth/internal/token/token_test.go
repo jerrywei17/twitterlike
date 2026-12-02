@@ -53,7 +53,7 @@ func keysFromJWKS(t *testing.T, raw []byte) map[string]ed25519.PublicKey {
 
 func TestIssueVerifiableWithJWKS(t *testing.T) {
 	iss := newIssuer(t)
-	tok, exp, err := iss.Issue(12345)
+	tok, exp, err := iss.Issue(12345, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestIssueVerifiableWithJWKS(t *testing.T) {
 		t.Fatalf("jwks has %d keys, want 2 (current + previous)", len(keys))
 	}
 
-	var claims jwt.RegisteredClaims
+	var claims Claims
 	parsed, err := jwt.ParseWithClaims(tok, &claims, func(t *jwt.Token) (any, error) {
 		return keys[t.Header["kid"].(string)], nil
 	},
@@ -78,8 +78,8 @@ func TestIssueVerifiableWithJWKS(t *testing.T) {
 	if err != nil || !parsed.Valid {
 		t.Fatalf("parse: %v", err)
 	}
-	if claims.Subject != "12345" {
-		t.Errorf("sub = %q", claims.Subject)
+	if claims.Subject != "12345" || !claims.EmailVerified {
+		t.Errorf("sub = %q, email_verified = %v", claims.Subject, claims.EmailVerified)
 	}
 	if !claims.ExpiresAt.Time.Equal(exp) {
 		t.Errorf("exp = %v, returned %v", claims.ExpiresAt.Time, exp)
@@ -88,7 +88,7 @@ func TestIssueVerifiableWithJWKS(t *testing.T) {
 
 func TestTamperedTokenRejected(t *testing.T) {
 	iss := newIssuer(t)
-	tok, _, _ := iss.Issue(1)
+	tok, _, _ := iss.Issue(1, false)
 	raw, _ := iss.JWKS()
 	keys := keysFromJWKS(t, raw)
 

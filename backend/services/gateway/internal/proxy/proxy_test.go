@@ -15,7 +15,10 @@ import (
 
 	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
+
 	"github.com/twitterlike/backend/libs/authctx"
+	"github.com/twitterlike/backend/libs/jwtauth"
 	"github.com/twitterlike/backend/services/gateway/internal/policy"
 )
 
@@ -44,11 +47,14 @@ func (fakeTweet) BatchGetTweets(context.Context, *tweetv1.BatchGetTweetsRequest)
 
 type fakeVerifier struct{}
 
-func (fakeVerifier) Verify(_ context.Context, tok string) (int64, error) {
-	if tok == "good-42" {
-		return 42, nil
+func (fakeVerifier) Verify(_ context.Context, tok string) (jwtauth.Claims, error) {
+	switch tok {
+	case "good-42":
+		return jwtauth.Claims{UserID: 42, EmailVerified: true}, nil
+	case "unverified-7":
+		return jwtauth.Claims{UserID: 7}, nil
 	}
-	return 0, errors.New("bad token")
+	return jwtauth.Claims{}, errors.New("bad token")
 }
 
 type fakeLimiter struct {
@@ -123,7 +129,7 @@ func newEnv(t *testing.T, mutate func(*Config)) *env {
 	lim := &fakeLimiter{}
 	cfg := Config{
 		Routes: map[string]policy.Route{
-			tweetv1connect.TweetServiceCreateTweetProcedure: {Upstream: policy.UpstreamTweet, Access: policy.Required, Rate: policy.RateWrite},
+			tweetv1connect.TweetServiceCreateTweetProcedure: {Upstream: policy.UpstreamTweet, Access: policy.Verified, Rate: policy.RateWrite},
 			tweetv1connect.TweetServiceGetTweetProcedure:    {Upstream: policy.UpstreamTweet, Access: policy.Optional, Rate: policy.RateRead},
 		},
 		Upstreams:       map[string]*url.URL{policy.UpstreamTweet: upURL},
@@ -344,6 +350,40 @@ func TestClientIP(t *testing.T) {
 		}
 		if got := h.clientIP(r); got != tt.want {
 			t.Errorf("hops=%d xff=%v: got %q, want %q", tt.hops, tt.xff, got, tt.want)
+		}
+	}
+}
+
+func TestUnverifiedEmailIsReadOnly(t *testing.T) {
+	e := newEnv(t, nil)
+	c := e.client(withHeaders("Authorization", "Bearer unverified-7"))
+
+	// 讀取可以，且帶著身分
+	resp, err := c.GetTweet(context.Background(), &tweetv1.GetTweetRequest{Id: 1})
+	if err != nil || resp.GetTweet().GetAuthorId() != 7 {
+		t.Fatalf("read as unverified: %v, %v", resp, err)
+	}
+
+	// 寫入被拒，附 EMAIL_NOT_VERIFIED
+	for name, cl := range map[string]tweetv1connect.TweetServiceClient{
+		"connect": c,
+		"grpc":    tweetv1connect.NewTweetServiceClient(&http.Client{Transport: H2CTransport()}, e.gateway.URL, connect.WithGRPC(), withHeaders("Authorization", "Bearer unverified-7")),
+	} {
+		_, err = cl.CreateTweet(context.Background(), &tweetv1.CreateTweetRequest{Text: "x"})
+		var cerr *connect.Error
+		if !errors.As(err, &cerr) || cerr.Code() != connect.CodePermissionDenied {
+			t.Fatalf("%s: err = %v, want PermissionDenied", name, err)
+		}
+		found := false
+		for _, d := range cerr.Details() {
+			if v, err := d.Value(); err == nil {
+				if info, ok := v.(*errdetails.ErrorInfo); ok && info.GetReason() == ErrorReasonEmailNotVerified {
+					found = true
+				}
+			}
+		}
+		if !found {
+			t.Errorf("%s: missing ErrorInfo reason %s", name, ErrorReasonEmailNotVerified)
 		}
 	}
 }

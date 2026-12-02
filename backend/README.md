@@ -35,6 +35,8 @@ make test-short     # 只跑不需 Docker 的測試
 - 只轉發 `services/gateway/internal/policy` 表上開放的 RPC，其餘回 `not_found`。**新增對外 RPC 時要在這張表加一行。**
 - 驗證 `Authorization: Bearer <access token>`，把使用者 ID 以 `X-Twitterlike-User-Id` 轉給內部服務；外部帶進來的 `X-Twitterlike-*` 一律移除。
 - Redis 限流（登入註冊類以 IP 計 10 次/分；寫入 60 次/分；讀取 600 次/分）。Redis 故障時放行。
+- **email 未驗證的帳號只能讀**：寫入 RPC 使用 `Verified` 等級（`policy_test` 會檢查），未驗證時回 `permission_denied`，
+  錯誤 details 帶 `google.rpc.ErrorInfo{reason: "EMAIL_NOT_VERIFIED"}`，客戶端據此導向驗證頁。
 
 ```bash
 curl -XPOST localhost:8080/twitterlike.tweet.v1.TweetService/CreateTweet \
@@ -85,7 +87,13 @@ curl localhost:8082/.well-known/jwks.json   # gateway 驗章用的公鑰
 
 ### Email 驗證
 - 註冊後自動寄出 6 位數驗證碼（寄送失敗不影響註冊，可再呼叫 `SendEmailVerification` 重寄）。
-- `VerifyEmail` 輸入驗證碼；`GetAccount` 可查 `email_verified`。
-- 驗證碼 15 分鐘有效、每組最多試 5 次、重寄間隔 60 秒（`RESOURCE_EXHAUSTED` 附 `Retry-After`）。
+- `VerifyEmail` 輸入驗證碼，回傳已驗證狀態的新 access token（客戶端應立即替換）；`GetAccount` 可查 `email_verified`。
+- 驗證碼 15 分鐘有效、每組最多試 5 次、重寄間隔 60 秒、每 24 小時最多寄 5 次（`RESOURCE_EXHAUSTED` 附 `Retry-After`）。
+- 註冊超過 `UNVERIFIED_ACCOUNT_TTL`（預設 7 天）仍未驗證的帳號會被刪除，並發出 `UserDeleted` 事件。
+
+### 忘記密碼
+- `RequestPasswordReset(email)` 寄出重設連結 `PASSWORD_RESET_URL?token=...`（web 頁面，1 小時有效、單次使用）。
+  不論帳號是否存在都回成功；每帳號 60 秒最多一次、每天最多 5 次。
+- web 頁面呼叫 `ResetPassword(token, new_password)`。成功後該帳號所有登入都會被登出，email 視為已驗證。
 - 寄信設定：`MAIL_MODE=smtp` + `SMTP_ADDR` / `SMTP_USERNAME` / `SMTP_PASSWORD` / `MAIL_FROM`；
   `MAIL_MODE=log` 只把信寫進日誌（預設，僅供開發）。`make run-auth` 使用本機 Mailpit。

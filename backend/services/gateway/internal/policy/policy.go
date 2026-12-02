@@ -15,8 +15,10 @@ const (
 	Public Access = iota
 	// Optional：可匿名；帶了 token 就必須有效，並轉發身分。
 	Optional
-	// Required：必須帶有效的 access token。
+	// Required：必須帶有效的 access token（email 未驗證也可，例如驗證 email 本身）。
 	Required
+	// Verified：必須登入且 email 已驗證。未驗證的帳號只能讀取，所有寫入操作都應使用此等級。
+	Verified
 )
 
 // RateClass 是限流類別，額度見 ratelimit 套件。
@@ -53,9 +55,11 @@ func Routes() map[string]Route {
 		authv1connect.AuthServiceSendEmailVerificationProcedure: {UpstreamAuth, Required, RateAuth},
 		authv1connect.AuthServiceVerifyEmailProcedure:           {UpstreamAuth, Required, RateAuth},
 		authv1connect.AuthServiceGetAccountProcedure:            {UpstreamAuth, Required, RateRead},
+		authv1connect.AuthServiceRequestPasswordResetProcedure:  {UpstreamAuth, Public, RateAuth},
+		authv1connect.AuthServiceResetPasswordProcedure:         {UpstreamAuth, Public, RateAuth},
 
 		// tweet（BatchGetTweets 只給內部服務，不開放）
-		tweetv1connect.TweetServiceCreateTweetProcedure: {UpstreamTweet, Required, RateWrite},
+		tweetv1connect.TweetServiceCreateTweetProcedure: {UpstreamTweet, Verified, RateWrite},
 		tweetv1connect.TweetServiceGetTweetProcedure:    {UpstreamTweet, Optional, RateRead},
 	}
 }

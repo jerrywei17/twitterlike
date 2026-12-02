@@ -69,10 +69,11 @@ func (h *Handler) LinkGoogle(ctx context.Context, req *authv1.LinkGoogleRequest)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.LinkGoogle(ctx, userID, req.GetIdToken(), req.GetNonce()); err != nil {
+	access, exp, err := h.svc.LinkGoogle(ctx, userID, req.GetIdToken(), req.GetNonce())
+	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
-	return &authv1.LinkGoogleResponse{}, nil
+	return &authv1.LinkGoogleResponse{AccessToken: access, AccessTokenExpireTime: timestamppb.New(exp)}, nil
 }
 
 func (h *Handler) SendEmailVerification(ctx context.Context, _ *authv1.SendEmailVerificationRequest) (*authv1.SendEmailVerificationResponse, error) {
@@ -92,10 +93,25 @@ func (h *Handler) VerifyEmail(ctx context.Context, req *authv1.VerifyEmailReques
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.VerifyEmail(ctx, userID, req.GetCode()); err != nil {
+	access, exp, err := h.svc.VerifyEmail(ctx, userID, req.GetCode())
+	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
-	return &authv1.VerifyEmailResponse{}, nil
+	return &authv1.VerifyEmailResponse{AccessToken: access, AccessTokenExpireTime: timestamppb.New(exp)}, nil
+}
+
+func (h *Handler) RequestPasswordReset(ctx context.Context, req *authv1.RequestPasswordResetRequest) (*authv1.RequestPasswordResetResponse, error) {
+	if err := h.svc.RequestPasswordReset(ctx, req.GetEmail()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &authv1.RequestPasswordResetResponse{}, nil
+}
+
+func (h *Handler) ResetPassword(ctx context.Context, req *authv1.ResetPasswordRequest) (*authv1.ResetPasswordResponse, error) {
+	if err := h.svc.ResetPassword(ctx, req.GetToken(), req.GetNewPassword()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &authv1.ResetPasswordResponse{}, nil
 }
 
 func (h *Handler) GetAccount(ctx context.Context, _ *authv1.GetAccountRequest) (*authv1.GetAccountResponse, error) {
@@ -141,8 +157,10 @@ func toConnectError(ctx context.Context, err error) error {
 		cerr := connect.NewError(connect.CodeResourceExhausted, err)
 		cerr.Meta().Set("Retry-After", strconv.Itoa(max(1, int(tooSoon.RetryAfter.Seconds()+0.999))))
 		return cerr
-	case errors.Is(err, service.ErrInvalidCode):
+	case errors.Is(err, service.ErrInvalidCode), errors.Is(err, service.ErrInvalidResetToken):
 		return connect.NewError(connect.CodeInvalidArgument, err)
+	case errors.Is(err, service.ErrLinkRequiresVerifiedEmail):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, service.ErrEmailAlreadyVerified), errors.Is(err, service.ErrNoPendingCode),
 		errors.Is(err, service.ErrCodeExpired), errors.Is(err, service.ErrTooManyAttempts):
 		return connect.NewError(connect.CodeFailedPrecondition, err)

@@ -4,12 +4,26 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
+
 	"github.com/twitterlike/backend/services/auth/internal/mailer"
+	"github.com/twitterlike/backend/services/auth/internal/token"
 )
+
+// claimsOf 解析 access token 內容（不驗簽，簽章已由 token 套件測試）。
+func claimsOf(t *testing.T, access string) token.Claims {
+	t.Helper()
+	var c token.Claims
+	if _, _, err := jwt.NewParser().ParseUnverified(access, &c); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
 
 type fakeMailer struct {
 	mu   sync.Mutex
@@ -91,7 +105,7 @@ func TestEmailVerification(t *testing.T) {
 	})
 
 	t.Run("wrong code then right code", func(t *testing.T) {
-		if err := svc.VerifyEmail(ctx, reg.UserID, wrongCode(code)); !errors.Is(err, ErrInvalidCode) {
+		if _, _, err := svc.VerifyEmail(ctx, reg.UserID, wrongCode(code)); !errors.Is(err, ErrInvalidCode) {
 			t.Fatalf("err = %v, want ErrInvalidCode", err)
 		}
 		var attempts int
@@ -100,12 +114,16 @@ func TestEmailVerification(t *testing.T) {
 			t.Fatalf("attempts = %d, want 1 (wrong guess must be persisted)", attempts)
 		}
 		for _, bad := range []string{"", "12345", "1234567", "abcdef"} {
-			if err := svc.VerifyEmail(ctx, reg.UserID, bad); !errors.Is(err, ErrInvalidCode) {
+			if _, _, err := svc.VerifyEmail(ctx, reg.UserID, bad); !errors.Is(err, ErrInvalidCode) {
 				t.Errorf("code %q: err = %v", bad, err)
 			}
 		}
-		if err := svc.VerifyEmail(ctx, reg.UserID, code); err != nil {
+		access, _, err := svc.VerifyEmail(ctx, reg.UserID, code)
+		if err != nil {
 			t.Fatal(err)
+		}
+		if c := claimsOf(t, access); !c.EmailVerified || c.Subject != strconv.FormatInt(reg.UserID, 10) {
+			t.Errorf("returned access token claims = %+v, want verified", c)
 		}
 		acc, _ := svc.GetAccount(ctx, reg.UserID)
 		if !acc.EmailVerified {
@@ -114,7 +132,7 @@ func TestEmailVerification(t *testing.T) {
 	})
 
 	t.Run("already verified", func(t *testing.T) {
-		if err := svc.VerifyEmail(ctx, reg.UserID, code); !errors.Is(err, ErrEmailAlreadyVerified) {
+		if _, _, err := svc.VerifyEmail(ctx, reg.UserID, code); !errors.Is(err, ErrEmailAlreadyVerified) {
 			t.Errorf("verify again: err = %v", err)
 		}
 		*now = now.Add(2 * VerificationCooldown)
@@ -146,11 +164,11 @@ func TestEmailVerificationLimits(t *testing.T) {
 		reg, _ := svc.Register(ctx, "a@example.com", "correct horse")
 		code := m.lastCode(t, "a@example.com")
 		for range VerificationMaxAttempt {
-			if err := svc.VerifyEmail(ctx, reg.UserID, wrongCode(code)); !errors.Is(err, ErrInvalidCode) {
+			if _, _, err := svc.VerifyEmail(ctx, reg.UserID, wrongCode(code)); !errors.Is(err, ErrInvalidCode) {
 				t.Fatalf("err = %v", err)
 			}
 		}
-		if err := svc.VerifyEmail(ctx, reg.UserID, code); !errors.Is(err, ErrTooManyAttempts) {
+		if _, _, err := svc.VerifyEmail(ctx, reg.UserID, code); !errors.Is(err, ErrTooManyAttempts) {
 			t.Fatalf("correct code after lockout: err = %v, want ErrTooManyAttempts", err)
 		}
 		// 重寄後可以用新的碼
@@ -160,11 +178,11 @@ func TestEmailVerificationLimits(t *testing.T) {
 		}
 		newCode := m.lastCode(t, "a@example.com")
 		if newCode != code {
-			if err := svc.VerifyEmail(ctx, reg.UserID, code); !errors.Is(err, ErrInvalidCode) {
+			if _, _, err := svc.VerifyEmail(ctx, reg.UserID, code); !errors.Is(err, ErrInvalidCode) {
 				t.Errorf("old code after resend: err = %v, want ErrInvalidCode", err)
 			}
 		}
-		if err := svc.VerifyEmail(ctx, reg.UserID, newCode); err != nil {
+		if _, _, err := svc.VerifyEmail(ctx, reg.UserID, newCode); err != nil {
 			t.Fatalf("new code: %v", err)
 		}
 	})
@@ -173,7 +191,7 @@ func TestEmailVerificationLimits(t *testing.T) {
 		reg, _ := svc.Register(ctx, "b@example.com", "correct horse")
 		code := m.lastCode(t, "b@example.com")
 		*now = now.Add(VerificationCodeTTL + time.Second)
-		if err := svc.VerifyEmail(ctx, reg.UserID, code); !errors.Is(err, ErrCodeExpired) {
+		if _, _, err := svc.VerifyEmail(ctx, reg.UserID, code); !errors.Is(err, ErrCodeExpired) {
 			t.Fatalf("err = %v, want ErrCodeExpired", err)
 		}
 	})
@@ -182,7 +200,7 @@ func TestEmailVerificationLimits(t *testing.T) {
 		svc.WithMailer(nil)
 		reg, _ := svc.Register(ctx, "c@example.com", "correct horse")
 		svc.WithMailer(m)
-		if err := svc.VerifyEmail(ctx, reg.UserID, "123456"); !errors.Is(err, ErrNoPendingCode) {
+		if _, _, err := svc.VerifyEmail(ctx, reg.UserID, "123456"); !errors.Is(err, ErrNoPendingCode) {
 			t.Fatalf("err = %v, want ErrNoPendingCode", err)
 		}
 	})
@@ -228,5 +246,61 @@ func TestVerificationCodeFormat(t *testing.T) {
 	}
 	if len(seen) < 190 {
 		t.Fatalf("codes not random enough: %d unique of 200", len(seen))
+	}
+}
+
+func TestTokensCarryEmailVerified(t *testing.T) {
+	svc, now := newTestService(t)
+	m := &fakeMailer{}
+	svc.WithMailer(m)
+	ctx := context.Background()
+
+	reg, _ := svc.Register(ctx, "t@example.com", "correct horse")
+	if claimsOf(t, reg.AccessToken).EmailVerified {
+		t.Fatal("new account token says verified")
+	}
+	if _, _, err := svc.VerifyEmail(ctx, reg.UserID, m.lastCode(t, "t@example.com")); err != nil {
+		t.Fatal(err)
+	}
+	// 驗證前登入取得的 refresh token，換發後應反映已驗證
+	*now = now.Add(time.Minute)
+	next, err := svc.Refresh(ctx, reg.RefreshToken)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !claimsOf(t, next.AccessToken).EmailVerified {
+		t.Error("refreshed token not verified")
+	}
+	login, _ := svc.Login(ctx, "t@example.com", "correct horse")
+	if !claimsOf(t, login.AccessToken).EmailVerified {
+		t.Error("login token not verified")
+	}
+}
+
+func TestVerificationDailyCap(t *testing.T) {
+	svc, now := newTestService(t)
+	m := &fakeMailer{}
+	svc.WithMailer(m)
+	ctx := context.Background()
+
+	reg, _ := svc.Register(ctx, "cap@example.com", "correct horse") // 第 1 次
+	for i := 2; i <= VerificationDailySends; i++ {
+		*now = now.Add(VerificationCooldown)
+		if _, err := svc.SendEmailVerification(ctx, reg.UserID); err != nil {
+			t.Fatalf("send #%d: %v", i, err)
+		}
+	}
+	*now = now.Add(VerificationCooldown)
+	_, err := svc.SendEmailVerification(ctx, reg.UserID)
+	var tooSoon *TooSoonError
+	if !errors.As(err, &tooSoon) || tooSoon.RetryAfter < 23*time.Hour {
+		t.Fatalf("send over daily cap: err = %v, want TooSoonError of ~24h", err)
+	}
+	if m.count() != VerificationDailySends {
+		t.Fatalf("sent %d emails, want %d", m.count(), VerificationDailySends)
+	}
+	*now = now.Add(24 * time.Hour)
+	if _, err := svc.SendEmailVerification(ctx, reg.UserID); err != nil {
+		t.Fatalf("after window reset: %v", err)
 	}
 }

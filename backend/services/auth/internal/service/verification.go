@@ -22,6 +22,8 @@ const (
 	VerificationCodeTTL    = 15 * time.Minute
 	VerificationCooldown   = 60 * time.Second // 兩次寄送的最短間隔
 	VerificationMaxAttempt = 5                // 每組驗證碼最多嘗試次數
+	VerificationDailySends = 5                // 每 24 小時最多寄送次數（限制可猜測的總次數）
+	verificationWindow     = 24 * time.Hour
 	verificationCodeDigits = 6
 )
 
@@ -99,11 +101,18 @@ func (s *Service) SendEmailVerification(ctx context.Context, userID int64) (time
 		if cred.EmailVerified {
 			return ErrEmailAlreadyVerified
 		}
+		windowStart, windowSends := now, int32(1)
 		prev, err := q.GetEmailVerificationForUpdate(ctx, userID)
 		switch {
 		case err == nil:
 			if wait := VerificationCooldown - now.Sub(prev.SentAt); wait > 0 {
 				return &TooSoonError{RetryAfter: wait}
+			}
+			if now.Sub(prev.WindowStart) < verificationWindow {
+				if prev.WindowSends >= VerificationDailySends {
+					return &TooSoonError{RetryAfter: prev.WindowStart.Add(verificationWindow).Sub(now)}
+				}
+				windowStart, windowSends = prev.WindowStart, prev.WindowSends+1
 			}
 		case !errors.Is(err, pgx.ErrNoRows):
 			return fmt.Errorf("get verification: %w", err)
@@ -114,11 +123,13 @@ func (s *Service) SendEmailVerification(ctx context.Context, userID int64) (time
 			return err
 		}
 		if err := q.UpsertEmailVerification(ctx, store.UpsertEmailVerificationParams{
-			UserID:    userID,
-			Email:     cred.Email,
-			CodeHash:  hashCode(userID, code),
-			SentAt:    now,
-			ExpiresAt: expires,
+			UserID:      userID,
+			Email:       cred.Email,
+			CodeHash:    hashCode(userID, code),
+			SentAt:      now,
+			ExpiresAt:   expires,
+			WindowStart: windowStart,
+			WindowSends: windowSends,
 		}); err != nil {
 			return fmt.Errorf("save verification: %w", err)
 		}
@@ -134,8 +145,15 @@ func (s *Service) SendEmailVerification(ctx context.Context, userID int64) (time
 	return expires, nil
 }
 
-// VerifyEmail 比對驗證碼，正確則把帳號 email 標記為已驗證。
-func (s *Service) VerifyEmail(ctx context.Context, userID int64, code string) error {
+// VerifyEmail 比對驗證碼，正確則把帳號 email 標記為已驗證，並回傳反映已驗證狀態的新 access token。
+func (s *Service) VerifyEmail(ctx context.Context, userID int64, code string) (string, time.Time, error) {
+	if err := s.verifyEmail(ctx, userID, code); err != nil {
+		return "", time.Time{}, err
+	}
+	return s.issuer.Issue(userID, true)
+}
+
+func (s *Service) verifyEmail(ctx context.Context, userID int64, code string) error {
 	if len(code) != verificationCodeDigits {
 		return ErrInvalidCode
 	}

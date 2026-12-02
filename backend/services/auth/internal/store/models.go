@@ -19,12 +19,14 @@ type Credential struct {
 }
 
 type EmailVerification struct {
-	UserID    int64
-	Email     string
-	CodeHash  []byte
-	Attempts  int32
-	SentAt    time.Time
-	ExpiresAt time.Time
+	UserID      int64
+	Email       string
+	CodeHash    []byte
+	Attempts    int32
+	SentAt      time.Time
+	ExpiresAt   time.Time
+	WindowStart time.Time
+	WindowSends int32
 }
 
 type Identity struct {
@@ -43,6 +45,15 @@ type Outbox struct {
 	Payload     []byte
 	CreatedAt   time.Time
 	PublishedAt pgtype.Timestamptz
+}
+
+type PasswordReset struct {
+	ID        int64
+	UserID    int64
+	TokenHash []byte
+	CreatedAt time.Time
+	ExpiresAt time.Time
+	UsedAt    pgtype.Timestamptz
 }
 
 type RefreshToken struct {

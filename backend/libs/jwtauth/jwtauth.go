@@ -108,9 +108,21 @@ func (v *Verifier) Check(context.Context) error {
 	return nil
 }
 
-// Verify 驗證 token 並回傳使用者 ID（sub）。
-func (v *Verifier) Verify(ctx context.Context, raw string) (int64, error) {
-	var claims jwt.RegisteredClaims
+// Claims 是驗證通過的 access token 內容。
+type Claims struct {
+	UserID int64
+	// 未驗證 email 的帳號只能讀取；缺少此 claim 的舊 token 視為未驗證。
+	EmailVerified bool
+}
+
+type tokenClaims struct {
+	jwt.RegisteredClaims
+	EmailVerified bool `json:"email_verified"`
+}
+
+// Verify 驗證 token 並回傳其內容。
+func (v *Verifier) Verify(ctx context.Context, raw string) (Claims, error) {
+	var claims tokenClaims
 	_, err := v.parser.ParseWithClaims(raw, &claims, func(t *jwt.Token) (any, error) {
 		kid, _ := t.Header["kid"].(string)
 		if kid == "" {
@@ -119,13 +131,13 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (int64, error) {
 		return v.key(ctx, kid)
 	})
 	if err != nil {
-		return 0, fmt.Errorf("%w: %v", ErrInvalidToken, err)
+		return Claims{}, fmt.Errorf("%w: %v", ErrInvalidToken, err)
 	}
 	id, err := strconv.ParseInt(claims.Subject, 10, 64)
 	if err != nil || id <= 0 {
-		return 0, fmt.Errorf("%w: bad subject", ErrInvalidToken)
+		return Claims{}, fmt.Errorf("%w: bad subject", ErrInvalidToken)
 	}
-	return id, nil
+	return Claims{UserID: id, EmailVerified: claims.EmailVerified}, nil
 }
 
 func (v *Verifier) key(ctx context.Context, kid string) (ed25519.PublicKey, error) {

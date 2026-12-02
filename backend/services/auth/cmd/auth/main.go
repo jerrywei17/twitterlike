@@ -64,6 +64,11 @@ type Config struct {
 	SMTPUsername   string `env:"SMTP_USERNAME"`
 	SMTPPassword   string `env:"SMTP_PASSWORD,unset"`
 	SMTPRequireTLS bool   `env:"SMTP_REQUIRE_TLS" envDefault:"false"`
+
+	// 重設密碼頁面（web），信中連結為 <url>?token=...
+	PasswordResetURL string `env:"PASSWORD_RESET_URL" envDefault:"http://localhost:3000/reset-password"`
+	// 註冊後超過此期限仍未驗證 email 的帳號會被刪除；0 表示不刪除。
+	UnverifiedAccountTTL time.Duration `env:"UNVERIFIED_ACCOUNT_TTL" envDefault:"168h"`
 }
 
 func main() {
@@ -114,6 +119,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	svc.WithPasswordResetURL(cfg.PasswordResetURL)
 	switch cfg.MailMode {
 	case "smtp":
 		svc.WithMailer(&mailer.SMTP{
@@ -153,7 +159,7 @@ func run() error {
 		relay := outbox.NewRelay(pool, kafka)
 		g.Go(func() error { return relay.Run(ctx) })
 	}
-	g.Go(func() error { return cleanupLoop(ctx, svc) })
+	g.Go(func() error { return cleanupLoop(ctx, svc, cfg.UnverifiedAccountTTL) })
 	g.Go(func() error {
 		return server.Run(ctx, server.Options{
 			Addr:    cfg.HTTPAddr,
@@ -191,8 +197,8 @@ func newIssuer(cfg Config) (*token.Issuer, error) {
 	})
 }
 
-// cleanupLoop 每小時刪除過期的 refresh token。
-func cleanupLoop(ctx context.Context, svc *service.Service) error {
+// cleanupLoop 每小時清理：過期的 refresh token、過期的重設密碼 token、逾期未驗證的帳號。
+func cleanupLoop(ctx context.Context, svc *service.Service, unverifiedTTL time.Duration) error {
 	t := time.NewTicker(time.Hour)
 	defer t.Stop()
 	for {
@@ -200,6 +206,18 @@ func cleanupLoop(ctx context.Context, svc *service.Service) error {
 			slog.WarnContext(ctx, "delete expired refresh tokens failed", "err", err)
 		} else if n > 0 {
 			slog.InfoContext(ctx, "deleted expired refresh tokens", "count", n)
+		}
+		if n, err := svc.DeleteExpiredPasswordResets(ctx); err != nil && ctx.Err() == nil {
+			slog.WarnContext(ctx, "delete expired password resets failed", "err", err)
+		} else if n > 0 {
+			slog.InfoContext(ctx, "deleted expired password resets", "count", n)
+		}
+		if unverifiedTTL > 0 {
+			if n, err := svc.DeleteExpiredUnverified(ctx, unverifiedTTL); err != nil && ctx.Err() == nil {
+				slog.WarnContext(ctx, "delete unverified accounts failed", "err", err)
+			} else if n > 0 {
+				slog.InfoContext(ctx, "deleted unverified accounts", "count", n)
+			}
 		}
 		select {
 		case <-ctx.Done():

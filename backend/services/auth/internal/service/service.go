@@ -49,6 +49,8 @@ var (
 	ErrAccountExistsUnverified = errors.New("an account with this email already exists; sign in with password and link the provider")
 	// 第三方身分已綁在別的帳號，或此帳號已綁了另一個同 provider 的身分。
 	ErrIdentityConflict = errors.New("identity is already linked to another account")
+	// 未驗證 email 的帳號只能綁定與帳號 email 相同的第三方帳號。
+	ErrLinkRequiresVerifiedEmail = errors.New("verify your email first, or link an account with the same email")
 )
 
 const ProviderGoogle = "google"
@@ -76,6 +78,7 @@ type Service struct {
 	ids        IDGenerator
 	google     GoogleVerifier // nil 表示未啟用 Google 登入
 	mailer     mailer.Mailer  // nil 表示無法寄信
+	resetURL   string         // 重設密碼頁面的 URL，連結為 resetURL?token=...
 	issuer     *token.Issuer
 	refreshTTL time.Duration
 	hashParams password.Params
@@ -157,7 +160,7 @@ func (s *Service) Register(ctx context.Context, email, pw string) (Tokens, error
 		}); err != nil {
 			return err
 		}
-		out, err = s.issue(ctx, q, userID, 0)
+		out, err = s.issue(ctx, q, userID, 0, false)
 		return err
 	})
 	if err != nil {
@@ -196,7 +199,7 @@ func (s *Service) Login(ctx context.Context, email, pw string) (Tokens, error) {
 	if !ok {
 		return Tokens{}, ErrInvalidCredentials
 	}
-	return s.issue(ctx, q, cred.UserID, 0)
+	return s.issue(ctx, q, cred.UserID, 0, cred.EmailVerified)
 }
 
 // SignInWithGoogle 以 Google ID token 登入。第一次使用時建立帳號（newUser = true）。
@@ -230,7 +233,11 @@ func (s *Service) signInWithGoogleTx(ctx context.Context, claims google.Claims, 
 
 		ident, err := q.GetIdentity(ctx, store.GetIdentityParams{Provider: ProviderGoogle, Subject: claims.Subject})
 		if err == nil {
-			out, err = s.issue(ctx, q, ident.UserID, 0)
+			cred, err := q.GetCredentialByUserID(ctx, ident.UserID)
+			if err != nil {
+				return fmt.Errorf("get credential: %w", err)
+			}
+			out, err = s.issue(ctx, q, ident.UserID, 0, cred.EmailVerified)
 			return err
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
@@ -248,7 +255,7 @@ func (s *Service) signInWithGoogleTx(ctx context.Context, claims google.Claims, 
 			}); err != nil {
 				return err
 			}
-			out, err = s.issue(ctx, q, cred.UserID, 0)
+			out, err = s.issue(ctx, q, cred.UserID, 0, true)
 			return err
 		case !errors.Is(err, pgx.ErrNoRows):
 			return fmt.Errorf("get credential: %w", err)
@@ -288,22 +295,32 @@ func (s *Service) signInWithGoogleTx(ctx context.Context, claims google.Claims, 
 			return err
 		}
 		newUser = true
-		out, err = s.issue(ctx, q, userID, 0)
+		out, err = s.issue(ctx, q, userID, 0, true)
 		return err
 	})
 	return out, newUser, err
 }
 
 // LinkGoogle 把 Google 帳號綁到已登入的 userID。重複綁定同一個 Google 帳號視為成功。
-// Google 的 email 與帳號 email 相同時，順便把帳號 email 標記為已驗證。
-func (s *Service) LinkGoogle(ctx context.Context, userID int64, idToken, nonce string) error {
+// 帳號 email 未驗證時，只允許綁定 email 相同的 Google 帳號（並因此視為已驗證），
+// 防止他人以受害者 email 註冊後綁上自己的 Google 帳號、在受害者重設密碼後仍保有登入途徑。
+// 回傳反映最新驗證狀態的 access token。
+func (s *Service) LinkGoogle(ctx context.Context, userID int64, idToken, nonce string) (string, time.Time, error) {
 	claims, err := s.verifyGoogle(ctx, idToken, nonce)
 	if err != nil {
-		return err
+		return "", time.Time{}, err
 	}
 	email, _ := normalizeEmail(claims.Email)
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := store.New(tx)
+		cred, err := q.GetCredentialByUserIDForUpdate(ctx, userID)
+		if err != nil {
+			return fmt.Errorf("get credential: %w", err)
+		}
+		sameEmail := email != "" && email == cred.Email
+		if !cred.EmailVerified && !sameEmail {
+			return ErrLinkRequiresVerifiedEmail
+		}
 		ident, err := q.GetIdentity(ctx, store.GetIdentityParams{Provider: ProviderGoogle, Subject: claims.Subject})
 		if err == nil {
 			if ident.UserID == userID {
@@ -320,16 +337,19 @@ func (s *Service) LinkGoogle(ctx context.Context, userID int64, idToken, nonce s
 		}); err != nil {
 			return err
 		}
-		if email != "" {
+		if sameEmail {
 			return q.MarkEmailVerified(ctx, store.MarkEmailVerifiedParams{UserID: userID, Email: email})
 		}
 		return nil
 	})
 	if isUniqueViolation(err) {
 		// 此帳號已綁了另一個 Google 帳號（或併發綁定）。
-		return ErrIdentityConflict
+		return "", time.Time{}, ErrIdentityConflict
 	}
-	return err
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	return s.issuer.Issue(userID, true)
 }
 
 func (s *Service) verifyGoogle(ctx context.Context, idToken, nonce string) (google.Claims, error) {
@@ -388,10 +408,17 @@ func (s *Service) Refresh(ctx context.Context, refresh string) (Tokens, error) {
 		if !now.Before(rt.ExpiresAt) {
 			return ErrInvalidRefreshToken
 		}
+		cred, err := q.GetCredentialByUserID(ctx, rt.UserID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrInvalidRefreshToken // 帳號已刪除
+		}
+		if err != nil {
+			return fmt.Errorf("get credential: %w", err)
+		}
 		if err := q.RevokeRefreshToken(ctx, store.RevokeRefreshTokenParams{RevokedAt: now, ID: rt.ID}); err != nil {
 			return fmt.Errorf("revoke refresh token: %w", err)
 		}
-		out, err = s.issue(ctx, q, rt.UserID, rt.FamilyID)
+		out, err = s.issue(ctx, q, rt.UserID, rt.FamilyID, cred.EmailVerified)
 		return err
 	})
 	if err != nil {
@@ -432,8 +459,8 @@ func (s *Service) DeleteExpired(ctx context.Context) (int64, error) {
 }
 
 // issue 簽發 access token 並建立 refresh token。familyID 為 0 時開新 family（新登入）。
-func (s *Service) issue(ctx context.Context, q *store.Queries, userID, familyID int64) (Tokens, error) {
-	access, accessExp, err := s.issuer.Issue(userID)
+func (s *Service) issue(ctx context.Context, q *store.Queries, userID, familyID int64, emailVerified bool) (Tokens, error) {
+	access, accessExp, err := s.issuer.Issue(userID, emailVerified)
 	if err != nil {
 		return Tokens{}, err
 	}

@@ -53,6 +53,10 @@ func (s *jwksServer) addKey(kid string) ed25519.PrivateKey {
 }
 
 func sign(t *testing.T, priv ed25519.PrivateKey, kid string, mutate func(*jwt.RegisteredClaims)) string {
+	return signVerified(t, priv, kid, false, mutate)
+}
+
+func signVerified(t *testing.T, priv ed25519.PrivateKey, kid string, verified bool, mutate func(*jwt.RegisteredClaims)) string {
 	t.Helper()
 	now := time.Now()
 	c := jwt.RegisteredClaims{
@@ -65,7 +69,7 @@ func sign(t *testing.T, priv ed25519.PrivateKey, kid string, mutate func(*jwt.Re
 	if mutate != nil {
 		mutate(&c)
 	}
-	tok := jwt.NewWithClaims(jwt.SigningMethodEdDSA, c)
+	tok := jwt.NewWithClaims(jwt.SigningMethodEdDSA, tokenClaims{RegisteredClaims: c, EmailVerified: verified})
 	tok.Header["kid"] = kid
 	s, err := tok.SignedString(priv)
 	if err != nil {
@@ -90,9 +94,13 @@ func TestVerify(t *testing.T) {
 		t.Fatal("not ready after refresh")
 	}
 
-	id, err := v.Verify(ctx, sign(t, priv, "k1", nil))
-	if err != nil || id != 42 {
-		t.Fatalf("Verify = %d, %v", id, err)
+	c, err := v.Verify(ctx, sign(t, priv, "k1", nil))
+	if err != nil || c != (Claims{UserID: 42}) {
+		t.Fatalf("Verify = %+v, %v", c, err)
+	}
+	c, err = v.Verify(ctx, signVerified(t, priv, "k1", true, nil))
+	if err != nil || c != (Claims{UserID: 42, EmailVerified: true}) {
+		t.Fatalf("Verify(verified) = %+v, %v", c, err)
 	}
 
 	_, otherPriv, _ := ed25519.GenerateKey(nil)

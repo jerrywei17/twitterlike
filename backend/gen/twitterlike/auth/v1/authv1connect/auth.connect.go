@@ -52,6 +52,12 @@ const (
 	AuthServiceSendEmailVerificationProcedure = "/twitterlike.auth.v1.AuthService/SendEmailVerification"
 	// AuthServiceVerifyEmailProcedure is the fully-qualified name of the AuthService's VerifyEmail RPC.
 	AuthServiceVerifyEmailProcedure = "/twitterlike.auth.v1.AuthService/VerifyEmail"
+	// AuthServiceRequestPasswordResetProcedure is the fully-qualified name of the AuthService's
+	// RequestPasswordReset RPC.
+	AuthServiceRequestPasswordResetProcedure = "/twitterlike.auth.v1.AuthService/RequestPasswordReset"
+	// AuthServiceResetPasswordProcedure is the fully-qualified name of the AuthService's ResetPassword
+	// RPC.
+	AuthServiceResetPasswordProcedure = "/twitterlike.auth.v1.AuthService/ResetPassword"
 	// AuthServiceGetAccountProcedure is the fully-qualified name of the AuthService's GetAccount RPC.
 	AuthServiceGetAccountProcedure = "/twitterlike.auth.v1.AuthService/GetAccount"
 )
@@ -77,6 +83,8 @@ type AuthServiceClient interface {
 	// 請使用者先以密碼登入，再呼叫 LinkGoogle 綁定（防止他人預先以該 email 註冊後接管帳號）。
 	SignInWithGoogle(context.Context, *v1.SignInWithGoogleRequest) (*v1.SignInWithGoogleResponse, error)
 	// 把 Google 帳號綁定到目前登入的帳號（需登入）。
+	// 只有在帳號 email 已驗證，或 Google 帳號的 email 與帳號 email 相同時才允許（否則 FAILED_PRECONDITION）。
+	// 後者會同時把帳號 email 標記為已驗證，回應附帶反映新狀態的 access token。
 	LinkGoogle(context.Context, *v1.LinkGoogleRequest) (*v1.LinkGoogleResponse, error)
 	// 寄送（或重寄）email 驗證碼到目前帳號的 email（需登入）。註冊時會自動寄一次。
 	// 已驗證：FAILED_PRECONDITION；距上次寄送太近：RESOURCE_EXHAUSTED（附 Retry-After）。
@@ -84,6 +92,12 @@ type AuthServiceClient interface {
 	// 以驗證碼完成 email 驗證（需登入）。
 	// 驗證碼錯誤：INVALID_ARGUMENT；過期、嘗試次數過多或沒有待驗證的碼：FAILED_PRECONDITION（請重寄）。
 	VerifyEmail(context.Context, *v1.VerifyEmailRequest) (*v1.VerifyEmailResponse, error)
+	// 要求重設密碼：若 email 對應的帳號存在，寄出重設連結（1 小時有效、只能使用一次）。
+	// 不論帳號是否存在一律回傳成功。
+	RequestPasswordReset(context.Context, *v1.RequestPasswordResetRequest) (*v1.RequestPasswordResetResponse, error)
+	// 以重設連結中的 token 設定新密碼。成功後該帳號所有登入工作階段都會被登出，
+	// 並視為已驗證 email。token 無效或過期：INVALID_ARGUMENT。
+	ResetPassword(context.Context, *v1.ResetPasswordRequest) (*v1.ResetPasswordResponse, error)
 	// 取得目前帳號的登入相關資訊（需登入）。
 	GetAccount(context.Context, *v1.GetAccountRequest) (*v1.GetAccountResponse, error)
 }
@@ -147,6 +161,18 @@ func NewAuthServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(authServiceMethods.ByName("VerifyEmail")),
 			connect.WithClientOptions(opts...),
 		),
+		requestPasswordReset: connect.NewClient[v1.RequestPasswordResetRequest, v1.RequestPasswordResetResponse](
+			httpClient,
+			baseURL+AuthServiceRequestPasswordResetProcedure,
+			connect.WithSchema(authServiceMethods.ByName("RequestPasswordReset")),
+			connect.WithClientOptions(opts...),
+		),
+		resetPassword: connect.NewClient[v1.ResetPasswordRequest, v1.ResetPasswordResponse](
+			httpClient,
+			baseURL+AuthServiceResetPasswordProcedure,
+			connect.WithSchema(authServiceMethods.ByName("ResetPassword")),
+			connect.WithClientOptions(opts...),
+		),
 		getAccount: connect.NewClient[v1.GetAccountRequest, v1.GetAccountResponse](
 			httpClient,
 			baseURL+AuthServiceGetAccountProcedure,
@@ -167,6 +193,8 @@ type authServiceClient struct {
 	linkGoogle            *connect.Client[v1.LinkGoogleRequest, v1.LinkGoogleResponse]
 	sendEmailVerification *connect.Client[v1.SendEmailVerificationRequest, v1.SendEmailVerificationResponse]
 	verifyEmail           *connect.Client[v1.VerifyEmailRequest, v1.VerifyEmailResponse]
+	requestPasswordReset  *connect.Client[v1.RequestPasswordResetRequest, v1.RequestPasswordResetResponse]
+	resetPassword         *connect.Client[v1.ResetPasswordRequest, v1.ResetPasswordResponse]
 	getAccount            *connect.Client[v1.GetAccountRequest, v1.GetAccountResponse]
 }
 
@@ -242,6 +270,24 @@ func (c *authServiceClient) VerifyEmail(ctx context.Context, req *v1.VerifyEmail
 	return nil, err
 }
 
+// RequestPasswordReset calls twitterlike.auth.v1.AuthService.RequestPasswordReset.
+func (c *authServiceClient) RequestPasswordReset(ctx context.Context, req *v1.RequestPasswordResetRequest) (*v1.RequestPasswordResetResponse, error) {
+	response, err := c.requestPasswordReset.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ResetPassword calls twitterlike.auth.v1.AuthService.ResetPassword.
+func (c *authServiceClient) ResetPassword(ctx context.Context, req *v1.ResetPasswordRequest) (*v1.ResetPasswordResponse, error) {
+	response, err := c.resetPassword.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // GetAccount calls twitterlike.auth.v1.AuthService.GetAccount.
 func (c *authServiceClient) GetAccount(ctx context.Context, req *v1.GetAccountRequest) (*v1.GetAccountResponse, error) {
 	response, err := c.getAccount.CallUnary(ctx, connect.NewRequest(req))
@@ -272,6 +318,8 @@ type AuthServiceHandler interface {
 	// 請使用者先以密碼登入，再呼叫 LinkGoogle 綁定（防止他人預先以該 email 註冊後接管帳號）。
 	SignInWithGoogle(context.Context, *v1.SignInWithGoogleRequest) (*v1.SignInWithGoogleResponse, error)
 	// 把 Google 帳號綁定到目前登入的帳號（需登入）。
+	// 只有在帳號 email 已驗證，或 Google 帳號的 email 與帳號 email 相同時才允許（否則 FAILED_PRECONDITION）。
+	// 後者會同時把帳號 email 標記為已驗證，回應附帶反映新狀態的 access token。
 	LinkGoogle(context.Context, *v1.LinkGoogleRequest) (*v1.LinkGoogleResponse, error)
 	// 寄送（或重寄）email 驗證碼到目前帳號的 email（需登入）。註冊時會自動寄一次。
 	// 已驗證：FAILED_PRECONDITION；距上次寄送太近：RESOURCE_EXHAUSTED（附 Retry-After）。
@@ -279,6 +327,12 @@ type AuthServiceHandler interface {
 	// 以驗證碼完成 email 驗證（需登入）。
 	// 驗證碼錯誤：INVALID_ARGUMENT；過期、嘗試次數過多或沒有待驗證的碼：FAILED_PRECONDITION（請重寄）。
 	VerifyEmail(context.Context, *v1.VerifyEmailRequest) (*v1.VerifyEmailResponse, error)
+	// 要求重設密碼：若 email 對應的帳號存在，寄出重設連結（1 小時有效、只能使用一次）。
+	// 不論帳號是否存在一律回傳成功。
+	RequestPasswordReset(context.Context, *v1.RequestPasswordResetRequest) (*v1.RequestPasswordResetResponse, error)
+	// 以重設連結中的 token 設定新密碼。成功後該帳號所有登入工作階段都會被登出，
+	// 並視為已驗證 email。token 無效或過期：INVALID_ARGUMENT。
+	ResetPassword(context.Context, *v1.ResetPasswordRequest) (*v1.ResetPasswordResponse, error)
 	// 取得目前帳號的登入相關資訊（需登入）。
 	GetAccount(context.Context, *v1.GetAccountRequest) (*v1.GetAccountResponse, error)
 }
@@ -338,6 +392,18 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(authServiceMethods.ByName("VerifyEmail")),
 		connect.WithHandlerOptions(opts...),
 	)
+	authServiceRequestPasswordResetHandler := connect.NewUnaryHandlerSimple(
+		AuthServiceRequestPasswordResetProcedure,
+		svc.RequestPasswordReset,
+		connect.WithSchema(authServiceMethods.ByName("RequestPasswordReset")),
+		connect.WithHandlerOptions(opts...),
+	)
+	authServiceResetPasswordHandler := connect.NewUnaryHandlerSimple(
+		AuthServiceResetPasswordProcedure,
+		svc.ResetPassword,
+		connect.WithSchema(authServiceMethods.ByName("ResetPassword")),
+		connect.WithHandlerOptions(opts...),
+	)
 	authServiceGetAccountHandler := connect.NewUnaryHandlerSimple(
 		AuthServiceGetAccountProcedure,
 		svc.GetAccount,
@@ -363,6 +429,10 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 			authServiceSendEmailVerificationHandler.ServeHTTP(w, r)
 		case AuthServiceVerifyEmailProcedure:
 			authServiceVerifyEmailHandler.ServeHTTP(w, r)
+		case AuthServiceRequestPasswordResetProcedure:
+			authServiceRequestPasswordResetHandler.ServeHTTP(w, r)
+		case AuthServiceResetPasswordProcedure:
+			authServiceResetPasswordHandler.ServeHTTP(w, r)
 		case AuthServiceGetAccountProcedure:
 			authServiceGetAccountHandler.ServeHTTP(w, r)
 		default:
@@ -404,6 +474,14 @@ func (UnimplementedAuthServiceHandler) SendEmailVerification(context.Context, *v
 
 func (UnimplementedAuthServiceHandler) VerifyEmail(context.Context, *v1.VerifyEmailRequest) (*v1.VerifyEmailResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.auth.v1.AuthService.VerifyEmail is not implemented"))
+}
+
+func (UnimplementedAuthServiceHandler) RequestPasswordReset(context.Context, *v1.RequestPasswordResetRequest) (*v1.RequestPasswordResetResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.auth.v1.AuthService.RequestPasswordReset is not implemented"))
+}
+
+func (UnimplementedAuthServiceHandler) ResetPassword(context.Context, *v1.ResetPasswordRequest) (*v1.ResetPasswordResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.auth.v1.AuthService.ResetPassword is not implemented"))
 }
 
 func (UnimplementedAuthServiceHandler) GetAccount(context.Context, *v1.GetAccountRequest) (*v1.GetAccountResponse, error) {

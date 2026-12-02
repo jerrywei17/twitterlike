@@ -19,7 +19,10 @@ import (
 
 	"connectrpc.com/connect"
 
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
+
 	"github.com/twitterlike/backend/libs/authctx"
+	"github.com/twitterlike/backend/libs/jwtauth"
 	"github.com/twitterlike/backend/services/gateway/internal/policy"
 )
 
@@ -29,8 +32,12 @@ const (
 )
 
 type Verifier interface {
-	Verify(ctx context.Context, token string) (int64, error)
+	Verify(ctx context.Context, token string) (jwtauth.Claims, error)
 }
+
+// ErrorReasonEmailNotVerified 放在 PERMISSION_DENIED 錯誤的 ErrorInfo.reason，
+// 客戶端據此引導使用者驗證 email。
+const ErrorReasonEmailNotVerified = "EMAIL_NOT_VERIFIED"
 
 type Limiter interface {
 	Allow(ctx context.Context, class policy.RateClass, key string) (allowed bool, retryAfter time.Duration, err error)
@@ -154,14 +161,18 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	r.Header.Del("Authorization") // 內部服務不需要 JWT
 	if route.Access != policy.Public {
 		if hasToken {
-			id, err := h.cfg.Verifier.Verify(r.Context(), token)
+			claims, err := h.cfg.Verifier.Verify(r.Context(), token)
 			if err != nil {
 				h.writeError(w, r, connect.NewError(connect.CodeUnauthenticated, errors.New("invalid access token")))
 				return
 			}
-			userID = id
-			r.Header.Set(authctx.UserIDHeader, strconv.FormatInt(id, 10))
-		} else if route.Access == policy.Required {
+			if route.Access == policy.Verified && !claims.EmailVerified {
+				h.writeError(w, r, emailNotVerifiedError())
+				return
+			}
+			userID = claims.UserID
+			r.Header.Set(authctx.UserIDHeader, strconv.FormatInt(userID, 10))
+		} else if route.Access >= policy.Required {
 			h.writeError(w, r, connect.NewError(connect.CodeUnauthenticated, errors.New("missing access token")))
 			return
 		}
@@ -201,6 +212,17 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.proxies[route.Upstream].ServeHTTP(w, r)
+}
+
+func emailNotVerifiedError() *connect.Error {
+	cerr := connect.NewError(connect.CodePermissionDenied, errors.New("email verification required"))
+	if d, err := connect.NewErrorDetail(&errdetails.ErrorInfo{
+		Reason: ErrorReasonEmailNotVerified,
+		Domain: "twitterlike",
+	}); err == nil {
+		cerr.AddDetail(d)
+	}
+	return cerr
 }
 
 func (h *Handler) writeError(w http.ResponseWriter, r *http.Request, err *connect.Error) {

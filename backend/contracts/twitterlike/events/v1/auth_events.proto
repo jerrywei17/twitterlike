@@ -16,3 +16,17 @@ message UserRegistered {
   string display_name = 4;
   string avatar_url = 5;
 }
+
+// 帳號已刪除。其他服務應清除該使用者的資料。
+message UserDeleted {
+  int64 event_id = 1;
+  int64 user_id = 2;
+  google.protobuf.Timestamp delete_time = 3;
+  UserDeletedReason reason = 4;
+}
+
+enum UserDeletedReason {
+  USER_DELETED_REASON_UNSPECIFIED = 0;
+  // 註冊後超過期限仍未驗證 email，自動刪除。
+  USER_DELETED_REASON_UNVERIFIED_EXPIRED = 1;
+}

@@ -645,9 +645,12 @@ func (x *LinkGoogleRequest) GetNonce() string {
 }
 
 type LinkGoogleResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 反映最新 email 驗證狀態的 access token，客戶端應替換使用。
+	AccessToken           string                 `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	AccessTokenExpireTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=access_token_expire_time,json=accessTokenExpireTime,proto3" json:"access_token_expire_time,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *LinkGoogleResponse) Reset() {
@@ -678,6 +681,20 @@ func (x *LinkGoogleResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use LinkGoogleResponse.ProtoReflect.Descriptor instead.
 func (*LinkGoogleResponse) Descriptor() ([]byte, []int) {
 	return file_twitterlike_auth_v1_auth_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *LinkGoogleResponse) GetAccessToken() string {
+	if x != nil {
+		return x.AccessToken
+	}
+	return ""
+}
+
+func (x *LinkGoogleResponse) GetAccessTokenExpireTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.AccessTokenExpireTime
+	}
+	return nil
 }
 
 type SendEmailVerificationRequest struct {
@@ -807,9 +824,12 @@ func (x *VerifyEmailRequest) GetCode() string {
 }
 
 type VerifyEmailResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 已驗證狀態的新 access token，客戶端應立即替換（舊 token 仍標示未驗證，無法執行寫入操作）。
+	AccessToken           string                 `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	AccessTokenExpireTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=access_token_expire_time,json=accessTokenExpireTime,proto3" json:"access_token_expire_time,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *VerifyEmailResponse) Reset() {
@@ -842,6 +862,190 @@ func (*VerifyEmailResponse) Descriptor() ([]byte, []int) {
 	return file_twitterlike_auth_v1_auth_proto_rawDescGZIP(), []int{16}
 }
 
+func (x *VerifyEmailResponse) GetAccessToken() string {
+	if x != nil {
+		return x.AccessToken
+	}
+	return ""
+}
+
+func (x *VerifyEmailResponse) GetAccessTokenExpireTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.AccessTokenExpireTime
+	}
+	return nil
+}
+
+type RequestPasswordResetRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RequestPasswordResetRequest) Reset() {
+	*x = RequestPasswordResetRequest{}
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RequestPasswordResetRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RequestPasswordResetRequest) ProtoMessage() {}
+
+func (x *RequestPasswordResetRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RequestPasswordResetRequest.ProtoReflect.Descriptor instead.
+func (*RequestPasswordResetRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_auth_v1_auth_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *RequestPasswordResetRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+type RequestPasswordResetResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RequestPasswordResetResponse) Reset() {
+	*x = RequestPasswordResetResponse{}
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RequestPasswordResetResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RequestPasswordResetResponse) ProtoMessage() {}
+
+func (x *RequestPasswordResetResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RequestPasswordResetResponse.ProtoReflect.Descriptor instead.
+func (*RequestPasswordResetResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_auth_v1_auth_proto_rawDescGZIP(), []int{18}
+}
+
+type ResetPasswordRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 重設連結中的 token。
+	Token string `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	// 8–128 個字元。
+	NewPassword   string `protobuf:"bytes,2,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResetPasswordRequest) Reset() {
+	*x = ResetPasswordRequest{}
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResetPasswordRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResetPasswordRequest) ProtoMessage() {}
+
+func (x *ResetPasswordRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResetPasswordRequest.ProtoReflect.Descriptor instead.
+func (*ResetPasswordRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_auth_v1_auth_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *ResetPasswordRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *ResetPasswordRequest) GetNewPassword() string {
+	if x != nil {
+		return x.NewPassword
+	}
+	return ""
+}
+
+type ResetPasswordResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResetPasswordResponse) Reset() {
+	*x = ResetPasswordResponse{}
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResetPasswordResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResetPasswordResponse) ProtoMessage() {}
+
+func (x *ResetPasswordResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResetPasswordResponse.ProtoReflect.Descriptor instead.
+func (*ResetPasswordResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_auth_v1_auth_proto_rawDescGZIP(), []int{20}
+}
+
 type GetAccountRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -850,7 +1054,7 @@ type GetAccountRequest struct {
 
 func (x *GetAccountRequest) Reset() {
 	*x = GetAccountRequest{}
-	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[17]
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -862,7 +1066,7 @@ func (x *GetAccountRequest) String() string {
 func (*GetAccountRequest) ProtoMessage() {}
 
 func (x *GetAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[17]
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -875,7 +1079,7 @@ func (x *GetAccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAccountRequest.ProtoReflect.Descriptor instead.
 func (*GetAccountRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_auth_v1_auth_proto_rawDescGZIP(), []int{17}
+	return file_twitterlike_auth_v1_auth_proto_rawDescGZIP(), []int{21}
 }
 
 type GetAccountResponse struct {
@@ -893,7 +1097,7 @@ type GetAccountResponse struct {
 
 func (x *GetAccountResponse) Reset() {
 	*x = GetAccountResponse{}
-	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[18]
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -905,7 +1109,7 @@ func (x *GetAccountResponse) String() string {
 func (*GetAccountResponse) ProtoMessage() {}
 
 func (x *GetAccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[18]
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -918,7 +1122,7 @@ func (x *GetAccountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAccountResponse.ProtoReflect.Descriptor instead.
 func (*GetAccountResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_auth_v1_auth_proto_rawDescGZIP(), []int{18}
+	return file_twitterlike_auth_v1_auth_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *GetAccountResponse) GetUserId() int64 {
@@ -995,22 +1199,33 @@ const file_twitterlike_auth_v1_auth_proto_rawDesc = "" +
 	"\bnew_user\x18\x03 \x01(\bR\anewUser\"D\n" +
 	"\x11LinkGoogleRequest\x12\x19\n" +
 	"\bid_token\x18\x01 \x01(\tR\aidToken\x12\x14\n" +
-	"\x05nonce\x18\x02 \x01(\tR\x05nonce\"\x14\n" +
-	"\x12LinkGoogleResponse\"\x1e\n" +
+	"\x05nonce\x18\x02 \x01(\tR\x05nonce\"\x8c\x01\n" +
+	"\x12LinkGoogleResponse\x12!\n" +
+	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\x12S\n" +
+	"\x18access_token_expire_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x15accessTokenExpireTime\"\x1e\n" +
 	"\x1cSendEmailVerificationRequest\"\\\n" +
 	"\x1dSendEmailVerificationResponse\x12;\n" +
 	"\vexpire_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"expireTime\"(\n" +
 	"\x12VerifyEmailRequest\x12\x12\n" +
-	"\x04code\x18\x01 \x01(\tR\x04code\"\x15\n" +
-	"\x13VerifyEmailResponse\"\x13\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\"\x8d\x01\n" +
+	"\x13VerifyEmailResponse\x12!\n" +
+	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\x12S\n" +
+	"\x18access_token_expire_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x15accessTokenExpireTime\"3\n" +
+	"\x1bRequestPasswordResetRequest\x12\x14\n" +
+	"\x05email\x18\x01 \x01(\tR\x05email\"\x1e\n" +
+	"\x1cRequestPasswordResetResponse\"O\n" +
+	"\x14ResetPasswordRequest\x12\x14\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\x12!\n" +
+	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\"\x17\n" +
+	"\x15ResetPasswordResponse\"\x13\n" +
 	"\x11GetAccountRequest\"\xb8\x01\n" +
 	"\x12GetAccountResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12%\n" +
 	"\x0eemail_verified\x18\x03 \x01(\bR\remailVerified\x12!\n" +
 	"\fhas_password\x18\x04 \x01(\bR\vhasPassword\x12)\n" +
-	"\x10linked_providers\x18\x05 \x03(\tR\x0flinkedProviders2\x84\a\n" +
+	"\x10linked_providers\x18\x05 \x03(\tR\x0flinkedProviders2\xe9\b\n" +
 	"\vAuthService\x12W\n" +
 	"\bRegister\x12$.twitterlike.auth.v1.RegisterRequest\x1a%.twitterlike.auth.v1.RegisterResponse\x12N\n" +
 	"\x05Login\x12!.twitterlike.auth.v1.LoginRequest\x1a\".twitterlike.auth.v1.LoginResponse\x12c\n" +
@@ -1020,7 +1235,9 @@ const file_twitterlike_auth_v1_auth_proto_rawDesc = "" +
 	"\n" +
 	"LinkGoogle\x12&.twitterlike.auth.v1.LinkGoogleRequest\x1a'.twitterlike.auth.v1.LinkGoogleResponse\x12~\n" +
 	"\x15SendEmailVerification\x121.twitterlike.auth.v1.SendEmailVerificationRequest\x1a2.twitterlike.auth.v1.SendEmailVerificationResponse\x12`\n" +
-	"\vVerifyEmail\x12'.twitterlike.auth.v1.VerifyEmailRequest\x1a(.twitterlike.auth.v1.VerifyEmailResponse\x12b\n" +
+	"\vVerifyEmail\x12'.twitterlike.auth.v1.VerifyEmailRequest\x1a(.twitterlike.auth.v1.VerifyEmailResponse\x12{\n" +
+	"\x14RequestPasswordReset\x120.twitterlike.auth.v1.RequestPasswordResetRequest\x1a1.twitterlike.auth.v1.RequestPasswordResetResponse\x12f\n" +
+	"\rResetPassword\x12).twitterlike.auth.v1.ResetPasswordRequest\x1a*.twitterlike.auth.v1.ResetPasswordResponse\x12b\n" +
 	"\n" +
 	"GetAccount\x12&.twitterlike.auth.v1.GetAccountRequest\x1a'.twitterlike.auth.v1.GetAccountResponse\"\x03\x90\x02\x01B\xd1\x01\n" +
 	"\x17com.twitterlike.auth.v1B\tAuthProtoP\x01Z=github.com/twitterlike/backend/gen/twitterlike/auth/v1;authv1\xa2\x02\x03TAX\xaa\x02\x13Twitterlike.Auth.V1\xca\x02\x13Twitterlike\\Auth\\V1\xe2\x02\x1fTwitterlike\\Auth\\V1\\GPBMetadata\xea\x02\x15Twitterlike::Auth::V1b\x06proto3"
@@ -1037,7 +1254,7 @@ func file_twitterlike_auth_v1_auth_proto_rawDescGZIP() []byte {
 	return file_twitterlike_auth_v1_auth_proto_rawDescData
 }
 
-var file_twitterlike_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_twitterlike_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_twitterlike_auth_v1_auth_proto_goTypes = []any{
 	(*TokenPair)(nil),                     // 0: twitterlike.auth.v1.TokenPair
 	(*RegisterRequest)(nil),               // 1: twitterlike.auth.v1.RegisterRequest
@@ -1056,41 +1273,51 @@ var file_twitterlike_auth_v1_auth_proto_goTypes = []any{
 	(*SendEmailVerificationResponse)(nil), // 14: twitterlike.auth.v1.SendEmailVerificationResponse
 	(*VerifyEmailRequest)(nil),            // 15: twitterlike.auth.v1.VerifyEmailRequest
 	(*VerifyEmailResponse)(nil),           // 16: twitterlike.auth.v1.VerifyEmailResponse
-	(*GetAccountRequest)(nil),             // 17: twitterlike.auth.v1.GetAccountRequest
-	(*GetAccountResponse)(nil),            // 18: twitterlike.auth.v1.GetAccountResponse
-	(*timestamppb.Timestamp)(nil),         // 19: google.protobuf.Timestamp
+	(*RequestPasswordResetRequest)(nil),   // 17: twitterlike.auth.v1.RequestPasswordResetRequest
+	(*RequestPasswordResetResponse)(nil),  // 18: twitterlike.auth.v1.RequestPasswordResetResponse
+	(*ResetPasswordRequest)(nil),          // 19: twitterlike.auth.v1.ResetPasswordRequest
+	(*ResetPasswordResponse)(nil),         // 20: twitterlike.auth.v1.ResetPasswordResponse
+	(*GetAccountRequest)(nil),             // 21: twitterlike.auth.v1.GetAccountRequest
+	(*GetAccountResponse)(nil),            // 22: twitterlike.auth.v1.GetAccountResponse
+	(*timestamppb.Timestamp)(nil),         // 23: google.protobuf.Timestamp
 }
 var file_twitterlike_auth_v1_auth_proto_depIdxs = []int32{
-	19, // 0: twitterlike.auth.v1.TokenPair.access_token_expire_time:type_name -> google.protobuf.Timestamp
-	19, // 1: twitterlike.auth.v1.TokenPair.refresh_token_expire_time:type_name -> google.protobuf.Timestamp
+	23, // 0: twitterlike.auth.v1.TokenPair.access_token_expire_time:type_name -> google.protobuf.Timestamp
+	23, // 1: twitterlike.auth.v1.TokenPair.refresh_token_expire_time:type_name -> google.protobuf.Timestamp
 	0,  // 2: twitterlike.auth.v1.RegisterResponse.tokens:type_name -> twitterlike.auth.v1.TokenPair
 	0,  // 3: twitterlike.auth.v1.LoginResponse.tokens:type_name -> twitterlike.auth.v1.TokenPair
 	0,  // 4: twitterlike.auth.v1.RefreshTokenResponse.tokens:type_name -> twitterlike.auth.v1.TokenPair
 	0,  // 5: twitterlike.auth.v1.SignInWithGoogleResponse.tokens:type_name -> twitterlike.auth.v1.TokenPair
-	19, // 6: twitterlike.auth.v1.SendEmailVerificationResponse.expire_time:type_name -> google.protobuf.Timestamp
-	1,  // 7: twitterlike.auth.v1.AuthService.Register:input_type -> twitterlike.auth.v1.RegisterRequest
-	3,  // 8: twitterlike.auth.v1.AuthService.Login:input_type -> twitterlike.auth.v1.LoginRequest
-	5,  // 9: twitterlike.auth.v1.AuthService.RefreshToken:input_type -> twitterlike.auth.v1.RefreshTokenRequest
-	7,  // 10: twitterlike.auth.v1.AuthService.Logout:input_type -> twitterlike.auth.v1.LogoutRequest
-	9,  // 11: twitterlike.auth.v1.AuthService.SignInWithGoogle:input_type -> twitterlike.auth.v1.SignInWithGoogleRequest
-	11, // 12: twitterlike.auth.v1.AuthService.LinkGoogle:input_type -> twitterlike.auth.v1.LinkGoogleRequest
-	13, // 13: twitterlike.auth.v1.AuthService.SendEmailVerification:input_type -> twitterlike.auth.v1.SendEmailVerificationRequest
-	15, // 14: twitterlike.auth.v1.AuthService.VerifyEmail:input_type -> twitterlike.auth.v1.VerifyEmailRequest
-	17, // 15: twitterlike.auth.v1.AuthService.GetAccount:input_type -> twitterlike.auth.v1.GetAccountRequest
-	2,  // 16: twitterlike.auth.v1.AuthService.Register:output_type -> twitterlike.auth.v1.RegisterResponse
-	4,  // 17: twitterlike.auth.v1.AuthService.Login:output_type -> twitterlike.auth.v1.LoginResponse
-	6,  // 18: twitterlike.auth.v1.AuthService.RefreshToken:output_type -> twitterlike.auth.v1.RefreshTokenResponse
-	8,  // 19: twitterlike.auth.v1.AuthService.Logout:output_type -> twitterlike.auth.v1.LogoutResponse
-	10, // 20: twitterlike.auth.v1.AuthService.SignInWithGoogle:output_type -> twitterlike.auth.v1.SignInWithGoogleResponse
-	12, // 21: twitterlike.auth.v1.AuthService.LinkGoogle:output_type -> twitterlike.auth.v1.LinkGoogleResponse
-	14, // 22: twitterlike.auth.v1.AuthService.SendEmailVerification:output_type -> twitterlike.auth.v1.SendEmailVerificationResponse
-	16, // 23: twitterlike.auth.v1.AuthService.VerifyEmail:output_type -> twitterlike.auth.v1.VerifyEmailResponse
-	18, // 24: twitterlike.auth.v1.AuthService.GetAccount:output_type -> twitterlike.auth.v1.GetAccountResponse
-	16, // [16:25] is the sub-list for method output_type
-	7,  // [7:16] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	23, // 6: twitterlike.auth.v1.LinkGoogleResponse.access_token_expire_time:type_name -> google.protobuf.Timestamp
+	23, // 7: twitterlike.auth.v1.SendEmailVerificationResponse.expire_time:type_name -> google.protobuf.Timestamp
+	23, // 8: twitterlike.auth.v1.VerifyEmailResponse.access_token_expire_time:type_name -> google.protobuf.Timestamp
+	1,  // 9: twitterlike.auth.v1.AuthService.Register:input_type -> twitterlike.auth.v1.RegisterRequest
+	3,  // 10: twitterlike.auth.v1.AuthService.Login:input_type -> twitterlike.auth.v1.LoginRequest
+	5,  // 11: twitterlike.auth.v1.AuthService.RefreshToken:input_type -> twitterlike.auth.v1.RefreshTokenRequest
+	7,  // 12: twitterlike.auth.v1.AuthService.Logout:input_type -> twitterlike.auth.v1.LogoutRequest
+	9,  // 13: twitterlike.auth.v1.AuthService.SignInWithGoogle:input_type -> twitterlike.auth.v1.SignInWithGoogleRequest
+	11, // 14: twitterlike.auth.v1.AuthService.LinkGoogle:input_type -> twitterlike.auth.v1.LinkGoogleRequest
+	13, // 15: twitterlike.auth.v1.AuthService.SendEmailVerification:input_type -> twitterlike.auth.v1.SendEmailVerificationRequest
+	15, // 16: twitterlike.auth.v1.AuthService.VerifyEmail:input_type -> twitterlike.auth.v1.VerifyEmailRequest
+	17, // 17: twitterlike.auth.v1.AuthService.RequestPasswordReset:input_type -> twitterlike.auth.v1.RequestPasswordResetRequest
+	19, // 18: twitterlike.auth.v1.AuthService.ResetPassword:input_type -> twitterlike.auth.v1.ResetPasswordRequest
+	21, // 19: twitterlike.auth.v1.AuthService.GetAccount:input_type -> twitterlike.auth.v1.GetAccountRequest
+	2,  // 20: twitterlike.auth.v1.AuthService.Register:output_type -> twitterlike.auth.v1.RegisterResponse
+	4,  // 21: twitterlike.auth.v1.AuthService.Login:output_type -> twitterlike.auth.v1.LoginResponse
+	6,  // 22: twitterlike.auth.v1.AuthService.RefreshToken:output_type -> twitterlike.auth.v1.RefreshTokenResponse
+	8,  // 23: twitterlike.auth.v1.AuthService.Logout:output_type -> twitterlike.auth.v1.LogoutResponse
+	10, // 24: twitterlike.auth.v1.AuthService.SignInWithGoogle:output_type -> twitterlike.auth.v1.SignInWithGoogleResponse
+	12, // 25: twitterlike.auth.v1.AuthService.LinkGoogle:output_type -> twitterlike.auth.v1.LinkGoogleResponse
+	14, // 26: twitterlike.auth.v1.AuthService.SendEmailVerification:output_type -> twitterlike.auth.v1.SendEmailVerificationResponse
+	16, // 27: twitterlike.auth.v1.AuthService.VerifyEmail:output_type -> twitterlike.auth.v1.VerifyEmailResponse
+	18, // 28: twitterlike.auth.v1.AuthService.RequestPasswordReset:output_type -> twitterlike.auth.v1.RequestPasswordResetResponse
+	20, // 29: twitterlike.auth.v1.AuthService.ResetPassword:output_type -> twitterlike.auth.v1.ResetPasswordResponse
+	22, // 30: twitterlike.auth.v1.AuthService.GetAccount:output_type -> twitterlike.auth.v1.GetAccountResponse
+	20, // [20:31] is the sub-list for method output_type
+	9,  // [9:20] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_auth_v1_auth_proto_init() }
@@ -1104,7 +1331,7 @@ func file_twitterlike_auth_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_auth_v1_auth_proto_rawDesc), len(file_twitterlike_auth_v1_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   19,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

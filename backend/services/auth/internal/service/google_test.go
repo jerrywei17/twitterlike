@@ -113,10 +113,10 @@ func TestSignInWithGoogle(t *testing.T) {
 		if _, _, err := svc.SignInWithGoogle(ctx, "pw-user", ""); !errors.Is(err, ErrAccountExistsUnverified) {
 			t.Fatalf("err = %v, want ErrAccountExistsUnverified", err)
 		}
-		if err := svc.LinkGoogle(ctx, reg.UserID, "pw-user", ""); err != nil {
+		if _, _, err := svc.LinkGoogle(ctx, reg.UserID, "pw-user", ""); err != nil {
 			t.Fatal(err)
 		}
-		if err := svc.LinkGoogle(ctx, reg.UserID, "pw-user", ""); err != nil {
+		if _, _, err := svc.LinkGoogle(ctx, reg.UserID, "pw-user", ""); err != nil {
 			t.Fatalf("relink same identity should be idempotent: %v", err)
 		}
 		got, newUser, err := svc.SignInWithGoogle(ctx, "pw-user", "")
@@ -149,18 +149,28 @@ func TestSignInWithGoogle(t *testing.T) {
 		}
 	})
 
+	t.Run("unverified account cannot link google with a different email", func(t *testing.T) {
+		u, _ := svc.Register(ctx, "squatter@example.com", "correct horse")
+		if _, _, err := svc.LinkGoogle(ctx, u.UserID, "other-g", ""); !errors.Is(err, ErrLinkRequiresVerifiedEmail) {
+			t.Fatalf("err = %v, want ErrLinkRequiresVerifiedEmail", err)
+		}
+	})
+
 	t.Run("link conflicts", func(t *testing.T) {
 		a, _ := svc.Register(ctx, "a@example.com", "correct horse")
 		b, _ := svc.Register(ctx, "b@example.com", "correct horse")
-		if err := svc.LinkGoogle(ctx, a.UserID, "other-g", ""); err != nil {
+		if _, err := svc.pool.Exec(ctx, `UPDATE credentials SET email_verified = true WHERE user_id = ANY($1)`, []int64{a.UserID, b.UserID}); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := svc.LinkGoogle(ctx, a.UserID, "other-g", ""); err != nil {
 			t.Fatal(err)
 		}
 		// 同一個 Google 帳號綁到另一個使用者
-		if err := svc.LinkGoogle(ctx, b.UserID, "other-g", ""); !errors.Is(err, ErrIdentityConflict) {
+		if _, _, err := svc.LinkGoogle(ctx, b.UserID, "other-g", ""); !errors.Is(err, ErrIdentityConflict) {
 			t.Fatalf("err = %v, want ErrIdentityConflict", err)
 		}
 		// a 已綁 Google，再綁另一個 Google 帳號
-		if err := svc.LinkGoogle(ctx, a.UserID, "new", ""); !errors.Is(err, ErrIdentityConflict) {
+		if _, _, err := svc.LinkGoogle(ctx, a.UserID, "new", ""); !errors.Is(err, ErrIdentityConflict) {
 			t.Fatalf("err = %v, want ErrIdentityConflict", err)
 		}
 	})
