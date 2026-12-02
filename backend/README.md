@@ -7,7 +7,7 @@
 ## 結構
 - `contracts/`：API 唯一定義來源（Protobuf），合併後打 tag `contracts/vX.Y.Z`
 - `gen/`：`buf generate` 產物（commit 進 repo，勿手改）
-- `services/`：各自獨立部署、各自的資料庫。目前已有：`gateway`、`auth`、`user`、`tweet`
+- `services/`：各自獨立部署、各自的資料庫。目前已有：`gateway`、`auth`、`user`、`graph`、`tweet`
 - `libs/`：基礎設施共用（config、log、idgen、authctx、jwtauth、server、pgxutil、kafkax、outbox、inbox、consumer、testutil），不放業務邏輯
 - `deploy/Dockerfile`：所有服務共用（`--build-arg SERVICE=<name>`）
 
@@ -25,7 +25,8 @@ make db-create      # 為每個服務建立獨立 database
 make run-tweet      # 啟動 tweet 服務於 :8081（自動 migrate；outbox relay 把事件送進 Kafka）
 make run-auth       # 啟動 auth 服務於 :8082（使用 Makefile 內的開發用 JWT 金鑰）
 make run-user       # 啟動 user 服務於 :8083（消費 auth 事件建立個人檔案）
-make run-gateway    # 啟動 gateway 於 :8080（對外入口；需先啟動 auth、tweet、user）
+make run-graph      # 啟動 graph 服務於 :8084（追蹤關係）
+make run-gateway    # 啟動 gateway 於 :8080（對外入口；需先啟動 auth、tweet、user、graph）
 make generate       # 改了 .proto 或 queries/*.sql 後重新產生
 make test           # 含 testcontainers 整合測試（需要 Docker）
 make test-short     # 只跑不需 Docker 的測試
@@ -103,9 +104,17 @@ curl localhost:8082/.well-known/jwks.json   # gateway 驗章用的公鑰
 - 生產端：在業務交易中 `outbox.Enqueue`，由 `outbox.Relay` 送進 Kafka（header：`event-id`、`event-type`）。
 - 消費端：`libs/consumer` 依 `event-type` 分派；處理函式以 `inbox.Process` 去重，並與資料變更在同一個交易。
   暫時性錯誤會重試（暫停該批後續事件以保持順序），`consumer.Permanent` 包裝的錯誤記錄後略過。
-- 目前的事件：`auth.events.v1`（`UserRegistered`、`UserDeleted`）、`tweet.events.v1`（`TweetCreated`）。
+- 目前的事件：`auth.events.v1`（`UserRegistered`、`UserDeleted`）、`tweet.events.v1`（`TweetCreated`）、
+  `graph.events.v1`（`UserFollowed`、`UserUnfollowed`）。
 
 ### User
 - 個人檔案由 `UserRegistered` 事件建立（預設 handle `user_xxxxxxxx`），`UserDeleted` 時刪除。
   建立前 `GetMe` 回 `unavailable`，客戶端重試即可（通常 1 秒內）。
 - handle：4–15 字元英數與底線、不分大小寫唯一、有保留字。頭像目前只來自 Google，之後由 media 服務上傳。
+
+### Graph
+- `Follow` / `Unfollow`（需已驗證 email，冪等）、`ListFollowers` / `ListFollowing`（分頁，最新在前）、
+  `GetFollowCounts`、`GetRelationships`（追蹤按鈕狀態）。
+- 清單只回傳使用者 ID，客戶端以 `UserService.BatchGetProfiles` 取得個人檔案。
+- 追蹤數與關係在同一交易更新；依 user_id 順序更新計數避免互相追蹤時死結。每人最多追蹤 5,000 人。
+- 由 auth 事件維護已知使用者；帳號刪除時移除其所有關係並修正對方計數。

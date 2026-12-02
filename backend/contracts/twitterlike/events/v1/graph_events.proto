@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package twitterlike.events.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Kafka topic：graph.events.v1，key = follower_id（同一追蹤者的事件保序）。
+// 消費端須以 Kafka header event-id 去重（at-least-once 投遞）。
+// 帳號刪除時解除的追蹤關係不會個別發出 UserUnfollowed，消費端請另行處理 UserDeleted。
+
+message UserFollowed {
+  int64 event_id = 1;
+  int64 follower_id = 2;
+  int64 followee_id = 3;
+  google.protobuf.Timestamp create_time = 4;
+}
+
+message UserUnfollowed {
+  int64 event_id = 1;
+  int64 follower_id = 2;
+  int64 followee_id = 3;
+  google.protobuf.Timestamp create_time = 4;
+}

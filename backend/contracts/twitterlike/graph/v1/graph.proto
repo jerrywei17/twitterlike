@@ -1,0 +1,93 @@
+syntax = "proto3";
+
+package twitterlike.graph.v1;
+
+// GraphService 管理使用者之間的追蹤關係。
+// 清單只回傳使用者 ID；個人檔案請以 UserService.BatchGetProfiles 取得。
+service GraphService {
+  // 追蹤 user_id（需登入且 email 已驗證）。已追蹤時視為成功。
+  // 追蹤自己：INVALID_ARGUMENT；對象不存在：NOT_FOUND；追蹤數達上限：FAILED_PRECONDITION。
+  rpc Follow(FollowRequest) returns (FollowResponse);
+  // 取消追蹤（需登入且 email 已驗證）。未追蹤時視為成功。
+  rpc Unfollow(UnfollowRequest) returns (UnfollowResponse);
+  // 追蹤 user_id 的人，最新的在前。
+  rpc ListFollowers(ListFollowersRequest) returns (ListFollowersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // user_id 追蹤的人，最新的在前。
+  rpc ListFollowing(ListFollowingRequest) returns (ListFollowingResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 追蹤數與被追蹤數。
+  rpc GetFollowCounts(GetFollowCountsRequest) returns (GetFollowCountsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 目前使用者與多個使用者之間的關係（需登入），用於顯示追蹤按鈕狀態。
+  rpc GetRelationships(GetRelationshipsRequest) returns (GetRelationshipsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message FollowRequest {
+  int64 user_id = 1;
+}
+
+message FollowResponse {}
+
+message UnfollowRequest {
+  int64 user_id = 1;
+}
+
+message UnfollowResponse {}
+
+message ListFollowersRequest {
+  int64 user_id = 1;
+  // 1–200，預設 50。
+  int32 page_size = 2;
+  // 上一頁回傳的 next_page_token；第一頁留空。
+  string page_token = 3;
+}
+
+message ListFollowersResponse {
+  repeated int64 user_ids = 1;
+  // 空字串表示沒有下一頁。
+  string next_page_token = 2;
+}
+
+message ListFollowingRequest {
+  int64 user_id = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListFollowingResponse {
+  repeated int64 user_ids = 1;
+  string next_page_token = 2;
+}
+
+message GetFollowCountsRequest {
+  int64 user_id = 1;
+}
+
+message GetFollowCountsResponse {
+  int64 followers_count = 1;
+  int64 following_count = 2;
+}
+
+message GetRelationshipsRequest {
+  // 最多 100 個。
+  repeated int64 user_ids = 1;
+}
+
+message GetRelationshipsResponse {
+  // 依 request 順序，每個 user_id 一筆（重複的 ID 只回傳一次）。
+  repeated Relationship relationships = 1;
+}
+
+message Relationship {
+  int64 user_id = 1;
+  // 目前使用者是否追蹤 user_id。
+  bool following = 2;
+  // user_id 是否追蹤目前使用者。
+  bool followed_by = 3;
+}

@@ -1,6 +1,6 @@
 SERVICES := $(notdir $(wildcard services/*))
 
-.PHONY: generate lint test test-short build docker db-create run-tweet run-auth run-user run-gateway check-generated
+.PHONY: generate lint test test-short build docker db-create run-tweet run-auth run-user run-graph run-gateway check-generated
 
 ## 程式碼產生（產物 commit 進 repo）
 generate:
@@ -53,7 +53,7 @@ run-auth:
 	go run ./services/auth/cmd/auth
 
 run-gateway:
-	AUTH_URL=http://localhost:8082 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 \
+	AUTH_URL=http://localhost:8082 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 GRAPH_URL=http://localhost:8084 \
 	LOG_FORMAT=text HTTP_ADDR=:8080 CORS_ALLOWED_ORIGINS=http://localhost:3000 \
 	go run ./services/gateway/cmd/gateway
 
@@ -61,3 +61,8 @@ run-user:
 	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/user?sslmode=disable \
 	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8083 \
 	go run ./services/user/cmd/user
+
+run-graph:
+	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/graph?sslmode=disable \
+	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8084 KAFKA_AUTO_CREATE_TOPICS=true \
+	go run ./services/graph/cmd/graph

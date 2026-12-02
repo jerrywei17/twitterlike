@@ -1,0 +1,103 @@
+// Package handler 把 Connect RPC 轉接到 service 層。
+package handler
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+
+	"connectrpc.com/connect"
+
+	graphv1 "github.com/twitterlike/backend/gen/twitterlike/graph/v1"
+	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
+	"github.com/twitterlike/backend/libs/authctx"
+	"github.com/twitterlike/backend/services/graph/internal/service"
+)
+
+type Handler struct {
+	svc *service.Service
+}
+
+var _ graphv1connect.GraphServiceHandler = (*Handler)(nil)
+
+func New(svc *service.Service) *Handler { return &Handler{svc: svc} }
+
+func (h *Handler) Follow(ctx context.Context, req *graphv1.FollowRequest) (*graphv1.FollowResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.Follow(ctx, uid, req.GetUserId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &graphv1.FollowResponse{}, nil
+}
+
+func (h *Handler) Unfollow(ctx context.Context, req *graphv1.UnfollowRequest) (*graphv1.UnfollowResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.Unfollow(ctx, uid, req.GetUserId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &graphv1.UnfollowResponse{}, nil
+}
+
+func (h *Handler) ListFollowers(ctx context.Context, req *graphv1.ListFollowersRequest) (*graphv1.ListFollowersResponse, error) {
+	p, err := h.svc.ListFollowers(ctx, req.GetUserId(), req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &graphv1.ListFollowersResponse{UserIds: p.UserIDs, NextPageToken: p.NextPageToken}, nil
+}
+
+func (h *Handler) ListFollowing(ctx context.Context, req *graphv1.ListFollowingRequest) (*graphv1.ListFollowingResponse, error) {
+	p, err := h.svc.ListFollowing(ctx, req.GetUserId(), req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &graphv1.ListFollowingResponse{UserIds: p.UserIDs, NextPageToken: p.NextPageToken}, nil
+}
+
+func (h *Handler) GetFollowCounts(ctx context.Context, req *graphv1.GetFollowCountsRequest) (*graphv1.GetFollowCountsResponse, error) {
+	c, err := h.svc.GetCounts(ctx, req.GetUserId())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &graphv1.GetFollowCountsResponse{FollowersCount: c.Followers, FollowingCount: c.Following}, nil
+}
+
+func (h *Handler) GetRelationships(ctx context.Context, req *graphv1.GetRelationshipsRequest) (*graphv1.GetRelationshipsResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rs, err := h.svc.GetRelationships(ctx, uid, req.GetUserIds())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	out := make([]*graphv1.Relationship, len(rs))
+	for i, r := range rs {
+		out[i] = &graphv1.Relationship{UserId: r.UserID, Following: r.Following, FollowedBy: r.FollowedBy}
+	}
+	return &graphv1.GetRelationshipsResponse{Relationships: out}, nil
+}
+
+func toConnectError(ctx context.Context, err error) error {
+	switch {
+	case errors.Is(err, service.ErrNotFound):
+		return connect.NewError(connect.CodeNotFound, err)
+	case errors.Is(err, service.ErrInvalidArgument):
+		return connect.NewError(connect.CodeInvalidArgument, err)
+	case errors.Is(err, service.ErrFollowLimit):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
+	case errors.Is(err, context.Canceled):
+		return connect.NewError(connect.CodeCanceled, err)
+	case errors.Is(err, context.DeadlineExceeded):
+		return connect.NewError(connect.CodeDeadlineExceeded, err)
+	default:
+		slog.ErrorContext(ctx, "internal error", "err", err)
+		return connect.NewError(connect.CodeInternal, errors.New("internal error"))
+	}
+}

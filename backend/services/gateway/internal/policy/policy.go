@@ -4,6 +4,7 @@ package policy
 
 import (
 	"github.com/twitterlike/backend/gen/twitterlike/auth/v1/authv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
 )
@@ -36,6 +37,7 @@ const (
 	UpstreamAuth  = "auth"
 	UpstreamTweet = "tweet"
 	UpstreamUser  = "user"
+	UpstreamGraph = "graph"
 )
 
 type Route struct {
@@ -64,12 +66,22 @@ func Routes() map[string]Route {
 		tweetv1connect.TweetServiceCreateTweetProcedure: {UpstreamTweet, Verified, RateWrite},
 		tweetv1connect.TweetServiceGetTweetProcedure:    {UpstreamTweet, Optional, RateRead},
 
-		// user（BatchGetProfiles 只給內部服務）
+		// user
 		userv1connect.UserServiceGetMeProcedure:                   {UpstreamUser, Required, RateRead},
 		userv1connect.UserServiceUpdateProfileProcedure:           {UpstreamUser, Verified, RateWrite},
 		userv1connect.UserServiceChangeHandleProcedure:            {UpstreamUser, Verified, RateWrite},
 		userv1connect.UserServiceCheckHandleAvailabilityProcedure: {UpstreamUser, Optional, RateRead},
 		userv1connect.UserServiceGetProfileProcedure:              {UpstreamUser, Optional, RateRead},
 		userv1connect.UserServiceGetProfileByHandleProcedure:      {UpstreamUser, Optional, RateRead},
+		// 公開資料；graph 清單只回傳 ID，客戶端以此取得個人檔案（之後可由 gateway 聚合取代）
+		userv1connect.UserServiceBatchGetProfilesProcedure: {UpstreamUser, Optional, RateRead},
+
+		// graph
+		graphv1connect.GraphServiceFollowProcedure:           {UpstreamGraph, Verified, RateWrite},
+		graphv1connect.GraphServiceUnfollowProcedure:         {UpstreamGraph, Verified, RateWrite},
+		graphv1connect.GraphServiceListFollowersProcedure:    {UpstreamGraph, Optional, RateRead},
+		graphv1connect.GraphServiceListFollowingProcedure:    {UpstreamGraph, Optional, RateRead},
+		graphv1connect.GraphServiceGetFollowCountsProcedure:  {UpstreamGraph, Optional, RateRead},
+		graphv1connect.GraphServiceGetRelationshipsProcedure: {UpstreamGraph, Required, RateRead},
 	}
 }

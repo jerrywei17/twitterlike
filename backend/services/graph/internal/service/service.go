@@ -1,0 +1,324 @@
+// Package service 是 graph 服務的業務邏輯：追蹤關係與追蹤數。
+package service
+
+import (
+	"context"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"math"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
+	"github.com/twitterlike/backend/libs/outbox"
+	"github.com/twitterlike/backend/services/graph/internal/store"
+)
+
+const (
+	MaxFollowing        = 5000 // 每人最多追蹤人數（防止垃圾帳號大量追蹤）
+	DefaultPageSize     = 50
+	MaxPageSize         = 200
+	MaxRelationshipsReq = 100
+
+	TopicGraphEvents = "graph.events.v1"
+)
+
+var (
+	ErrNotFound        = errors.New("user not found")
+	ErrInvalidArgument = errors.New("invalid argument")
+	ErrFollowLimit     = fmt.Errorf("following limit of %d reached", MaxFollowing)
+)
+
+type IDGenerator interface {
+	Next() (int64, error)
+}
+
+type Service struct {
+	pool *pgxpool.Pool
+	ids  IDGenerator
+	now  func() time.Time
+}
+
+func New(pool *pgxpool.Pool, ids IDGenerator) *Service {
+	return &Service{pool: pool, ids: ids, now: time.Now}
+}
+
+// Follow 建立 follower → followee 的追蹤關係。已追蹤時不動作（冪等）。
+func (s *Service) Follow(ctx context.Context, follower, followee int64) error {
+	if follower == followee {
+		return fmt.Errorf("%w: cannot follow yourself", ErrInvalidArgument)
+	}
+	now := s.now().UTC().Truncate(time.Microsecond)
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := store.New(tx)
+		known, err := q.IsKnownUser(ctx, followee)
+		if err != nil {
+			return fmt.Errorf("check user: %w", err)
+		}
+		if !known {
+			return ErrNotFound
+		}
+		id, err := s.ids.Next()
+		if err != nil {
+			return err
+		}
+		n, err := q.InsertFollow(ctx, store.InsertFollowParams{FollowerID: follower, FolloweeID: followee, ID: id, CreatedAt: now})
+		if err != nil {
+			return fmt.Errorf("insert follow: %w", err)
+		}
+		if n == 0 {
+			return nil // 已追蹤
+		}
+		if err := adjustCounts(ctx, q, follower, followee, +1); err != nil {
+			return err
+		}
+		return s.enqueue(ctx, tx, follower, func(eventID int64) proto.Message {
+			return &eventsv1.UserFollowed{EventId: eventID, FollowerId: follower, FolloweeId: followee, CreateTime: timestamppb.New(now)}
+		})
+	})
+}
+
+// Unfollow 解除追蹤。未追蹤時不動作（冪等）。
+func (s *Service) Unfollow(ctx context.Context, follower, followee int64) error {
+	now := s.now().UTC()
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := store.New(tx)
+		n, err := q.DeleteFollow(ctx, store.DeleteFollowParams{FollowerID: follower, FolloweeID: followee})
+		if err != nil {
+			return fmt.Errorf("delete follow: %w", err)
+		}
+		if n == 0 {
+			return nil
+		}
+		if err := adjustCounts(ctx, q, follower, followee, -1); err != nil {
+			return err
+		}
+		return s.enqueue(ctx, tx, follower, func(eventID int64) proto.Message {
+			return &eventsv1.UserUnfollowed{EventId: eventID, FollowerId: follower, FolloweeId: followee, CreateTime: timestamppb.New(now)}
+		})
+	})
+}
+
+// adjustCounts 更新雙方計數。固定依 user_id 由小到大更新，避免 A↔B 同時互相追蹤時死結。
+func adjustCounts(ctx context.Context, q *store.Queries, follower, followee, delta int64) error {
+	following := func() error {
+		n, err := q.AddFollowingCount(ctx, store.AddFollowingCountParams{UserID: follower, Delta: delta})
+		if err != nil {
+			return fmt.Errorf("update following count: %w", err)
+		}
+		if delta > 0 && n > MaxFollowing {
+			return ErrFollowLimit
+		}
+		return nil
+	}
+	followers := func() error {
+		if _, err := q.AddFollowersCount(ctx, store.AddFollowersCountParams{UserID: followee, Delta: delta}); err != nil {
+			return fmt.Errorf("update followers count: %w", err)
+		}
+		return nil
+	}
+	steps := []func() error{following, followers}
+	if followee < follower {
+		steps[0], steps[1] = steps[1], steps[0]
+	}
+	for _, step := range steps {
+		if err := step(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Service) enqueue(ctx context.Context, tx pgx.Tx, follower int64, build func(eventID int64) proto.Message) error {
+	eventID, err := s.ids.Next()
+	if err != nil {
+		return err
+	}
+	return outbox.Enqueue(ctx, tx, outbox.Message{
+		ID:    eventID,
+		Topic: TopicGraphEvents,
+		Key:   []byte(strconv.FormatInt(follower, 10)),
+		Event: build(eventID),
+	})
+}
+
+// Page 是一頁使用者 ID。
+type Page struct {
+	UserIDs       []int64
+	NextPageToken string
+}
+
+func (s *Service) ListFollowers(ctx context.Context, userID int64, pageSize int32, pageToken string) (Page, error) {
+	return s.list(ctx, userID, pageSize, pageToken, func(q *store.Queries, before int64, limit int32) ([]int64, []int64, error) {
+		rows, err := q.ListFollowers(ctx, store.ListFollowersParams{UserID: userID, BeforeID: before, MaxRows: limit})
+		ids, cursors := make([]int64, len(rows)), make([]int64, len(rows))
+		for i, r := range rows {
+			ids[i], cursors[i] = r.UserID, r.ID
+		}
+		return ids, cursors, err
+	})
+}
+
+func (s *Service) ListFollowing(ctx context.Context, userID int64, pageSize int32, pageToken string) (Page, error) {
+	return s.list(ctx, userID, pageSize, pageToken, func(q *store.Queries, before int64, limit int32) ([]int64, []int64, error) {
+		rows, err := q.ListFollowing(ctx, store.ListFollowingParams{UserID: userID, BeforeID: before, MaxRows: limit})
+		ids, cursors := make([]int64, len(rows)), make([]int64, len(rows))
+		for i, r := range rows {
+			ids[i], cursors[i] = r.UserID, r.ID
+		}
+		return ids, cursors, err
+	})
+}
+
+type fetchFunc func(q *store.Queries, before int64, limit int32) (ids, cursors []int64, err error)
+
+func (s *Service) list(ctx context.Context, userID int64, pageSize int32, pageToken string, fetch fetchFunc) (Page, error) {
+	switch {
+	case pageSize == 0:
+		pageSize = DefaultPageSize
+	case pageSize < 0 || pageSize > MaxPageSize:
+		return Page{}, fmt.Errorf("%w: page_size must be 1-%d", ErrInvalidArgument, MaxPageSize)
+	}
+	before := int64(math.MaxInt64)
+	if pageToken != "" {
+		var err error
+		if before, err = decodePageToken(pageToken); err != nil {
+			return Page{}, err
+		}
+	}
+	q := store.New(s.pool)
+	if err := s.requireKnown(ctx, q, userID); err != nil {
+		return Page{}, err
+	}
+	ids, cursors, err := fetch(q, before, pageSize+1) // 多取一筆判斷是否有下一頁
+	if err != nil {
+		return Page{}, fmt.Errorf("list: %w", err)
+	}
+	var next string
+	if len(ids) > int(pageSize) {
+		ids = ids[:pageSize]
+		next = encodePageToken(cursors[pageSize-1])
+	}
+	return Page{UserIDs: ids, NextPageToken: next}, nil
+}
+
+// Counts 是追蹤數。
+type Counts struct{ Followers, Following int64 }
+
+func (s *Service) GetCounts(ctx context.Context, userID int64) (Counts, error) {
+	q := store.New(s.pool)
+	if err := s.requireKnown(ctx, q, userID); err != nil {
+		return Counts{}, err
+	}
+	c, err := q.GetCounts(ctx, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Counts{}, nil
+	}
+	if err != nil {
+		return Counts{}, fmt.Errorf("get counts: %w", err)
+	}
+	return Counts{Followers: c.FollowersCount, Following: c.FollowingCount}, nil
+}
+
+// Relationship 是 caller 與某使用者之間的關係。
+type Relationship struct {
+	UserID     int64
+	Following  bool // caller 追蹤 UserID
+	FollowedBy bool // UserID 追蹤 caller
+}
+
+func (s *Service) GetRelationships(ctx context.Context, caller int64, ids []int64) ([]Relationship, error) {
+	if len(ids) > MaxRelationshipsReq {
+		return nil, fmt.Errorf("%w: at most %d user ids", ErrInvalidArgument, MaxRelationshipsReq)
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	q := store.New(s.pool)
+	following, err := q.FollowingAmong(ctx, store.FollowingAmongParams{UserID: caller, UserIds: ids})
+	if err != nil {
+		return nil, fmt.Errorf("following: %w", err)
+	}
+	followers, err := q.FollowersAmong(ctx, store.FollowersAmongParams{UserID: caller, UserIds: ids})
+	if err != nil {
+		return nil, fmt.Errorf("followers: %w", err)
+	}
+	fing, fby := toSet(following), toSet(followers)
+	seen := make(map[int64]bool, len(ids))
+	out := make([]Relationship, 0, len(ids))
+	for _, id := range ids {
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, Relationship{UserID: id, Following: fing[id], FollowedBy: fby[id]})
+	}
+	return out, nil
+}
+
+// RegisterUser 記錄新使用者（事件處理，冪等）。
+func (s *Service) RegisterUser(ctx context.Context, tx pgx.Tx, userID int64) error {
+	return store.New(tx).AddKnownUser(ctx, userID)
+}
+
+// DeleteUser 移除使用者的所有追蹤關係並修正對方的計數（事件處理，冪等）。
+func (s *Service) DeleteUser(ctx context.Context, tx pgx.Tx, userID int64) error {
+	q := store.New(tx)
+	for _, step := range []func(context.Context, int64) error{
+		q.DecrementFollowingOfFollowers,
+		q.DecrementFollowersOfFollowees,
+		q.DeleteFollowsOfUser,
+		q.DeleteUserCounts,
+		q.DeleteKnownUser,
+	} {
+		if err := step(ctx, userID); err != nil {
+			return fmt.Errorf("delete user %d: %w", userID, err)
+		}
+	}
+	return nil
+}
+
+func (s *Service) requireKnown(ctx context.Context, q *store.Queries, userID int64) error {
+	known, err := q.IsKnownUser(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("check user: %w", err)
+	}
+	if !known {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func toSet(ids []int64) map[int64]bool {
+	m := make(map[int64]bool, len(ids))
+	for _, id := range ids {
+		m[id] = true
+	}
+	return m
+}
+
+// 分頁 token：不透明字串，內容為游標（上一頁最後一筆的關係 ID）。
+const pageTokenPrefix = "g1:"
+
+func encodePageToken(cursor int64) string {
+	return base64.RawURLEncoding.EncodeToString([]byte(pageTokenPrefix + strconv.FormatInt(cursor, 10)))
+}
+
+func decodePageToken(tok string) (int64, error) {
+	b, err := base64.RawURLEncoding.DecodeString(tok)
+	if err == nil {
+		if rest, ok := strings.CutPrefix(string(b), pageTokenPrefix); ok {
+			if v, err := strconv.ParseInt(rest, 10, 64); err == nil && v > 0 {
+				return v, nil
+			}
+		}
+	}
+	return 0, fmt.Errorf("%w: invalid page_token", ErrInvalidArgument)
+}

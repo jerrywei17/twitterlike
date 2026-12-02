@@ -4,13 +4,11 @@ import (
 	"testing"
 
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
-	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
 )
 
 func TestInternalOnlyNotExposed(t *testing.T) {
 	for _, p := range []string{
 		tweetv1connect.TweetServiceBatchGetTweetsProcedure,
-		userv1connect.UserServiceBatchGetProfilesProcedure,
 	} {
 		if _, ok := Routes()[p]; ok {
 			t.Errorf("%s must not be exposed through the gateway", p)

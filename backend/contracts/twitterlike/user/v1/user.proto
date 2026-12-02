@@ -28,7 +28,7 @@ service UserService {
   rpc GetProfileByHandle(GetProfileByHandleRequest) returns (GetProfileByHandleResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // 批次取得個人檔案（內部服務用，timeline hydrate）。找不到的 ID 不會出現在結果中。
+  // 批次取得個人檔案（timeline hydrate、追蹤清單等）。找不到的 ID 不會出現在結果中。
   rpc BatchGetProfiles(BatchGetProfilesRequest) returns (BatchGetProfilesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }

@@ -68,7 +68,7 @@ type UserServiceClient interface {
 	GetProfile(context.Context, *v1.GetProfileRequest) (*v1.GetProfileResponse, error)
 	// 以 handle 取得個人檔案（不分大小寫）。
 	GetProfileByHandle(context.Context, *v1.GetProfileByHandleRequest) (*v1.GetProfileByHandleResponse, error)
-	// 批次取得個人檔案（內部服務用，timeline hydrate）。找不到的 ID 不會出現在結果中。
+	// 批次取得個人檔案（timeline hydrate、追蹤清單等）。找不到的 ID 不會出現在結果中。
 	BatchGetProfiles(context.Context, *v1.BatchGetProfilesRequest) (*v1.BatchGetProfilesResponse, error)
 }
 
@@ -221,7 +221,7 @@ type UserServiceHandler interface {
 	GetProfile(context.Context, *v1.GetProfileRequest) (*v1.GetProfileResponse, error)
 	// 以 handle 取得個人檔案（不分大小寫）。
 	GetProfileByHandle(context.Context, *v1.GetProfileByHandleRequest) (*v1.GetProfileByHandleResponse, error)
-	// 批次取得個人檔案（內部服務用，timeline hydrate）。找不到的 ID 不會出現在結果中。
+	// 批次取得個人檔案（timeline hydrate、追蹤清單等）。找不到的 ID 不會出現在結果中。
 	BatchGetProfiles(context.Context, *v1.BatchGetProfilesRequest) (*v1.BatchGetProfilesResponse, error)
 }
 

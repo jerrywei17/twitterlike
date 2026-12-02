@@ -34,6 +34,7 @@ type Config struct {
 	AuthURL  string `env:"AUTH_URL,required"`
 	TweetURL string `env:"TWEET_URL,required"`
 	UserURL  string `env:"USER_URL,required"`
+	GraphURL string `env:"GRAPH_URL,required"`
 
 	// 預設為 AUTH_URL + /.well-known/jwks.json
 	JWKSURL     string `env:"JWKS_URL"`
@@ -77,6 +78,7 @@ func run() error {
 		policy.UpstreamAuth:  cfg.AuthURL,
 		policy.UpstreamTweet: cfg.TweetURL,
 		policy.UpstreamUser:  cfg.UserURL,
+		policy.UpstreamGraph: cfg.GraphURL,
 	} {
 		u, err := url.Parse(raw)
 		if err != nil || u.Scheme == "" || u.Host == "" {
