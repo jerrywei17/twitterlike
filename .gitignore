@@ -1,0 +1,12 @@
+# 子 repo（各自獨立的 git 歷史，由 scripts/bootstrap.sh clone）
+/backend/
+/web/
+/ios/
+/android/
+/deploy/
+
+# 本機環境
+.env
+.DS_Store
+*.swp
+.idea/

@@ -1,0 +1,19 @@
+{
+  "folders": [
+    { "name": "workspace", "path": "." },
+    { "name": "backend", "path": "backend" },
+    { "name": "web", "path": "web" },
+    { "name": "android", "path": "android" },
+    { "name": "deploy", "path": "deploy" },
+    { "name": "ios", "path": "ios" }
+  ],
+  "settings": {
+    "files.exclude": {
+      "backend": true,
+      "web": true,
+      "android": true,
+      "deploy": true,
+      "ios": true
+    }
+  }
+}
