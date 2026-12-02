@@ -6,6 +6,7 @@
 - commit、branch、PR 都在對應的子 repo 內做（`git -C <dir> ...`），不要 commit 到 workspace repo，除非改的是 workspace 自己的檔案。
 - 跨 repo 改動順序：先改 `backend/contracts/`（只新增、不破壞）→ 後端實作 → 各客戶端更新鎖定的 contract 版本並重新 codegen。
 - 不手改 codegen 產生的程式碼；改 contract 後重新產生。
+- 設計值（顏色、字級、間距、圓角…）只在 `design-tokens/tokens/` 改；客戶端不寫死色碼與尺寸，也不手改複製進來的 token 產物。
 
 ## 邊界
 - web（Next.js）只經由 gateway 存取後端，不直連內部微服務。

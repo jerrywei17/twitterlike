@@ -5,6 +5,7 @@
     { "name": "web", "path": "web" },
     { "name": "android", "path": "android" },
     { "name": "deploy", "path": "deploy" },
+    { "name": "design-tokens", "path": "design-tokens" },
     { "name": "ios", "path": "ios" }
   ],
   "settings": {
@@ -13,6 +14,7 @@
       "web": true,
       "android": true,
       "deploy": true,
+      "design-tokens": true,
       "ios": true
     }
   }

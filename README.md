@@ -13,6 +13,7 @@ GitHub org：[`twitterlike`](https://github.com/twitterlike)。所有 repo 都�
 | `ios/` | `twitterlike/ios` | 原生 Swift，SPM 功能模組（僅能在 macOS 開發） |
 | `android/` | `twitterlike/android` | 原生 Kotlin，Gradle 功能模組 |
 | `deploy/` | `twitterlike/deploy` | GitOps（ArgoCD/Flux）各環境 manifests 與 image tag |
+| `design-tokens/` | `twitterlike/design-tokens` | 三平台共用的 design tokens（DTCG JSON → CSS／Swift／Kotlin） |
 
 ## 快速開始
 
@@ -34,6 +35,11 @@ VS Code：開啟 `twitterlike.code-workspace`。
 2. 合併進 main 後打 tag `contracts/vX.Y.Z`，spec 打包發布到 GitHub Release。
 3. web / ios / android 各自鎖定 contract 版本，在自己 repo 內 codegen，產物 commit 進 repo。升級 API = 改版本號 + 重新 codegen 的一個 PR。
 4. backend CI 跑 `buf breaking` / OpenAPI diff，擋下破壞性變更。
+
+**Design token 流程**（與 contract 相同模式）
+1. 顏色、字級、間距等設計值只在 `design-tokens/tokens/` 定義，產生 web／iOS／Android 的程式碼。
+2. 打 tag `vX.Y.Z`，產物打包發布到 GitHub Release。
+3. 各客戶端以 `design-tokens.version` 鎖定版本、複製產物進 repo（不手改）；元件只用語意 token，不寫死色碼與尺寸。
 
 **新功能發版順序（expand → contract）**
 1. 後端先上「只新增、不破壞」的 API（必要時加 feature flag）。
