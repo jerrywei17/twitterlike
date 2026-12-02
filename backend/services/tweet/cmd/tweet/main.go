@@ -9,11 +9,13 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"connectrpc.com/connect"
 	"golang.org/x/sync/errgroup"
 
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
 	"github.com/twitterlike/backend/libs/authctx"
 	"github.com/twitterlike/backend/libs/config"
 	"github.com/twitterlike/backend/libs/consumer"
@@ -22,6 +24,7 @@ import (
 	"github.com/twitterlike/backend/libs/observability"
 	"github.com/twitterlike/backend/libs/outbox"
 	"github.com/twitterlike/backend/libs/pgxutil"
+	"github.com/twitterlike/backend/libs/rpcclient"
 	"github.com/twitterlike/backend/libs/server"
 	"github.com/twitterlike/backend/services/tweet/internal/events"
 	"github.com/twitterlike/backend/services/tweet/internal/handler"
@@ -37,8 +40,11 @@ type Config struct {
 	Kafka         kafkax.Config
 	// 關閉時只寫 outbox 不送 Kafka（例如另外部署獨立的 relay）。
 	OutboxRelay bool `env:"OUTBOX_RELAY_ENABLED" envDefault:"true"`
-	// 消費 auth 事件（帳號刪除時刪除其貼文）。
+	// 消費 auth 事件（帳號刪除時刪除其貼文）與 graph 事件（封鎖關係）。
 	ConsumerGroup string `env:"KAFKA_CONSUMER_GROUP" envDefault:"tweet"`
+	// user 服務（解析 @提及）。
+	UserURL         string        `env:"USER_URL,required"`
+	UpstreamTimeout time.Duration `env:"UPSTREAM_TIMEOUT" envDefault:"2s"`
 }
 
 func main() {
@@ -78,7 +84,8 @@ func run() error {
 		return fmt.Errorf("idgen: %w", err)
 	}
 
-	svc := service.New(pool, ids)
+	users := userv1connect.NewUserServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.UserURL, connect.WithGRPC())
+	svc := service.New(pool, ids).WithUsers(users)
 	mux := http.NewServeMux()
 	mux.Handle(tweetv1connect.NewTweetServiceHandler(
 		handler.New(svc),
@@ -97,7 +104,7 @@ func run() error {
 	}
 	cons, err := consumer.New(ctx, cfg.Kafka, cfg.ServiceName, consumer.Config{
 		Group:    cfg.ConsumerGroup,
-		Topics:   []string{events.TopicAuthEvents},
+		Topics:   []string{events.TopicAuthEvents, events.TopicGraphEvents},
 		Handlers: events.Handlers(svc),
 	})
 	if err != nil {

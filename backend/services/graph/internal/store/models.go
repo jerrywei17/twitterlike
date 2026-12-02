@@ -10,6 +10,13 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Block struct {
+	BlockerID int64
+	BlockedID int64
+	ID        int64
+	CreatedAt time.Time
+}
+
 type DeletedUser struct {
 	UserID    int64
 	DeletedAt time.Time
@@ -24,6 +31,13 @@ type Follow struct {
 
 type KnownUser struct {
 	UserID int64
+}
+
+type Mute struct {
+	MuterID   int64
+	MutedID   int64
+	ID        int64
+	CreatedAt time.Time
 }
 
 type Outbox struct {

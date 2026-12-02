@@ -4,7 +4,8 @@ package twitterlike.events.v1;
 
 import "google/protobuf/timestamp.proto";
 
-// Kafka topic：graph.events.v1，key = follower_id（同一追蹤者的事件保序）。
+// Kafka topic：graph.events.v1，key = 行為者（追蹤者、封鎖者、靜音者），同一行為者的事件保序。
+// 封鎖時解除的追蹤關係會個別發出 UserUnfollowed。
 // 消費端須以 Kafka header event-id 去重（at-least-once 投遞）。
 // 帳號刪除時解除的追蹤關係不會個別發出 UserUnfollowed，消費端請另行處理 UserDeleted。
 
@@ -19,5 +20,33 @@ message UserUnfollowed {
   int64 event_id = 1;
   int64 follower_id = 2;
   int64 followee_id = 3;
+  google.protobuf.Timestamp create_time = 4;
+}
+
+message UserBlocked {
+  int64 event_id = 1;
+  int64 blocker_id = 2;
+  int64 blocked_id = 3;
+  google.protobuf.Timestamp create_time = 4;
+}
+
+message UserUnblocked {
+  int64 event_id = 1;
+  int64 blocker_id = 2;
+  int64 blocked_id = 3;
+  google.protobuf.Timestamp create_time = 4;
+}
+
+message UserMuted {
+  int64 event_id = 1;
+  int64 muter_id = 2;
+  int64 muted_id = 3;
+  google.protobuf.Timestamp create_time = 4;
+}
+
+message UserUnmuted {
+  int64 event_id = 1;
+  int64 muter_id = 2;
+  int64 muted_id = 3;
   google.protobuf.Timestamp create_time = 4;
 }

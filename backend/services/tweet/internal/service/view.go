@@ -16,7 +16,8 @@ type View struct {
 	Original *View
 }
 
-// hydrate 依 rows 順序組出 View。原文已刪除的轉推會被略過；viewer 為 0 表示未登入。
+// hydrate 依 rows 順序組出 View。原文已刪除的轉推、與讀者之間有封鎖關係的作者（含被轉推的原文作者）會被略過；
+// viewer 為 0 表示未登入。
 func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, rows []store.Tweet) ([]View, error) {
 	if len(rows) == 0 {
 		return nil, nil
@@ -67,14 +68,36 @@ func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, r
 		}
 	}
 
+	// 與讀者之間有封鎖關係（任一方向）的作者，其貼文與被轉推的原文都不呈現。
+	hidden := map[int64]bool{}
+	if viewer != 0 {
+		var authors []int64
+		for _, r := range rows {
+			authors = append(authors, r.AuthorID)
+		}
+		for _, o := range origs {
+			authors = append(authors, o.AuthorID)
+		}
+		ids, err := q.BlockRelatedAmong(ctx, store.BlockRelatedAmongParams{UserID: viewer, UserIds: authors})
+		if err != nil {
+			return nil, fmt.Errorf("blocks: %w", err)
+		}
+		for _, id := range ids {
+			hidden[id] = true
+		}
+	}
+
 	out := make([]View, 0, len(rows))
 	for _, r := range rows {
+		if hidden[r.AuthorID] {
+			continue
+		}
 		if r.RetweetOfTweetID == 0 {
 			out = append(out, View{Tweet: r, Liked: liked[r.ID], Retweeted: retweeted[r.ID]})
 			continue
 		}
 		o, ok := origs[r.RetweetOfTweetID]
-		if !ok {
+		if !ok || hidden[o.AuthorID] {
 			continue
 		}
 		out = append(out, View{Tweet: r, Original: &View{Tweet: o, Liked: liked[o.ID], Retweeted: retweeted[o.ID]}})

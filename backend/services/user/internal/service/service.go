@@ -118,6 +118,27 @@ func (s *Service) BatchGet(ctx context.Context, ids []int64) ([]store.Profile, e
 	return out, nil
 }
 
+// BatchGetByHandle 依 handle（不分大小寫，可含開頭的 @）取得個人檔案；不合法或找不到的略過。
+func (s *Service) BatchGetByHandle(ctx context.Context, handles []string) ([]store.Profile, error) {
+	if len(handles) > MaxBatchSize {
+		return nil, fmt.Errorf("%w: at most %d handles", ErrInvalidArgument, MaxBatchSize)
+	}
+	var keys []string
+	for _, h := range handles {
+		if h = normalizeHandle(h); validateHandle(h) != ReasonInvalid {
+			keys = append(keys, strings.ToLower(h))
+		}
+	}
+	if len(keys) == 0 {
+		return nil, nil
+	}
+	rows, err := store.New(s.pool).GetProfilesByHandles(ctx, keys)
+	if err != nil {
+		return nil, fmt.Errorf("get profiles by handle: %w", err)
+	}
+	return rows, nil
+}
+
 // UpdateProfile 更新有提供（非 nil）的欄位。
 func (s *Service) UpdateProfile(ctx context.Context, userID int64, displayName, bio *string) (store.Profile, error) {
 	params := store.UpdateProfileParams{UserID: userID, UpdatedAt: s.now().UTC().Truncate(time.Microsecond)}

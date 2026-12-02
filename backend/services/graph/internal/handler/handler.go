@@ -79,7 +79,10 @@ func (h *Handler) GetRelationships(ctx context.Context, req *graphv1.GetRelation
 	}
 	out := make([]*graphv1.Relationship, len(rs))
 	for i, r := range rs {
-		out[i] = &graphv1.Relationship{UserId: r.UserID, Following: r.Following, FollowedBy: r.FollowedBy}
+		out[i] = &graphv1.Relationship{
+			UserId: r.UserID, Following: r.Following, FollowedBy: r.FollowedBy,
+			Blocking: r.Blocking, BlockedBy: r.BlockedBy, Muting: r.Muting,
+		}
 	}
 	return &graphv1.GetRelationshipsResponse{Relationships: out}, nil
 }
@@ -92,6 +95,66 @@ func (h *Handler) ListPopularFollowing(ctx context.Context, req *graphv1.ListPop
 	return &graphv1.ListPopularFollowingResponse{UserIds: ids}, nil
 }
 
+// pairAction 執行需要登入的「目前使用者對 user_id」操作。
+func pairAction(ctx context.Context, target int64, fn func(context.Context, int64, int64) error) error {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return err
+	}
+	if err := fn(ctx, uid, target); err != nil {
+		return toConnectError(ctx, err)
+	}
+	return nil
+}
+
+func (h *Handler) Block(ctx context.Context, req *graphv1.BlockRequest) (*graphv1.BlockResponse, error) {
+	return &graphv1.BlockResponse{}, pairAction(ctx, req.GetUserId(), h.svc.Block)
+}
+
+func (h *Handler) Unblock(ctx context.Context, req *graphv1.UnblockRequest) (*graphv1.UnblockResponse, error) {
+	return &graphv1.UnblockResponse{}, pairAction(ctx, req.GetUserId(), h.svc.Unblock)
+}
+
+func (h *Handler) Mute(ctx context.Context, req *graphv1.MuteRequest) (*graphv1.MuteResponse, error) {
+	return &graphv1.MuteResponse{}, pairAction(ctx, req.GetUserId(), h.svc.Mute)
+}
+
+func (h *Handler) Unmute(ctx context.Context, req *graphv1.UnmuteRequest) (*graphv1.UnmuteResponse, error) {
+	return &graphv1.UnmuteResponse{}, pairAction(ctx, req.GetUserId(), h.svc.Unmute)
+}
+
+func (h *Handler) ListBlockedUsers(ctx context.Context, req *graphv1.ListBlockedUsersRequest) (*graphv1.ListBlockedUsersResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p, err := h.svc.ListBlocked(ctx, uid, req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &graphv1.ListBlockedUsersResponse{UserIds: p.UserIDs, NextPageToken: p.NextPageToken}, nil
+}
+
+func (h *Handler) ListMutedUsers(ctx context.Context, req *graphv1.ListMutedUsersRequest) (*graphv1.ListMutedUsersResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p, err := h.svc.ListMuted(ctx, uid, req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &graphv1.ListMutedUsersResponse{UserIds: p.UserIDs, NextPageToken: p.NextPageToken}, nil
+}
+
+func (h *Handler) FilterHiddenUsers(ctx context.Context, req *graphv1.FilterHiddenUsersRequest) (*graphv1.FilterHiddenUsersResponse, error) {
+	ids, err := h.svc.FilterHidden(ctx, req.GetUserId(), req.GetUserIds())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &graphv1.FilterHiddenUsersResponse{HiddenUserIds: ids}, nil
+}
+
 func toConnectError(ctx context.Context, err error) error {
 	switch {
 	case errors.Is(err, service.ErrNotFound):
@@ -100,7 +163,9 @@ func toConnectError(ctx context.Context, err error) error {
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, service.ErrUserDeleted):
 		return connect.NewError(connect.CodeUnauthenticated, errors.New("account has been deleted"))
-	case errors.Is(err, service.ErrFollowLimit):
+	case errors.Is(err, service.ErrBlocked):
+		return connect.NewError(connect.CodePermissionDenied, err)
+	case errors.Is(err, service.ErrFollowLimit), errors.Is(err, service.ErrBlockLimit), errors.Is(err, service.ErrMuteLimit):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, context.Canceled):
 		return connect.NewError(connect.CodeCanceled, err)

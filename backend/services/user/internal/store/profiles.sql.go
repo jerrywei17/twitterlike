@@ -147,6 +147,39 @@ func (q *Queries) GetProfiles(ctx context.Context, userIds []int64) ([]Profile, 
 	return items, nil
 }
 
+const getProfilesByHandles = `-- name: GetProfilesByHandles :many
+SELECT user_id, handle, display_name, bio, avatar_url, created_at, updated_at FROM profiles WHERE lower(handle) = ANY($1::TEXT[])
+`
+
+// 使用 profiles_handle_lower_idx。
+func (q *Queries) GetProfilesByHandles(ctx context.Context, handles []string) ([]Profile, error) {
+	rows, err := q.db.Query(ctx, getProfilesByHandles, handles)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Profile
+	for rows.Next() {
+		var i Profile
+		if err := rows.Scan(
+			&i.UserID,
+			&i.Handle,
+			&i.DisplayName,
+			&i.Bio,
+			&i.AvatarUrl,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const handleOwner = `-- name: HandleOwner :one
 SELECT user_id FROM profiles WHERE lower(handle) = lower($1)
 `

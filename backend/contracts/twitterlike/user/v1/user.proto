@@ -32,6 +32,10 @@ service UserService {
   rpc BatchGetProfiles(BatchGetProfilesRequest) returns (BatchGetProfilesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 依 handle 批次取得個人檔案（不分大小寫，內部服務用：tweet 解析 @提及）。找不到的 handle 不會出現在結果中。
+  rpc BatchGetProfilesByHandle(BatchGetProfilesByHandleRequest) returns (BatchGetProfilesByHandleResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message Profile {
@@ -105,5 +109,15 @@ message BatchGetProfilesRequest {
 
 message BatchGetProfilesResponse {
   // 依 request 順序；重複的 ID 只回傳一次。
+  repeated Profile profiles = 1;
+}
+
+message BatchGetProfilesByHandleRequest {
+  // 最多 100 個，可含開頭的 @。
+  repeated string handles = 1;
+}
+
+message BatchGetProfilesByHandleResponse {
+  // 不保證順序；同一使用者只回傳一次。
   repeated Profile profiles = 1;
 }

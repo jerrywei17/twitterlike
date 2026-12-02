@@ -23,6 +23,20 @@ type fakes struct {
 	tweets    map[int64]*tweetv1.Tweet
 	hidden    map[int64]bool // 不出現在 BatchListRecentTweetIds（模擬只在 Redis 中的舊資料）
 	profiles  map[int64]*userv1.Profile
+	muted     map[int64][]int64 // 讀者 → 應隱藏的作者
+}
+
+func (f *fakes) FilterHiddenUsers(_ context.Context, r *graphv1.FilterHiddenUsersRequest) (*graphv1.FilterHiddenUsersResponse, error) {
+	if f.graphDown {
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("down"))
+	}
+	var out []int64
+	for _, id := range r.GetUserIds() {
+		if slices.Contains(f.muted[r.GetUserId()], id) {
+			out = append(out, id)
+		}
+	}
+	return &graphv1.FilterHiddenUsersResponse{HiddenUserIds: out}, nil
 }
 
 func (f *fakes) ListPopularFollowing(_ context.Context, r *graphv1.ListPopularFollowingRequest) (*graphv1.ListPopularFollowingResponse, error) {
@@ -214,6 +228,31 @@ func TestHomeRetweets(t *testing.T) {
 	// 12：原文作者已刪除 → 略過；11 是 10 的轉推 → 只顯示較新的 11
 	if len(p.Items) != 1 || p.Items[0].GetTweet().GetId() != 11 ||
 		p.Items[0].GetAuthor().GetHandle() != "two" || p.Items[0].GetRetweetedTweetAuthor().GetHandle() != "five" {
+		t.Fatalf("items = %v", p.Items)
+	}
+}
+
+func TestHomeHidesMutedAuthors(t *testing.T) {
+	ctx := context.Background()
+	st := store.New(redistest.New(t))
+	orig := &tweetv1.Tweet{Id: 10, AuthorId: 5, Text: "by muted"}
+	f := &fakes{
+		following: map[int64][]int64{1: {2, 5}},
+		tweets: map[int64]*tweetv1.Tweet{
+			10: orig,
+			11: {Id: 11, AuthorId: 2, RetweetOfTweetId: 10, RetweetOfUserId: 5, RetweetedTweet: orig},
+			12: {Id: 12, AuthorId: 2, Text: "by 2"},
+		},
+		profiles: map[int64]*userv1.Profile{2: {UserId: 2}, 5: {UserId: 5}},
+		muted:    map[int64][]int64{1: {5}},
+	}
+	svc := New(st, f, f, f, rebuild.New(st, f, f), 10)
+	_ = st.FillHome(ctx, 1, []int64{10, 11, 12})
+	p, err := svc.Home(ctx, 1, 0, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Items) != 1 || p.Items[0].GetTweet().GetId() != 12 {
 		t.Fatalf("items = %v", p.Items)
 	}
 }

@@ -193,6 +193,9 @@ func toProto(v service.View) *tweetv1.Tweet {
 		Liked:            v.Liked,
 		Retweeted:        v.Retweeted,
 	}
+	for _, m := range v.Mentions() {
+		t.Mentions = append(t.Mentions, &tweetv1.Mention{UserId: m.UserID, Start: m.Start, End: m.End})
+	}
 	if v.Original != nil {
 		t.RetweetedTweet = toProto(*v.Original)
 	}
@@ -207,6 +210,11 @@ func toConnectError(ctx context.Context, err error) error {
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, service.ErrPermissionDenied):
 		return connect.NewError(connect.CodePermissionDenied, err)
+	case errors.Is(err, service.ErrBlocked):
+		return connect.NewError(connect.CodePermissionDenied, err)
+	case errors.Is(err, service.ErrUpstream):
+		slog.WarnContext(ctx, "upstream error", "err", err)
+		return connect.NewError(connect.CodeUnavailable, errors.New("temporarily unavailable, please retry"))
 	case errors.Is(err, service.ErrUserDeleted):
 		return connect.NewError(connect.CodeUnauthenticated, errors.New("account has been deleted"))
 	case errors.Is(err, context.Canceled):

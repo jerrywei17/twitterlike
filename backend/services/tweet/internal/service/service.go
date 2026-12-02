@@ -42,6 +42,10 @@ var (
 	ErrNotFound         = errors.New("tweet not found")
 	ErrInvalidArgument  = errors.New("invalid argument")
 	ErrPermissionDenied = errors.New("not the author of this tweet")
+	// ErrBlocked：與對方之間有封鎖關係，不能互動或查看。
+	ErrBlocked = errors.New("blocked")
+	// ErrUpstream：相依的服務暫時無法使用（解析 @提及時）。
+	ErrUpstream = errors.New("upstream unavailable")
 	// ErrUserDeleted：帳號已刪除（尚未過期的 access token 仍可能呼叫到這裡）。
 	ErrUserDeleted = tombstone.ErrUserDeleted
 )
@@ -52,9 +56,10 @@ type IDGenerator interface {
 }
 
 type Service struct {
-	pool *pgxpool.Pool
-	ids  IDGenerator
-	now  func() time.Time
+	pool  *pgxpool.Pool
+	ids   IDGenerator
+	now   func() time.Time
+	users Users
 }
 
 func New(pool *pgxpool.Pool, ids IDGenerator) *Service {
@@ -69,6 +74,10 @@ func (s *Service) Create(ctx context.Context, authorID int64, text string, inRep
 	}
 	if inReplyTo < 0 {
 		return View{}, fmt.Errorf("%w: invalid in_reply_to_tweet_id", ErrInvalidArgument)
+	}
+	mentionIDs, mentionRanges, mentioned, err := s.resolveMentions(ctx, text)
+	if err != nil {
+		return View{}, err
 	}
 	tweetID, err := s.ids.Next()
 	if err != nil {
@@ -86,6 +95,11 @@ func (s *Service) Create(ctx context.Context, authorID int64, text string, inRep
 		// Postgres timestamptz 精度為微秒；先截斷，讓回傳值與之後讀到的一致。
 		CreatedAt:      s.now().UTC().Truncate(time.Microsecond),
 		ConversationID: tweetID,
+		MentionUserIds: mentionIDs,
+		MentionRanges:  mentionRanges,
+	}
+	if t.MentionUserIds == nil {
+		t.MentionUserIds, t.MentionRanges = []int64{}, []int32{}
 	}
 	err = pgxutil.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := tombstone.Guard(ctx, tx, authorID); err != nil {
@@ -97,6 +111,9 @@ func (s *Service) Create(ctx context.Context, authorID int64, text string, inRep
 			if err != nil {
 				return fmt.Errorf("in_reply_to_tweet_id %d: %w", inReplyTo, err)
 			}
+			if err := checkNotBlocked(ctx, q, authorID, parent.AuthorID); err != nil {
+				return err
+			}
 			t.InReplyToTweetID, t.InReplyToUserID, t.ConversationID = parent.ID, parent.AuthorID, parent.ConversationID
 			if err := q.AddReplyCount(ctx, store.AddReplyCountParams{ID: parent.ID, Delta: 1}); err != nil {
 				return fmt.Errorf("increment reply count: %w", err)
@@ -105,6 +122,7 @@ func (s *Service) Create(ctx context.Context, authorID int64, text string, inRep
 		if err := q.CreateTweet(ctx, store.CreateTweetParams{
 			ID: t.ID, AuthorID: t.AuthorID, Text: t.Text, CreatedAt: t.CreatedAt,
 			InReplyToTweetID: t.InReplyToTweetID, InReplyToUserID: t.InReplyToUserID, ConversationID: t.ConversationID,
+			MentionUserIds: t.MentionUserIds, MentionRanges: t.MentionRanges,
 		}); err != nil {
 			return fmt.Errorf("insert tweet: %w", err)
 		}
@@ -116,6 +134,7 @@ func (s *Service) Create(ctx context.Context, authorID int64, text string, inRep
 			InReplyToTweetId: t.InReplyToTweetID,
 			InReplyToUserId:  t.InReplyToUserID,
 			ConversationId:   t.ConversationID,
+			MentionedUserIds: mentioned,
 		})
 	})
 	if err != nil {
@@ -184,6 +203,13 @@ func (s *Service) ListByAuthor(ctx context.Context, viewer, authorID int64, incl
 		return Page{}, err
 	}
 	q := store.New(s.pool)
+	if viewer != 0 && viewer != authorID {
+		if blocked, err := q.BlockedEitherWay(ctx, store.BlockedEitherWayParams{A: viewer, B: authorID}); err != nil {
+			return Page{}, fmt.Errorf("check block: %w", err)
+		} else if blocked {
+			return Page{}, ErrBlocked
+		}
+	}
 	var rows []store.Tweet
 	if includeReplies {
 		rows, err = q.ListUserTweets(ctx, store.ListUserTweetsParams{AuthorID: authorID, BeforeID: cursor, MaxRows: limit + 1})

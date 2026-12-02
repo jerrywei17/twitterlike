@@ -52,6 +52,23 @@ const (
 	// GraphServiceListPopularFollowingProcedure is the fully-qualified name of the GraphService's
 	// ListPopularFollowing RPC.
 	GraphServiceListPopularFollowingProcedure = "/twitterlike.graph.v1.GraphService/ListPopularFollowing"
+	// GraphServiceBlockProcedure is the fully-qualified name of the GraphService's Block RPC.
+	GraphServiceBlockProcedure = "/twitterlike.graph.v1.GraphService/Block"
+	// GraphServiceUnblockProcedure is the fully-qualified name of the GraphService's Unblock RPC.
+	GraphServiceUnblockProcedure = "/twitterlike.graph.v1.GraphService/Unblock"
+	// GraphServiceMuteProcedure is the fully-qualified name of the GraphService's Mute RPC.
+	GraphServiceMuteProcedure = "/twitterlike.graph.v1.GraphService/Mute"
+	// GraphServiceUnmuteProcedure is the fully-qualified name of the GraphService's Unmute RPC.
+	GraphServiceUnmuteProcedure = "/twitterlike.graph.v1.GraphService/Unmute"
+	// GraphServiceListBlockedUsersProcedure is the fully-qualified name of the GraphService's
+	// ListBlockedUsers RPC.
+	GraphServiceListBlockedUsersProcedure = "/twitterlike.graph.v1.GraphService/ListBlockedUsers"
+	// GraphServiceListMutedUsersProcedure is the fully-qualified name of the GraphService's
+	// ListMutedUsers RPC.
+	GraphServiceListMutedUsersProcedure = "/twitterlike.graph.v1.GraphService/ListMutedUsers"
+	// GraphServiceFilterHiddenUsersProcedure is the fully-qualified name of the GraphService's
+	// FilterHiddenUsers RPC.
+	GraphServiceFilterHiddenUsersProcedure = "/twitterlike.graph.v1.GraphService/FilterHiddenUsers"
 )
 
 // GraphServiceClient is a client for the twitterlike.graph.v1.GraphService service.
@@ -71,6 +88,22 @@ type GraphServiceClient interface {
 	GetRelationships(context.Context, *v1.GetRelationshipsRequest) (*v1.GetRelationshipsResponse, error)
 	// user_id 追蹤的人當中，追蹤者數 >= min_followers_count 的帳號（內部服務用：timeline 讀取時合併大帳號貼文）。
 	ListPopularFollowing(context.Context, *v1.ListPopularFollowingRequest) (*v1.ListPopularFollowingResponse, error)
+	// 封鎖 user_id（需登入）。解除雙方的追蹤關係；之後雙方不能互相追蹤、回覆、按讚、轉推，
+	// 對方看不到你的貼文，雙方在首頁與通知中互不出現。已封鎖時視為成功。
+	// 封鎖自己：INVALID_ARGUMENT；對象不存在：NOT_FOUND；封鎖數達上限：FAILED_PRECONDITION。
+	Block(context.Context, *v1.BlockRequest) (*v1.BlockResponse, error)
+	// 解除封鎖（需登入）。未封鎖時視為成功；不會恢復追蹤關係。
+	Unblock(context.Context, *v1.UnblockRequest) (*v1.UnblockResponse, error)
+	// 靜音 user_id（需登入，對方不會知道）。保留追蹤關係，但首頁不再出現他的貼文，也不再收到他造成的通知。
+	Mute(context.Context, *v1.MuteRequest) (*v1.MuteResponse, error)
+	// 解除靜音（需登入）。
+	Unmute(context.Context, *v1.UnmuteRequest) (*v1.UnmuteResponse, error)
+	// 目前使用者封鎖的人，最新的在前（需登入）。
+	ListBlockedUsers(context.Context, *v1.ListBlockedUsersRequest) (*v1.ListBlockedUsersResponse, error)
+	// 目前使用者靜音的人，最新的在前（需登入）。
+	ListMutedUsers(context.Context, *v1.ListMutedUsersRequest) (*v1.ListMutedUsersResponse, error)
+	// user_ids 當中，user_id 不應在首頁等動態中看到的人：user_id 封鎖或靜音的人、封鎖 user_id 的人（內部服務用）。
+	FilterHiddenUsers(context.Context, *v1.FilterHiddenUsersRequest) (*v1.FilterHiddenUsersResponse, error)
 }
 
 // NewGraphServiceClient constructs a client for the twitterlike.graph.v1.GraphService service. By
@@ -131,6 +164,51 @@ func NewGraphServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		block: connect.NewClient[v1.BlockRequest, v1.BlockResponse](
+			httpClient,
+			baseURL+GraphServiceBlockProcedure,
+			connect.WithSchema(graphServiceMethods.ByName("Block")),
+			connect.WithClientOptions(opts...),
+		),
+		unblock: connect.NewClient[v1.UnblockRequest, v1.UnblockResponse](
+			httpClient,
+			baseURL+GraphServiceUnblockProcedure,
+			connect.WithSchema(graphServiceMethods.ByName("Unblock")),
+			connect.WithClientOptions(opts...),
+		),
+		mute: connect.NewClient[v1.MuteRequest, v1.MuteResponse](
+			httpClient,
+			baseURL+GraphServiceMuteProcedure,
+			connect.WithSchema(graphServiceMethods.ByName("Mute")),
+			connect.WithClientOptions(opts...),
+		),
+		unmute: connect.NewClient[v1.UnmuteRequest, v1.UnmuteResponse](
+			httpClient,
+			baseURL+GraphServiceUnmuteProcedure,
+			connect.WithSchema(graphServiceMethods.ByName("Unmute")),
+			connect.WithClientOptions(opts...),
+		),
+		listBlockedUsers: connect.NewClient[v1.ListBlockedUsersRequest, v1.ListBlockedUsersResponse](
+			httpClient,
+			baseURL+GraphServiceListBlockedUsersProcedure,
+			connect.WithSchema(graphServiceMethods.ByName("ListBlockedUsers")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		listMutedUsers: connect.NewClient[v1.ListMutedUsersRequest, v1.ListMutedUsersResponse](
+			httpClient,
+			baseURL+GraphServiceListMutedUsersProcedure,
+			connect.WithSchema(graphServiceMethods.ByName("ListMutedUsers")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		filterHiddenUsers: connect.NewClient[v1.FilterHiddenUsersRequest, v1.FilterHiddenUsersResponse](
+			httpClient,
+			baseURL+GraphServiceFilterHiddenUsersProcedure,
+			connect.WithSchema(graphServiceMethods.ByName("FilterHiddenUsers")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -143,6 +221,13 @@ type graphServiceClient struct {
 	getFollowCounts      *connect.Client[v1.GetFollowCountsRequest, v1.GetFollowCountsResponse]
 	getRelationships     *connect.Client[v1.GetRelationshipsRequest, v1.GetRelationshipsResponse]
 	listPopularFollowing *connect.Client[v1.ListPopularFollowingRequest, v1.ListPopularFollowingResponse]
+	block                *connect.Client[v1.BlockRequest, v1.BlockResponse]
+	unblock              *connect.Client[v1.UnblockRequest, v1.UnblockResponse]
+	mute                 *connect.Client[v1.MuteRequest, v1.MuteResponse]
+	unmute               *connect.Client[v1.UnmuteRequest, v1.UnmuteResponse]
+	listBlockedUsers     *connect.Client[v1.ListBlockedUsersRequest, v1.ListBlockedUsersResponse]
+	listMutedUsers       *connect.Client[v1.ListMutedUsersRequest, v1.ListMutedUsersResponse]
+	filterHiddenUsers    *connect.Client[v1.FilterHiddenUsersRequest, v1.FilterHiddenUsersResponse]
 }
 
 // Follow calls twitterlike.graph.v1.GraphService.Follow.
@@ -208,6 +293,69 @@ func (c *graphServiceClient) ListPopularFollowing(ctx context.Context, req *v1.L
 	return nil, err
 }
 
+// Block calls twitterlike.graph.v1.GraphService.Block.
+func (c *graphServiceClient) Block(ctx context.Context, req *v1.BlockRequest) (*v1.BlockResponse, error) {
+	response, err := c.block.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// Unblock calls twitterlike.graph.v1.GraphService.Unblock.
+func (c *graphServiceClient) Unblock(ctx context.Context, req *v1.UnblockRequest) (*v1.UnblockResponse, error) {
+	response, err := c.unblock.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// Mute calls twitterlike.graph.v1.GraphService.Mute.
+func (c *graphServiceClient) Mute(ctx context.Context, req *v1.MuteRequest) (*v1.MuteResponse, error) {
+	response, err := c.mute.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// Unmute calls twitterlike.graph.v1.GraphService.Unmute.
+func (c *graphServiceClient) Unmute(ctx context.Context, req *v1.UnmuteRequest) (*v1.UnmuteResponse, error) {
+	response, err := c.unmute.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListBlockedUsers calls twitterlike.graph.v1.GraphService.ListBlockedUsers.
+func (c *graphServiceClient) ListBlockedUsers(ctx context.Context, req *v1.ListBlockedUsersRequest) (*v1.ListBlockedUsersResponse, error) {
+	response, err := c.listBlockedUsers.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListMutedUsers calls twitterlike.graph.v1.GraphService.ListMutedUsers.
+func (c *graphServiceClient) ListMutedUsers(ctx context.Context, req *v1.ListMutedUsersRequest) (*v1.ListMutedUsersResponse, error) {
+	response, err := c.listMutedUsers.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// FilterHiddenUsers calls twitterlike.graph.v1.GraphService.FilterHiddenUsers.
+func (c *graphServiceClient) FilterHiddenUsers(ctx context.Context, req *v1.FilterHiddenUsersRequest) (*v1.FilterHiddenUsersResponse, error) {
+	response, err := c.filterHiddenUsers.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // GraphServiceHandler is an implementation of the twitterlike.graph.v1.GraphService service.
 type GraphServiceHandler interface {
 	// 追蹤 user_id（需登入且 email 已驗證）。已追蹤時視為成功。
@@ -225,6 +373,22 @@ type GraphServiceHandler interface {
 	GetRelationships(context.Context, *v1.GetRelationshipsRequest) (*v1.GetRelationshipsResponse, error)
 	// user_id 追蹤的人當中，追蹤者數 >= min_followers_count 的帳號（內部服務用：timeline 讀取時合併大帳號貼文）。
 	ListPopularFollowing(context.Context, *v1.ListPopularFollowingRequest) (*v1.ListPopularFollowingResponse, error)
+	// 封鎖 user_id（需登入）。解除雙方的追蹤關係；之後雙方不能互相追蹤、回覆、按讚、轉推，
+	// 對方看不到你的貼文，雙方在首頁與通知中互不出現。已封鎖時視為成功。
+	// 封鎖自己：INVALID_ARGUMENT；對象不存在：NOT_FOUND；封鎖數達上限：FAILED_PRECONDITION。
+	Block(context.Context, *v1.BlockRequest) (*v1.BlockResponse, error)
+	// 解除封鎖（需登入）。未封鎖時視為成功；不會恢復追蹤關係。
+	Unblock(context.Context, *v1.UnblockRequest) (*v1.UnblockResponse, error)
+	// 靜音 user_id（需登入，對方不會知道）。保留追蹤關係，但首頁不再出現他的貼文，也不再收到他造成的通知。
+	Mute(context.Context, *v1.MuteRequest) (*v1.MuteResponse, error)
+	// 解除靜音（需登入）。
+	Unmute(context.Context, *v1.UnmuteRequest) (*v1.UnmuteResponse, error)
+	// 目前使用者封鎖的人，最新的在前（需登入）。
+	ListBlockedUsers(context.Context, *v1.ListBlockedUsersRequest) (*v1.ListBlockedUsersResponse, error)
+	// 目前使用者靜音的人，最新的在前（需登入）。
+	ListMutedUsers(context.Context, *v1.ListMutedUsersRequest) (*v1.ListMutedUsersResponse, error)
+	// user_ids 當中，user_id 不應在首頁等動態中看到的人：user_id 封鎖或靜音的人、封鎖 user_id 的人（內部服務用）。
+	FilterHiddenUsers(context.Context, *v1.FilterHiddenUsersRequest) (*v1.FilterHiddenUsersResponse, error)
 }
 
 // NewGraphServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -281,6 +445,51 @@ func NewGraphServiceHandler(svc GraphServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	graphServiceBlockHandler := connect.NewUnaryHandlerSimple(
+		GraphServiceBlockProcedure,
+		svc.Block,
+		connect.WithSchema(graphServiceMethods.ByName("Block")),
+		connect.WithHandlerOptions(opts...),
+	)
+	graphServiceUnblockHandler := connect.NewUnaryHandlerSimple(
+		GraphServiceUnblockProcedure,
+		svc.Unblock,
+		connect.WithSchema(graphServiceMethods.ByName("Unblock")),
+		connect.WithHandlerOptions(opts...),
+	)
+	graphServiceMuteHandler := connect.NewUnaryHandlerSimple(
+		GraphServiceMuteProcedure,
+		svc.Mute,
+		connect.WithSchema(graphServiceMethods.ByName("Mute")),
+		connect.WithHandlerOptions(opts...),
+	)
+	graphServiceUnmuteHandler := connect.NewUnaryHandlerSimple(
+		GraphServiceUnmuteProcedure,
+		svc.Unmute,
+		connect.WithSchema(graphServiceMethods.ByName("Unmute")),
+		connect.WithHandlerOptions(opts...),
+	)
+	graphServiceListBlockedUsersHandler := connect.NewUnaryHandlerSimple(
+		GraphServiceListBlockedUsersProcedure,
+		svc.ListBlockedUsers,
+		connect.WithSchema(graphServiceMethods.ByName("ListBlockedUsers")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	graphServiceListMutedUsersHandler := connect.NewUnaryHandlerSimple(
+		GraphServiceListMutedUsersProcedure,
+		svc.ListMutedUsers,
+		connect.WithSchema(graphServiceMethods.ByName("ListMutedUsers")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	graphServiceFilterHiddenUsersHandler := connect.NewUnaryHandlerSimple(
+		GraphServiceFilterHiddenUsersProcedure,
+		svc.FilterHiddenUsers,
+		connect.WithSchema(graphServiceMethods.ByName("FilterHiddenUsers")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.graph.v1.GraphService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case GraphServiceFollowProcedure:
@@ -297,6 +506,20 @@ func NewGraphServiceHandler(svc GraphServiceHandler, opts ...connect.HandlerOpti
 			graphServiceGetRelationshipsHandler.ServeHTTP(w, r)
 		case GraphServiceListPopularFollowingProcedure:
 			graphServiceListPopularFollowingHandler.ServeHTTP(w, r)
+		case GraphServiceBlockProcedure:
+			graphServiceBlockHandler.ServeHTTP(w, r)
+		case GraphServiceUnblockProcedure:
+			graphServiceUnblockHandler.ServeHTTP(w, r)
+		case GraphServiceMuteProcedure:
+			graphServiceMuteHandler.ServeHTTP(w, r)
+		case GraphServiceUnmuteProcedure:
+			graphServiceUnmuteHandler.ServeHTTP(w, r)
+		case GraphServiceListBlockedUsersProcedure:
+			graphServiceListBlockedUsersHandler.ServeHTTP(w, r)
+		case GraphServiceListMutedUsersProcedure:
+			graphServiceListMutedUsersHandler.ServeHTTP(w, r)
+		case GraphServiceFilterHiddenUsersProcedure:
+			graphServiceFilterHiddenUsersHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -332,4 +555,32 @@ func (UnimplementedGraphServiceHandler) GetRelationships(context.Context, *v1.Ge
 
 func (UnimplementedGraphServiceHandler) ListPopularFollowing(context.Context, *v1.ListPopularFollowingRequest) (*v1.ListPopularFollowingResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.ListPopularFollowing is not implemented"))
+}
+
+func (UnimplementedGraphServiceHandler) Block(context.Context, *v1.BlockRequest) (*v1.BlockResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.Block is not implemented"))
+}
+
+func (UnimplementedGraphServiceHandler) Unblock(context.Context, *v1.UnblockRequest) (*v1.UnblockResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.Unblock is not implemented"))
+}
+
+func (UnimplementedGraphServiceHandler) Mute(context.Context, *v1.MuteRequest) (*v1.MuteResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.Mute is not implemented"))
+}
+
+func (UnimplementedGraphServiceHandler) Unmute(context.Context, *v1.UnmuteRequest) (*v1.UnmuteResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.Unmute is not implemented"))
+}
+
+func (UnimplementedGraphServiceHandler) ListBlockedUsers(context.Context, *v1.ListBlockedUsersRequest) (*v1.ListBlockedUsersResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.ListBlockedUsers is not implemented"))
+}
+
+func (UnimplementedGraphServiceHandler) ListMutedUsers(context.Context, *v1.ListMutedUsersRequest) (*v1.ListMutedUsersResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.ListMutedUsers is not implemented"))
+}
+
+func (UnimplementedGraphServiceHandler) FilterHiddenUsers(context.Context, *v1.FilterHiddenUsersRequest) (*v1.FilterHiddenUsersResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.FilterHiddenUsers is not implemented"))
 }

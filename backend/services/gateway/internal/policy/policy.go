@@ -99,6 +99,13 @@ func Routes() map[string]Route {
 		graphv1connect.GraphServiceListFollowingProcedure:    {UpstreamGraph, Optional, RateRead},
 		graphv1connect.GraphServiceGetFollowCountsProcedure:  {UpstreamGraph, Optional, RateRead},
 		graphv1connect.GraphServiceGetRelationshipsProcedure: {UpstreamGraph, Required, RateRead},
+		// 封鎖／靜音也是寫入：依「未驗證帳號只能讀」的規則需要已驗證。
+		graphv1connect.GraphServiceBlockProcedure:            {UpstreamGraph, Verified, RateWrite},
+		graphv1connect.GraphServiceUnblockProcedure:          {UpstreamGraph, Verified, RateWrite},
+		graphv1connect.GraphServiceMuteProcedure:             {UpstreamGraph, Verified, RateWrite},
+		graphv1connect.GraphServiceUnmuteProcedure:           {UpstreamGraph, Verified, RateWrite},
+		graphv1connect.GraphServiceListBlockedUsersProcedure: {UpstreamGraph, Required, RateRead},
+		graphv1connect.GraphServiceListMutedUsersProcedure:   {UpstreamGraph, Required, RateRead},
 
 		// timeline
 		timelinev1connect.TimelineServiceGetHomeTimelineProcedure: {UpstreamTimeline, Required, RateRead},

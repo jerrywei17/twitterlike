@@ -52,6 +52,9 @@ const (
 	// UserServiceBatchGetProfilesProcedure is the fully-qualified name of the UserService's
 	// BatchGetProfiles RPC.
 	UserServiceBatchGetProfilesProcedure = "/twitterlike.user.v1.UserService/BatchGetProfiles"
+	// UserServiceBatchGetProfilesByHandleProcedure is the fully-qualified name of the UserService's
+	// BatchGetProfilesByHandle RPC.
+	UserServiceBatchGetProfilesByHandleProcedure = "/twitterlike.user.v1.UserService/BatchGetProfilesByHandle"
 )
 
 // UserServiceClient is a client for the twitterlike.user.v1.UserService service.
@@ -70,6 +73,8 @@ type UserServiceClient interface {
 	GetProfileByHandle(context.Context, *v1.GetProfileByHandleRequest) (*v1.GetProfileByHandleResponse, error)
 	// 批次取得個人檔案（timeline hydrate、追蹤清單等）。找不到的 ID 不會出現在結果中。
 	BatchGetProfiles(context.Context, *v1.BatchGetProfilesRequest) (*v1.BatchGetProfilesResponse, error)
+	// 依 handle 批次取得個人檔案（不分大小寫，內部服務用：tweet 解析 @提及）。找不到的 handle 不會出現在結果中。
+	BatchGetProfilesByHandle(context.Context, *v1.BatchGetProfilesByHandleRequest) (*v1.BatchGetProfilesByHandleResponse, error)
 }
 
 // NewUserServiceClient constructs a client for the twitterlike.user.v1.UserService service. By
@@ -130,18 +135,26 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		batchGetProfilesByHandle: connect.NewClient[v1.BatchGetProfilesByHandleRequest, v1.BatchGetProfilesByHandleResponse](
+			httpClient,
+			baseURL+UserServiceBatchGetProfilesByHandleProcedure,
+			connect.WithSchema(userServiceMethods.ByName("BatchGetProfilesByHandle")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // userServiceClient implements UserServiceClient.
 type userServiceClient struct {
-	getMe                   *connect.Client[v1.GetMeRequest, v1.GetMeResponse]
-	updateProfile           *connect.Client[v1.UpdateProfileRequest, v1.UpdateProfileResponse]
-	changeHandle            *connect.Client[v1.ChangeHandleRequest, v1.ChangeHandleResponse]
-	checkHandleAvailability *connect.Client[v1.CheckHandleAvailabilityRequest, v1.CheckHandleAvailabilityResponse]
-	getProfile              *connect.Client[v1.GetProfileRequest, v1.GetProfileResponse]
-	getProfileByHandle      *connect.Client[v1.GetProfileByHandleRequest, v1.GetProfileByHandleResponse]
-	batchGetProfiles        *connect.Client[v1.BatchGetProfilesRequest, v1.BatchGetProfilesResponse]
+	getMe                    *connect.Client[v1.GetMeRequest, v1.GetMeResponse]
+	updateProfile            *connect.Client[v1.UpdateProfileRequest, v1.UpdateProfileResponse]
+	changeHandle             *connect.Client[v1.ChangeHandleRequest, v1.ChangeHandleResponse]
+	checkHandleAvailability  *connect.Client[v1.CheckHandleAvailabilityRequest, v1.CheckHandleAvailabilityResponse]
+	getProfile               *connect.Client[v1.GetProfileRequest, v1.GetProfileResponse]
+	getProfileByHandle       *connect.Client[v1.GetProfileByHandleRequest, v1.GetProfileByHandleResponse]
+	batchGetProfiles         *connect.Client[v1.BatchGetProfilesRequest, v1.BatchGetProfilesResponse]
+	batchGetProfilesByHandle *connect.Client[v1.BatchGetProfilesByHandleRequest, v1.BatchGetProfilesByHandleResponse]
 }
 
 // GetMe calls twitterlike.user.v1.UserService.GetMe.
@@ -207,6 +220,15 @@ func (c *userServiceClient) BatchGetProfiles(ctx context.Context, req *v1.BatchG
 	return nil, err
 }
 
+// BatchGetProfilesByHandle calls twitterlike.user.v1.UserService.BatchGetProfilesByHandle.
+func (c *userServiceClient) BatchGetProfilesByHandle(ctx context.Context, req *v1.BatchGetProfilesByHandleRequest) (*v1.BatchGetProfilesByHandleResponse, error) {
+	response, err := c.batchGetProfilesByHandle.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // UserServiceHandler is an implementation of the twitterlike.user.v1.UserService service.
 type UserServiceHandler interface {
 	// 取得自己的個人檔案（需登入）。
@@ -223,6 +245,8 @@ type UserServiceHandler interface {
 	GetProfileByHandle(context.Context, *v1.GetProfileByHandleRequest) (*v1.GetProfileByHandleResponse, error)
 	// 批次取得個人檔案（timeline hydrate、追蹤清單等）。找不到的 ID 不會出現在結果中。
 	BatchGetProfiles(context.Context, *v1.BatchGetProfilesRequest) (*v1.BatchGetProfilesResponse, error)
+	// 依 handle 批次取得個人檔案（不分大小寫，內部服務用：tweet 解析 @提及）。找不到的 handle 不會出現在結果中。
+	BatchGetProfilesByHandle(context.Context, *v1.BatchGetProfilesByHandleRequest) (*v1.BatchGetProfilesByHandleResponse, error)
 }
 
 // NewUserServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -279,6 +303,13 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	userServiceBatchGetProfilesByHandleHandler := connect.NewUnaryHandlerSimple(
+		UserServiceBatchGetProfilesByHandleProcedure,
+		svc.BatchGetProfilesByHandle,
+		connect.WithSchema(userServiceMethods.ByName("BatchGetProfilesByHandle")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.user.v1.UserService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case UserServiceGetMeProcedure:
@@ -295,6 +326,8 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 			userServiceGetProfileByHandleHandler.ServeHTTP(w, r)
 		case UserServiceBatchGetProfilesProcedure:
 			userServiceBatchGetProfilesHandler.ServeHTTP(w, r)
+		case UserServiceBatchGetProfilesByHandleProcedure:
+			userServiceBatchGetProfilesByHandleHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -330,4 +363,8 @@ func (UnimplementedUserServiceHandler) GetProfileByHandle(context.Context, *v1.G
 
 func (UnimplementedUserServiceHandler) BatchGetProfiles(context.Context, *v1.BatchGetProfilesRequest) (*v1.BatchGetProfilesResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.user.v1.UserService.BatchGetProfiles is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) BatchGetProfilesByHandle(context.Context, *v1.BatchGetProfilesByHandleRequest) (*v1.BatchGetProfilesByHandleResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.user.v1.UserService.BatchGetProfilesByHandle is not implemented"))
 }

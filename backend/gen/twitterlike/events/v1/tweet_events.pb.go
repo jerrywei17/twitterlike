@@ -36,6 +36,8 @@ type TweetCreated struct {
 	// 轉推時為原文與原文作者；0 表示不是轉推。
 	RetweetOfTweetId int64 `protobuf:"varint,8,opt,name=retweet_of_tweet_id,json=retweetOfTweetId,proto3" json:"retweet_of_tweet_id,omitempty"`
 	RetweetOfUserId  int64 `protobuf:"varint,9,opt,name=retweet_of_user_id,json=retweetOfUserId,proto3" json:"retweet_of_user_id,omitempty"`
+	// 貼文中 @提及的使用者（不重複，最多 10 個）。
+	MentionedUserIds []int64 `protobuf:"varint,10,rep,packed,name=mentioned_user_ids,json=mentionedUserIds,proto3" json:"mentioned_user_ids,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -131,6 +133,13 @@ func (x *TweetCreated) GetRetweetOfUserId() int64 {
 		return x.RetweetOfUserId
 	}
 	return 0
+}
+
+func (x *TweetCreated) GetMentionedUserIds() []int64 {
+	if x != nil {
+		return x.MentionedUserIds
+	}
+	return nil
 }
 
 // 貼文已刪除。消費端應移除其副本（timeline、搜尋索引、通知等）。
@@ -361,7 +370,7 @@ var File_twitterlike_events_v1_tweet_events_proto protoreflect.FileDescriptor
 
 const file_twitterlike_events_v1_tweet_events_proto_rawDesc = "" +
 	"\n" +
-	"(twitterlike/events/v1/tweet_events.proto\x12\x15twitterlike.events.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x81\x03\n" +
+	"(twitterlike/events/v1/tweet_events.proto\x12\x15twitterlike.events.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xaf\x03\n" +
 	"\fTweetCreated\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x19\n" +
 	"\btweet_id\x18\x02 \x01(\x03R\atweetId\x12\x1b\n" +
@@ -372,7 +381,9 @@ const file_twitterlike_events_v1_tweet_events_proto_rawDesc = "" +
 	"\x13in_reply_to_user_id\x18\x06 \x01(\x03R\x0finReplyToUserId\x12'\n" +
 	"\x0fconversation_id\x18\a \x01(\x03R\x0econversationId\x12-\n" +
 	"\x13retweet_of_tweet_id\x18\b \x01(\x03R\x10retweetOfTweetId\x12+\n" +
-	"\x12retweet_of_user_id\x18\t \x01(\x03R\x0fretweetOfUserId\"\x9e\x01\n" +
+	"\x12retweet_of_user_id\x18\t \x01(\x03R\x0fretweetOfUserId\x12,\n" +
+	"\x12mentioned_user_ids\x18\n" +
+	" \x03(\x03R\x10mentionedUserIds\"\x9e\x01\n" +
 	"\fTweetDeleted\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x19\n" +
 	"\btweet_id\x18\x02 \x01(\x03R\atweetId\x12\x1b\n" +

@@ -38,6 +38,9 @@ func (s *Service) Like(ctx context.Context, userID, tweetID int64) error {
 		if err != nil {
 			return err
 		}
+		if err := checkNotBlocked(ctx, q, userID, t.AuthorID); err != nil {
+			return err
+		}
 		n, err := q.InsertLike(ctx, store.InsertLikeParams{TweetID: t.ID, UserID: userID, ID: likeID, CreatedAt: now})
 		if isForeignKeyViolation(err) {
 			return ErrNotFound // 貼文剛被刪除
@@ -114,6 +117,9 @@ func (s *Service) Retweet(ctx context.Context, userID, tweetID int64) (View, err
 		q := store.New(tx)
 		o, err := resolveOriginal(ctx, q, tweetID)
 		if err != nil {
+			return err
+		}
+		if err := checkNotBlocked(ctx, q, userID, o.AuthorID); err != nil {
 			return err
 		}
 		n, err := q.InsertRetweet(ctx, store.InsertRetweetParams{
@@ -261,4 +267,28 @@ func userPage(ids, cursors []int64, limit int32) UserPage {
 func isForeignKeyViolation(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == "23503"
+}
+
+// checkNotBlocked 在 user 與 other 之間有封鎖關係（任一方向）時回傳 ErrBlocked。
+func checkNotBlocked(ctx context.Context, q *store.Queries, user, other int64) error {
+	if user == other {
+		return nil
+	}
+	blocked, err := q.BlockedEitherWay(ctx, store.BlockedEitherWayParams{A: user, B: other})
+	if err != nil {
+		return fmt.Errorf("check block: %w", err)
+	}
+	if blocked {
+		return ErrBlocked
+	}
+	return nil
+}
+
+// Block / Unblock 維護 graph 封鎖關係的副本（事件處理，冪等）。
+func (s *Service) Block(ctx context.Context, blocker, blocked int64) error {
+	return store.New(s.pool).InsertBlock(ctx, store.InsertBlockParams{BlockerID: blocker, BlockedID: blocked})
+}
+
+func (s *Service) Unblock(ctx context.Context, blocker, blocked int64) error {
+	return store.New(s.pool).DeleteBlock(ctx, store.DeleteBlockParams{BlockerID: blocker, BlockedID: blocked})
 }

@@ -28,6 +28,7 @@ var (
 
 type Graph interface {
 	ListPopularFollowing(context.Context, *graphv1.ListPopularFollowingRequest) (*graphv1.ListPopularFollowingResponse, error)
+	FilterHiddenUsers(context.Context, *graphv1.FilterHiddenUsersRequest) (*graphv1.FilterHiddenUsersResponse, error)
 }
 
 type Tweets interface {
@@ -91,7 +92,7 @@ func (s *Service) Home(ctx context.Context, userID int64, pageSize int32, pageTo
 		ids = ids[:pageSize]
 		next = encodePageToken(ids[len(ids)-1])
 	}
-	items, err := s.hydrate(ctx, ids)
+	items, err := s.hydrate(ctx, userID, ids)
 	if err != nil {
 		return Page{}, err
 	}
@@ -123,7 +124,8 @@ func (s *Service) ensureComplete(ctx context.Context, userID int64, popular []in
 }
 
 // hydrate 依 ids 順序組出貼文與作者；已刪除的貼文或作者會被略過。
-func (s *Service) hydrate(ctx context.Context, ids []int64) ([]*timelinev1.TimelineItem, error) {
+// hydrate 組出首頁項目。略過已刪除的貼文、作者，以及讀者封鎖、靜音或被封鎖的作者（含被轉推的原文作者）。
+func (s *Service) hydrate(ctx context.Context, userID int64, ids []int64) ([]*timelinev1.TimelineItem, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -147,6 +149,17 @@ func (s *Service) hydrate(ctx context.Context, ids []int64) ([]*timelinev1.Timel
 			addAuthor(o.GetAuthorId())
 		}
 	}
+	// 封鎖在 tweet 服務已過濾；這裡主要處理靜音。graph 故障時降級為不過濾。
+	hidden := map[int64]bool{}
+	if len(authors) > 0 {
+		hr, err := s.graph.FilterHiddenUsers(ctx, &graphv1.FilterHiddenUsersRequest{UserId: userID, UserIds: authors})
+		if err != nil {
+			slog.WarnContext(ctx, "filter hidden users failed; not filtering muted authors", "err", err)
+		}
+		for _, id := range hr.GetHiddenUserIds() {
+			hidden[id] = true
+		}
+	}
 	profiles := map[int64]*userv1.Profile{}
 	if len(authors) > 0 {
 		pr, err := s.users.BatchGetProfiles(ctx, &userv1.BatchGetProfilesRequest{UserIds: authors})
@@ -165,14 +178,14 @@ func (s *Service) hydrate(ctx context.Context, ids []int64) ([]*timelinev1.Timel
 			continue
 		}
 		p, ok := profiles[t.GetAuthorId()]
-		if !ok {
+		if !ok || hidden[t.GetAuthorId()] {
 			continue
 		}
 		item := &timelinev1.TimelineItem{Tweet: t, Author: p}
 		content := t.GetId()
 		if o := t.GetRetweetedTweet(); o != nil {
 			op, ok := profiles[o.GetAuthorId()]
-			if !ok {
+			if !ok || hidden[o.GetAuthorId()] {
 				continue
 			}
 			item.RetweetedTweetAuthor = op

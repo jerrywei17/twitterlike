@@ -97,6 +97,18 @@ func (h *Handler) BatchGetProfiles(ctx context.Context, req *userv1.BatchGetProf
 	return &userv1.BatchGetProfilesResponse{Profiles: out}, nil
 }
 
+func (h *Handler) BatchGetProfilesByHandle(ctx context.Context, req *userv1.BatchGetProfilesByHandleRequest) (*userv1.BatchGetProfilesByHandleResponse, error) {
+	ps, err := h.svc.BatchGetByHandle(ctx, req.GetHandles())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	out := make([]*userv1.Profile, len(ps))
+	for i, p := range ps {
+		out[i] = toProto(p)
+	}
+	return &userv1.BatchGetProfilesByHandleResponse{Profiles: out}, nil
+}
+
 func toProto(p store.Profile) *userv1.Profile {
 	return &userv1.Profile{
 		UserId:      p.UserID,

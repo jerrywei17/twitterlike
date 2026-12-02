@@ -78,6 +78,9 @@ func (s *Service) DeleteAllByAuthor(ctx context.Context, userID int64) (PurgeRes
 			}
 			return len(tweetIDs), nil
 		}},
+		{new(int), func(q *store.Queries) (int, error) {
+			return 0, q.DeleteBlocksOfUser(ctx, userID)
+		}},
 	}
 	for _, step := range steps {
 		for {

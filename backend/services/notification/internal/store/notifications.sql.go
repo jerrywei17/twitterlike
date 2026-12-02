@@ -28,8 +28,9 @@ func (q *Queries) AdvanceLastRead(ctx context.Context, arg AdvanceLastReadParams
 
 const countUnread = `-- name: CountUnread :one
 SELECT count(*) FROM (
-    SELECT 1 FROM notifications
-    WHERE recipient_id = $1 AND id > $2
+    SELECT 1 FROM notifications n
+    WHERE n.recipient_id = $1 AND n.id > $2
+      AND NOT EXISTS (SELECT 1 FROM hidden_actors h WHERE h.user_id = n.recipient_id AND h.actor_id = n.actor_id)
     LIMIT $3
 ) s
 `
@@ -45,6 +46,30 @@ func (q *Queries) CountUnread(ctx context.Context, arg CountUnreadParams) (int64
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const deleteHidden = `-- name: DeleteHidden :exec
+DELETE FROM hidden_actors WHERE user_id = $1 AND actor_id = $2 AND reason = $3
+`
+
+type DeleteHiddenParams struct {
+	UserID  int64
+	ActorID int64
+	Reason  int16
+}
+
+func (q *Queries) DeleteHidden(ctx context.Context, arg DeleteHiddenParams) error {
+	_, err := q.db.Exec(ctx, deleteHidden, arg.UserID, arg.ActorID, arg.Reason)
+	return err
+}
+
+const deleteHiddenOfUser = `-- name: DeleteHiddenOfUser :exec
+DELETE FROM hidden_actors WHERE user_id = $1 OR actor_id = $1
+`
+
+func (q *Queries) DeleteHiddenOfUser(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteHiddenOfUser, userID)
+	return err
 }
 
 const deleteNotification = `-- name: DeleteNotification :exec
@@ -66,6 +91,21 @@ func (q *Queries) DeleteNotification(ctx context.Context, arg DeleteNotification
 		arg.ActorID,
 		arg.TweetID,
 	)
+	return err
+}
+
+const deleteNotificationsBetween = `-- name: DeleteNotificationsBetween :exec
+DELETE FROM notifications
+WHERE (recipient_id = $1 AND actor_id = $2) OR (recipient_id = $2 AND actor_id = $1)
+`
+
+type DeleteNotificationsBetweenParams struct {
+	A int64
+	B int64
+}
+
+func (q *Queries) DeleteNotificationsBetween(ctx context.Context, arg DeleteNotificationsBetweenParams) error {
+	_, err := q.db.Exec(ctx, deleteNotificationsBetween, arg.A, arg.B)
 	return err
 }
 
@@ -121,6 +161,21 @@ func (q *Queries) GetLastReadID(ctx context.Context, userID int64) (int64, error
 	return column_1, err
 }
 
+const insertHidden = `-- name: InsertHidden :exec
+INSERT INTO hidden_actors (user_id, actor_id, reason) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING
+`
+
+type InsertHiddenParams struct {
+	UserID  int64
+	ActorID int64
+	Reason  int16
+}
+
+func (q *Queries) InsertHidden(ctx context.Context, arg InsertHiddenParams) error {
+	_, err := q.db.Exec(ctx, insertHidden, arg.UserID, arg.ActorID, arg.Reason)
+	return err
+}
+
 const insertNotification = `-- name: InsertNotification :exec
 INSERT INTO notifications (id, recipient_id, type, actor_id, tweet_id, source_tweet_id, created_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -150,6 +205,22 @@ func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotification
 	return err
 }
 
+const isHidden = `-- name: IsHidden :one
+SELECT EXISTS (SELECT 1 FROM hidden_actors WHERE user_id = $1 AND actor_id = $2)
+`
+
+type IsHiddenParams struct {
+	UserID  int64
+	ActorID int64
+}
+
+func (q *Queries) IsHidden(ctx context.Context, arg IsHiddenParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isHidden, arg.UserID, arg.ActorID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const latestNotificationID = `-- name: LatestNotificationID :one
 SELECT COALESCE(max(id), 0)::BIGINT FROM notifications WHERE recipient_id = $1
 `
@@ -162,9 +233,10 @@ func (q *Queries) LatestNotificationID(ctx context.Context, recipientID int64) (
 }
 
 const listNotifications = `-- name: ListNotifications :many
-SELECT id, recipient_id, type, actor_id, tweet_id, source_tweet_id, created_at FROM notifications
-WHERE recipient_id = $1 AND id < $2
-ORDER BY id DESC
+SELECT n.id, n.recipient_id, n.type, n.actor_id, n.tweet_id, n.source_tweet_id, n.created_at FROM notifications n
+WHERE n.recipient_id = $1 AND n.id < $2
+  AND NOT EXISTS (SELECT 1 FROM hidden_actors h WHERE h.user_id = n.recipient_id AND h.actor_id = n.actor_id)
+ORDER BY n.id DESC
 LIMIT $3
 `
 
@@ -174,6 +246,7 @@ type ListNotificationsParams struct {
 	MaxRows     int32
 }
 
+// 略過收件者封鎖、靜音或被封鎖的行為者（解除靜音後恢復顯示）。
 func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error) {
 	rows, err := q.db.Query(ctx, listNotifications, arg.RecipientID, arg.BeforeID, arg.MaxRows)
 	if err != nil {

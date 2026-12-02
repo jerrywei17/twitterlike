@@ -11,13 +11,14 @@
 | Email | 6 位數驗證碼驗證 email；未驗證帳號只能讀、7 天未驗證自動刪除；忘記密碼（重設連結） |
 | 個人檔案 | handle（可改，不分大小寫唯一、保留字）、顯示名稱、自我介紹、頭像；以 ID 或 handle 查詢、批次查詢 |
 | 追蹤 | 追蹤／取消追蹤、追蹤者與追蹤中清單（分頁）、追蹤數、與多位使用者的關係（追蹤按鈕狀態）；每人最多追蹤 5,000 人 |
-| 貼文 | 發文（280 字）、回覆（多層討論串、回覆數）、刪除、個人頁面貼文列表（貼文／含回覆）、某則貼文的回覆列表 |
+| 貼文 | 發文（280 字）、回覆（多層討論串、回覆數）、@提及、刪除、個人頁面貼文列表（貼文／含回覆）、某則貼文的回覆列表 |
 | 互動 | 按讚／取消、轉推／取消（按讚數、轉推數、「我是否已按讚／轉推」）、個人頁面「喜歡」分頁、按讚者與轉推者列表 |
-| 通知 | 追蹤、按讚、轉推、回覆通知；取消行為或刪除貼文時撤回；未讀數、標示已讀 |
+| 通知 | 追蹤、按讚、轉推、回覆、@提及通知；取消行為或刪除貼文時撤回；未讀數、標示已讀 |
+| 封鎖／靜音 | 封鎖（解除雙方追蹤，雙方不能互相追蹤與互動、互相看不到貼文與通知）、靜音（對方不知道；首頁與通知不再出現他）、封鎖與靜音清單 |
 | 首頁 timeline | 追蹤對象與自己的貼文，最新在前、游標分頁；混合式 fan-out（一般帳號推送、大帳號讀取時合併）；Redis 遺失資料時自動重建 |
 | 平台 | 單一對外入口 gateway：JWT 驗證、per-RPC 開放清單、Redis 限流、CORS；服務間以 Kafka 事件同步資料 |
 
-尚未實作：引用轉推、@提及、推播（APNs／FCM）、媒體上傳、搜尋、封鎖／靜音、Apple 登入、mobile-bff。
+尚未實作：引用轉推、#標籤、推播（APNs／FCM）、媒體上傳、搜尋、Apple 登入、mobile-bff。
 
 ## 技術棧
 
@@ -54,8 +55,8 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
 | `gateway` | 對外唯一入口：驗證 JWT、轉發開放的 RPC、限流、CORS | Redis（限流） | — | — |
 | `auth` | 帳號、密碼、Google 登入、token、email 驗證、忘記密碼 | Postgres `auth` | `UserRegistered`、`UserDeleted` | — |
 | `user` | 公開個人檔案與 handle | Postgres `user` | — | auth |
-| `graph` | 追蹤關係與追蹤數 | Postgres `graph` | `UserFollowed`、`UserUnfollowed` | auth |
-| `tweet` | 貼文、回覆、轉推、按讚、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料） |
+| `graph` | 追蹤關係與追蹤數、封鎖、靜音 | Postgres `graph` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted` | auth |
+| `tweet` | 貼文、回覆、@提及、轉推、按讚、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料）、graph（封鎖） |
 | `notification` | 通知產生、列表、已讀狀態 | Postgres `notification` | — | auth、graph、tweet |
 | `timeline` | 首頁 timeline 讀取（合併、重建、hydrate） | Redis | — | — |
 | `fanout` | 把貼文推入追蹤者的首頁（與 timeline 同目錄，獨立部署） | Redis | — | tweet、graph、auth |
@@ -179,7 +180,11 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - `Follow`／`Unfollow` 冪等（重複呼叫不重複計數、不重複發事件）；不能追蹤自己。
 - 清單只回傳使用者 ID，客戶端以 `UserService.BatchGetProfiles` 取得個人檔案。
 - 追蹤數與關係在同一交易更新；依 user_id 順序更新計數，互相追蹤同時發生時不會死結。
-- 由 auth 事件維護已知使用者；帳號刪除時移除其所有關係並修正對方計數。
+- 由 auth 事件維護已知使用者；帳號刪除時移除其所有關係（含封鎖、靜音）並修正對方計數。
+- 封鎖：解除雙方追蹤（各自發 `UserUnfollowed`，timeline 與通知因此同步）再發 `UserBlocked`；之後雙方都不能追蹤對方（`permission_denied`）。
+  解除封鎖不恢復追蹤。封鎖與追蹤取得同一對使用者的交易鎖，同時發生時不會在封鎖後留下追蹤。
+- 靜音：只影響靜音者看到的內容，不改變追蹤；`GetRelationships` 只有靜音者自己看得到 `muting`。
+- 每人最多封鎖、靜音各 10,000 人。`FilterHiddenUsers` 只給內部服務（timeline 過濾首頁）。
 
 ### Tweet
 - 回覆：`CreateTweet` 帶 `in_reply_to_tweet_id`；貼文含 `in_reply_to_user_id`、`conversation_id`（討論串第一則）、`reply_count`（直接回覆數，與回覆同交易維護）。
@@ -189,6 +194,11 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - 轉推：轉推本身是一則 text 為空的貼文（`retweet_of_tweet_id` 指向原文），每人對同一則原文最多一則；對轉推按讚、回覆、轉推都會改為原文。
   回傳轉推時附上原文（`retweeted_tweet`）；刪除原文時其轉推一併刪除。
 - `liked`、`retweeted` 依呼叫者而定（未登入為 false）；內部服務呼叫時以 `authctx.Interceptor` 轉傳使用者身分。
+- @提及：發文時解析 `@handle`（前面不能緊接字母、數字、底線，排除 email），取前 10 個不同的 handle 向 user 服務查詢
+  （`BatchGetProfilesByHandle`，只給內部服務），以 user_id 與 code point 範圍存在貼文中（`mentions`），改 handle 後連結仍正確。
+  找不到的 handle 只是一般文字。user 服務無法使用時發文回 `unavailable`，由客戶端重試。
+- 封鎖：依 graph 事件維護封鎖關係副本。雙方之間不能回覆、按讚、轉推（`permission_denied`）；
+  讀取時略過與讀者有封鎖關係的作者（含被轉推的原文作者、回覆列表），查看對方個人頁面貼文回 `permission_denied`。
 - `BatchGetTweets`、`BatchListRecentTweetIds` 只給內部服務。
 
 ### Timeline 與 fanout
@@ -201,11 +211,15 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - **重建**：從資料來源重建過的 set 帶有完整標記（成員 `~`）。沒有標記的（新使用者、或 Redis 遺失資料）在使用前自動重建：
   首頁由 graph 的追蹤清單與 tweet 的近期貼文重建，作者近期貼文由 tweet 重建；重建失敗時用現有內容回應，下次再試。
 - 轉推與一般貼文一樣推送；同一則內容（原文與其轉推）在一頁中只顯示最新的一則。轉推項目附 `retweeted_tweet_author`。
+- 讀取時向 graph `FilterHiddenUsers` 查詢本頁作者中應隱藏的人（封鎖、被封鎖、靜音），略過其貼文與轉推；graph 故障時不過濾。
+  推送不受影響，因此解除靜音後內容立即恢復。
 - `CELEBRITY_FOLLOWER_THRESHOLD`（預設 10000）在 timeline 與 fanout 必須設定相同。
 
 ### Notification
-- 類型：追蹤（`FOLLOW`）、按讚（`LIKE`）、轉推（`RETWEET`）、回覆（`REPLY`，`tweet` 為回覆本身）。自己對自己的行為不通知。
-- 通知 ID 即產生它的事件 ID（時間排序、重送冪等）；同一人對同一則貼文的同類行為只保留一則。
+- 類型：追蹤（`FOLLOW`）、按讚（`LIKE`）、轉推（`RETWEET`）、回覆（`REPLY`，`tweet` 為回覆本身）、
+  @提及（`MENTION`，被回覆者已收到 `REPLY` 時不重複）。自己對自己的行為不通知。
+- 通知 ID 即產生它的事件 ID（時間排序、重送冪等；同一收件者內唯一）；同一人對同一則貼文的同類行為只保留一則。
+- 封鎖：雙方既有通知刪除、之後互不產生。靜音：不產生新的，既有的隱藏（解除靜音後恢復）。
 - 取消追蹤／按讚、取消轉推、刪除貼文時撤回對應通知。列表略過行為者或貼文已不存在的通知。
 - 已讀以「最後已讀 ID」記錄（只會前進）；`GetUnreadNotificationCount` 上限 999。
 
@@ -216,8 +230,8 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 | Topic | 事件 |
 |---|---|
 | `auth.events.v1` | `UserRegistered`、`UserDeleted` |
-| `graph.events.v1` | `UserFollowed`、`UserUnfollowed` |
-| `tweet.events.v1` | `TweetCreated`（含回覆、轉推）、`TweetDeleted`、`TweetLiked`、`TweetUnliked` |
+| `graph.events.v1` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted` |
+| `tweet.events.v1` | `TweetCreated`（含回覆、轉推、提及的使用者）、`TweetDeleted`、`TweetLiked`、`TweetUnliked` |
 
 ## 已知限制
 
@@ -226,3 +240,6 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - 刪除帳號是立即的，沒有停用期與復原。通知不合併（「A 和其他 5 人」），也還沒有推播。
 - 取消追蹤只移除對方最近 200 則；更舊的會隨首頁上限自然淘汰。刪除貼文時，追蹤者首頁中的副本於讀取時略過，該頁可能少於要求則數。
 - fanout 逐一處理事件，追蹤者很多的推送會延遲後續事件；之後依 partition 平行處理，並只推給近期活躍使用者。
+- 封鎖關係在 tweet、notification 是事件同步的副本，封鎖後約 1 秒內（Kafka 延遲）對方仍可能按讚或回覆；graph 的追蹤限制是即時的。
+- 首頁的靜音、封鎖在讀取時過濾，被過濾的項目讓該頁少於要求則數；大量靜音追蹤中的人時首頁可能偏空。
+- @提及只在發文時解析；之後才註冊或改成該 handle 的使用者不會被連結。

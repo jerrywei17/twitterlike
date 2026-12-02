@@ -73,3 +73,61 @@ DELETE FROM known_users WHERE user_id = $1;
 SELECT f.followee_id FROM follows f
 JOIN user_counts c ON c.user_id = f.followee_id
 WHERE f.follower_id = @user_id AND c.followers_count >= @min_followers;
+
+-- 封鎖與追蹤在同一對使用者上互斥：兩者都先取得這對使用者的交易鎖。
+-- name: LockPair :exec
+SELECT pg_advisory_xact_lock(hashtextextended(
+    'pair:' || least(@a::BIGINT, @b::BIGINT)::text || ':' || greatest(@a::BIGINT, @b::BIGINT)::text, 0));
+
+-- name: BlockedEitherWay :one
+SELECT EXISTS (
+    SELECT 1 FROM blocks
+    WHERE (blocker_id = @a AND blocked_id = @b) OR (blocker_id = @b AND blocked_id = @a)
+);
+
+-- name: InsertBlock :execrows
+INSERT INTO blocks (blocker_id, blocked_id, id, created_at) VALUES ($1, $2, $3, $4)
+ON CONFLICT DO NOTHING;
+
+-- name: DeleteBlock :execrows
+DELETE FROM blocks WHERE blocker_id = $1 AND blocked_id = $2;
+
+-- name: CountBlocks :one
+SELECT count(*) FROM blocks WHERE blocker_id = $1;
+
+-- name: InsertMute :execrows
+INSERT INTO mutes (muter_id, muted_id, id, created_at) VALUES ($1, $2, $3, $4)
+ON CONFLICT DO NOTHING;
+
+-- name: DeleteMute :execrows
+DELETE FROM mutes WHERE muter_id = $1 AND muted_id = $2;
+
+-- name: CountMutes :one
+SELECT count(*) FROM mutes WHERE muter_id = $1;
+
+-- name: ListBlocked :many
+SELECT blocked_id AS user_id, id FROM blocks
+WHERE blocker_id = @user_id AND id < @before_id
+ORDER BY id DESC
+LIMIT @max_rows;
+
+-- name: ListMuted :many
+SELECT muted_id AS user_id, id FROM mutes
+WHERE muter_id = @user_id AND id < @before_id
+ORDER BY id DESC
+LIMIT @max_rows;
+
+-- name: BlockingAmong :many
+SELECT blocked_id FROM blocks WHERE blocker_id = @user_id AND blocked_id = ANY(@user_ids::BIGINT[]);
+
+-- name: BlockedByAmong :many
+SELECT blocker_id FROM blocks WHERE blocked_id = @user_id AND blocker_id = ANY(@user_ids::BIGINT[]);
+
+-- name: MutingAmong :many
+SELECT muted_id FROM mutes WHERE muter_id = @user_id AND muted_id = ANY(@user_ids::BIGINT[]);
+
+-- name: DeleteBlocksOfUser :exec
+DELETE FROM blocks WHERE blocker_id = @user_id OR blocked_id = @user_id;
+
+-- name: DeleteMutesOfUser :exec
+DELETE FROM mutes WHERE muter_id = @user_id OR muted_id = @user_id;

@@ -10,6 +10,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Block struct {
+	BlockerID int64
+	BlockedID int64
+}
+
 type DeletedUser struct {
 	UserID    int64
 	DeletedAt time.Time
@@ -45,4 +50,6 @@ type Tweet struct {
 	RetweetOfUserID  int64
 	LikeCount        int64
 	RetweetCount     int64
+	MentionUserIds   []int64
+	MentionRanges    []int32
 }

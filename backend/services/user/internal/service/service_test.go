@@ -80,6 +80,13 @@ func TestProfiles(t *testing.T) {
 		}
 	})
 
+	t.Run("batch get by handle", func(t *testing.T) {
+		ps, err := svc.BatchGetByHandle(ctx, []string{"ALICE_H", "@alice_h", "x", "nobody_here"})
+		if err != nil || len(ps) != 1 || ps[0].UserID != 1 {
+			t.Fatalf("got %+v, %v", ps, err)
+		}
+	})
+
 	t.Run("update profile partially", func(t *testing.T) {
 		p, err := svc.UpdateProfile(ctx, 1, ptr("  Alice  "), nil)
 		if err != nil || p.DisplayName != "Alice" || p.Bio != "" {

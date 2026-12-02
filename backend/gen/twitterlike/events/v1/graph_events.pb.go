@@ -158,6 +158,278 @@ func (x *UserUnfollowed) GetCreateTime() *timestamppb.Timestamp {
 	return nil
 }
 
+type UserBlocked struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	EventId       int64                  `protobuf:"varint,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	BlockerId     int64                  `protobuf:"varint,2,opt,name=blocker_id,json=blockerId,proto3" json:"blocker_id,omitempty"`
+	BlockedId     int64                  `protobuf:"varint,3,opt,name=blocked_id,json=blockedId,proto3" json:"blocked_id,omitempty"`
+	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UserBlocked) Reset() {
+	*x = UserBlocked{}
+	mi := &file_twitterlike_events_v1_graph_events_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserBlocked) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserBlocked) ProtoMessage() {}
+
+func (x *UserBlocked) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_events_v1_graph_events_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserBlocked.ProtoReflect.Descriptor instead.
+func (*UserBlocked) Descriptor() ([]byte, []int) {
+	return file_twitterlike_events_v1_graph_events_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *UserBlocked) GetEventId() int64 {
+	if x != nil {
+		return x.EventId
+	}
+	return 0
+}
+
+func (x *UserBlocked) GetBlockerId() int64 {
+	if x != nil {
+		return x.BlockerId
+	}
+	return 0
+}
+
+func (x *UserBlocked) GetBlockedId() int64 {
+	if x != nil {
+		return x.BlockedId
+	}
+	return 0
+}
+
+func (x *UserBlocked) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
+type UserUnblocked struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	EventId       int64                  `protobuf:"varint,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	BlockerId     int64                  `protobuf:"varint,2,opt,name=blocker_id,json=blockerId,proto3" json:"blocker_id,omitempty"`
+	BlockedId     int64                  `protobuf:"varint,3,opt,name=blocked_id,json=blockedId,proto3" json:"blocked_id,omitempty"`
+	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UserUnblocked) Reset() {
+	*x = UserUnblocked{}
+	mi := &file_twitterlike_events_v1_graph_events_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserUnblocked) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserUnblocked) ProtoMessage() {}
+
+func (x *UserUnblocked) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_events_v1_graph_events_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserUnblocked.ProtoReflect.Descriptor instead.
+func (*UserUnblocked) Descriptor() ([]byte, []int) {
+	return file_twitterlike_events_v1_graph_events_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *UserUnblocked) GetEventId() int64 {
+	if x != nil {
+		return x.EventId
+	}
+	return 0
+}
+
+func (x *UserUnblocked) GetBlockerId() int64 {
+	if x != nil {
+		return x.BlockerId
+	}
+	return 0
+}
+
+func (x *UserUnblocked) GetBlockedId() int64 {
+	if x != nil {
+		return x.BlockedId
+	}
+	return 0
+}
+
+func (x *UserUnblocked) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
+type UserMuted struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	EventId       int64                  `protobuf:"varint,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	MuterId       int64                  `protobuf:"varint,2,opt,name=muter_id,json=muterId,proto3" json:"muter_id,omitempty"`
+	MutedId       int64                  `protobuf:"varint,3,opt,name=muted_id,json=mutedId,proto3" json:"muted_id,omitempty"`
+	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UserMuted) Reset() {
+	*x = UserMuted{}
+	mi := &file_twitterlike_events_v1_graph_events_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserMuted) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserMuted) ProtoMessage() {}
+
+func (x *UserMuted) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_events_v1_graph_events_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserMuted.ProtoReflect.Descriptor instead.
+func (*UserMuted) Descriptor() ([]byte, []int) {
+	return file_twitterlike_events_v1_graph_events_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *UserMuted) GetEventId() int64 {
+	if x != nil {
+		return x.EventId
+	}
+	return 0
+}
+
+func (x *UserMuted) GetMuterId() int64 {
+	if x != nil {
+		return x.MuterId
+	}
+	return 0
+}
+
+func (x *UserMuted) GetMutedId() int64 {
+	if x != nil {
+		return x.MutedId
+	}
+	return 0
+}
+
+func (x *UserMuted) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
+type UserUnmuted struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	EventId       int64                  `protobuf:"varint,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	MuterId       int64                  `protobuf:"varint,2,opt,name=muter_id,json=muterId,proto3" json:"muter_id,omitempty"`
+	MutedId       int64                  `protobuf:"varint,3,opt,name=muted_id,json=mutedId,proto3" json:"muted_id,omitempty"`
+	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UserUnmuted) Reset() {
+	*x = UserUnmuted{}
+	mi := &file_twitterlike_events_v1_graph_events_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserUnmuted) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserUnmuted) ProtoMessage() {}
+
+func (x *UserUnmuted) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_events_v1_graph_events_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserUnmuted.ProtoReflect.Descriptor instead.
+func (*UserUnmuted) Descriptor() ([]byte, []int) {
+	return file_twitterlike_events_v1_graph_events_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *UserUnmuted) GetEventId() int64 {
+	if x != nil {
+		return x.EventId
+	}
+	return 0
+}
+
+func (x *UserUnmuted) GetMuterId() int64 {
+	if x != nil {
+		return x.MuterId
+	}
+	return 0
+}
+
+func (x *UserUnmuted) GetMutedId() int64 {
+	if x != nil {
+		return x.MutedId
+	}
+	return 0
+}
+
+func (x *UserUnmuted) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
 var File_twitterlike_events_v1_graph_events_proto protoreflect.FileDescriptor
 
 const file_twitterlike_events_v1_graph_events_proto_rawDesc = "" +
@@ -178,6 +450,34 @@ const file_twitterlike_events_v1_graph_events_proto_rawDesc = "" +
 	"\vfollowee_id\x18\x03 \x01(\x03R\n" +
 	"followeeId\x12;\n" +
 	"\vcreate_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\"\xa3\x01\n" +
+	"\vUserBlocked\x12\x19\n" +
+	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x1d\n" +
+	"\n" +
+	"blocker_id\x18\x02 \x01(\x03R\tblockerId\x12\x1d\n" +
+	"\n" +
+	"blocked_id\x18\x03 \x01(\x03R\tblockedId\x12;\n" +
+	"\vcreate_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\"\xa5\x01\n" +
+	"\rUserUnblocked\x12\x19\n" +
+	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x1d\n" +
+	"\n" +
+	"blocker_id\x18\x02 \x01(\x03R\tblockerId\x12\x1d\n" +
+	"\n" +
+	"blocked_id\x18\x03 \x01(\x03R\tblockedId\x12;\n" +
+	"\vcreate_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\"\x99\x01\n" +
+	"\tUserMuted\x12\x19\n" +
+	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x19\n" +
+	"\bmuter_id\x18\x02 \x01(\x03R\amuterId\x12\x19\n" +
+	"\bmuted_id\x18\x03 \x01(\x03R\amutedId\x12;\n" +
+	"\vcreate_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\"\x9b\x01\n" +
+	"\vUserUnmuted\x12\x19\n" +
+	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x19\n" +
+	"\bmuter_id\x18\x02 \x01(\x03R\amuterId\x12\x19\n" +
+	"\bmuted_id\x18\x03 \x01(\x03R\amutedId\x12;\n" +
+	"\vcreate_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"createTimeB\xe6\x01\n" +
 	"\x19com.twitterlike.events.v1B\x10GraphEventsProtoP\x01ZAgithub.com/twitterlike/backend/gen/twitterlike/events/v1;eventsv1\xa2\x02\x03TEX\xaa\x02\x15Twitterlike.Events.V1\xca\x02\x15Twitterlike\\Events\\V1\xe2\x02!Twitterlike\\Events\\V1\\GPBMetadata\xea\x02\x17Twitterlike::Events::V1b\x06proto3"
 
@@ -193,20 +493,28 @@ func file_twitterlike_events_v1_graph_events_proto_rawDescGZIP() []byte {
 	return file_twitterlike_events_v1_graph_events_proto_rawDescData
 }
 
-var file_twitterlike_events_v1_graph_events_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_twitterlike_events_v1_graph_events_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_twitterlike_events_v1_graph_events_proto_goTypes = []any{
 	(*UserFollowed)(nil),          // 0: twitterlike.events.v1.UserFollowed
 	(*UserUnfollowed)(nil),        // 1: twitterlike.events.v1.UserUnfollowed
-	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
+	(*UserBlocked)(nil),           // 2: twitterlike.events.v1.UserBlocked
+	(*UserUnblocked)(nil),         // 3: twitterlike.events.v1.UserUnblocked
+	(*UserMuted)(nil),             // 4: twitterlike.events.v1.UserMuted
+	(*UserUnmuted)(nil),           // 5: twitterlike.events.v1.UserUnmuted
+	(*timestamppb.Timestamp)(nil), // 6: google.protobuf.Timestamp
 }
 var file_twitterlike_events_v1_graph_events_proto_depIdxs = []int32{
-	2, // 0: twitterlike.events.v1.UserFollowed.create_time:type_name -> google.protobuf.Timestamp
-	2, // 1: twitterlike.events.v1.UserUnfollowed.create_time:type_name -> google.protobuf.Timestamp
-	2, // [2:2] is the sub-list for method output_type
-	2, // [2:2] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	6, // 0: twitterlike.events.v1.UserFollowed.create_time:type_name -> google.protobuf.Timestamp
+	6, // 1: twitterlike.events.v1.UserUnfollowed.create_time:type_name -> google.protobuf.Timestamp
+	6, // 2: twitterlike.events.v1.UserBlocked.create_time:type_name -> google.protobuf.Timestamp
+	6, // 3: twitterlike.events.v1.UserUnblocked.create_time:type_name -> google.protobuf.Timestamp
+	6, // 4: twitterlike.events.v1.UserMuted.create_time:type_name -> google.protobuf.Timestamp
+	6, // 5: twitterlike.events.v1.UserUnmuted.create_time:type_name -> google.protobuf.Timestamp
+	6, // [6:6] is the sub-list for method output_type
+	6, // [6:6] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_events_v1_graph_events_proto_init() }
@@ -220,7 +528,7 @@ func file_twitterlike_events_v1_graph_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_events_v1_graph_events_proto_rawDesc), len(file_twitterlike_events_v1_graph_events_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -58,6 +58,105 @@ func (q *Queries) AddKnownUser(ctx context.Context, userID int64) error {
 	return err
 }
 
+const blockedByAmong = `-- name: BlockedByAmong :many
+SELECT blocker_id FROM blocks WHERE blocked_id = $1 AND blocker_id = ANY($2::BIGINT[])
+`
+
+type BlockedByAmongParams struct {
+	UserID  int64
+	UserIds []int64
+}
+
+func (q *Queries) BlockedByAmong(ctx context.Context, arg BlockedByAmongParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, blockedByAmong, arg.UserID, arg.UserIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var blocker_id int64
+		if err := rows.Scan(&blocker_id); err != nil {
+			return nil, err
+		}
+		items = append(items, blocker_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const blockedEitherWay = `-- name: BlockedEitherWay :one
+SELECT EXISTS (
+    SELECT 1 FROM blocks
+    WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)
+)
+`
+
+type BlockedEitherWayParams struct {
+	A int64
+	B int64
+}
+
+func (q *Queries) BlockedEitherWay(ctx context.Context, arg BlockedEitherWayParams) (bool, error) {
+	row := q.db.QueryRow(ctx, blockedEitherWay, arg.A, arg.B)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const blockingAmong = `-- name: BlockingAmong :many
+SELECT blocked_id FROM blocks WHERE blocker_id = $1 AND blocked_id = ANY($2::BIGINT[])
+`
+
+type BlockingAmongParams struct {
+	UserID  int64
+	UserIds []int64
+}
+
+func (q *Queries) BlockingAmong(ctx context.Context, arg BlockingAmongParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, blockingAmong, arg.UserID, arg.UserIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var blocked_id int64
+		if err := rows.Scan(&blocked_id); err != nil {
+			return nil, err
+		}
+		items = append(items, blocked_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const countBlocks = `-- name: CountBlocks :one
+SELECT count(*) FROM blocks WHERE blocker_id = $1
+`
+
+func (q *Queries) CountBlocks(ctx context.Context, blockerID int64) (int64, error) {
+	row := q.db.QueryRow(ctx, countBlocks, blockerID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countMutes = `-- name: CountMutes :one
+SELECT count(*) FROM mutes WHERE muter_id = $1
+`
+
+func (q *Queries) CountMutes(ctx context.Context, muterID int64) (int64, error) {
+	row := q.db.QueryRow(ctx, countMutes, muterID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const decrementFollowersOfFollowees = `-- name: DecrementFollowersOfFollowees :exec
 UPDATE user_counts c SET followers_count = c.followers_count - 1
 FROM follows f
@@ -79,6 +178,32 @@ WHERE f.followee_id = $1 AND c.user_id = f.follower_id
 // 帳號刪除：先修正對方的計數，再刪除關係。
 func (q *Queries) DecrementFollowingOfFollowers(ctx context.Context, userID int64) error {
 	_, err := q.db.Exec(ctx, decrementFollowingOfFollowers, userID)
+	return err
+}
+
+const deleteBlock = `-- name: DeleteBlock :execrows
+DELETE FROM blocks WHERE blocker_id = $1 AND blocked_id = $2
+`
+
+type DeleteBlockParams struct {
+	BlockerID int64
+	BlockedID int64
+}
+
+func (q *Queries) DeleteBlock(ctx context.Context, arg DeleteBlockParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteBlock, arg.BlockerID, arg.BlockedID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteBlocksOfUser = `-- name: DeleteBlocksOfUser :exec
+DELETE FROM blocks WHERE blocker_id = $1 OR blocked_id = $1
+`
+
+func (q *Queries) DeleteBlocksOfUser(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteBlocksOfUser, userID)
 	return err
 }
 
@@ -114,6 +239,32 @@ DELETE FROM known_users WHERE user_id = $1
 
 func (q *Queries) DeleteKnownUser(ctx context.Context, userID int64) error {
 	_, err := q.db.Exec(ctx, deleteKnownUser, userID)
+	return err
+}
+
+const deleteMute = `-- name: DeleteMute :execrows
+DELETE FROM mutes WHERE muter_id = $1 AND muted_id = $2
+`
+
+type DeleteMuteParams struct {
+	MuterID int64
+	MutedID int64
+}
+
+func (q *Queries) DeleteMute(ctx context.Context, arg DeleteMuteParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteMute, arg.MuterID, arg.MutedID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteMutesOfUser = `-- name: DeleteMutesOfUser :exec
+DELETE FROM mutes WHERE muter_id = $1 OR muted_id = $1
+`
+
+func (q *Queries) DeleteMutesOfUser(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteMutesOfUser, userID)
 	return err
 }
 
@@ -202,6 +353,31 @@ func (q *Queries) GetCounts(ctx context.Context, userID int64) (GetCountsRow, er
 	return i, err
 }
 
+const insertBlock = `-- name: InsertBlock :execrows
+INSERT INTO blocks (blocker_id, blocked_id, id, created_at) VALUES ($1, $2, $3, $4)
+ON CONFLICT DO NOTHING
+`
+
+type InsertBlockParams struct {
+	BlockerID int64
+	BlockedID int64
+	ID        int64
+	CreatedAt time.Time
+}
+
+func (q *Queries) InsertBlock(ctx context.Context, arg InsertBlockParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertBlock,
+		arg.BlockerID,
+		arg.BlockedID,
+		arg.ID,
+		arg.CreatedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const insertFollow = `-- name: InsertFollow :execrows
 INSERT INTO follows (follower_id, followee_id, id, created_at)
 VALUES ($1, $2, $3, $4)
@@ -228,6 +404,31 @@ func (q *Queries) InsertFollow(ctx context.Context, arg InsertFollowParams) (int
 	return result.RowsAffected(), nil
 }
 
+const insertMute = `-- name: InsertMute :execrows
+INSERT INTO mutes (muter_id, muted_id, id, created_at) VALUES ($1, $2, $3, $4)
+ON CONFLICT DO NOTHING
+`
+
+type InsertMuteParams struct {
+	MuterID   int64
+	MutedID   int64
+	ID        int64
+	CreatedAt time.Time
+}
+
+func (q *Queries) InsertMute(ctx context.Context, arg InsertMuteParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertMute,
+		arg.MuterID,
+		arg.MutedID,
+		arg.ID,
+		arg.CreatedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const isKnownUser = `-- name: IsKnownUser :one
 SELECT EXISTS (SELECT 1 FROM known_users WHERE user_id = $1)
 `
@@ -237,6 +438,44 @@ func (q *Queries) IsKnownUser(ctx context.Context, userID int64) (bool, error) {
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const listBlocked = `-- name: ListBlocked :many
+SELECT blocked_id AS user_id, id FROM blocks
+WHERE blocker_id = $1 AND id < $2
+ORDER BY id DESC
+LIMIT $3
+`
+
+type ListBlockedParams struct {
+	UserID   int64
+	BeforeID int64
+	MaxRows  int32
+}
+
+type ListBlockedRow struct {
+	UserID int64
+	ID     int64
+}
+
+func (q *Queries) ListBlocked(ctx context.Context, arg ListBlockedParams) ([]ListBlockedRow, error) {
+	rows, err := q.db.Query(ctx, listBlocked, arg.UserID, arg.BeforeID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListBlockedRow
+	for rows.Next() {
+		var i ListBlockedRow
+		if err := rows.Scan(&i.UserID, &i.ID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listFollowers = `-- name: ListFollowers :many
@@ -315,6 +554,44 @@ func (q *Queries) ListFollowing(ctx context.Context, arg ListFollowingParams) ([
 	return items, nil
 }
 
+const listMuted = `-- name: ListMuted :many
+SELECT muted_id AS user_id, id FROM mutes
+WHERE muter_id = $1 AND id < $2
+ORDER BY id DESC
+LIMIT $3
+`
+
+type ListMutedParams struct {
+	UserID   int64
+	BeforeID int64
+	MaxRows  int32
+}
+
+type ListMutedRow struct {
+	UserID int64
+	ID     int64
+}
+
+func (q *Queries) ListMuted(ctx context.Context, arg ListMutedParams) ([]ListMutedRow, error) {
+	rows, err := q.db.Query(ctx, listMuted, arg.UserID, arg.BeforeID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMutedRow
+	for rows.Next() {
+		var i ListMutedRow
+		if err := rows.Scan(&i.UserID, &i.ID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPopularFollowing = `-- name: ListPopularFollowing :many
 SELECT f.followee_id FROM follows f
 JOIN user_counts c ON c.user_id = f.followee_id
@@ -339,6 +616,51 @@ func (q *Queries) ListPopularFollowing(ctx context.Context, arg ListPopularFollo
 			return nil, err
 		}
 		items = append(items, followee_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockPair = `-- name: LockPair :exec
+SELECT pg_advisory_xact_lock(hashtextextended(
+    'pair:' || least($1::BIGINT, $2::BIGINT)::text || ':' || greatest($1::BIGINT, $2::BIGINT)::text, 0))
+`
+
+type LockPairParams struct {
+	A int64
+	B int64
+}
+
+// 封鎖與追蹤在同一對使用者上互斥：兩者都先取得這對使用者的交易鎖。
+func (q *Queries) LockPair(ctx context.Context, arg LockPairParams) error {
+	_, err := q.db.Exec(ctx, lockPair, arg.A, arg.B)
+	return err
+}
+
+const mutingAmong = `-- name: MutingAmong :many
+SELECT muted_id FROM mutes WHERE muter_id = $1 AND muted_id = ANY($2::BIGINT[])
+`
+
+type MutingAmongParams struct {
+	UserID  int64
+	UserIds []int64
+}
+
+func (q *Queries) MutingAmong(ctx context.Context, arg MutingAmongParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, mutingAmong, arg.UserID, arg.UserIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var muted_id int64
+		if err := rows.Scan(&muted_id); err != nil {
+			return nil, err
+		}
+		items = append(items, muted_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

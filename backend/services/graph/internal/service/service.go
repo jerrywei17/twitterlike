@@ -26,6 +26,9 @@ const (
 	DefaultPageSize     = 50
 	MaxPageSize         = 200
 	MaxRelationshipsReq = 100
+	MaxBlocks           = 10000
+	MaxMutes            = 10000
+	MaxFilterHidden     = 200
 
 	TopicGraphEvents = "graph.events.v1"
 )
@@ -34,6 +37,10 @@ var (
 	ErrNotFound        = errors.New("user not found")
 	ErrInvalidArgument = errors.New("invalid argument")
 	ErrFollowLimit     = fmt.Errorf("following limit of %d reached", MaxFollowing)
+	ErrBlockLimit      = fmt.Errorf("block limit of %d reached", MaxBlocks)
+	ErrMuteLimit       = fmt.Errorf("mute limit of %d reached", MaxMutes)
+	// ErrBlocked：雙方之間有封鎖關係。
+	ErrBlocked = errors.New("blocked")
 	// ErrUserDeleted：呼叫者的帳號已刪除（尚未過期的 access token）。
 	ErrUserDeleted = tombstone.ErrUserDeleted
 )
@@ -76,6 +83,14 @@ func (s *Service) Follow(ctx context.Context, follower, followee int64) error {
 		if !known {
 			return ErrNotFound
 		}
+		if err := q.LockPair(ctx, store.LockPairParams{A: follower, B: followee}); err != nil {
+			return err
+		}
+		if blocked, err := q.BlockedEitherWay(ctx, store.BlockedEitherWayParams{A: follower, B: followee}); err != nil {
+			return fmt.Errorf("check block: %w", err)
+		} else if blocked {
+			return ErrBlocked
+		}
 		id, err := s.ids.Next()
 		if err != nil {
 			return err
@@ -103,20 +118,25 @@ func (s *Service) Unfollow(ctx context.Context, follower, followee int64) error 
 		if err := tombstone.Guard(ctx, tx, follower); err != nil {
 			return err
 		}
-		q := store.New(tx)
-		n, err := q.DeleteFollow(ctx, store.DeleteFollowParams{FollowerID: follower, FolloweeID: followee})
-		if err != nil {
-			return fmt.Errorf("delete follow: %w", err)
-		}
-		if n == 0 {
-			return nil
-		}
-		if err := adjustCounts(ctx, q, follower, followee, -1); err != nil {
-			return err
-		}
-		return s.enqueue(ctx, tx, follower, func(eventID int64) proto.Message {
-			return &eventsv1.UserUnfollowed{EventId: eventID, FollowerId: follower, FolloweeId: followee, CreateTime: timestamppb.New(now)}
-		})
+		return s.unfollow(ctx, tx, follower, followee, now)
+	})
+}
+
+// unfollow 在 tx 中解除追蹤、修正計數並發出 UserUnfollowed；未追蹤時不動作。
+func (s *Service) unfollow(ctx context.Context, tx pgx.Tx, follower, followee int64, now time.Time) error {
+	q := store.New(tx)
+	n, err := q.DeleteFollow(ctx, store.DeleteFollowParams{FollowerID: follower, FolloweeID: followee})
+	if err != nil {
+		return fmt.Errorf("delete follow: %w", err)
+	}
+	if n == 0 {
+		return nil
+	}
+	if err := adjustCounts(ctx, q, follower, followee, -1); err != nil {
+		return err
+	}
+	return s.enqueue(ctx, tx, follower, func(eventID int64) proto.Message {
+		return &eventsv1.UserUnfollowed{EventId: eventID, FollowerId: follower, FolloweeId: followee, CreateTime: timestamppb.New(now)}
 	})
 }
 
@@ -170,7 +190,7 @@ type Page struct {
 }
 
 func (s *Service) ListFollowers(ctx context.Context, userID int64, pageSize int32, pageToken string) (Page, error) {
-	return s.list(ctx, userID, pageSize, pageToken, func(q *store.Queries, before int64, limit int32) ([]int64, []int64, error) {
+	return s.list(ctx, userID, true, pageSize, pageToken, func(q *store.Queries, before int64, limit int32) ([]int64, []int64, error) {
 		rows, err := q.ListFollowers(ctx, store.ListFollowersParams{UserID: userID, BeforeID: before, MaxRows: limit})
 		ids, cursors := make([]int64, len(rows)), make([]int64, len(rows))
 		for i, r := range rows {
@@ -181,7 +201,7 @@ func (s *Service) ListFollowers(ctx context.Context, userID int64, pageSize int3
 }
 
 func (s *Service) ListFollowing(ctx context.Context, userID int64, pageSize int32, pageToken string) (Page, error) {
-	return s.list(ctx, userID, pageSize, pageToken, func(q *store.Queries, before int64, limit int32) ([]int64, []int64, error) {
+	return s.list(ctx, userID, true, pageSize, pageToken, func(q *store.Queries, before int64, limit int32) ([]int64, []int64, error) {
 		rows, err := q.ListFollowing(ctx, store.ListFollowingParams{UserID: userID, BeforeID: before, MaxRows: limit})
 		ids, cursors := make([]int64, len(rows)), make([]int64, len(rows))
 		for i, r := range rows {
@@ -193,7 +213,8 @@ func (s *Service) ListFollowing(ctx context.Context, userID int64, pageSize int3
 
 type fetchFunc func(q *store.Queries, before int64, limit int32) (ids, cursors []int64, err error)
 
-func (s *Service) list(ctx context.Context, userID int64, pageSize int32, pageToken string, fetch fetchFunc) (Page, error) {
+// list 回傳一頁使用者；checkKnown 時 userID 不存在回 ErrNotFound。
+func (s *Service) list(ctx context.Context, userID int64, checkKnown bool, pageSize int32, pageToken string, fetch fetchFunc) (Page, error) {
 	switch {
 	case pageSize == 0:
 		pageSize = DefaultPageSize
@@ -208,8 +229,10 @@ func (s *Service) list(ctx context.Context, userID int64, pageSize int32, pageTo
 		}
 	}
 	q := store.New(s.pool)
-	if err := s.requireKnown(ctx, q, userID); err != nil {
-		return Page{}, err
+	if checkKnown {
+		if err := s.requireKnown(ctx, q, userID); err != nil {
+			return Page{}, err
+		}
 	}
 	ids, cursors, err := fetch(q, before, pageSize+1) // 多取一筆判斷是否有下一頁
 	if err != nil {
@@ -246,6 +269,9 @@ type Relationship struct {
 	UserID     int64
 	Following  bool // caller 追蹤 UserID
 	FollowedBy bool // UserID 追蹤 caller
+	Blocking   bool // caller 封鎖 UserID
+	BlockedBy  bool // UserID 封鎖 caller
+	Muting     bool // caller 靜音 UserID
 }
 
 func (s *Service) GetRelationships(ctx context.Context, caller int64, ids []int64) ([]Relationship, error) {
@@ -264,7 +290,20 @@ func (s *Service) GetRelationships(ctx context.Context, caller int64, ids []int6
 	if err != nil {
 		return nil, fmt.Errorf("followers: %w", err)
 	}
+	blocking, err := q.BlockingAmong(ctx, store.BlockingAmongParams{UserID: caller, UserIds: ids})
+	if err != nil {
+		return nil, fmt.Errorf("blocking: %w", err)
+	}
+	blockedBy, err := q.BlockedByAmong(ctx, store.BlockedByAmongParams{UserID: caller, UserIds: ids})
+	if err != nil {
+		return nil, fmt.Errorf("blocked by: %w", err)
+	}
+	muting, err := q.MutingAmong(ctx, store.MutingAmongParams{UserID: caller, UserIds: ids})
+	if err != nil {
+		return nil, fmt.Errorf("muting: %w", err)
+	}
 	fing, fby := toSet(following), toSet(followers)
+	bing, bby, ming := toSet(blocking), toSet(blockedBy), toSet(muting)
 	seen := make(map[int64]bool, len(ids))
 	out := make([]Relationship, 0, len(ids))
 	for _, id := range ids {
@@ -272,7 +311,7 @@ func (s *Service) GetRelationships(ctx context.Context, caller int64, ids []int6
 			continue
 		}
 		seen[id] = true
-		out = append(out, Relationship{UserID: id, Following: fing[id], FollowedBy: fby[id]})
+		out = append(out, Relationship{UserID: id, Following: fing[id], FollowedBy: fby[id], Blocking: bing[id], BlockedBy: bby[id], Muting: ming[id]})
 	}
 	return out, nil
 }
@@ -307,6 +346,8 @@ func (s *Service) DeleteUser(ctx context.Context, tx pgx.Tx, userID int64) error
 		q.DecrementFollowingOfFollowers,
 		q.DecrementFollowersOfFollowees,
 		q.DeleteFollowsOfUser,
+		q.DeleteBlocksOfUser,
+		q.DeleteMutesOfUser,
 		q.DeleteUserCounts,
 		q.DeleteKnownUser,
 	} {

@@ -30,6 +30,28 @@ service GraphService {
   rpc ListPopularFollowing(ListPopularFollowingRequest) returns (ListPopularFollowingResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 封鎖 user_id（需登入）。解除雙方的追蹤關係；之後雙方不能互相追蹤、回覆、按讚、轉推，
+  // 對方看不到你的貼文，雙方在首頁與通知中互不出現。已封鎖時視為成功。
+  // 封鎖自己：INVALID_ARGUMENT；對象不存在：NOT_FOUND；封鎖數達上限：FAILED_PRECONDITION。
+  rpc Block(BlockRequest) returns (BlockResponse);
+  // 解除封鎖（需登入）。未封鎖時視為成功；不會恢復追蹤關係。
+  rpc Unblock(UnblockRequest) returns (UnblockResponse);
+  // 靜音 user_id（需登入，對方不會知道）。保留追蹤關係，但首頁不再出現他的貼文，也不再收到他造成的通知。
+  rpc Mute(MuteRequest) returns (MuteResponse);
+  // 解除靜音（需登入）。
+  rpc Unmute(UnmuteRequest) returns (UnmuteResponse);
+  // 目前使用者封鎖的人，最新的在前（需登入）。
+  rpc ListBlockedUsers(ListBlockedUsersRequest) returns (ListBlockedUsersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 目前使用者靜音的人，最新的在前（需登入）。
+  rpc ListMutedUsers(ListMutedUsersRequest) returns (ListMutedUsersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // user_ids 當中，user_id 不應在首頁等動態中看到的人：user_id 封鎖或靜音的人、封鎖 user_id 的人（內部服務用）。
+  rpc FilterHiddenUsers(FilterHiddenUsersRequest) returns (FilterHiddenUsersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message FollowRequest {
@@ -94,6 +116,12 @@ message Relationship {
   bool following = 2;
   // user_id 是否追蹤目前使用者。
   bool followed_by = 3;
+  // 目前使用者是否封鎖 user_id。
+  bool blocking = 4;
+  // user_id 是否封鎖目前使用者。
+  bool blocked_by = 5;
+  // 目前使用者是否靜音 user_id。
+  bool muting = 6;
 }
 
 message ListPopularFollowingRequest {
@@ -105,4 +133,60 @@ message ListPopularFollowingRequest {
 message ListPopularFollowingResponse {
   // 不保證順序。
   repeated int64 user_ids = 1;
+}
+
+message BlockRequest {
+  int64 user_id = 1;
+}
+
+message BlockResponse {}
+
+message UnblockRequest {
+  int64 user_id = 1;
+}
+
+message UnblockResponse {}
+
+message MuteRequest {
+  int64 user_id = 1;
+}
+
+message MuteResponse {}
+
+message UnmuteRequest {
+  int64 user_id = 1;
+}
+
+message UnmuteResponse {}
+
+message ListBlockedUsersRequest {
+  // 1–200，預設 50。
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListBlockedUsersResponse {
+  repeated int64 user_ids = 1;
+  string next_page_token = 2;
+}
+
+message ListMutedUsersRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListMutedUsersResponse {
+  repeated int64 user_ids = 1;
+  string next_page_token = 2;
+}
+
+message FilterHiddenUsersRequest {
+  int64 user_id = 1;
+  // 最多 200 個。
+  repeated int64 user_ids = 2;
+}
+
+message FilterHiddenUsersResponse {
+  // user_ids 中應隱藏的人，不保證順序。
+  repeated int64 hidden_user_ids = 1;
 }

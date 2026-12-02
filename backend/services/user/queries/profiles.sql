@@ -31,3 +31,7 @@ RETURNING *;
 
 -- name: DeleteProfile :exec
 DELETE FROM profiles WHERE user_id = $1;
+
+-- 使用 profiles_handle_lower_idx。
+-- name: GetProfilesByHandles :many
+SELECT * FROM profiles WHERE lower(handle) = ANY(@handles::TEXT[]);

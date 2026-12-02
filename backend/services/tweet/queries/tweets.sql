@@ -1,6 +1,8 @@
 -- name: CreateTweet :exec
-INSERT INTO tweets (id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7);
+INSERT INTO tweets (id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id,
+                    mention_user_ids, mention_ranges)
+VALUES (@id, @author_id, @text, @created_at, @in_reply_to_tweet_id, @in_reply_to_user_id, @conversation_id,
+        @mention_user_ids::BIGINT[], @mention_ranges::INT[]);
 
 -- name: GetTweet :one
 SELECT * FROM tweets WHERE id = $1;
@@ -135,3 +137,24 @@ SELECT tweet_id FROM likes WHERE user_id = @user_id AND tweet_id = ANY(@tweet_id
 -- name: RetweetedAmong :many
 SELECT retweet_of_tweet_id FROM tweets
 WHERE author_id = @user_id AND retweet_of_tweet_id = ANY(@tweet_ids::BIGINT[]) AND retweet_of_tweet_id <> 0;
+
+-- name: InsertBlock :exec
+INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1, $2) ON CONFLICT DO NOTHING;
+
+-- name: DeleteBlock :exec
+DELETE FROM blocks WHERE blocker_id = $1 AND blocked_id = $2;
+
+-- name: BlockedEitherWay :one
+SELECT EXISTS (
+    SELECT 1 FROM blocks
+    WHERE (blocker_id = @a AND blocked_id = @b) OR (blocker_id = @b AND blocked_id = @a)
+);
+
+-- user_ids 中與 user_id 之間有封鎖關係（任一方向）的人。
+-- name: BlockRelatedAmong :many
+SELECT b.blocked_id AS user_id FROM blocks b WHERE b.blocker_id = @user_id AND b.blocked_id = ANY(@user_ids::BIGINT[])
+UNION
+SELECT b.blocker_id FROM blocks b WHERE b.blocked_id = @user_id AND b.blocker_id = ANY(@user_ids::BIGINT[]);
+
+-- name: DeleteBlocksOfUser :exec
+DELETE FROM blocks WHERE blocker_id = @user_id OR blocked_id = @user_id;

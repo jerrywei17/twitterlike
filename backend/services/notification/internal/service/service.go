@@ -73,7 +73,11 @@ func (s *Service) Notify(ctx context.Context, e Event) error {
 		} else if err != nil {
 			return err
 		}
-		return store.New(tx).InsertNotification(ctx, store.InsertNotificationParams{
+		q := store.New(tx)
+		if hidden, err := q.IsHidden(ctx, store.IsHiddenParams{UserID: e.Recipient, ActorID: e.Actor}); err != nil || hidden {
+			return err
+		}
+		return q.InsertNotification(ctx, store.InsertNotificationParams{
 			ID: e.ID, RecipientID: e.Recipient, Type: int16(e.Type), ActorID: e.Actor,
 			TweetID: e.TweetID, SourceTweetID: e.SourceTweetID, CreatedAt: e.Time.UTC(),
 		})
@@ -107,7 +111,50 @@ func (s *Service) DeleteUser(ctx context.Context, userID int64) error {
 			break
 		}
 	}
+	if err := q.DeleteHiddenOfUser(ctx, userID); err != nil {
+		return err
+	}
 	return q.DeleteReadState(ctx, userID)
+}
+
+// hidden_actors.reason
+const (
+	reasonBlocking  = 1
+	reasonBlockedBy = 2
+	reasonMuting    = 3
+)
+
+// Block：blocker 封鎖 blocked。雙方不再收到對方造成的通知，既有的也一併刪除。
+func (s *Service) Block(ctx context.Context, blocker, blocked int64) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := store.New(tx)
+		if err := q.InsertHidden(ctx, store.InsertHiddenParams{UserID: blocker, ActorID: blocked, Reason: reasonBlocking}); err != nil {
+			return err
+		}
+		if err := q.InsertHidden(ctx, store.InsertHiddenParams{UserID: blocked, ActorID: blocker, Reason: reasonBlockedBy}); err != nil {
+			return err
+		}
+		return q.DeleteNotificationsBetween(ctx, store.DeleteNotificationsBetweenParams{A: blocker, B: blocked})
+	})
+}
+
+func (s *Service) Unblock(ctx context.Context, blocker, blocked int64) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := store.New(tx)
+		if err := q.DeleteHidden(ctx, store.DeleteHiddenParams{UserID: blocker, ActorID: blocked, Reason: reasonBlocking}); err != nil {
+			return err
+		}
+		return q.DeleteHidden(ctx, store.DeleteHiddenParams{UserID: blocked, ActorID: blocker, Reason: reasonBlockedBy})
+	})
+}
+
+// Mute：muter 不再看到 muted 造成的通知（既有的保留，解除靜音後恢復顯示）。
+func (s *Service) Mute(ctx context.Context, muter, muted int64) error {
+	return store.New(s.pool).InsertHidden(ctx, store.InsertHiddenParams{UserID: muter, ActorID: muted, Reason: reasonMuting})
+}
+
+func (s *Service) Unmute(ctx context.Context, muter, muted int64) error {
+	return store.New(s.pool).DeleteHidden(ctx, store.DeleteHiddenParams{UserID: muter, ActorID: muted, Reason: reasonMuting})
 }
 
 // Page 是一頁通知。

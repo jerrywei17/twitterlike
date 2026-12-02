@@ -1,4 +1,5 @@
 // Package events 把其他服務的事件轉成通知。所有操作都是冪等的（通知 ID 即事件 ID），不需要 inbox 去重。
+// 封鎖／靜音事件依封鎖者分區、依序到達，直接套用即可。
 package events
 
 import (
@@ -40,20 +41,47 @@ func Handlers(svc *service.Service) map[string]consumer.Handler {
 			return svc.Retract(ctx, ev.GetTweetAuthorId(), notificationv1.NotificationType_NOTIFICATION_TYPE_LIKE, ev.GetUserId(), ev.GetTweetId())
 		}),
 		name(&eventsv1.TweetCreated{}): decode(func(ctx context.Context, ev *eventsv1.TweetCreated) error {
-			e := service.Event{ID: ev.GetEventId(), Actor: ev.GetAuthorId(), SourceTweetID: ev.GetTweetId(), Time: ev.GetCreateTime().AsTime()}
-			switch {
-			case ev.GetRetweetOfTweetId() != 0:
+			base := service.Event{ID: ev.GetEventId(), Actor: ev.GetAuthorId(), SourceTweetID: ev.GetTweetId(), Time: ev.GetCreateTime().AsTime()}
+			if ev.GetRetweetOfTweetId() != 0 {
+				e := base
 				e.Recipient, e.Type, e.TweetID = ev.GetRetweetOfUserId(), notificationv1.NotificationType_NOTIFICATION_TYPE_RETWEET, ev.GetRetweetOfTweetId()
-			case ev.GetInReplyToTweetId() != 0:
-				e.Recipient, e.Type, e.TweetID = ev.GetInReplyToUserId(), notificationv1.NotificationType_NOTIFICATION_TYPE_REPLY, ev.GetTweetId()
-			default:
-				return nil
+				return svc.Notify(ctx, e)
 			}
-			return svc.Notify(ctx, e)
+			if ev.GetInReplyToTweetId() != 0 {
+				e := base
+				e.Recipient, e.Type, e.TweetID = ev.GetInReplyToUserId(), notificationv1.NotificationType_NOTIFICATION_TYPE_REPLY, ev.GetTweetId()
+				if err := svc.Notify(ctx, e); err != nil {
+					return err
+				}
+			}
+			// 被回覆者已收到 REPLY，不再重複通知提及。
+			for _, uid := range ev.GetMentionedUserIds() {
+				if uid == ev.GetInReplyToUserId() {
+					continue
+				}
+				e := base
+				e.Recipient, e.Type, e.TweetID = uid, notificationv1.NotificationType_NOTIFICATION_TYPE_MENTION, ev.GetTweetId()
+				if err := svc.Notify(ctx, e); err != nil {
+					return err
+				}
+			}
+			return nil
 		}),
 		// 刪除貼文：移除以它為對象（按讚、轉推、回覆本身）或由它產生（轉推列、回覆）的通知。
 		name(&eventsv1.TweetDeleted{}): decode(func(ctx context.Context, ev *eventsv1.TweetDeleted) error {
 			return svc.RetractTweet(ctx, ev.GetTweetId())
+		}),
+		name(&eventsv1.UserBlocked{}): decode(func(ctx context.Context, ev *eventsv1.UserBlocked) error {
+			return svc.Block(ctx, ev.GetBlockerId(), ev.GetBlockedId())
+		}),
+		name(&eventsv1.UserUnblocked{}): decode(func(ctx context.Context, ev *eventsv1.UserUnblocked) error {
+			return svc.Unblock(ctx, ev.GetBlockerId(), ev.GetBlockedId())
+		}),
+		name(&eventsv1.UserMuted{}): decode(func(ctx context.Context, ev *eventsv1.UserMuted) error {
+			return svc.Mute(ctx, ev.GetMuterId(), ev.GetMutedId())
+		}),
+		name(&eventsv1.UserUnmuted{}): decode(func(ctx context.Context, ev *eventsv1.UserUnmuted) error {
+			return svc.Unmute(ctx, ev.GetMuterId(), ev.GetMutedId())
 		}),
 		name(&eventsv1.UserDeleted{}): decode(func(ctx context.Context, ev *eventsv1.UserDeleted) error {
 			return svc.DeleteUser(ctx, ev.GetUserId())

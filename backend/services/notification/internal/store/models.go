@@ -13,6 +13,12 @@ type DeletedUser struct {
 	DeletedAt time.Time
 }
 
+type HiddenActor struct {
+	UserID  int64
+	ActorID int64
+	Reason  int16
+}
+
 type Notification struct {
 	ID            int64
 	RecipientID   int64

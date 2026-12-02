@@ -600,7 +600,13 @@ type Relationship struct {
 	// 目前使用者是否追蹤 user_id。
 	Following bool `protobuf:"varint,2,opt,name=following,proto3" json:"following,omitempty"`
 	// user_id 是否追蹤目前使用者。
-	FollowedBy    bool `protobuf:"varint,3,opt,name=followed_by,json=followedBy,proto3" json:"followed_by,omitempty"`
+	FollowedBy bool `protobuf:"varint,3,opt,name=followed_by,json=followedBy,proto3" json:"followed_by,omitempty"`
+	// 目前使用者是否封鎖 user_id。
+	Blocking bool `protobuf:"varint,4,opt,name=blocking,proto3" json:"blocking,omitempty"`
+	// user_id 是否封鎖目前使用者。
+	BlockedBy bool `protobuf:"varint,5,opt,name=blocked_by,json=blockedBy,proto3" json:"blocked_by,omitempty"`
+	// 目前使用者是否靜音 user_id。
+	Muting        bool `protobuf:"varint,6,opt,name=muting,proto3" json:"muting,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -652,6 +658,27 @@ func (x *Relationship) GetFollowing() bool {
 func (x *Relationship) GetFollowedBy() bool {
 	if x != nil {
 		return x.FollowedBy
+	}
+	return false
+}
+
+func (x *Relationship) GetBlocking() bool {
+	if x != nil {
+		return x.Blocking
+	}
+	return false
+}
+
+func (x *Relationship) GetBlockedBy() bool {
+	if x != nil {
+		return x.BlockedBy
+	}
+	return false
+}
+
+func (x *Relationship) GetMuting() bool {
+	if x != nil {
+		return x.Muting
 	}
 	return false
 }
@@ -754,6 +781,633 @@ func (x *ListPopularFollowingResponse) GetUserIds() []int64 {
 	return nil
 }
 
+type BlockRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BlockRequest) Reset() {
+	*x = BlockRequest{}
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BlockRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BlockRequest) ProtoMessage() {}
+
+func (x *BlockRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BlockRequest.ProtoReflect.Descriptor instead.
+func (*BlockRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *BlockRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+type BlockResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BlockResponse) Reset() {
+	*x = BlockResponse{}
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BlockResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BlockResponse) ProtoMessage() {}
+
+func (x *BlockResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BlockResponse.ProtoReflect.Descriptor instead.
+func (*BlockResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{16}
+}
+
+type UnblockRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnblockRequest) Reset() {
+	*x = UnblockRequest{}
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnblockRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnblockRequest) ProtoMessage() {}
+
+func (x *UnblockRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnblockRequest.ProtoReflect.Descriptor instead.
+func (*UnblockRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *UnblockRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+type UnblockResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnblockResponse) Reset() {
+	*x = UnblockResponse{}
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnblockResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnblockResponse) ProtoMessage() {}
+
+func (x *UnblockResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnblockResponse.ProtoReflect.Descriptor instead.
+func (*UnblockResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{18}
+}
+
+type MuteRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MuteRequest) Reset() {
+	*x = MuteRequest{}
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MuteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MuteRequest) ProtoMessage() {}
+
+func (x *MuteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MuteRequest.ProtoReflect.Descriptor instead.
+func (*MuteRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *MuteRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+type MuteResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MuteResponse) Reset() {
+	*x = MuteResponse{}
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MuteResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MuteResponse) ProtoMessage() {}
+
+func (x *MuteResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MuteResponse.ProtoReflect.Descriptor instead.
+func (*MuteResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{20}
+}
+
+type UnmuteRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnmuteRequest) Reset() {
+	*x = UnmuteRequest{}
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnmuteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnmuteRequest) ProtoMessage() {}
+
+func (x *UnmuteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnmuteRequest.ProtoReflect.Descriptor instead.
+func (*UnmuteRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *UnmuteRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+type UnmuteResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnmuteResponse) Reset() {
+	*x = UnmuteResponse{}
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnmuteResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnmuteResponse) ProtoMessage() {}
+
+func (x *UnmuteResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnmuteResponse.ProtoReflect.Descriptor instead.
+func (*UnmuteResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{22}
+}
+
+type ListBlockedUsersRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 1–200，預設 50。
+	PageSize      int32  `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken     string `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBlockedUsersRequest) Reset() {
+	*x = ListBlockedUsersRequest{}
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBlockedUsersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBlockedUsersRequest) ProtoMessage() {}
+
+func (x *ListBlockedUsersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBlockedUsersRequest.ProtoReflect.Descriptor instead.
+func (*ListBlockedUsersRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ListBlockedUsersRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListBlockedUsersRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+type ListBlockedUsersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserIds       []int64                `protobuf:"varint,1,rep,packed,name=user_ids,json=userIds,proto3" json:"user_ids,omitempty"`
+	NextPageToken string                 `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBlockedUsersResponse) Reset() {
+	*x = ListBlockedUsersResponse{}
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBlockedUsersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBlockedUsersResponse) ProtoMessage() {}
+
+func (x *ListBlockedUsersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBlockedUsersResponse.ProtoReflect.Descriptor instead.
+func (*ListBlockedUsersResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ListBlockedUsersResponse) GetUserIds() []int64 {
+	if x != nil {
+		return x.UserIds
+	}
+	return nil
+}
+
+func (x *ListBlockedUsersResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+type ListMutedUsersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PageSize      int32                  `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken     string                 `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMutedUsersRequest) Reset() {
+	*x = ListMutedUsersRequest{}
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMutedUsersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMutedUsersRequest) ProtoMessage() {}
+
+func (x *ListMutedUsersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMutedUsersRequest.ProtoReflect.Descriptor instead.
+func (*ListMutedUsersRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *ListMutedUsersRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListMutedUsersRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+type ListMutedUsersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserIds       []int64                `protobuf:"varint,1,rep,packed,name=user_ids,json=userIds,proto3" json:"user_ids,omitempty"`
+	NextPageToken string                 `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMutedUsersResponse) Reset() {
+	*x = ListMutedUsersResponse{}
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMutedUsersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMutedUsersResponse) ProtoMessage() {}
+
+func (x *ListMutedUsersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMutedUsersResponse.ProtoReflect.Descriptor instead.
+func (*ListMutedUsersResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *ListMutedUsersResponse) GetUserIds() []int64 {
+	if x != nil {
+		return x.UserIds
+	}
+	return nil
+}
+
+func (x *ListMutedUsersResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+type FilterHiddenUsersRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	UserId int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// 最多 200 個。
+	UserIds       []int64 `protobuf:"varint,2,rep,packed,name=user_ids,json=userIds,proto3" json:"user_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FilterHiddenUsersRequest) Reset() {
+	*x = FilterHiddenUsersRequest{}
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FilterHiddenUsersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FilterHiddenUsersRequest) ProtoMessage() {}
+
+func (x *FilterHiddenUsersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FilterHiddenUsersRequest.ProtoReflect.Descriptor instead.
+func (*FilterHiddenUsersRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *FilterHiddenUsersRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *FilterHiddenUsersRequest) GetUserIds() []int64 {
+	if x != nil {
+		return x.UserIds
+	}
+	return nil
+}
+
+type FilterHiddenUsersResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// user_ids 中應隱藏的人，不保證順序。
+	HiddenUserIds []int64 `protobuf:"varint,1,rep,packed,name=hidden_user_ids,json=hiddenUserIds,proto3" json:"hidden_user_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FilterHiddenUsersResponse) Reset() {
+	*x = FilterHiddenUsersResponse{}
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FilterHiddenUsersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FilterHiddenUsersResponse) ProtoMessage() {}
+
+func (x *FilterHiddenUsersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FilterHiddenUsersResponse.ProtoReflect.Descriptor instead.
+func (*FilterHiddenUsersResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *FilterHiddenUsersResponse) GetHiddenUserIds() []int64 {
+	if x != nil {
+		return x.HiddenUserIds
+	}
+	return nil
+}
+
 var File_twitterlike_graph_v1_graph_proto protoreflect.FileDescriptor
 
 const file_twitterlike_graph_v1_graph_proto_rawDesc = "" +
@@ -789,17 +1443,52 @@ const file_twitterlike_graph_v1_graph_proto_rawDesc = "" +
 	"\x17GetRelationshipsRequest\x12\x19\n" +
 	"\buser_ids\x18\x01 \x03(\x03R\auserIds\"d\n" +
 	"\x18GetRelationshipsResponse\x12H\n" +
-	"\rrelationships\x18\x01 \x03(\v2\".twitterlike.graph.v1.RelationshipR\rrelationships\"f\n" +
+	"\rrelationships\x18\x01 \x03(\v2\".twitterlike.graph.v1.RelationshipR\rrelationships\"\xb9\x01\n" +
 	"\fRelationship\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1c\n" +
 	"\tfollowing\x18\x02 \x01(\bR\tfollowing\x12\x1f\n" +
 	"\vfollowed_by\x18\x03 \x01(\bR\n" +
-	"followedBy\"f\n" +
+	"followedBy\x12\x1a\n" +
+	"\bblocking\x18\x04 \x01(\bR\bblocking\x12\x1d\n" +
+	"\n" +
+	"blocked_by\x18\x05 \x01(\bR\tblockedBy\x12\x16\n" +
+	"\x06muting\x18\x06 \x01(\bR\x06muting\"f\n" +
 	"\x1bListPopularFollowingRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12.\n" +
 	"\x13min_followers_count\x18\x02 \x01(\x03R\x11minFollowersCount\"9\n" +
 	"\x1cListPopularFollowingResponse\x12\x19\n" +
-	"\buser_ids\x18\x01 \x03(\x03R\auserIds2\x8e\x06\n" +
+	"\buser_ids\x18\x01 \x03(\x03R\auserIds\"'\n" +
+	"\fBlockRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\"\x0f\n" +
+	"\rBlockResponse\")\n" +
+	"\x0eUnblockRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\"\x11\n" +
+	"\x0fUnblockResponse\"&\n" +
+	"\vMuteRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\"\x0e\n" +
+	"\fMuteResponse\"(\n" +
+	"\rUnmuteRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\"\x10\n" +
+	"\x0eUnmuteResponse\"U\n" +
+	"\x17ListBlockedUsersRequest\x12\x1b\n" +
+	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x02 \x01(\tR\tpageToken\"]\n" +
+	"\x18ListBlockedUsersResponse\x12\x19\n" +
+	"\buser_ids\x18\x01 \x03(\x03R\auserIds\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"S\n" +
+	"\x15ListMutedUsersRequest\x12\x1b\n" +
+	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x02 \x01(\tR\tpageToken\"[\n" +
+	"\x16ListMutedUsersResponse\x12\x19\n" +
+	"\buser_ids\x18\x01 \x03(\x03R\auserIds\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"N\n" +
+	"\x18FilterHiddenUsersRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x19\n" +
+	"\buser_ids\x18\x02 \x03(\x03R\auserIds\"C\n" +
+	"\x19FilterHiddenUsersResponse\x12&\n" +
+	"\x0fhidden_user_ids\x18\x01 \x03(\x03R\rhiddenUserIds2\xc1\v\n" +
 	"\fGraphService\x12S\n" +
 	"\x06Follow\x12#.twitterlike.graph.v1.FollowRequest\x1a$.twitterlike.graph.v1.FollowResponse\x12Y\n" +
 	"\bUnfollow\x12%.twitterlike.graph.v1.UnfollowRequest\x1a&.twitterlike.graph.v1.UnfollowResponse\x12m\n" +
@@ -807,7 +1496,14 @@ const file_twitterlike_graph_v1_graph_proto_rawDesc = "" +
 	"\rListFollowing\x12*.twitterlike.graph.v1.ListFollowingRequest\x1a+.twitterlike.graph.v1.ListFollowingResponse\"\x03\x90\x02\x01\x12s\n" +
 	"\x0fGetFollowCounts\x12,.twitterlike.graph.v1.GetFollowCountsRequest\x1a-.twitterlike.graph.v1.GetFollowCountsResponse\"\x03\x90\x02\x01\x12v\n" +
 	"\x10GetRelationships\x12-.twitterlike.graph.v1.GetRelationshipsRequest\x1a..twitterlike.graph.v1.GetRelationshipsResponse\"\x03\x90\x02\x01\x12\x82\x01\n" +
-	"\x14ListPopularFollowing\x121.twitterlike.graph.v1.ListPopularFollowingRequest\x1a2.twitterlike.graph.v1.ListPopularFollowingResponse\"\x03\x90\x02\x01B\xd9\x01\n" +
+	"\x14ListPopularFollowing\x121.twitterlike.graph.v1.ListPopularFollowingRequest\x1a2.twitterlike.graph.v1.ListPopularFollowingResponse\"\x03\x90\x02\x01\x12P\n" +
+	"\x05Block\x12\".twitterlike.graph.v1.BlockRequest\x1a#.twitterlike.graph.v1.BlockResponse\x12V\n" +
+	"\aUnblock\x12$.twitterlike.graph.v1.UnblockRequest\x1a%.twitterlike.graph.v1.UnblockResponse\x12M\n" +
+	"\x04Mute\x12!.twitterlike.graph.v1.MuteRequest\x1a\".twitterlike.graph.v1.MuteResponse\x12S\n" +
+	"\x06Unmute\x12#.twitterlike.graph.v1.UnmuteRequest\x1a$.twitterlike.graph.v1.UnmuteResponse\x12v\n" +
+	"\x10ListBlockedUsers\x12-.twitterlike.graph.v1.ListBlockedUsersRequest\x1a..twitterlike.graph.v1.ListBlockedUsersResponse\"\x03\x90\x02\x01\x12p\n" +
+	"\x0eListMutedUsers\x12+.twitterlike.graph.v1.ListMutedUsersRequest\x1a,.twitterlike.graph.v1.ListMutedUsersResponse\"\x03\x90\x02\x01\x12y\n" +
+	"\x11FilterHiddenUsers\x12..twitterlike.graph.v1.FilterHiddenUsersRequest\x1a/.twitterlike.graph.v1.FilterHiddenUsersResponse\"\x03\x90\x02\x01B\xd9\x01\n" +
 	"\x18com.twitterlike.graph.v1B\n" +
 	"GraphProtoP\x01Z?github.com/twitterlike/backend/gen/twitterlike/graph/v1;graphv1\xa2\x02\x03TGX\xaa\x02\x14Twitterlike.Graph.V1\xca\x02\x14Twitterlike\\Graph\\V1\xe2\x02 Twitterlike\\Graph\\V1\\GPBMetadata\xea\x02\x16Twitterlike::Graph::V1b\x06proto3"
 
@@ -823,7 +1519,7 @@ func file_twitterlike_graph_v1_graph_proto_rawDescGZIP() []byte {
 	return file_twitterlike_graph_v1_graph_proto_rawDescData
 }
 
-var file_twitterlike_graph_v1_graph_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_twitterlike_graph_v1_graph_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_twitterlike_graph_v1_graph_proto_goTypes = []any{
 	(*FollowRequest)(nil),                // 0: twitterlike.graph.v1.FollowRequest
 	(*FollowResponse)(nil),               // 1: twitterlike.graph.v1.FollowResponse
@@ -840,6 +1536,20 @@ var file_twitterlike_graph_v1_graph_proto_goTypes = []any{
 	(*Relationship)(nil),                 // 12: twitterlike.graph.v1.Relationship
 	(*ListPopularFollowingRequest)(nil),  // 13: twitterlike.graph.v1.ListPopularFollowingRequest
 	(*ListPopularFollowingResponse)(nil), // 14: twitterlike.graph.v1.ListPopularFollowingResponse
+	(*BlockRequest)(nil),                 // 15: twitterlike.graph.v1.BlockRequest
+	(*BlockResponse)(nil),                // 16: twitterlike.graph.v1.BlockResponse
+	(*UnblockRequest)(nil),               // 17: twitterlike.graph.v1.UnblockRequest
+	(*UnblockResponse)(nil),              // 18: twitterlike.graph.v1.UnblockResponse
+	(*MuteRequest)(nil),                  // 19: twitterlike.graph.v1.MuteRequest
+	(*MuteResponse)(nil),                 // 20: twitterlike.graph.v1.MuteResponse
+	(*UnmuteRequest)(nil),                // 21: twitterlike.graph.v1.UnmuteRequest
+	(*UnmuteResponse)(nil),               // 22: twitterlike.graph.v1.UnmuteResponse
+	(*ListBlockedUsersRequest)(nil),      // 23: twitterlike.graph.v1.ListBlockedUsersRequest
+	(*ListBlockedUsersResponse)(nil),     // 24: twitterlike.graph.v1.ListBlockedUsersResponse
+	(*ListMutedUsersRequest)(nil),        // 25: twitterlike.graph.v1.ListMutedUsersRequest
+	(*ListMutedUsersResponse)(nil),       // 26: twitterlike.graph.v1.ListMutedUsersResponse
+	(*FilterHiddenUsersRequest)(nil),     // 27: twitterlike.graph.v1.FilterHiddenUsersRequest
+	(*FilterHiddenUsersResponse)(nil),    // 28: twitterlike.graph.v1.FilterHiddenUsersResponse
 }
 var file_twitterlike_graph_v1_graph_proto_depIdxs = []int32{
 	12, // 0: twitterlike.graph.v1.GetRelationshipsResponse.relationships:type_name -> twitterlike.graph.v1.Relationship
@@ -850,15 +1560,29 @@ var file_twitterlike_graph_v1_graph_proto_depIdxs = []int32{
 	8,  // 5: twitterlike.graph.v1.GraphService.GetFollowCounts:input_type -> twitterlike.graph.v1.GetFollowCountsRequest
 	10, // 6: twitterlike.graph.v1.GraphService.GetRelationships:input_type -> twitterlike.graph.v1.GetRelationshipsRequest
 	13, // 7: twitterlike.graph.v1.GraphService.ListPopularFollowing:input_type -> twitterlike.graph.v1.ListPopularFollowingRequest
-	1,  // 8: twitterlike.graph.v1.GraphService.Follow:output_type -> twitterlike.graph.v1.FollowResponse
-	3,  // 9: twitterlike.graph.v1.GraphService.Unfollow:output_type -> twitterlike.graph.v1.UnfollowResponse
-	5,  // 10: twitterlike.graph.v1.GraphService.ListFollowers:output_type -> twitterlike.graph.v1.ListFollowersResponse
-	7,  // 11: twitterlike.graph.v1.GraphService.ListFollowing:output_type -> twitterlike.graph.v1.ListFollowingResponse
-	9,  // 12: twitterlike.graph.v1.GraphService.GetFollowCounts:output_type -> twitterlike.graph.v1.GetFollowCountsResponse
-	11, // 13: twitterlike.graph.v1.GraphService.GetRelationships:output_type -> twitterlike.graph.v1.GetRelationshipsResponse
-	14, // 14: twitterlike.graph.v1.GraphService.ListPopularFollowing:output_type -> twitterlike.graph.v1.ListPopularFollowingResponse
-	8,  // [8:15] is the sub-list for method output_type
-	1,  // [1:8] is the sub-list for method input_type
+	15, // 8: twitterlike.graph.v1.GraphService.Block:input_type -> twitterlike.graph.v1.BlockRequest
+	17, // 9: twitterlike.graph.v1.GraphService.Unblock:input_type -> twitterlike.graph.v1.UnblockRequest
+	19, // 10: twitterlike.graph.v1.GraphService.Mute:input_type -> twitterlike.graph.v1.MuteRequest
+	21, // 11: twitterlike.graph.v1.GraphService.Unmute:input_type -> twitterlike.graph.v1.UnmuteRequest
+	23, // 12: twitterlike.graph.v1.GraphService.ListBlockedUsers:input_type -> twitterlike.graph.v1.ListBlockedUsersRequest
+	25, // 13: twitterlike.graph.v1.GraphService.ListMutedUsers:input_type -> twitterlike.graph.v1.ListMutedUsersRequest
+	27, // 14: twitterlike.graph.v1.GraphService.FilterHiddenUsers:input_type -> twitterlike.graph.v1.FilterHiddenUsersRequest
+	1,  // 15: twitterlike.graph.v1.GraphService.Follow:output_type -> twitterlike.graph.v1.FollowResponse
+	3,  // 16: twitterlike.graph.v1.GraphService.Unfollow:output_type -> twitterlike.graph.v1.UnfollowResponse
+	5,  // 17: twitterlike.graph.v1.GraphService.ListFollowers:output_type -> twitterlike.graph.v1.ListFollowersResponse
+	7,  // 18: twitterlike.graph.v1.GraphService.ListFollowing:output_type -> twitterlike.graph.v1.ListFollowingResponse
+	9,  // 19: twitterlike.graph.v1.GraphService.GetFollowCounts:output_type -> twitterlike.graph.v1.GetFollowCountsResponse
+	11, // 20: twitterlike.graph.v1.GraphService.GetRelationships:output_type -> twitterlike.graph.v1.GetRelationshipsResponse
+	14, // 21: twitterlike.graph.v1.GraphService.ListPopularFollowing:output_type -> twitterlike.graph.v1.ListPopularFollowingResponse
+	16, // 22: twitterlike.graph.v1.GraphService.Block:output_type -> twitterlike.graph.v1.BlockResponse
+	18, // 23: twitterlike.graph.v1.GraphService.Unblock:output_type -> twitterlike.graph.v1.UnblockResponse
+	20, // 24: twitterlike.graph.v1.GraphService.Mute:output_type -> twitterlike.graph.v1.MuteResponse
+	22, // 25: twitterlike.graph.v1.GraphService.Unmute:output_type -> twitterlike.graph.v1.UnmuteResponse
+	24, // 26: twitterlike.graph.v1.GraphService.ListBlockedUsers:output_type -> twitterlike.graph.v1.ListBlockedUsersResponse
+	26, // 27: twitterlike.graph.v1.GraphService.ListMutedUsers:output_type -> twitterlike.graph.v1.ListMutedUsersResponse
+	28, // 28: twitterlike.graph.v1.GraphService.FilterHiddenUsers:output_type -> twitterlike.graph.v1.FilterHiddenUsersResponse
+	15, // [15:29] is the sub-list for method output_type
+	1,  // [1:15] is the sub-list for method input_type
 	1,  // [1:1] is the sub-list for extension type_name
 	1,  // [1:1] is the sub-list for extension extendee
 	0,  // [0:1] is the sub-list for field type_name
@@ -875,7 +1599,7 @@ func file_twitterlike_graph_v1_graph_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_graph_v1_graph_proto_rawDesc), len(file_twitterlike_graph_v1_graph_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   29,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

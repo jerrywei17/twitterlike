@@ -2,6 +2,8 @@ package events
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"testing"
 
 	"google.golang.org/protobuf/proto"
@@ -174,5 +176,85 @@ func TestPagination(t *testing.T) {
 	}
 	if _, err := svc.List(ctx, 1, 0, "junk"); err == nil {
 		t.Error("bad token accepted")
+	}
+}
+
+func TestMentionsBlocksMutes(t *testing.T) {
+	pool := pgtest.New(t, migrations.FS)
+	f := &fakes{missingUsers: map[int64]bool{}, missingTweets: map[int64]bool{}}
+	svc := service.New(pool, f, f)
+	hs := Handlers(svc)
+	ctx := context.Background()
+	var nextID int64 = 5000
+	id := func() int64 { nextID++; return nextID }
+	now := timestamppb.Now()
+	handle := func(m proto.Message) {
+		t.Helper()
+		b, _ := proto.Marshal(m)
+		e := consumer.Event{Type: string(proto.MessageName(m)), Payload: b}
+		if err := hs[e.Type](ctx, e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	types := func(user int64) []string {
+		t.Helper()
+		p, err := svc.List(ctx, user, 0, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, n := range p.Notifications {
+			out = append(out, fmt.Sprintf("%s:%d", n.GetType().String()[len("NOTIFICATION_TYPE_"):], n.GetActor().GetUserId()))
+		}
+		return out
+	}
+	expect := func(user int64, want ...string) {
+		t.Helper()
+		if got := types(user); !slices.Equal(got, want) {
+			t.Fatalf("user %d: got %v, want %v", user, got, want)
+		}
+	}
+
+	// 2 回覆 1 並提及 1、3、2 自己：1 只收到 REPLY，3 收到 MENTION，自己不通知；同一事件產生多則通知
+	handle(&eventsv1.TweetCreated{EventId: id(), TweetId: 10, AuthorId: 2, InReplyToTweetId: 1, InReplyToUserId: 1,
+		MentionedUserIds: []int64{1, 3, 2}, CreateTime: now})
+	expect(1, "REPLY:2")
+	expect(3, "MENTION:2")
+
+	// 3 靜音 2：通知隱藏、新的不產生；解除後舊的恢復
+	handle(&eventsv1.UserMuted{EventId: id(), MuterId: 3, MutedId: 2})
+	handle(&eventsv1.TweetCreated{EventId: id(), TweetId: 11, AuthorId: 2, MentionedUserIds: []int64{3}, CreateTime: now})
+	expect(3)
+	if n, _ := svc.UnreadCount(ctx, 3); n != 0 {
+		t.Errorf("unread while muted = %d", n)
+	}
+	handle(&eventsv1.UserUnmuted{EventId: id(), MuterId: 3, MutedId: 2})
+	expect(3, "MENTION:2")
+
+	// 1 封鎖 2：雙方既有通知刪除，之後互不通知；解除封鎖後恢復產生
+	handle(&eventsv1.UserFollowed{EventId: id(), FollowerId: 1, FolloweeId: 2, CreateTime: now})
+	handle(&eventsv1.UserBlocked{EventId: id(), BlockerId: 1, BlockedId: 2})
+	expect(1)
+	expect(2)
+	handle(&eventsv1.TweetLiked{EventId: id(), TweetId: 20, TweetAuthorId: 1, UserId: 2, CreateTime: now})
+	handle(&eventsv1.TweetLiked{EventId: id(), TweetId: 21, TweetAuthorId: 2, UserId: 1, CreateTime: now})
+	expect(1)
+	expect(2)
+	// 2 也封鎖 1，之後 1 解除：2 的封鎖仍有效
+	handle(&eventsv1.UserBlocked{EventId: id(), BlockerId: 2, BlockedId: 1})
+	handle(&eventsv1.UserUnblocked{EventId: id(), BlockerId: 1, BlockedId: 2})
+	handle(&eventsv1.TweetLiked{EventId: id(), TweetId: 22, TweetAuthorId: 1, UserId: 2, CreateTime: now})
+	expect(1)
+	handle(&eventsv1.UserUnblocked{EventId: id(), BlockerId: 2, BlockedId: 1})
+	handle(&eventsv1.TweetLiked{EventId: id(), TweetId: 23, TweetAuthorId: 1, UserId: 2, CreateTime: now})
+	expect(1, "LIKE:2")
+
+	// 帳號刪除清除封鎖／靜音副本
+	handle(&eventsv1.UserMuted{EventId: id(), MuterId: 4, MutedId: 3})
+	handle(&eventsv1.UserDeleted{EventId: id(), UserId: 3})
+	var left int
+	_ = pool.QueryRow(ctx, `SELECT count(*) FROM hidden_actors WHERE user_id = 3 OR actor_id = 3`).Scan(&left)
+	if left != 0 {
+		t.Errorf("hidden rows of deleted user = %d", left)
 	}
 }
