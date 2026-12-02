@@ -42,6 +42,11 @@ const (
 	AuthServiceRefreshTokenProcedure = "/twitterlike.auth.v1.AuthService/RefreshToken"
 	// AuthServiceLogoutProcedure is the fully-qualified name of the AuthService's Logout RPC.
 	AuthServiceLogoutProcedure = "/twitterlike.auth.v1.AuthService/Logout"
+	// AuthServiceSignInWithGoogleProcedure is the fully-qualified name of the AuthService's
+	// SignInWithGoogle RPC.
+	AuthServiceSignInWithGoogleProcedure = "/twitterlike.auth.v1.AuthService/SignInWithGoogle"
+	// AuthServiceLinkGoogleProcedure is the fully-qualified name of the AuthService's LinkGoogle RPC.
+	AuthServiceLinkGoogleProcedure = "/twitterlike.auth.v1.AuthService/LinkGoogle"
 )
 
 // AuthServiceClient is a client for the twitterlike.auth.v1.AuthService service.
@@ -55,6 +60,17 @@ type AuthServiceClient interface {
 	RefreshToken(context.Context, *v1.RefreshTokenRequest) (*v1.RefreshTokenResponse, error)
 	// 登出：撤銷此 refresh token 所屬的登入工作階段。對無效 token 也回傳成功。
 	Logout(context.Context, *v1.LogoutRequest) (*v1.LogoutResponse, error)
+	// 以 Google ID token 登入；Google 帳號第一次使用時自動建立帳號。
+	//
+	// 客戶端自行向 Google 取得 ID token（iOS / Android 用 Google Sign-In SDK；
+	// Web 用 Google Identity Services，或由 Next.js server 走 authorization code flow），
+	// 再呼叫本 RPC。後端只驗證 ID token，不處理 OAuth redirect。
+	//
+	// 若已有同 email 的帳號但該 email 未經驗證，回傳 ALREADY_EXISTS：
+	// 請使用者先以密碼登入，再呼叫 LinkGoogle 綁定（防止他人預先以該 email 註冊後接管帳號）。
+	SignInWithGoogle(context.Context, *v1.SignInWithGoogleRequest) (*v1.SignInWithGoogleResponse, error)
+	// 把 Google 帳號綁定到目前登入的帳號（需登入）。
+	LinkGoogle(context.Context, *v1.LinkGoogleRequest) (*v1.LinkGoogleResponse, error)
 }
 
 // NewAuthServiceClient constructs a client for the twitterlike.auth.v1.AuthService service. By
@@ -92,15 +108,29 @@ func NewAuthServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(authServiceMethods.ByName("Logout")),
 			connect.WithClientOptions(opts...),
 		),
+		signInWithGoogle: connect.NewClient[v1.SignInWithGoogleRequest, v1.SignInWithGoogleResponse](
+			httpClient,
+			baseURL+AuthServiceSignInWithGoogleProcedure,
+			connect.WithSchema(authServiceMethods.ByName("SignInWithGoogle")),
+			connect.WithClientOptions(opts...),
+		),
+		linkGoogle: connect.NewClient[v1.LinkGoogleRequest, v1.LinkGoogleResponse](
+			httpClient,
+			baseURL+AuthServiceLinkGoogleProcedure,
+			connect.WithSchema(authServiceMethods.ByName("LinkGoogle")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // authServiceClient implements AuthServiceClient.
 type authServiceClient struct {
-	register     *connect.Client[v1.RegisterRequest, v1.RegisterResponse]
-	login        *connect.Client[v1.LoginRequest, v1.LoginResponse]
-	refreshToken *connect.Client[v1.RefreshTokenRequest, v1.RefreshTokenResponse]
-	logout       *connect.Client[v1.LogoutRequest, v1.LogoutResponse]
+	register         *connect.Client[v1.RegisterRequest, v1.RegisterResponse]
+	login            *connect.Client[v1.LoginRequest, v1.LoginResponse]
+	refreshToken     *connect.Client[v1.RefreshTokenRequest, v1.RefreshTokenResponse]
+	logout           *connect.Client[v1.LogoutRequest, v1.LogoutResponse]
+	signInWithGoogle *connect.Client[v1.SignInWithGoogleRequest, v1.SignInWithGoogleResponse]
+	linkGoogle       *connect.Client[v1.LinkGoogleRequest, v1.LinkGoogleResponse]
 }
 
 // Register calls twitterlike.auth.v1.AuthService.Register.
@@ -139,6 +169,24 @@ func (c *authServiceClient) Logout(ctx context.Context, req *v1.LogoutRequest) (
 	return nil, err
 }
 
+// SignInWithGoogle calls twitterlike.auth.v1.AuthService.SignInWithGoogle.
+func (c *authServiceClient) SignInWithGoogle(ctx context.Context, req *v1.SignInWithGoogleRequest) (*v1.SignInWithGoogleResponse, error) {
+	response, err := c.signInWithGoogle.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// LinkGoogle calls twitterlike.auth.v1.AuthService.LinkGoogle.
+func (c *authServiceClient) LinkGoogle(ctx context.Context, req *v1.LinkGoogleRequest) (*v1.LinkGoogleResponse, error) {
+	response, err := c.linkGoogle.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // AuthServiceHandler is an implementation of the twitterlike.auth.v1.AuthService service.
 type AuthServiceHandler interface {
 	// 以 email + 密碼註冊，成功後直接登入。
@@ -150,6 +198,17 @@ type AuthServiceHandler interface {
 	RefreshToken(context.Context, *v1.RefreshTokenRequest) (*v1.RefreshTokenResponse, error)
 	// 登出：撤銷此 refresh token 所屬的登入工作階段。對無效 token 也回傳成功。
 	Logout(context.Context, *v1.LogoutRequest) (*v1.LogoutResponse, error)
+	// 以 Google ID token 登入；Google 帳號第一次使用時自動建立帳號。
+	//
+	// 客戶端自行向 Google 取得 ID token（iOS / Android 用 Google Sign-In SDK；
+	// Web 用 Google Identity Services，或由 Next.js server 走 authorization code flow），
+	// 再呼叫本 RPC。後端只驗證 ID token，不處理 OAuth redirect。
+	//
+	// 若已有同 email 的帳號但該 email 未經驗證，回傳 ALREADY_EXISTS：
+	// 請使用者先以密碼登入，再呼叫 LinkGoogle 綁定（防止他人預先以該 email 註冊後接管帳號）。
+	SignInWithGoogle(context.Context, *v1.SignInWithGoogleRequest) (*v1.SignInWithGoogleResponse, error)
+	// 把 Google 帳號綁定到目前登入的帳號（需登入）。
+	LinkGoogle(context.Context, *v1.LinkGoogleRequest) (*v1.LinkGoogleResponse, error)
 }
 
 // NewAuthServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -183,6 +242,18 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(authServiceMethods.ByName("Logout")),
 		connect.WithHandlerOptions(opts...),
 	)
+	authServiceSignInWithGoogleHandler := connect.NewUnaryHandlerSimple(
+		AuthServiceSignInWithGoogleProcedure,
+		svc.SignInWithGoogle,
+		connect.WithSchema(authServiceMethods.ByName("SignInWithGoogle")),
+		connect.WithHandlerOptions(opts...),
+	)
+	authServiceLinkGoogleHandler := connect.NewUnaryHandlerSimple(
+		AuthServiceLinkGoogleProcedure,
+		svc.LinkGoogle,
+		connect.WithSchema(authServiceMethods.ByName("LinkGoogle")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.auth.v1.AuthService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AuthServiceRegisterProcedure:
@@ -193,6 +264,10 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 			authServiceRefreshTokenHandler.ServeHTTP(w, r)
 		case AuthServiceLogoutProcedure:
 			authServiceLogoutHandler.ServeHTTP(w, r)
+		case AuthServiceSignInWithGoogleProcedure:
+			authServiceSignInWithGoogleHandler.ServeHTTP(w, r)
+		case AuthServiceLinkGoogleProcedure:
+			authServiceLinkGoogleHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -216,4 +291,12 @@ func (UnimplementedAuthServiceHandler) RefreshToken(context.Context, *v1.Refresh
 
 func (UnimplementedAuthServiceHandler) Logout(context.Context, *v1.LogoutRequest) (*v1.LogoutResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.auth.v1.AuthService.Logout is not implemented"))
+}
+
+func (UnimplementedAuthServiceHandler) SignInWithGoogle(context.Context, *v1.SignInWithGoogleRequest) (*v1.SignInWithGoogleResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.auth.v1.AuthService.SignInWithGoogle is not implemented"))
+}
+
+func (UnimplementedAuthServiceHandler) LinkGoogle(context.Context, *v1.LinkGoogleRequest) (*v1.LinkGoogleResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.auth.v1.AuthService.LinkGoogle is not implemented"))
 }

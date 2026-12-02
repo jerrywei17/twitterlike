@@ -19,6 +19,19 @@ service AuthService {
   rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
   // 登出：撤銷此 refresh token 所屬的登入工作階段。對無效 token 也回傳成功。
   rpc Logout(LogoutRequest) returns (LogoutResponse);
+
+  // 以 Google ID token 登入；Google 帳號第一次使用時自動建立帳號。
+  //
+  // 客戶端自行向 Google 取得 ID token（iOS / Android 用 Google Sign-In SDK；
+  // Web 用 Google Identity Services，或由 Next.js server 走 authorization code flow），
+  // 再呼叫本 RPC。後端只驗證 ID token，不處理 OAuth redirect。
+  //
+  // 若已有同 email 的帳號但該 email 未經驗證，回傳 ALREADY_EXISTS：
+  // 請使用者先以密碼登入，再呼叫 LinkGoogle 綁定（防止他人預先以該 email 註冊後接管帳號）。
+  rpc SignInWithGoogle(SignInWithGoogleRequest) returns (SignInWithGoogleResponse);
+
+  // 把 Google 帳號綁定到目前登入的帳號（需登入）。
+  rpc LinkGoogle(LinkGoogleRequest) returns (LinkGoogleResponse);
 }
 
 message TokenPair {
@@ -64,3 +77,25 @@ message LogoutRequest {
 }
 
 message LogoutResponse {}
+
+message SignInWithGoogleRequest {
+  // Google 簽發的 ID token（JWT）。
+  string id_token = 1;
+  // 建議提供：客戶端產生的隨機值，向 Google 要求 ID token 時一併帶入。
+  // 提供時必須與 ID token 內的 nonce 相同，防止 ID token 被重放。
+  string nonce = 2;
+}
+
+message SignInWithGoogleResponse {
+  int64 user_id = 1;
+  TokenPair tokens = 2;
+  // 本次登入是否新建了帳號（客戶端可據此導向填寫個人檔案）。
+  bool new_user = 3;
+}
+
+message LinkGoogleRequest {
+  string id_token = 1;
+  string nonce = 2;
+}
+
+message LinkGoogleResponse {}

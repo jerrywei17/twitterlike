@@ -26,6 +26,7 @@ import (
 	"github.com/twitterlike/backend/libs/outbox"
 	"github.com/twitterlike/backend/libs/pgxutil"
 	"github.com/twitterlike/backend/libs/server"
+	"github.com/twitterlike/backend/services/auth/internal/google"
 	"github.com/twitterlike/backend/services/auth/internal/handler"
 	"github.com/twitterlike/backend/services/auth/internal/service"
 	"github.com/twitterlike/backend/services/auth/internal/token"
@@ -49,6 +50,11 @@ type Config struct {
 	JWTAudience           string        `env:"JWT_AUDIENCE" envDefault:"twitterlike"`
 	AccessTokenTTL        time.Duration `env:"ACCESS_TOKEN_TTL" envDefault:"15m"`
 	RefreshTokenTTL       time.Duration `env:"REFRESH_TOKEN_TTL" envDefault:"720h"`
+
+	// Google 登入：我們在 Google Cloud 建立的 OAuth client ID（Web、iOS、Android），逗號分隔。
+	// 未設定時 Google 登入回傳 UNIMPLEMENTED。
+	GoogleClientIDs []string `env:"GOOGLE_CLIENT_IDS" envSeparator:","`
+	GoogleJWKSURL   string   `env:"GOOGLE_JWKS_URL"` // 測試用；預設為 Google 官方
 }
 
 func main() {
@@ -98,6 +104,14 @@ func run() error {
 	svc, err := service.New(pool, ids, issuer, cfg.RefreshTokenTTL)
 	if err != nil {
 		return err
+	}
+	if len(cfg.GoogleClientIDs) > 0 {
+		gv, err := google.NewVerifier(ctx, cfg.GoogleClientIDs, cfg.GoogleJWKSURL)
+		if err != nil {
+			return err
+		}
+		svc.WithGoogle(gv)
+		slog.Info("google sign-in enabled", "client_ids", len(cfg.GoogleClientIDs))
 	}
 
 	mux := http.NewServeMux()

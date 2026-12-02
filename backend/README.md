@@ -65,3 +65,20 @@ curl localhost:8082/.well-known/jwks.json   # gateway 驗章用的公鑰
 - 產生：`head -c32 /dev/urandom | base64`，放入 `JWT_SIGNING_KEY`，並給一個新的 `JWT_KEY_ID`。
 - 輪替：換上新金鑰與新 kid，把舊公鑰放進 `JWT_PREVIOUS_PUBLIC_KEYS`（`kid=base64公鑰`），
   等舊 access token 全部過期（預設 15 分鐘）後再移除。
+
+### Google 登入
+客戶端自行向 Google 取得 **ID token**，再呼叫 `AuthService/SignInWithGoogle`（經 gateway）。後端只驗證 ID token，不處理 OAuth redirect、不需要 client secret。
+
+| 客戶端 | 取得 ID token 的方式 |
+|---|---|
+| iOS | Google Sign-In SDK（`GIDSignIn`） |
+| Android | Credential Manager + Sign in with Google |
+| Web | Google Identity Services；或由 Next.js server 走 authorization code flow 後取出 `id_token` |
+
+設定：
+1. 在 Google Cloud Console 為 Web、iOS、Android 各建立一個 OAuth client ID。
+2. auth 服務設定 `GOOGLE_CLIENT_IDS=<web>,<ios>,<android>`（ID token 的 `aud` 必須是其中之一）。未設定時回 `unimplemented`。
+3. 建議客戶端產生隨機 `nonce`，要求 ID token 時帶入，呼叫 RPC 時一併送出（防重放）。
+
+帳號合併規則：以 Google 的 `sub` 識別帳號。若已有同 email 的密碼帳號，**只有在該 email 已驗證時才自動合併**；
+否則回 `already_exists`，使用者需先以密碼登入，再呼叫 `AuthService/LinkGoogle` 綁定（防止他人預先以該 email 註冊來接管帳號）。

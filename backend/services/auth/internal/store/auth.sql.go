@@ -8,18 +8,21 @@ package store
 import (
 	"context"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createCredential = `-- name: CreateCredential :exec
-INSERT INTO credentials (user_id, email, password_hash, created_at)
-VALUES ($1, $2, $3, $4)
+INSERT INTO credentials (user_id, email, password_hash, email_verified, created_at)
+VALUES ($1, $2, $3, $4, $5)
 `
 
 type CreateCredentialParams struct {
-	UserID       int64
-	Email        string
-	PasswordHash string
-	CreatedAt    time.Time
+	UserID        int64
+	Email         string
+	PasswordHash  pgtype.Text
+	EmailVerified bool
+	CreatedAt     time.Time
 }
 
 func (q *Queries) CreateCredential(ctx context.Context, arg CreateCredentialParams) error {
@@ -27,6 +30,31 @@ func (q *Queries) CreateCredential(ctx context.Context, arg CreateCredentialPara
 		arg.UserID,
 		arg.Email,
 		arg.PasswordHash,
+		arg.EmailVerified,
+		arg.CreatedAt,
+	)
+	return err
+}
+
+const createIdentity = `-- name: CreateIdentity :exec
+INSERT INTO identities (provider, subject, user_id, email, created_at)
+VALUES ($1, $2, $3, $4, $5)
+`
+
+type CreateIdentityParams struct {
+	Provider  string
+	Subject   string
+	UserID    int64
+	Email     string
+	CreatedAt time.Time
+}
+
+func (q *Queries) CreateIdentity(ctx context.Context, arg CreateIdentityParams) error {
+	_, err := q.db.Exec(ctx, createIdentity,
+		arg.Provider,
+		arg.Subject,
+		arg.UserID,
+		arg.Email,
 		arg.CreatedAt,
 	)
 	return err
@@ -72,18 +100,51 @@ func (q *Queries) DeleteExpiredRefreshTokens(ctx context.Context, before time.Ti
 }
 
 const getCredentialByEmail = `-- name: GetCredentialByEmail :one
-SELECT user_id, email, password_hash, created_at
+SELECT user_id, email, password_hash, email_verified, created_at
 FROM credentials
 WHERE email = $1
 `
 
-func (q *Queries) GetCredentialByEmail(ctx context.Context, email string) (Credential, error) {
+type GetCredentialByEmailRow struct {
+	UserID        int64
+	Email         string
+	PasswordHash  pgtype.Text
+	EmailVerified bool
+	CreatedAt     time.Time
+}
+
+func (q *Queries) GetCredentialByEmail(ctx context.Context, email string) (GetCredentialByEmailRow, error) {
 	row := q.db.QueryRow(ctx, getCredentialByEmail, email)
-	var i Credential
+	var i GetCredentialByEmailRow
 	err := row.Scan(
 		&i.UserID,
 		&i.Email,
 		&i.PasswordHash,
+		&i.EmailVerified,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getIdentity = `-- name: GetIdentity :one
+SELECT provider, subject, user_id, email, created_at
+FROM identities
+WHERE provider = $1 AND subject = $2
+`
+
+type GetIdentityParams struct {
+	Provider string
+	Subject  string
+}
+
+func (q *Queries) GetIdentity(ctx context.Context, arg GetIdentityParams) (Identity, error) {
+	row := q.db.QueryRow(ctx, getIdentity, arg.Provider, arg.Subject)
+	var i Identity
+	err := row.Scan(
+		&i.Provider,
+		&i.Subject,
+		&i.UserID,
+		&i.Email,
 		&i.CreatedAt,
 	)
 	return i, err
@@ -109,6 +170,21 @@ func (q *Queries) GetRefreshTokenForUpdate(ctx context.Context, tokenHash []byte
 		&i.RevokedAt,
 	)
 	return i, err
+}
+
+const markEmailVerified = `-- name: MarkEmailVerified :exec
+UPDATE credentials SET email_verified = true
+WHERE user_id = $1 AND email = $2
+`
+
+type MarkEmailVerifiedParams struct {
+	UserID int64
+	Email  string
+}
+
+func (q *Queries) MarkEmailVerified(ctx context.Context, arg MarkEmailVerifiedParams) error {
+	_, err := q.db.Exec(ctx, markEmailVerified, arg.UserID, arg.Email)
+	return err
 }
 
 const revokeRefreshToken = `-- name: RevokeRefreshToken :exec

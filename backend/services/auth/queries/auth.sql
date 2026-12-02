@@ -1,11 +1,24 @@
 -- name: CreateCredential :exec
-INSERT INTO credentials (user_id, email, password_hash, created_at)
-VALUES ($1, $2, $3, $4);
+INSERT INTO credentials (user_id, email, password_hash, email_verified, created_at)
+VALUES ($1, $2, $3, $4, $5);
 
 -- name: GetCredentialByEmail :one
-SELECT user_id, email, password_hash, created_at
+SELECT user_id, email, password_hash, email_verified, created_at
 FROM credentials
 WHERE email = $1;
+
+-- name: MarkEmailVerified :exec
+UPDATE credentials SET email_verified = true
+WHERE user_id = $1 AND email = $2;
+
+-- name: GetIdentity :one
+SELECT provider, subject, user_id, email, created_at
+FROM identities
+WHERE provider = $1 AND subject = $2;
+
+-- name: CreateIdentity :exec
+INSERT INTO identities (provider, subject, user_id, email, created_at)
+VALUES ($1, $2, $3, $4, $5);
 
 -- name: CreateRefreshToken :exec
 INSERT INTO refresh_tokens (id, user_id, family_id, token_hash, created_at, expires_at)

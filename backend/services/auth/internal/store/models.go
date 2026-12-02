@@ -11,10 +11,19 @@ import (
 )
 
 type Credential struct {
-	UserID       int64
-	Email        string
-	PasswordHash string
-	CreatedAt    time.Time
+	UserID        int64
+	Email         string
+	PasswordHash  pgtype.Text
+	CreatedAt     time.Time
+	EmailVerified bool
+}
+
+type Identity struct {
+	Provider  string
+	Subject   string
+	UserID    int64
+	Email     string
+	CreatedAt time.Time
 }
 
 type Outbox struct {

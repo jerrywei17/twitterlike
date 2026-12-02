@@ -476,6 +476,210 @@ func (*LogoutResponse) Descriptor() ([]byte, []int) {
 	return file_twitterlike_auth_v1_auth_proto_rawDescGZIP(), []int{8}
 }
 
+type SignInWithGoogleRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Google 簽發的 ID token（JWT）。
+	IdToken string `protobuf:"bytes,1,opt,name=id_token,json=idToken,proto3" json:"id_token,omitempty"`
+	// 建議提供：客戶端產生的隨機值，向 Google 要求 ID token 時一併帶入。
+	// 提供時必須與 ID token 內的 nonce 相同，防止 ID token 被重放。
+	Nonce         string `protobuf:"bytes,2,opt,name=nonce,proto3" json:"nonce,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SignInWithGoogleRequest) Reset() {
+	*x = SignInWithGoogleRequest{}
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SignInWithGoogleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SignInWithGoogleRequest) ProtoMessage() {}
+
+func (x *SignInWithGoogleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SignInWithGoogleRequest.ProtoReflect.Descriptor instead.
+func (*SignInWithGoogleRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_auth_v1_auth_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *SignInWithGoogleRequest) GetIdToken() string {
+	if x != nil {
+		return x.IdToken
+	}
+	return ""
+}
+
+func (x *SignInWithGoogleRequest) GetNonce() string {
+	if x != nil {
+		return x.Nonce
+	}
+	return ""
+}
+
+type SignInWithGoogleResponse struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	UserId int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Tokens *TokenPair             `protobuf:"bytes,2,opt,name=tokens,proto3" json:"tokens,omitempty"`
+	// 本次登入是否新建了帳號（客戶端可據此導向填寫個人檔案）。
+	NewUser       bool `protobuf:"varint,3,opt,name=new_user,json=newUser,proto3" json:"new_user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SignInWithGoogleResponse) Reset() {
+	*x = SignInWithGoogleResponse{}
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SignInWithGoogleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SignInWithGoogleResponse) ProtoMessage() {}
+
+func (x *SignInWithGoogleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SignInWithGoogleResponse.ProtoReflect.Descriptor instead.
+func (*SignInWithGoogleResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_auth_v1_auth_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *SignInWithGoogleResponse) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *SignInWithGoogleResponse) GetTokens() *TokenPair {
+	if x != nil {
+		return x.Tokens
+	}
+	return nil
+}
+
+func (x *SignInWithGoogleResponse) GetNewUser() bool {
+	if x != nil {
+		return x.NewUser
+	}
+	return false
+}
+
+type LinkGoogleRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	IdToken       string                 `protobuf:"bytes,1,opt,name=id_token,json=idToken,proto3" json:"id_token,omitempty"`
+	Nonce         string                 `protobuf:"bytes,2,opt,name=nonce,proto3" json:"nonce,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LinkGoogleRequest) Reset() {
+	*x = LinkGoogleRequest{}
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LinkGoogleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LinkGoogleRequest) ProtoMessage() {}
+
+func (x *LinkGoogleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LinkGoogleRequest.ProtoReflect.Descriptor instead.
+func (*LinkGoogleRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_auth_v1_auth_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *LinkGoogleRequest) GetIdToken() string {
+	if x != nil {
+		return x.IdToken
+	}
+	return ""
+}
+
+func (x *LinkGoogleRequest) GetNonce() string {
+	if x != nil {
+		return x.Nonce
+	}
+	return ""
+}
+
+type LinkGoogleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LinkGoogleResponse) Reset() {
+	*x = LinkGoogleResponse{}
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LinkGoogleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LinkGoogleResponse) ProtoMessage() {}
+
+func (x *LinkGoogleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_auth_v1_auth_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LinkGoogleResponse.ProtoReflect.Descriptor instead.
+func (*LinkGoogleResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_auth_v1_auth_proto_rawDescGZIP(), []int{12}
+}
+
 var File_twitterlike_auth_v1_auth_proto protoreflect.FileDescriptor
 
 const file_twitterlike_auth_v1_auth_proto_rawDesc = "" +
@@ -505,12 +709,26 @@ const file_twitterlike_auth_v1_auth_proto_rawDesc = "" +
 	"\x06tokens\x18\x02 \x01(\v2\x1e.twitterlike.auth.v1.TokenPairR\x06tokens\"4\n" +
 	"\rLogoutRequest\x12#\n" +
 	"\rrefresh_token\x18\x01 \x01(\tR\frefreshToken\"\x10\n" +
-	"\x0eLogoutResponse2\xee\x02\n" +
+	"\x0eLogoutResponse\"J\n" +
+	"\x17SignInWithGoogleRequest\x12\x19\n" +
+	"\bid_token\x18\x01 \x01(\tR\aidToken\x12\x14\n" +
+	"\x05nonce\x18\x02 \x01(\tR\x05nonce\"\x86\x01\n" +
+	"\x18SignInWithGoogleResponse\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x126\n" +
+	"\x06tokens\x18\x02 \x01(\v2\x1e.twitterlike.auth.v1.TokenPairR\x06tokens\x12\x19\n" +
+	"\bnew_user\x18\x03 \x01(\bR\anewUser\"D\n" +
+	"\x11LinkGoogleRequest\x12\x19\n" +
+	"\bid_token\x18\x01 \x01(\tR\aidToken\x12\x14\n" +
+	"\x05nonce\x18\x02 \x01(\tR\x05nonce\"\x14\n" +
+	"\x12LinkGoogleResponse2\xbe\x04\n" +
 	"\vAuthService\x12W\n" +
 	"\bRegister\x12$.twitterlike.auth.v1.RegisterRequest\x1a%.twitterlike.auth.v1.RegisterResponse\x12N\n" +
 	"\x05Login\x12!.twitterlike.auth.v1.LoginRequest\x1a\".twitterlike.auth.v1.LoginResponse\x12c\n" +
 	"\fRefreshToken\x12(.twitterlike.auth.v1.RefreshTokenRequest\x1a).twitterlike.auth.v1.RefreshTokenResponse\x12Q\n" +
-	"\x06Logout\x12\".twitterlike.auth.v1.LogoutRequest\x1a#.twitterlike.auth.v1.LogoutResponseB\xd1\x01\n" +
+	"\x06Logout\x12\".twitterlike.auth.v1.LogoutRequest\x1a#.twitterlike.auth.v1.LogoutResponse\x12o\n" +
+	"\x10SignInWithGoogle\x12,.twitterlike.auth.v1.SignInWithGoogleRequest\x1a-.twitterlike.auth.v1.SignInWithGoogleResponse\x12]\n" +
+	"\n" +
+	"LinkGoogle\x12&.twitterlike.auth.v1.LinkGoogleRequest\x1a'.twitterlike.auth.v1.LinkGoogleResponseB\xd1\x01\n" +
 	"\x17com.twitterlike.auth.v1B\tAuthProtoP\x01Z=github.com/twitterlike/backend/gen/twitterlike/auth/v1;authv1\xa2\x02\x03TAX\xaa\x02\x13Twitterlike.Auth.V1\xca\x02\x13Twitterlike\\Auth\\V1\xe2\x02\x1fTwitterlike\\Auth\\V1\\GPBMetadata\xea\x02\x15Twitterlike::Auth::V1b\x06proto3"
 
 var (
@@ -525,38 +743,47 @@ func file_twitterlike_auth_v1_auth_proto_rawDescGZIP() []byte {
 	return file_twitterlike_auth_v1_auth_proto_rawDescData
 }
 
-var file_twitterlike_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_twitterlike_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_twitterlike_auth_v1_auth_proto_goTypes = []any{
-	(*TokenPair)(nil),             // 0: twitterlike.auth.v1.TokenPair
-	(*RegisterRequest)(nil),       // 1: twitterlike.auth.v1.RegisterRequest
-	(*RegisterResponse)(nil),      // 2: twitterlike.auth.v1.RegisterResponse
-	(*LoginRequest)(nil),          // 3: twitterlike.auth.v1.LoginRequest
-	(*LoginResponse)(nil),         // 4: twitterlike.auth.v1.LoginResponse
-	(*RefreshTokenRequest)(nil),   // 5: twitterlike.auth.v1.RefreshTokenRequest
-	(*RefreshTokenResponse)(nil),  // 6: twitterlike.auth.v1.RefreshTokenResponse
-	(*LogoutRequest)(nil),         // 7: twitterlike.auth.v1.LogoutRequest
-	(*LogoutResponse)(nil),        // 8: twitterlike.auth.v1.LogoutResponse
-	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
+	(*TokenPair)(nil),                // 0: twitterlike.auth.v1.TokenPair
+	(*RegisterRequest)(nil),          // 1: twitterlike.auth.v1.RegisterRequest
+	(*RegisterResponse)(nil),         // 2: twitterlike.auth.v1.RegisterResponse
+	(*LoginRequest)(nil),             // 3: twitterlike.auth.v1.LoginRequest
+	(*LoginResponse)(nil),            // 4: twitterlike.auth.v1.LoginResponse
+	(*RefreshTokenRequest)(nil),      // 5: twitterlike.auth.v1.RefreshTokenRequest
+	(*RefreshTokenResponse)(nil),     // 6: twitterlike.auth.v1.RefreshTokenResponse
+	(*LogoutRequest)(nil),            // 7: twitterlike.auth.v1.LogoutRequest
+	(*LogoutResponse)(nil),           // 8: twitterlike.auth.v1.LogoutResponse
+	(*SignInWithGoogleRequest)(nil),  // 9: twitterlike.auth.v1.SignInWithGoogleRequest
+	(*SignInWithGoogleResponse)(nil), // 10: twitterlike.auth.v1.SignInWithGoogleResponse
+	(*LinkGoogleRequest)(nil),        // 11: twitterlike.auth.v1.LinkGoogleRequest
+	(*LinkGoogleResponse)(nil),       // 12: twitterlike.auth.v1.LinkGoogleResponse
+	(*timestamppb.Timestamp)(nil),    // 13: google.protobuf.Timestamp
 }
 var file_twitterlike_auth_v1_auth_proto_depIdxs = []int32{
-	9, // 0: twitterlike.auth.v1.TokenPair.access_token_expire_time:type_name -> google.protobuf.Timestamp
-	9, // 1: twitterlike.auth.v1.TokenPair.refresh_token_expire_time:type_name -> google.protobuf.Timestamp
-	0, // 2: twitterlike.auth.v1.RegisterResponse.tokens:type_name -> twitterlike.auth.v1.TokenPair
-	0, // 3: twitterlike.auth.v1.LoginResponse.tokens:type_name -> twitterlike.auth.v1.TokenPair
-	0, // 4: twitterlike.auth.v1.RefreshTokenResponse.tokens:type_name -> twitterlike.auth.v1.TokenPair
-	1, // 5: twitterlike.auth.v1.AuthService.Register:input_type -> twitterlike.auth.v1.RegisterRequest
-	3, // 6: twitterlike.auth.v1.AuthService.Login:input_type -> twitterlike.auth.v1.LoginRequest
-	5, // 7: twitterlike.auth.v1.AuthService.RefreshToken:input_type -> twitterlike.auth.v1.RefreshTokenRequest
-	7, // 8: twitterlike.auth.v1.AuthService.Logout:input_type -> twitterlike.auth.v1.LogoutRequest
-	2, // 9: twitterlike.auth.v1.AuthService.Register:output_type -> twitterlike.auth.v1.RegisterResponse
-	4, // 10: twitterlike.auth.v1.AuthService.Login:output_type -> twitterlike.auth.v1.LoginResponse
-	6, // 11: twitterlike.auth.v1.AuthService.RefreshToken:output_type -> twitterlike.auth.v1.RefreshTokenResponse
-	8, // 12: twitterlike.auth.v1.AuthService.Logout:output_type -> twitterlike.auth.v1.LogoutResponse
-	9, // [9:13] is the sub-list for method output_type
-	5, // [5:9] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	13, // 0: twitterlike.auth.v1.TokenPair.access_token_expire_time:type_name -> google.protobuf.Timestamp
+	13, // 1: twitterlike.auth.v1.TokenPair.refresh_token_expire_time:type_name -> google.protobuf.Timestamp
+	0,  // 2: twitterlike.auth.v1.RegisterResponse.tokens:type_name -> twitterlike.auth.v1.TokenPair
+	0,  // 3: twitterlike.auth.v1.LoginResponse.tokens:type_name -> twitterlike.auth.v1.TokenPair
+	0,  // 4: twitterlike.auth.v1.RefreshTokenResponse.tokens:type_name -> twitterlike.auth.v1.TokenPair
+	0,  // 5: twitterlike.auth.v1.SignInWithGoogleResponse.tokens:type_name -> twitterlike.auth.v1.TokenPair
+	1,  // 6: twitterlike.auth.v1.AuthService.Register:input_type -> twitterlike.auth.v1.RegisterRequest
+	3,  // 7: twitterlike.auth.v1.AuthService.Login:input_type -> twitterlike.auth.v1.LoginRequest
+	5,  // 8: twitterlike.auth.v1.AuthService.RefreshToken:input_type -> twitterlike.auth.v1.RefreshTokenRequest
+	7,  // 9: twitterlike.auth.v1.AuthService.Logout:input_type -> twitterlike.auth.v1.LogoutRequest
+	9,  // 10: twitterlike.auth.v1.AuthService.SignInWithGoogle:input_type -> twitterlike.auth.v1.SignInWithGoogleRequest
+	11, // 11: twitterlike.auth.v1.AuthService.LinkGoogle:input_type -> twitterlike.auth.v1.LinkGoogleRequest
+	2,  // 12: twitterlike.auth.v1.AuthService.Register:output_type -> twitterlike.auth.v1.RegisterResponse
+	4,  // 13: twitterlike.auth.v1.AuthService.Login:output_type -> twitterlike.auth.v1.LoginResponse
+	6,  // 14: twitterlike.auth.v1.AuthService.RefreshToken:output_type -> twitterlike.auth.v1.RefreshTokenResponse
+	8,  // 15: twitterlike.auth.v1.AuthService.Logout:output_type -> twitterlike.auth.v1.LogoutResponse
+	10, // 16: twitterlike.auth.v1.AuthService.SignInWithGoogle:output_type -> twitterlike.auth.v1.SignInWithGoogleResponse
+	12, // 17: twitterlike.auth.v1.AuthService.LinkGoogle:output_type -> twitterlike.auth.v1.LinkGoogleResponse
+	12, // [12:18] is the sub-list for method output_type
+	6,  // [6:12] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_auth_v1_auth_proto_init() }
@@ -570,7 +797,7 @@ func file_twitterlike_auth_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_auth_v1_auth_proto_rawDesc), len(file_twitterlike_auth_v1_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

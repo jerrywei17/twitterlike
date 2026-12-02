@@ -12,6 +12,7 @@ import (
 
 	authv1 "github.com/twitterlike/backend/gen/twitterlike/auth/v1"
 	"github.com/twitterlike/backend/gen/twitterlike/auth/v1/authv1connect"
+	"github.com/twitterlike/backend/libs/authctx"
 	"github.com/twitterlike/backend/services/auth/internal/service"
 )
 
@@ -54,6 +55,25 @@ func (h *Handler) Logout(ctx context.Context, req *authv1.LogoutRequest) (*authv
 	return &authv1.LogoutResponse{}, nil
 }
 
+func (h *Handler) SignInWithGoogle(ctx context.Context, req *authv1.SignInWithGoogleRequest) (*authv1.SignInWithGoogleResponse, error) {
+	t, newUser, err := h.svc.SignInWithGoogle(ctx, req.GetIdToken(), req.GetNonce())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &authv1.SignInWithGoogleResponse{UserId: t.UserID, Tokens: toProto(t), NewUser: newUser}, nil
+}
+
+func (h *Handler) LinkGoogle(ctx context.Context, req *authv1.LinkGoogleRequest) (*authv1.LinkGoogleResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.LinkGoogle(ctx, userID, req.GetIdToken(), req.GetNonce()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &authv1.LinkGoogleResponse{}, nil
+}
+
 // JWKS 提供 GET /.well-known/jwks.json，給 gateway 取得驗章公鑰。
 func JWKS(body []byte) http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
@@ -80,6 +100,16 @@ func toConnectError(ctx context.Context, err error) error {
 		return connect.NewError(connect.CodeAlreadyExists, err)
 	case errors.Is(err, service.ErrInvalidCredentials), errors.Is(err, service.ErrInvalidRefreshToken):
 		return connect.NewError(connect.CodeUnauthenticated, err)
+	case errors.Is(err, service.ErrInvalidIDToken):
+		// 不回傳驗證失敗的細節。
+		slog.InfoContext(ctx, "id token rejected", "err", err)
+		return connect.NewError(connect.CodeUnauthenticated, service.ErrInvalidIDToken)
+	case errors.Is(err, service.ErrAccountExistsUnverified), errors.Is(err, service.ErrIdentityConflict):
+		return connect.NewError(connect.CodeAlreadyExists, err)
+	case errors.Is(err, service.ErrProviderEmailNotVerified):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
+	case errors.Is(err, service.ErrProviderNotConfigured):
+		return connect.NewError(connect.CodeUnimplemented, err)
 	case errors.Is(err, context.Canceled):
 		return connect.NewError(connect.CodeCanceled, err)
 	case errors.Is(err, context.DeadlineExceeded):
