@@ -1,6 +1,6 @@
 SERVICES := $(notdir $(wildcard services/*))
 
-.PHONY: generate lint test test-short build docker db-create run-tweet run-auth check-generated
+.PHONY: generate lint test test-short build docker db-create run-tweet run-auth run-gateway check-generated
 
 ## 程式碼產生（產物 commit 進 repo）
 generate:
@@ -31,9 +31,9 @@ docker:
 		docker build --build-arg SERVICE=$$s -t twitterlike/$$s:dev -f deploy/Dockerfile . || exit 1; \
 	done
 
-## 在 workspace 的 Postgres 中為每個服務建立獨立 database
+## 在 workspace 的 Postgres 中為每個有資料庫的服務（有 migrations/）建立獨立 database
 db-create:
-	@for s in $(SERVICES); do \
+	@for s in $(notdir $(patsubst %/migrations,%,$(wildcard services/*/migrations))); do \
 		docker compose -p twitterlike exec -T postgres psql -U twitterlike -tc "SELECT 1 FROM pg_database WHERE datname='$$s'" | grep -q 1 || \
 		docker compose -p twitterlike exec -T postgres psql -U twitterlike -c "CREATE DATABASE $$s"; \
 	done
@@ -51,3 +51,8 @@ run-auth:
 	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8082 KAFKA_AUTO_CREATE_TOPICS=true \
 	JWT_SIGNING_KEY=$(DEV_JWT_SIGNING_KEY) JWT_KEY_ID=dev-1 \
 	go run ./services/auth/cmd/auth
+
+run-gateway:
+	AUTH_URL=http://localhost:8082 TWEET_URL=http://localhost:8081 \
+	LOG_FORMAT=text HTTP_ADDR=:8080 CORS_ALLOWED_ORIGINS=http://localhost:3000 \
+	go run ./services/gateway/cmd/gateway

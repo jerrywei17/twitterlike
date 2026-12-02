@@ -1,0 +1,134 @@
+// gateway：對外唯一入口。驗證 JWT、限流、只轉發開放的 RPC 到內部服務。
+package main
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	connectcors "connectrpc.com/cors"
+	"github.com/redis/go-redis/v9"
+	"github.com/rs/cors"
+	"golang.org/x/sync/errgroup"
+
+	"github.com/twitterlike/backend/libs/config"
+	"github.com/twitterlike/backend/libs/jwtauth"
+	"github.com/twitterlike/backend/libs/observability"
+	"github.com/twitterlike/backend/libs/server"
+	"github.com/twitterlike/backend/services/gateway/internal/policy"
+	"github.com/twitterlike/backend/services/gateway/internal/proxy"
+	"github.com/twitterlike/backend/services/gateway/internal/ratelimit"
+)
+
+type Config struct {
+	config.Common
+
+	// 內部服務位址
+	AuthURL  string `env:"AUTH_URL,required"`
+	TweetURL string `env:"TWEET_URL,required"`
+
+	// 預設為 AUTH_URL + /.well-known/jwks.json
+	JWKSURL     string `env:"JWKS_URL"`
+	JWTIssuer   string `env:"JWT_ISSUER" envDefault:"twitterlike-auth"`
+	JWTAudience string `env:"JWT_AUDIENCE" envDefault:"twitterlike"`
+
+	RedisAddr        string `env:"REDIS_ADDR" envDefault:"localhost:6379"`
+	RedisPassword    string `env:"REDIS_PASSWORD,unset"`
+	RedisDB          int    `env:"REDIS_DB" envDefault:"0"`
+	RateLimitEnabled bool   `env:"RATE_LIMIT_ENABLED" envDefault:"true"`
+
+	// 前面可信任的代理層數（LB、ingress 各算一層）。本機直連為 0。
+	TrustedProxyHops   int           `env:"TRUSTED_PROXY_HOPS" envDefault:"0"`
+	CORSAllowedOrigins []string      `env:"CORS_ALLOWED_ORIGINS" envSeparator:","`
+	MaxRequestBytes    int64         `env:"MAX_REQUEST_BYTES" envDefault:"1048576"`
+	RequestTimeout     time.Duration `env:"REQUEST_TIMEOUT" envDefault:"30s"`
+}
+
+func main() {
+	if err := run(); err != nil {
+		slog.Error("fatal", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	cfg, err := config.Load[Config]()
+	if err != nil {
+		return err
+	}
+	if cfg.ServiceName == "" {
+		cfg.ServiceName = "gateway"
+	}
+	observability.NewLogger(cfg.ServiceName, cfg.LogLevel, cfg.LogFormat)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	upstreams := map[string]*url.URL{}
+	for name, raw := range map[string]string{
+		policy.UpstreamAuth:  cfg.AuthURL,
+		policy.UpstreamTweet: cfg.TweetURL,
+	} {
+		u, err := url.Parse(raw)
+		if err != nil || u.Scheme == "" || u.Host == "" {
+			return fmt.Errorf("invalid upstream URL for %s: %q", name, raw)
+		}
+		upstreams[name] = u
+	}
+
+	if cfg.JWKSURL == "" {
+		cfg.JWKSURL = strings.TrimRight(cfg.AuthURL, "/") + "/.well-known/jwks.json"
+	}
+	verifier := jwtauth.NewVerifier(jwtauth.Config{
+		JWKSURL:  cfg.JWKSURL,
+		Issuer:   cfg.JWTIssuer,
+		Audience: cfg.JWTAudience,
+	})
+
+	ready := []server.Check{verifier.Check}
+	pcfg := proxy.Config{
+		Routes:           policy.Routes(),
+		Upstreams:        upstreams,
+		Verifier:         verifier,
+		TrustedProxyHops: cfg.TrustedProxyHops,
+		MaxRequestBytes:  cfg.MaxRequestBytes,
+		RequestTimeout:   cfg.RequestTimeout,
+	}
+	if cfg.RateLimitEnabled {
+		rdb := redis.NewClient(&redis.Options{Addr: cfg.RedisAddr, Password: cfg.RedisPassword, DB: cfg.RedisDB})
+		defer rdb.Close()
+		pcfg.Limiter = ratelimit.NewRedis(rdb, ratelimit.DefaultLimits)
+		// Redis 故障時限流會放行（fail open），因此不列入 readiness。
+	}
+	h, err := proxy.New(pcfg)
+	if err != nil {
+		return err
+	}
+
+	var handler http.Handler = h
+	if len(cfg.CORSAllowedOrigins) > 0 {
+		handler = cors.New(cors.Options{
+			AllowedOrigins: cfg.CORSAllowedOrigins,
+			AllowedMethods: connectcors.AllowedMethods(),
+			AllowedHeaders: append(connectcors.AllowedHeaders(), "Authorization", "X-Request-Id"),
+			ExposedHeaders: append(connectcors.ExposedHeaders(), "X-Request-Id", "Retry-After"),
+			MaxAge:         7200,
+		}).Handler(h)
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/", handler)
+
+	g, ctx := errgroup.WithContext(ctx)
+	g.Go(func() error { return verifier.Run(ctx) })
+	g.Go(func() error {
+		return server.Run(ctx, server.Options{Addr: cfg.HTTPAddr, Handler: mux, Ready: ready})
+	})
+	return g.Wait()
+}

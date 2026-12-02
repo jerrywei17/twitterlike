@@ -7,8 +7,8 @@
 ## 結構
 - `contracts/`：API 唯一定義來源（Protobuf），合併後打 tag `contracts/vX.Y.Z`
 - `gen/`：`buf generate` 產物（commit 進 repo，勿手改）
-- `services/`：各自獨立部署、各自的資料庫。目前已有：`tweet`、`auth`
-- `libs/`：基礎設施共用（config、log、idgen、authctx、server、pgxutil、kafkax、outbox、testutil），不放業務邏輯
+- `services/`：各自獨立部署、各自的資料庫。目前已有：`gateway`、`auth`、`tweet`
+- `libs/`：基礎設施共用（config、log、idgen、authctx、jwtauth、server、pgxutil、kafkax、outbox、testutil），不放業務邏輯
 - `deploy/Dockerfile`：所有服務共用（`--build-arg SERVICE=<name>`）
 
 ## 本機開發
@@ -24,12 +24,25 @@ docker compose up -d
 make db-create      # 為每個服務建立獨立 database
 make run-tweet      # 啟動 tweet 服務於 :8081（自動 migrate；outbox relay 把事件送進 Kafka）
 make run-auth       # 啟動 auth 服務於 :8082（使用 Makefile 內的開發用 JWT 金鑰）
+make run-gateway    # 啟動 gateway 於 :8080（對外入口；需先啟動 auth、tweet）
 make generate       # 改了 .proto 或 queries/*.sql 後重新產生
 make test           # 含 testcontainers 整合測試（需要 Docker）
 make test-short     # 只跑不需 Docker 的測試
 ```
 
-試打 API（Connect 支援 HTTP/JSON）：
+### Gateway
+客戶端（web / mobile-bff）只打 gateway（:8080），不直接連內部服務。gateway 負責：
+- 只轉發 `services/gateway/internal/policy` 表上開放的 RPC，其餘回 `not_found`。**新增對外 RPC 時要在這張表加一行。**
+- 驗證 `Authorization: Bearer <access token>`，把使用者 ID 以 `X-Twitterlike-User-Id` 轉給內部服務；外部帶進來的 `X-Twitterlike-*` 一律移除。
+- Redis 限流（登入註冊類以 IP 計 10 次/分；寫入 60 次/分；讀取 600 次/分）。Redis 故障時放行。
+
+```bash
+curl -XPOST localhost:8080/twitterlike.tweet.v1.TweetService/CreateTweet \
+  -H 'Content-Type: application/json' -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -d '{"text":"hello"}'
+```
+
+直接打內部服務（除錯用，Connect 支援 HTTP/JSON）：
 
 ```bash
 curl -XPOST localhost:8081/twitterlike.tweet.v1.TweetService/CreateTweet \

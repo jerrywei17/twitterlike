@@ -1,0 +1,56 @@
+// Package policy 定義哪些 RPC 對外開放、需要什麼身分、套用哪種限流。
+// 不在表上的 RPC 一律不對外（gateway 回 not_found），新增 RPC 時必須在這裡明確開放。
+package policy
+
+import (
+	"github.com/twitterlike/backend/gen/twitterlike/auth/v1/authv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
+)
+
+// Access 是 RPC 需要的身分。
+type Access int
+
+const (
+	// Public：不需登入，也不轉發身分（例如登入、註冊）。
+	Public Access = iota
+	// Optional：可匿名；帶了 token 就必須有效，並轉發身分。
+	Optional
+	// Required：必須帶有效的 access token。
+	Required
+)
+
+// RateClass 是限流類別，額度見 ratelimit 套件。
+type RateClass string
+
+const (
+	RateAuth  RateClass = "auth"  // 登入、註冊等：一律以 IP 計，額度最嚴
+	RateWrite RateClass = "write" // 寫入
+	RateRead  RateClass = "read"  // 讀取
+)
+
+// 上游服務名稱，對應 gateway 設定中的 URL。
+const (
+	UpstreamAuth  = "auth"
+	UpstreamTweet = "tweet"
+)
+
+type Route struct {
+	Upstream string
+	Access   Access
+	Rate     RateClass
+}
+
+// Routes 回傳對外開放的 RPC（key 為 Connect procedure 路徑）。
+func Routes() map[string]Route {
+	return map[string]Route{
+		// auth
+		authv1connect.AuthServiceRegisterProcedure:     {UpstreamAuth, Public, RateAuth},
+		authv1connect.AuthServiceLoginProcedure:        {UpstreamAuth, Public, RateAuth},
+		authv1connect.AuthServiceRefreshTokenProcedure: {UpstreamAuth, Public, RateAuth},
+		authv1connect.AuthServiceLogoutProcedure:       {UpstreamAuth, Public, RateAuth},
+
+		// tweet（BatchGetTweets 只給內部服務，不開放）
+		tweetv1connect.TweetServiceCreateTweetProcedure: {UpstreamTweet, Required, RateWrite},
+		tweetv1connect.TweetServiceGetTweetProcedure:    {UpstreamTweet, Optional, RateRead},
+	}
+}
