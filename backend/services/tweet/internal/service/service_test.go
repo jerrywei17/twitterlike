@@ -70,14 +70,14 @@ func TestServiceIntegration(t *testing.T) {
 	})
 
 	t.Run("outbox has event in same tx", func(t *testing.T) {
-		var topic string
+		var topic, eventType string
 		var payload []byte
-		err := pool.QueryRow(ctx, `SELECT topic, payload FROM outbox WHERE published_at IS NULL`).Scan(&topic, &payload)
+		err := pool.QueryRow(ctx, `SELECT topic, event_type, payload FROM outbox WHERE published_at IS NULL`).Scan(&topic, &eventType, &payload)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if topic != TopicTweetEvents {
-			t.Errorf("topic = %q", topic)
+		if topic != TopicTweetEvents || eventType != "twitterlike.events.v1.TweetCreated" {
+			t.Errorf("topic = %q, event_type = %q", topic, eventType)
 		}
 		var ev eventsv1.TweetCreated
 		if err := proto.Unmarshal(payload, &ev); err != nil {

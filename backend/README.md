@@ -8,7 +8,7 @@
 - `contracts/`：API 唯一定義來源（Protobuf），合併後打 tag `contracts/vX.Y.Z`
 - `gen/`：`buf generate` 產物（commit 進 repo，勿手改）
 - `services/`：各自獨立部署、各自的資料庫。目前已有：`tweet`
-- `libs/`：基礎設施共用（config、log、idgen、authctx、server、pgxutil、testutil），不放業務邏輯
+- `libs/`：基礎設施共用（config、log、idgen、authctx、server、pgxutil、kafkax、outbox、testutil），不放業務邏輯
 - `deploy/Dockerfile`：所有服務共用（`--build-arg SERVICE=<name>`）
 
 ## 本機開發
@@ -22,7 +22,7 @@ docker compose up -d
 
 # 在 backend/
 make db-create      # 為每個服務建立獨立 database
-make run-tweet      # 啟動 tweet 服務於 :8081（自動 migrate）
+make run-tweet      # 啟動 tweet 服務於 :8081（自動 migrate；outbox relay 把事件送進 Kafka）
 make generate       # 改了 .proto 或 queries/*.sql 後重新產生
 make test           # 含 testcontainers 整合測試（需要 Docker）
 make test-short     # 只跑不需 Docker 的測試

@@ -80,25 +80,3 @@ func (q *Queries) GetTweetsByIDs(ctx context.Context, ids []int64) ([]Tweet, err
 	}
 	return items, nil
 }
-
-const insertOutbox = `-- name: InsertOutbox :exec
-INSERT INTO outbox (id, topic, key, payload)
-VALUES ($1, $2, $3, $4)
-`
-
-type InsertOutboxParams struct {
-	ID      int64
-	Topic   string
-	Key     []byte
-	Payload []byte
-}
-
-func (q *Queries) InsertOutbox(ctx context.Context, arg InsertOutboxParams) error {
-	_, err := q.db.Exec(ctx, insertOutbox,
-		arg.ID,
-		arg.Topic,
-		arg.Key,
-		arg.Payload,
-	)
-	return err
-}

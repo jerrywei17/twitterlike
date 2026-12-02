@@ -12,10 +12,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
+	"github.com/twitterlike/backend/libs/outbox"
 	"github.com/twitterlike/backend/libs/pgxutil"
 	"github.com/twitterlike/backend/services/tweet/internal/store"
 )
@@ -69,30 +69,22 @@ func (s *Service) Create(ctx context.Context, authorID int64, text string) (stor
 		// Postgres timestamptz 精度為微秒；先截斷，讓回傳值與之後讀到的一致。
 		CreatedAt: s.now().UTC().Truncate(time.Microsecond),
 	}
-	payload, err := proto.Marshal(&eventsv1.TweetCreated{
-		EventId:    eventID,
-		TweetId:    t.ID,
-		AuthorId:   t.AuthorID,
-		CreateTime: timestamppb.New(t.CreatedAt),
-	})
-	if err != nil {
-		return store.Tweet{}, fmt.Errorf("marshal event: %w", err)
-	}
-
 	err = pgxutil.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := store.New(tx)
 		if err := q.CreateTweet(ctx, store.CreateTweetParams(t)); err != nil {
 			return fmt.Errorf("insert tweet: %w", err)
 		}
-		if err := q.InsertOutbox(ctx, store.InsertOutboxParams{
-			ID:      eventID,
-			Topic:   TopicTweetEvents,
-			Key:     []byte(strconv.FormatInt(authorID, 10)),
-			Payload: payload,
-		}); err != nil {
-			return fmt.Errorf("insert outbox: %w", err)
-		}
-		return nil
+		return outbox.Enqueue(ctx, tx, outbox.Message{
+			ID:    eventID,
+			Topic: TopicTweetEvents,
+			Key:   []byte(strconv.FormatInt(authorID, 10)),
+			Event: &eventsv1.TweetCreated{
+				EventId:    eventID,
+				TweetId:    t.ID,
+				AuthorId:   t.AuthorID,
+				CreateTime: timestamppb.New(t.CreatedAt),
+			},
+		})
 	})
 	if err != nil {
 		return store.Tweet{}, err

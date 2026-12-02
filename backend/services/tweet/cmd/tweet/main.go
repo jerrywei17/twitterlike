@@ -11,12 +11,15 @@ import (
 	"syscall"
 
 	"connectrpc.com/connect"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
 	"github.com/twitterlike/backend/libs/authctx"
 	"github.com/twitterlike/backend/libs/config"
 	"github.com/twitterlike/backend/libs/idgen"
+	"github.com/twitterlike/backend/libs/kafkax"
 	"github.com/twitterlike/backend/libs/observability"
+	"github.com/twitterlike/backend/libs/outbox"
 	"github.com/twitterlike/backend/libs/pgxutil"
 	"github.com/twitterlike/backend/libs/server"
 	"github.com/twitterlike/backend/services/tweet/internal/handler"
@@ -29,6 +32,9 @@ type Config struct {
 	DatabaseURL   string `env:"DATABASE_URL,required"`
 	NodeID        int64  `env:"NODE_ID" envDefault:"0"`             // Snowflake 節點編號，每個執行個體唯一
 	MigrateOnBoot bool   `env:"MIGRATE_ON_BOOT" envDefault:"false"` // 本機開發用；正式環境由部署流程執行
+	Kafka         kafkax.Config
+	// 關閉時只寫 outbox 不送 Kafka（例如另外部署獨立的 relay）。
+	OutboxRelay bool `env:"OUTBOX_RELAY_ENABLED" envDefault:"true"`
 }
 
 func main() {
@@ -75,9 +81,22 @@ func run() error {
 		connect.WithInterceptors(authctx.Interceptor()),
 	))
 
-	return server.Run(ctx, server.Options{
-		Addr:    cfg.HTTPAddr,
-		Handler: mux,
-		Ready:   []server.Check{pool.Ping},
+	g, ctx := errgroup.WithContext(ctx)
+	if cfg.OutboxRelay {
+		kafka, err := kafkax.NewClient(ctx, cfg.Kafka, cfg.ServiceName)
+		if err != nil {
+			return err
+		}
+		defer kafka.Close()
+		relay := outbox.NewRelay(pool, kafka)
+		g.Go(func() error { return relay.Run(ctx) })
+	}
+	g.Go(func() error {
+		return server.Run(ctx, server.Options{
+			Addr:    cfg.HTTPAddr,
+			Handler: mux,
+			Ready:   []server.Check{pool.Ping},
+		})
 	})
+	return g.Wait()
 }

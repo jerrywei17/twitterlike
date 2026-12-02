@@ -17,6 +17,7 @@ type Outbox struct {
 	Payload     []byte
 	CreatedAt   time.Time
 	PublishedAt pgtype.Timestamptz
+	EventType   string
 }
 
 type Tweet struct {

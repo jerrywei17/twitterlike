@@ -40,5 +40,5 @@ db-create:
 
 run-tweet:
 	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/tweet?sslmode=disable \
-	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8081 \
+	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8081 KAFKA_AUTO_CREATE_TOPICS=true \
 	go run ./services/tweet/cmd/tweet
