@@ -1,6 +1,6 @@
 SERVICES := $(notdir $(wildcard services/*))
 
-.PHONY: generate lint test test-short build docker db-create run-tweet run-auth run-user run-graph run-gateway check-generated
+.PHONY: generate lint test test-short build docker db-create run-tweet run-auth run-user run-graph run-timeline run-fanout run-gateway check-generated
 
 ## 程式碼產生（產物 commit 進 repo）
 generate:
@@ -26,9 +26,11 @@ test-short:
 build:
 	go build ./...
 
+## 每個執行檔（services/<service>/cmd/<cmd>）一個映像 twitterlike/<cmd>
 docker:
-	@for s in $(SERVICES); do \
-		docker build --build-arg SERVICE=$$s -t twitterlike/$$s:dev -f deploy/Dockerfile . || exit 1; \
+	@for d in $(wildcard services/*/cmd/*); do \
+		s=$$(echo $$d | cut -d/ -f2); c=$$(basename $$d); \
+		docker build --build-arg SERVICE=$$s --build-arg CMD=$$c -t twitterlike/$$c:dev -f deploy/Dockerfile . || exit 1; \
 	done
 
 ## 在 workspace 的 Postgres 中為每個有資料庫的服務（有 migrations/）建立獨立 database
@@ -53,7 +55,7 @@ run-auth:
 	go run ./services/auth/cmd/auth
 
 run-gateway:
-	AUTH_URL=http://localhost:8082 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 GRAPH_URL=http://localhost:8084 \
+	AUTH_URL=http://localhost:8082 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 GRAPH_URL=http://localhost:8084 TIMELINE_URL=http://localhost:8085 \
 	LOG_FORMAT=text HTTP_ADDR=:8080 CORS_ALLOWED_ORIGINS=http://localhost:3000 \
 	go run ./services/gateway/cmd/gateway
 
@@ -66,3 +68,11 @@ run-graph:
 	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/graph?sslmode=disable \
 	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8084 KAFKA_AUTO_CREATE_TOPICS=true \
 	go run ./services/graph/cmd/graph
+
+run-timeline:
+	LOG_FORMAT=text HTTP_ADDR=:8085 GRAPH_URL=http://localhost:8084 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 \
+	go run ./services/timeline/cmd/timeline
+
+run-fanout:
+	LOG_FORMAT=text HTTP_ADDR=:8086 GRAPH_URL=http://localhost:8084 KAFKA_AUTO_CREATE_TOPICS=true \
+	go run ./services/timeline/cmd/fanout

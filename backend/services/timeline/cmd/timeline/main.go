@@ -1,0 +1,84 @@
+// timeline 服務：首頁 timeline 讀取（Redis + 向 graph、tweet、user 取資料）。
+package main
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"connectrpc.com/connect"
+
+	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/timeline/v1/timelinev1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
+	"github.com/twitterlike/backend/libs/authctx"
+	"github.com/twitterlike/backend/libs/config"
+	"github.com/twitterlike/backend/libs/observability"
+	"github.com/twitterlike/backend/libs/redisx"
+	"github.com/twitterlike/backend/libs/rpcclient"
+	"github.com/twitterlike/backend/libs/server"
+	"github.com/twitterlike/backend/services/timeline/internal/handler"
+	"github.com/twitterlike/backend/services/timeline/internal/service"
+	"github.com/twitterlike/backend/services/timeline/internal/store"
+)
+
+type Config struct {
+	config.Common
+	Redis    redisx.Config
+	GraphURL string `env:"GRAPH_URL,required"`
+	TweetURL string `env:"TWEET_URL,required"`
+	UserURL  string `env:"USER_URL,required"`
+	// 追蹤者數 >= 此值的帳號不推送，讀取時合併。須與 fanout 設定相同。
+	CelebrityThreshold int64         `env:"CELEBRITY_FOLLOWER_THRESHOLD" envDefault:"10000"`
+	UpstreamTimeout    time.Duration `env:"UPSTREAM_TIMEOUT" envDefault:"2s"`
+}
+
+func main() {
+	if err := run(); err != nil {
+		slog.Error("fatal", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	cfg, err := config.Load[Config]()
+	if err != nil {
+		return err
+	}
+	if cfg.ServiceName == "" {
+		cfg.ServiceName = "timeline"
+	}
+	observability.NewLogger(cfg.ServiceName, cfg.LogLevel, cfg.LogFormat)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	rdb := redisx.NewClient(cfg.Redis)
+	defer rdb.Close()
+
+	hc := rpcclient.NewHTTPClient(cfg.UpstreamTimeout)
+	grpc := connect.WithGRPC()
+	svc := service.New(
+		store.New(rdb),
+		graphv1connect.NewGraphServiceClient(hc, cfg.GraphURL, grpc),
+		tweetv1connect.NewTweetServiceClient(hc, cfg.TweetURL, grpc),
+		userv1connect.NewUserServiceClient(hc, cfg.UserURL, grpc),
+		cfg.CelebrityThreshold,
+	)
+
+	mux := http.NewServeMux()
+	mux.Handle(timelinev1connect.NewTimelineServiceHandler(
+		handler.New(svc),
+		connect.WithInterceptors(authctx.Interceptor()),
+	))
+	return server.Run(ctx, server.Options{
+		Addr:    cfg.HTTPAddr,
+		Handler: mux,
+		Ready:   []server.Check{func(ctx context.Context) error { return rdb.Ping(ctx).Err() }},
+	})
+}

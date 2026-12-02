@@ -5,6 +5,7 @@ package policy
 import (
 	"github.com/twitterlike/backend/gen/twitterlike/auth/v1/authv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/timeline/v1/timelinev1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
 )
@@ -34,10 +35,11 @@ const (
 
 // 上游服務名稱，對應 gateway 設定中的 URL。
 const (
-	UpstreamAuth  = "auth"
-	UpstreamTweet = "tweet"
-	UpstreamUser  = "user"
-	UpstreamGraph = "graph"
+	UpstreamAuth     = "auth"
+	UpstreamTweet    = "tweet"
+	UpstreamUser     = "user"
+	UpstreamGraph    = "graph"
+	UpstreamTimeline = "timeline"
 )
 
 type Route struct {
@@ -83,5 +85,8 @@ func Routes() map[string]Route {
 		graphv1connect.GraphServiceListFollowingProcedure:    {UpstreamGraph, Optional, RateRead},
 		graphv1connect.GraphServiceGetFollowCountsProcedure:  {UpstreamGraph, Optional, RateRead},
 		graphv1connect.GraphServiceGetRelationshipsProcedure: {UpstreamGraph, Required, RateRead},
+
+		// timeline
+		timelinev1connect.TimelineServiceGetHomeTimelineProcedure: {UpstreamTimeline, Required, RateRead},
 	}
 }

@@ -84,6 +84,14 @@ func (h *Handler) GetRelationships(ctx context.Context, req *graphv1.GetRelation
 	return &graphv1.GetRelationshipsResponse{Relationships: out}, nil
 }
 
+func (h *Handler) ListPopularFollowing(ctx context.Context, req *graphv1.ListPopularFollowingRequest) (*graphv1.ListPopularFollowingResponse, error) {
+	ids, err := h.svc.ListPopularFollowing(ctx, req.GetUserId(), req.GetMinFollowersCount())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &graphv1.ListPopularFollowingResponse{UserIds: ids}, nil
+}
+
 func toConnectError(ctx context.Context, err error) error {
 	switch {
 	case errors.Is(err, service.ErrNotFound):

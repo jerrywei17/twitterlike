@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package twitterlike.timeline.v1;
+
+import "twitterlike/tweet/v1/tweet.proto";
+import "twitterlike/user/v1/user.proto";
+
+// TimelineService 提供首頁 timeline（追蹤對象與自己的貼文，最新在前）。
+service TimelineService {
+  // 目前使用者的首頁 timeline（需登入）。
+  // 一頁可能少於 page_size（例如貼文已刪除）；是否還有下一頁只看 next_page_token。
+  rpc GetHomeTimeline(GetHomeTimelineRequest) returns (GetHomeTimelineResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetHomeTimelineRequest {
+  // 1–100，預設 20。
+  int32 page_size = 1;
+  // 上一頁回傳的 next_page_token；第一頁留空。
+  string page_token = 2;
+}
+
+message GetHomeTimelineResponse {
+  repeated TimelineItem items = 1;
+  // 空字串表示沒有下一頁。
+  string next_page_token = 2;
+}
+
+message TimelineItem {
+  twitterlike.tweet.v1.Tweet tweet = 1;
+  twitterlike.user.v1.Profile author = 2;
+}

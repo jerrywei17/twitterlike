@@ -264,3 +264,20 @@ func TestPageToken(t *testing.T) {
 		}
 	}
 }
+
+func TestListPopularFollowing(t *testing.T) {
+	svc, ctx := setup(t, 1, 2, 3, 4)
+	_ = svc.Follow(ctx, 1, 2)
+	_ = svc.Follow(ctx, 1, 3)
+	_ = svc.Follow(ctx, 4, 3) // 3 有 2 個追蹤者
+	got, err := svc.ListPopularFollowing(ctx, 1, 2)
+	if err != nil || len(got) != 1 || got[0] != 3 {
+		t.Errorf("popular(1, >=2) = %v, %v; want [3]", got, err)
+	}
+	if got, _ := svc.ListPopularFollowing(ctx, 1, 1); len(got) != 2 {
+		t.Errorf("popular(1, >=1) = %v; want 2 users", got)
+	}
+	if _, err := svc.ListPopularFollowing(ctx, 1, 0); !errors.Is(err, ErrInvalidArgument) {
+		t.Errorf("min 0: err = %v", err)
+	}
+}

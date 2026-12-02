@@ -49,7 +49,7 @@
 | `graph` | 追蹤 / 封鎖 / 靜音關係 | Postgres（之後視規模考慮專用儲存） |
 | `tweet` | 發文、回覆、轉推、按讚 | Postgres + Redis 計數 |
 | `timeline` | 首頁 timeline 組裝與快取 | Redis |
-| `fanout` | 消費發文事件，寫入追蹤者的 timeline 快取 | 無（寫 Redis） |
+| `fanout` | 消費發文事件，寫入追蹤者的 timeline 快取（程式碼在 `services/timeline/cmd/fanout`，獨立部署） | 無（寫 Redis） |
 | `notification` | 通知產生、推播（APNs / FCM） | Postgres |
 | `media` | presigned 上傳、轉檔、縮圖 | S3 + Postgres（metadata） |
 | `search` | 貼文 / 使用者搜尋 | 第一階段 Postgres FTS，之後 OpenSearch |
@@ -100,7 +100,7 @@ backend/
 │     ├─ queries/*.sql                   # sqlc 輸入
 │     └─ migrations/*.sql                # goose
 ├─ libs/                                 # 只放基礎設施
-│  ├─ idgen/  observability/  authctx/  config/  server/  pgxutil/  kafkax/  outbox/  inbox/  consumer/  testutil/
+│  ├─ idgen/  observability/  authctx/  config/  server/  pgxutil/  kafkax/  redisx/  rpcclient/  outbox/  inbox/  consumer/  testutil/
 ├─ deploy/Dockerfile                     # 共用，ARG SERVICE
 ├─ docker-compose.services.yml           # 給 workspace compose include
 └─ docs/

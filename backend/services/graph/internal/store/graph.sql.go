@@ -314,3 +314,34 @@ func (q *Queries) ListFollowing(ctx context.Context, arg ListFollowingParams) ([
 	}
 	return items, nil
 }
+
+const listPopularFollowing = `-- name: ListPopularFollowing :many
+SELECT f.followee_id FROM follows f
+JOIN user_counts c ON c.user_id = f.followee_id
+WHERE f.follower_id = $1 AND c.followers_count >= $2
+`
+
+type ListPopularFollowingParams struct {
+	UserID       int64
+	MinFollowers int64
+}
+
+func (q *Queries) ListPopularFollowing(ctx context.Context, arg ListPopularFollowingParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, listPopularFollowing, arg.UserID, arg.MinFollowers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var followee_id int64
+		if err := rows.Scan(&followee_id); err != nil {
+			return nil, err
+		}
+		items = append(items, followee_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

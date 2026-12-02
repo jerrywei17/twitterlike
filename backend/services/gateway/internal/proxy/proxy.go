@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/twitterlike/backend/libs/rpcclient"
 	"log/slog"
 	"net"
 	"net/http"
@@ -79,15 +80,7 @@ func New(cfg Config) (*Handler, error) {
 }
 
 // H2CTransport 以明文 HTTP/2 連線內部服務。
-func H2CTransport() *http.Transport {
-	var p http.Protocols
-	p.SetUnencryptedHTTP2(true)
-	return &http.Transport{
-		Protocols:           &p,
-		MaxIdleConnsPerHost: 100,
-		IdleConnTimeout:     90 * time.Second,
-	}
-}
+func H2CTransport() *http.Transport { return rpcclient.H2CTransport() }
 
 func (h *Handler) newReverseProxy(target *url.URL) *httputil.ReverseProxy {
 	return &httputil.ReverseProxy{

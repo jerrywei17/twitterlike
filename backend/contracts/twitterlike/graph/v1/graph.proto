@@ -26,6 +26,10 @@ service GraphService {
   rpc GetRelationships(GetRelationshipsRequest) returns (GetRelationshipsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // user_id 追蹤的人當中，追蹤者數 >= min_followers_count 的帳號（內部服務用：timeline 讀取時合併大帳號貼文）。
+  rpc ListPopularFollowing(ListPopularFollowingRequest) returns (ListPopularFollowingResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message FollowRequest {
@@ -90,4 +94,15 @@ message Relationship {
   bool following = 2;
   // user_id 是否追蹤目前使用者。
   bool followed_by = 3;
+}
+
+message ListPopularFollowingRequest {
+  int64 user_id = 1;
+  // 必須 >= 1。
+  int64 min_followers_count = 2;
+}
+
+message ListPopularFollowingResponse {
+  // 不保證順序。
+  repeated int64 user_ids = 1;
 }

@@ -68,3 +68,8 @@ DELETE FROM user_counts WHERE user_id = $1;
 
 -- name: DeleteKnownUser :exec
 DELETE FROM known_users WHERE user_id = $1;
+
+-- name: ListPopularFollowing :many
+SELECT f.followee_id FROM follows f
+JOIN user_counts c ON c.user_id = f.followee_id
+WHERE f.follower_id = @user_id AND c.followers_count >= @min_followers;

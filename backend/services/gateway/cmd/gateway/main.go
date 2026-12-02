@@ -31,10 +31,11 @@ type Config struct {
 	config.Common
 
 	// 內部服務位址
-	AuthURL  string `env:"AUTH_URL,required"`
-	TweetURL string `env:"TWEET_URL,required"`
-	UserURL  string `env:"USER_URL,required"`
-	GraphURL string `env:"GRAPH_URL,required"`
+	AuthURL     string `env:"AUTH_URL,required"`
+	TweetURL    string `env:"TWEET_URL,required"`
+	UserURL     string `env:"USER_URL,required"`
+	GraphURL    string `env:"GRAPH_URL,required"`
+	TimelineURL string `env:"TIMELINE_URL,required"`
 
 	// 預設為 AUTH_URL + /.well-known/jwks.json
 	JWKSURL     string `env:"JWKS_URL"`
@@ -75,10 +76,11 @@ func run() error {
 
 	upstreams := map[string]*url.URL{}
 	for name, raw := range map[string]string{
-		policy.UpstreamAuth:  cfg.AuthURL,
-		policy.UpstreamTweet: cfg.TweetURL,
-		policy.UpstreamUser:  cfg.UserURL,
-		policy.UpstreamGraph: cfg.GraphURL,
+		policy.UpstreamAuth:     cfg.AuthURL,
+		policy.UpstreamTweet:    cfg.TweetURL,
+		policy.UpstreamUser:     cfg.UserURL,
+		policy.UpstreamGraph:    cfg.GraphURL,
+		policy.UpstreamTimeline: cfg.TimelineURL,
 	} {
 		u, err := url.Parse(raw)
 		if err != nil || u.Scheme == "" || u.Host == "" {

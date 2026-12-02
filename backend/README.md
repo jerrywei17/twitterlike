@@ -7,8 +7,8 @@
 ## 結構
 - `contracts/`：API 唯一定義來源（Protobuf），合併後打 tag `contracts/vX.Y.Z`
 - `gen/`：`buf generate` 產物（commit 進 repo，勿手改）
-- `services/`：各自獨立部署、各自的資料庫。目前已有：`gateway`、`auth`、`user`、`graph`、`tweet`
-- `libs/`：基礎設施共用（config、log、idgen、authctx、jwtauth、server、pgxutil、kafkax、outbox、inbox、consumer、testutil），不放業務邏輯
+- `services/`：各自獨立部署、各自的資料庫。目前已有：`gateway`、`auth`、`user`、`graph`、`tweet`、`timeline`（含 `fanout` worker）
+- `libs/`：基礎設施共用（config、log、idgen、authctx、jwtauth、server、pgxutil、kafkax、redisx、rpcclient、outbox、inbox、consumer、testutil），不放業務邏輯
 - `deploy/Dockerfile`：所有服務共用（`--build-arg SERVICE=<name>`）
 
 ## 本機開發
@@ -26,7 +26,9 @@ make run-tweet      # 啟動 tweet 服務於 :8081（自動 migrate；outbox rel
 make run-auth       # 啟動 auth 服務於 :8082（使用 Makefile 內的開發用 JWT 金鑰）
 make run-user       # 啟動 user 服務於 :8083（消費 auth 事件建立個人檔案）
 make run-graph      # 啟動 graph 服務於 :8084（追蹤關係）
-make run-gateway    # 啟動 gateway 於 :8080（對外入口；需先啟動 auth、tweet、user、graph）
+make run-timeline   # 啟動 timeline 服務於 :8085（首頁 timeline 讀取）
+make run-fanout     # 啟動 fanout worker（健康檢查 :8086；消費事件寫入 Redis timeline）
+make run-gateway    # 啟動 gateway 於 :8080（對外入口；需先啟動 auth、tweet、user、graph、timeline）
 make generate       # 改了 .proto 或 queries/*.sql 後重新產生
 make test           # 含 testcontainers 整合測試（需要 Docker）
 make test-short     # 只跑不需 Docker 的測試
@@ -118,3 +120,15 @@ curl localhost:8082/.well-known/jwks.json   # gateway 驗章用的公鑰
 - 清單只回傳使用者 ID，客戶端以 `UserService.BatchGetProfiles` 取得個人檔案。
 - 追蹤數與關係在同一交易更新；依 user_id 順序更新計數避免互相追蹤時死結。每人最多追蹤 5,000 人。
 - 由 auth 事件維護已知使用者；帳號刪除時移除其所有關係並修正對方計數。
+
+### Timeline
+- `services/timeline` 有兩個執行檔：`cmd/timeline`（讀取 API）與 `cmd/fanout`（事件 worker），共用 `internal/store`（Redis）。
+  映像各自建置：`twitterlike/timeline`、`twitterlike/fanout`。
+- Redis：`tl:home:{user}`（首頁，保留 800 則）、`tl:user:{author}`（作者近期貼文，保留 200 則）。
+  只存貼文 ID；score 皆為 0、成員為 19 位數補零 ID，以 BYLEX 排序與分頁（Snowflake ID 超過 float64 精度）。
+- fanout：`TweetCreated` → 寫作者近期貼文與自己的首頁，再推給追蹤者（追蹤者數 >= `CELEBRITY_FOLLOWER_THRESHOLD` 的大帳號不推）；
+  `UserFollowed` → 回填對方近期 50 則；`UserUnfollowed` → 移除；`UserDeleted` → 刪除該使用者的資料。
+- timeline 讀取：首頁 + 追蹤中的大帳號近期貼文（graph `ListPopularFollowing`）合併去重 →
+  向 tweet、user 批次取資料，略過已刪除的貼文或作者。graph 故障時降級為只回傳已推送內容。
+- `CELEBRITY_FOLLOWER_THRESHOLD`（預設 10000）在 timeline 與 fanout 必須設定相同。
+- Redis 資料遺失時首頁會變空，目前沒有自動重建（之後可由 tweet 的作者貼文列表重建）。

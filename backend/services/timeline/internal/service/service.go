@@ -1,0 +1,160 @@
+// Package service 組裝首頁 timeline：合併 Redis 中的推送結果與大帳號近期貼文，再向 tweet、user 取資料。
+package service
+
+import (
+	"context"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"log/slog"
+	"strconv"
+	"strings"
+
+	graphv1 "github.com/twitterlike/backend/gen/twitterlike/graph/v1"
+	timelinev1 "github.com/twitterlike/backend/gen/twitterlike/timeline/v1"
+	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
+	userv1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
+	"github.com/twitterlike/backend/services/timeline/internal/store"
+)
+
+const (
+	DefaultPageSize = 20
+	MaxPageSize     = 100 // tweet / user 批次上限
+)
+
+var (
+	ErrInvalidArgument = errors.New("invalid argument")
+	ErrUpstream        = errors.New("upstream unavailable")
+)
+
+type Graph interface {
+	ListPopularFollowing(context.Context, *graphv1.ListPopularFollowingRequest) (*graphv1.ListPopularFollowingResponse, error)
+}
+
+type Tweets interface {
+	BatchGetTweets(context.Context, *tweetv1.BatchGetTweetsRequest) (*tweetv1.BatchGetTweetsResponse, error)
+}
+
+type Users interface {
+	BatchGetProfiles(context.Context, *userv1.BatchGetProfilesRequest) (*userv1.BatchGetProfilesResponse, error)
+}
+
+type Service struct {
+	store              *store.Store
+	graph              Graph
+	tweets             Tweets
+	users              Users
+	celebrityThreshold int64
+}
+
+func New(st *store.Store, graph Graph, tweets Tweets, users Users, celebrityThreshold int64) *Service {
+	return &Service{store: st, graph: graph, tweets: tweets, users: users, celebrityThreshold: celebrityThreshold}
+}
+
+type Page struct {
+	Items         []*timelinev1.TimelineItem
+	NextPageToken string
+}
+
+func (s *Service) Home(ctx context.Context, userID int64, pageSize int32, pageToken string) (Page, error) {
+	switch {
+	case pageSize == 0:
+		pageSize = DefaultPageSize
+	case pageSize < 0 || pageSize > MaxPageSize:
+		return Page{}, fmt.Errorf("%w: page_size must be 1-%d", ErrInvalidArgument, MaxPageSize)
+	}
+	var before int64
+	if pageToken != "" {
+		var err error
+		if before, err = decodePageToken(pageToken); err != nil {
+			return Page{}, err
+		}
+	}
+
+	keys := []string{store.HomeKey(userID)}
+	// 大帳號的貼文不推送，讀取時合併。graph 故障時降級：只回傳已推送的內容。
+	pop, err := s.graph.ListPopularFollowing(ctx, &graphv1.ListPopularFollowingRequest{UserId: userID, MinFollowersCount: s.celebrityThreshold})
+	if err != nil {
+		slog.WarnContext(ctx, "list popular following failed; serving pushed timeline only", "err", err)
+	}
+	for _, id := range pop.GetUserIds() {
+		keys = append(keys, store.UserKey(id))
+	}
+
+	ids, err := s.store.Page(ctx, keys, before, int64(pageSize)+1) // 多取一筆判斷是否有下一頁
+	if err != nil {
+		return Page{}, fmt.Errorf("%w: redis: %w", ErrUpstream, err)
+	}
+	var next string
+	if len(ids) > int(pageSize) {
+		ids = ids[:pageSize]
+		next = encodePageToken(ids[len(ids)-1])
+	}
+	items, err := s.hydrate(ctx, ids)
+	if err != nil {
+		return Page{}, err
+	}
+	return Page{Items: items, NextPageToken: next}, nil
+}
+
+// hydrate 依 ids 順序組出貼文與作者；已刪除的貼文或作者會被略過。
+func (s *Service) hydrate(ctx context.Context, ids []int64) ([]*timelinev1.TimelineItem, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	tr, err := s.tweets.BatchGetTweets(ctx, &tweetv1.BatchGetTweetsRequest{Ids: ids})
+	if err != nil {
+		return nil, fmt.Errorf("%w: tweets: %w", ErrUpstream, err)
+	}
+	tweets := make(map[int64]*tweetv1.Tweet, len(tr.GetTweets()))
+	var authors []int64
+	seen := map[int64]bool{}
+	for _, t := range tr.GetTweets() {
+		tweets[t.GetId()] = t
+		if !seen[t.GetAuthorId()] {
+			seen[t.GetAuthorId()] = true
+			authors = append(authors, t.GetAuthorId())
+		}
+	}
+	profiles := map[int64]*userv1.Profile{}
+	if len(authors) > 0 {
+		pr, err := s.users.BatchGetProfiles(ctx, &userv1.BatchGetProfilesRequest{UserIds: authors})
+		if err != nil {
+			return nil, fmt.Errorf("%w: profiles: %w", ErrUpstream, err)
+		}
+		for _, p := range pr.GetProfiles() {
+			profiles[p.GetUserId()] = p
+		}
+	}
+	items := make([]*timelinev1.TimelineItem, 0, len(ids))
+	for _, id := range ids {
+		t, ok := tweets[id]
+		if !ok {
+			continue
+		}
+		p, ok := profiles[t.GetAuthorId()]
+		if !ok {
+			continue
+		}
+		items = append(items, &timelinev1.TimelineItem{Tweet: t, Author: p})
+	}
+	return items, nil
+}
+
+const pageTokenPrefix = "t1:"
+
+func encodePageToken(beforeID int64) string {
+	return base64.RawURLEncoding.EncodeToString([]byte(pageTokenPrefix + strconv.FormatInt(beforeID, 10)))
+}
+
+func decodePageToken(tok string) (int64, error) {
+	b, err := base64.RawURLEncoding.DecodeString(tok)
+	if err == nil {
+		if rest, ok := strings.CutPrefix(string(b), pageTokenPrefix); ok {
+			if v, err := strconv.ParseInt(rest, 10, 64); err == nil && v > 0 {
+				return v, nil
+			}
+		}
+	}
+	return 0, fmt.Errorf("%w: invalid page_token", ErrInvalidArgument)
+}

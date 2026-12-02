@@ -49,6 +49,9 @@ const (
 	// GraphServiceGetRelationshipsProcedure is the fully-qualified name of the GraphService's
 	// GetRelationships RPC.
 	GraphServiceGetRelationshipsProcedure = "/twitterlike.graph.v1.GraphService/GetRelationships"
+	// GraphServiceListPopularFollowingProcedure is the fully-qualified name of the GraphService's
+	// ListPopularFollowing RPC.
+	GraphServiceListPopularFollowingProcedure = "/twitterlike.graph.v1.GraphService/ListPopularFollowing"
 )
 
 // GraphServiceClient is a client for the twitterlike.graph.v1.GraphService service.
@@ -66,6 +69,8 @@ type GraphServiceClient interface {
 	GetFollowCounts(context.Context, *v1.GetFollowCountsRequest) (*v1.GetFollowCountsResponse, error)
 	// 目前使用者與多個使用者之間的關係（需登入），用於顯示追蹤按鈕狀態。
 	GetRelationships(context.Context, *v1.GetRelationshipsRequest) (*v1.GetRelationshipsResponse, error)
+	// user_id 追蹤的人當中，追蹤者數 >= min_followers_count 的帳號（內部服務用：timeline 讀取時合併大帳號貼文）。
+	ListPopularFollowing(context.Context, *v1.ListPopularFollowingRequest) (*v1.ListPopularFollowingResponse, error)
 }
 
 // NewGraphServiceClient constructs a client for the twitterlike.graph.v1.GraphService service. By
@@ -119,17 +124,25 @@ func NewGraphServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		listPopularFollowing: connect.NewClient[v1.ListPopularFollowingRequest, v1.ListPopularFollowingResponse](
+			httpClient,
+			baseURL+GraphServiceListPopularFollowingProcedure,
+			connect.WithSchema(graphServiceMethods.ByName("ListPopularFollowing")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // graphServiceClient implements GraphServiceClient.
 type graphServiceClient struct {
-	follow           *connect.Client[v1.FollowRequest, v1.FollowResponse]
-	unfollow         *connect.Client[v1.UnfollowRequest, v1.UnfollowResponse]
-	listFollowers    *connect.Client[v1.ListFollowersRequest, v1.ListFollowersResponse]
-	listFollowing    *connect.Client[v1.ListFollowingRequest, v1.ListFollowingResponse]
-	getFollowCounts  *connect.Client[v1.GetFollowCountsRequest, v1.GetFollowCountsResponse]
-	getRelationships *connect.Client[v1.GetRelationshipsRequest, v1.GetRelationshipsResponse]
+	follow               *connect.Client[v1.FollowRequest, v1.FollowResponse]
+	unfollow             *connect.Client[v1.UnfollowRequest, v1.UnfollowResponse]
+	listFollowers        *connect.Client[v1.ListFollowersRequest, v1.ListFollowersResponse]
+	listFollowing        *connect.Client[v1.ListFollowingRequest, v1.ListFollowingResponse]
+	getFollowCounts      *connect.Client[v1.GetFollowCountsRequest, v1.GetFollowCountsResponse]
+	getRelationships     *connect.Client[v1.GetRelationshipsRequest, v1.GetRelationshipsResponse]
+	listPopularFollowing *connect.Client[v1.ListPopularFollowingRequest, v1.ListPopularFollowingResponse]
 }
 
 // Follow calls twitterlike.graph.v1.GraphService.Follow.
@@ -186,6 +199,15 @@ func (c *graphServiceClient) GetRelationships(ctx context.Context, req *v1.GetRe
 	return nil, err
 }
 
+// ListPopularFollowing calls twitterlike.graph.v1.GraphService.ListPopularFollowing.
+func (c *graphServiceClient) ListPopularFollowing(ctx context.Context, req *v1.ListPopularFollowingRequest) (*v1.ListPopularFollowingResponse, error) {
+	response, err := c.listPopularFollowing.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // GraphServiceHandler is an implementation of the twitterlike.graph.v1.GraphService service.
 type GraphServiceHandler interface {
 	// 追蹤 user_id（需登入且 email 已驗證）。已追蹤時視為成功。
@@ -201,6 +223,8 @@ type GraphServiceHandler interface {
 	GetFollowCounts(context.Context, *v1.GetFollowCountsRequest) (*v1.GetFollowCountsResponse, error)
 	// 目前使用者與多個使用者之間的關係（需登入），用於顯示追蹤按鈕狀態。
 	GetRelationships(context.Context, *v1.GetRelationshipsRequest) (*v1.GetRelationshipsResponse, error)
+	// user_id 追蹤的人當中，追蹤者數 >= min_followers_count 的帳號（內部服務用：timeline 讀取時合併大帳號貼文）。
+	ListPopularFollowing(context.Context, *v1.ListPopularFollowingRequest) (*v1.ListPopularFollowingResponse, error)
 }
 
 // NewGraphServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -250,6 +274,13 @@ func NewGraphServiceHandler(svc GraphServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	graphServiceListPopularFollowingHandler := connect.NewUnaryHandlerSimple(
+		GraphServiceListPopularFollowingProcedure,
+		svc.ListPopularFollowing,
+		connect.WithSchema(graphServiceMethods.ByName("ListPopularFollowing")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.graph.v1.GraphService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case GraphServiceFollowProcedure:
@@ -264,6 +295,8 @@ func NewGraphServiceHandler(svc GraphServiceHandler, opts ...connect.HandlerOpti
 			graphServiceGetFollowCountsHandler.ServeHTTP(w, r)
 		case GraphServiceGetRelationshipsProcedure:
 			graphServiceGetRelationshipsHandler.ServeHTTP(w, r)
+		case GraphServiceListPopularFollowingProcedure:
+			graphServiceListPopularFollowingHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -295,4 +328,8 @@ func (UnimplementedGraphServiceHandler) GetFollowCounts(context.Context, *v1.Get
 
 func (UnimplementedGraphServiceHandler) GetRelationships(context.Context, *v1.GetRelationshipsRequest) (*v1.GetRelationshipsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.GetRelationships is not implemented"))
+}
+
+func (UnimplementedGraphServiceHandler) ListPopularFollowing(context.Context, *v1.ListPopularFollowingRequest) (*v1.ListPopularFollowingResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.ListPopularFollowing is not implemented"))
 }

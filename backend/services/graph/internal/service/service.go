@@ -263,6 +263,18 @@ func (s *Service) GetRelationships(ctx context.Context, caller int64, ids []int6
 	return out, nil
 }
 
+// ListPopularFollowing 回傳 userID 追蹤的人當中，追蹤者數 >= minFollowers 的帳號。
+func (s *Service) ListPopularFollowing(ctx context.Context, userID, minFollowers int64) ([]int64, error) {
+	if minFollowers < 1 {
+		return nil, fmt.Errorf("%w: min_followers_count must be >= 1", ErrInvalidArgument)
+	}
+	ids, err := store.New(s.pool).ListPopularFollowing(ctx, store.ListPopularFollowingParams{UserID: userID, MinFollowers: minFollowers})
+	if err != nil {
+		return nil, fmt.Errorf("list popular following: %w", err)
+	}
+	return ids, nil
+}
+
 // RegisterUser 記錄新使用者（事件處理，冪等）。
 func (s *Service) RegisterUser(ctx context.Context, tx pgx.Tx, userID int64) error {
 	return store.New(tx).AddKnownUser(ctx, userID)
