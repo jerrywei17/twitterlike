@@ -17,7 +17,7 @@ import type { StatusPageData } from "@/features/status/data";
 import { REPLIES_PAGE_SIZE, REPLY_TEXTAREA_ID } from "@/features/status/shared";
 import { Composer } from "@/features/timeline/composer";
 import { LoadMore } from "@/components/load-more";
-import { fullTime } from "@/features/tweet/format";
+import { fullTime, tweetHref } from "@/features/tweet/format";
 import { useIsDeleted } from "@/features/tweet/deleted";
 import { TweetActions } from "@/features/tweet/tweet-actions";
 import { TweetMenu } from "@/features/tweet/tweet-menu";
@@ -112,9 +112,10 @@ function TweetDetail({ tweet, author, onReply }: { tweet: Tweet; author: Profile
   const deleted = useIsDeleted(tweet.id);
   const name = author.displayName || author.handle;
   if (deleted) return <p className="border-b px-4 py-6 text-body text-muted-foreground">這則貼文已刪除。</p>;
+  const base = tweetHref(author.handle, tweet.id);
   const stats = [
-    { n: tweet.retweetCount, label: "轉推" },
-    { n: tweet.likeCount, label: "喜歡" },
+    { n: tweet.retweetCount, label: "轉推", href: `${base}/retweets` },
+    { n: tweet.likeCount, label: "喜歡", href: `${base}/likes` },
   ].filter((s) => s.n > 0n);
   return (
     <article className="border-b px-4 pt-3" aria-label={`${name} 的貼文`}>
@@ -139,9 +140,9 @@ function TweetDetail({ tweet, author, onReply }: { tweet: Tweet; author: Profile
       {stats.length > 0 && (
         <p className="mt-3 flex gap-5 border-t py-3 text-body">
           {stats.map((s) => (
-            <span key={s.label}>
+            <Link key={s.label} href={s.href} className="hover:underline">
               <strong>{num.format(s.n)}</strong> <span className="text-muted-foreground">{s.label}</span>
-            </span>
+            </Link>
           ))}
         </p>
       )}

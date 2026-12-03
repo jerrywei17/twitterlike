@@ -7,7 +7,7 @@ import { GraphService } from "@/gen/twitterlike/graph/v1/graph_pb";
 import { Button } from "@/components/ui/button";
 
 /** 追蹤按鈕：需登入且不是自己時才顯示。onChange 讓上層即時調整追蹤者數。 */
-export function FollowButton({ userId, onChange }: { userId: bigint; onChange: (delta: 1 | -1) => void }) {
+export function FollowButton({ userId, onChange }: { userId: bigint; onChange?: (delta: 1 | -1) => void }) {
   const rel = useQuery(GraphService.method.getRelationships, { userIds: [userId] });
   const r = rel.data?.relationships.find((x) => x.userId === userId);
   const [override, setOverride] = useState<boolean | null>(null);
@@ -16,7 +16,7 @@ export function FollowButton({ userId, onChange }: { userId: bigint; onChange: (
 
   const revert = () => {
     setOverride(null);
-    onChange(following ? 1 : -1);
+    onChange?.(following ? 1 : -1);
   };
   const follow = useMutation(GraphService.method.follow, { onError: revert });
   const unfollow = useMutation(GraphService.method.unfollow, { onError: revert });
@@ -27,7 +27,7 @@ export function FollowButton({ userId, onChange }: { userId: bigint; onChange: (
   const onClick = () => {
     const next = !following;
     setOverride(next);
-    onChange(next ? 1 : -1);
+    onChange?.(next ? 1 : -1);
     (next ? follow : unfollow).mutate({ userId });
   };
 
