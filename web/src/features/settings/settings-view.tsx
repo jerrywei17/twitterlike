@@ -11,6 +11,7 @@ import { useCurrentUser } from "@/features/session/current-user";
 import { DeleteAccount } from "@/features/settings/delete-account";
 import { AvatarField } from "@/features/settings/avatar-field";
 import { HandleForm } from "@/features/settings/handle-form";
+import { PrivacyForm } from "@/features/settings/privacy-form";
 import { ProfileForm } from "@/features/settings/profile-form";
 
 const providerNames: Record<string, string> = { google: "Google" };
@@ -49,6 +50,9 @@ export function SettingsView({ googleClientId }: { googleClientId?: string }) {
           </dd>
         </dl>
         {googleClientId && <LinkGoogle clientId={googleClientId} linked={account.linkedProviders.includes("google")} />}
+      </Section>
+      <Section title="隱私">
+        <PrivacyForm disabled={locked} />
       </Section>
       <Section title="封鎖與靜音">
         <ul className="flex flex-col gap-2 text-body">

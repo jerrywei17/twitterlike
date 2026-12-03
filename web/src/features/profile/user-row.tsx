@@ -7,6 +7,7 @@ import type { Profile } from "@/gen/twitterlike/user/v1/user_pb";
 import { Avatar } from "@/components/ui/avatar";
 import { useOptionalCurrentUser } from "@/features/session/current-user";
 import { FollowButton } from "@/features/profile/follow-button";
+import { ProtectedBadge } from "@/features/profile/protected-badge";
 
 /**
  * 使用者列表的一列：頭像、名稱、自我介紹；右側預設是追蹤按鈕（登入且不是自己時），可用 action 換掉。
@@ -24,7 +25,10 @@ export function UserRow({ profile, action, note }: { profile: Profile; action?: 
         {note && <p className="truncate text-caption text-muted-foreground">{note}</p>}
         <div className="flex items-start justify-between gap-3">
           <Link href={`/${profile.handle}`} className="min-w-0">
-            <p className="truncate text-body-strong hover:underline">{name}</p>
+            <p className="flex items-center gap-1 text-body-strong">
+              <span className="truncate hover:underline">{name}</span>
+              <ProtectedBadge profile={profile} />
+            </p>
             <p className="truncate text-body text-muted-foreground">@{profile.handle}</p>
           </Link>
           {action ?? (viewer && viewer.profile.userId !== profile.userId && <FollowButton userId={profile.userId} />)}

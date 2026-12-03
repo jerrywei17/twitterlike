@@ -1345,6 +1345,11 @@ export const MediaTypeSchema: GenEnum<MediaType> = /*@__PURE__*/
  * TweetService 負責發文與讀取貼文。
  * 呼叫者身分由 gateway / mobile-bff 驗證後，以 metadata 傳入（見 libs/authctx）。
  *
+ * 受保護帳號的貼文只有作者本人與已核准的追蹤者看得到（未登入一律看不到）：列表、搜尋、首頁中直接略過，
+ * 包含別人轉推的原文與引用；不能轉推或引用（作者本人除外）。
+ * 直接要求看不到的貼文或帳號（GetTweet、ListUserTweets、ListLikedTweets、ListReplies…）時回 PERMISSION_DENIED，
+ * ErrorInfo.reason 為 "PROTECTED"（domain "twitterlike"）。
+ *
  * @generated from service twitterlike.tweet.v1.TweetService
  */
 export const TweetService: GenService<{

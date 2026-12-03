@@ -7,11 +7,12 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { TweetService } from "@/gen/twitterlike/tweet/v1/tweet_pb";
-import { errorMessage } from "@/lib/api/errors";
+import { errorInfoReason, errorMessage } from "@/lib/api/errors";
 import { Avatar } from "@/components/ui/avatar";
 import { useOptionalCurrentUser } from "@/features/session/current-user";
 import { useViewerRefetch } from "@/features/session/use-viewer-refetch";
 import { FollowButton } from "@/features/profile/follow-button";
+import { ProtectedBadge } from "@/features/profile/protected-badge";
 import { blockMuteItems, useBlockMute, useRelationship } from "@/features/profile/relationship";
 import { Button } from "@/components/ui/button";
 import { MoreMenu } from "@/components/ui/menu";
@@ -34,9 +35,12 @@ export function ProfileView({ initial }: { initial: ProfilePageData }) {
     {
       pageParamKey: "pageToken",
       getNextPageParam: (last) => last.nextPageToken || undefined,
-      initialData: { pages: [initial.tweets], pageParams: [""] },
+      initialData: initial.tweets ? { pages: [initial.tweets], pageParams: [""] } : undefined,
+      // 看不到受保護的貼文不是暫時性錯誤
+      retry: (n, err) => errorInfoReason(err) !== "PROTECTED" && n < 3,
     },
   );
+  const protectedHidden = tweets.isError && errorInfoReason(tweets.error) === "PROTECTED";
 
   useViewerRefetch(tweets.refetch);
 
@@ -86,7 +90,10 @@ export function ProfileView({ initial }: { initial: ProfilePageData }) {
             </div>
           )}
         </div>
-        <h2 className="mt-3 text-headline">{name}</h2>
+        <h2 className="mt-3 flex items-center gap-1 text-headline">
+          {name}
+          <ProtectedBadge profile={profile} className="size-icon-md" />
+        </h2>
         <p className="text-body text-muted-foreground">@{profile.handle}</p>
         {profile.bio && <p className="mt-3 text-body whitespace-pre-wrap">{profile.bio}</p>}
         {profile.createTime && (
@@ -119,6 +126,15 @@ export function ProfileView({ initial }: { initial: ProfilePageData }) {
             {rel?.blocking ? "你們互相看不到對方的貼文。解除封鎖後才能追蹤或查看。" : "你無法追蹤或查看他的貼文。"}
           </p>
         </div>
+      ) : protectedHidden ? (
+        <div className="p-8 text-center">
+          <p className="text-title">這些貼文受到保護</p>
+          <p className="mt-2 text-body text-muted-foreground">
+            只有獲得 @{profile.handle} 核准的追蹤者才能看到這些貼文。{viewer ? "按「追蹤」送出追蹤請求。" : "登入後可以送出追蹤請求。"}
+          </p>
+        </div>
+      ) : tweets.isPending ? (
+        <TweetSkeleton />
       ) : (
         <>
           {list.length === 0 && !pinned && !tweets.isFetching && (

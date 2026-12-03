@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file twitterlike/graph/v1/graph.proto.
  */
 export const file_twitterlike_graph_v1_graph: GenFile = /*@__PURE__*/
-  fileDesc("CiB0d2l0dGVybGlrZS9ncmFwaC92MS9ncmFwaC5wcm90bxIUdHdpdHRlcmxpa2UuZ3JhcGgudjEiIAoNRm9sbG93UmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIhAKDkZvbGxvd1Jlc3BvbnNlIiIKD1VuZm9sbG93UmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIhIKEFVuZm9sbG93UmVzcG9uc2UiTgoUTGlzdEZvbGxvd2Vyc1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAxIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCSJCChVMaXN0Rm9sbG93ZXJzUmVzcG9uc2USEAoIdXNlcl9pZHMYASADKAMSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIk4KFExpc3RGb2xsb3dpbmdSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMSEQoJcGFnZV9zaXplGAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAkiQgoVTGlzdEZvbGxvd2luZ1Jlc3BvbnNlEhAKCHVzZXJfaWRzGAEgAygDEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSIpChZHZXRGb2xsb3dDb3VudHNSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMiSwoXR2V0Rm9sbG93Q291bnRzUmVzcG9uc2USFwoPZm9sbG93ZXJzX2NvdW50GAEgASgDEhcKD2ZvbGxvd2luZ19jb3VudBgCIAEoAyIrChdHZXRSZWxhdGlvbnNoaXBzUmVxdWVzdBIQCgh1c2VyX2lkcxgBIAMoAyJVChhHZXRSZWxhdGlvbnNoaXBzUmVzcG9uc2USOQoNcmVsYXRpb25zaGlwcxgBIAMoCzIiLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLlJlbGF0aW9uc2hpcCJ9CgxSZWxhdGlvbnNoaXASDwoHdXNlcl9pZBgBIAEoAxIRCglmb2xsb3dpbmcYAiABKAgSEwoLZm9sbG93ZWRfYnkYAyABKAgSEAoIYmxvY2tpbmcYBCABKAgSEgoKYmxvY2tlZF9ieRgFIAEoCBIOCgZtdXRpbmcYBiABKAgiSwobTGlzdFBvcHVsYXJGb2xsb3dpbmdSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMSGwoTbWluX2ZvbGxvd2Vyc19jb3VudBgCIAEoAyIwChxMaXN0UG9wdWxhckZvbGxvd2luZ1Jlc3BvbnNlEhAKCHVzZXJfaWRzGAEgAygDIh8KDEJsb2NrUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIg8KDUJsb2NrUmVzcG9uc2UiIQoOVW5ibG9ja1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAyIRCg9VbmJsb2NrUmVzcG9uc2UiHgoLTXV0ZVJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAyIOCgxNdXRlUmVzcG9uc2UiIAoNVW5tdXRlUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIhAKDlVubXV0ZVJlc3BvbnNlIkAKF0xpc3RCbG9ja2VkVXNlcnNSZXF1ZXN0EhEKCXBhZ2Vfc2l6ZRgBIAEoBRISCgpwYWdlX3Rva2VuGAIgASgJIkUKGExpc3RCbG9ja2VkVXNlcnNSZXNwb25zZRIQCgh1c2VyX2lkcxgBIAMoAxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiPgoVTGlzdE11dGVkVXNlcnNSZXF1ZXN0EhEKCXBhZ2Vfc2l6ZRgBIAEoBRISCgpwYWdlX3Rva2VuGAIgASgJIkMKFkxpc3RNdXRlZFVzZXJzUmVzcG9uc2USEAoIdXNlcl9pZHMYASADKAMSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIj0KGEZpbHRlckhpZGRlblVzZXJzUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEhAKCHVzZXJfaWRzGAIgAygDIjQKGUZpbHRlckhpZGRlblVzZXJzUmVzcG9uc2USFwoPaGlkZGVuX3VzZXJfaWRzGAEgAygDIioKGUxpc3RTdWdnZXN0ZWRVc2Vyc1JlcXVlc3QSDQoFbGltaXQYASABKAUiUAoaTGlzdFN1Z2dlc3RlZFVzZXJzUmVzcG9uc2USMgoFdXNlcnMYASADKAsyIy50d2l0dGVybGlrZS5ncmFwaC52MS5TdWdnZXN0ZWRVc2VyIpEBCg1TdWdnZXN0ZWRVc2VyEg8KB3VzZXJfaWQYASABKAMSNgoGcmVhc29uGAIgASgOMiYudHdpdHRlcmxpa2UuZ3JhcGgudjEuU3VnZ2VzdGlvblJlYXNvbhIZChFmb2xsb3dlZF9ieV9jb3VudBgDIAEoBRIcChRmb2xsb3dlZF9ieV91c2VyX2lkcxgEIAMoAyqkAQoQU3VnZ2VzdGlvblJlYXNvbhIhCh1TVUdHRVNUSU9OX1JFQVNPTl9VTlNQRUNJRklFRBAAEisKJ1NVR0dFU1RJT05fUkVBU09OX0ZPTExPV0VEX0JZX0ZPTExPV0lORxABEiEKHVNVR0dFU1RJT05fUkVBU09OX0ZPTExPV1NfWU9VEAISHQoZU1VHR0VTVElPTl9SRUFTT05fUE9QVUxBUhADMr8MCgxHcmFwaFNlcnZpY2USUwoGRm9sbG93EiMudHdpdHRlcmxpa2UuZ3JhcGgudjEuRm9sbG93UmVxdWVzdBokLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkZvbGxvd1Jlc3BvbnNlElkKCFVuZm9sbG93EiUudHdpdHRlcmxpa2UuZ3JhcGgudjEuVW5mb2xsb3dSZXF1ZXN0GiYudHdpdHRlcmxpa2UuZ3JhcGgudjEuVW5mb2xsb3dSZXNwb25zZRJtCg1MaXN0Rm9sbG93ZXJzEioudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdEZvbGxvd2Vyc1JlcXVlc3QaKy50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0Rm9sbG93ZXJzUmVzcG9uc2UiA5ACARJtCg1MaXN0Rm9sbG93aW5nEioudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdEZvbGxvd2luZ1JlcXVlc3QaKy50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0Rm9sbG93aW5nUmVzcG9uc2UiA5ACARJzCg9HZXRGb2xsb3dDb3VudHMSLC50d2l0dGVybGlrZS5ncmFwaC52MS5HZXRGb2xsb3dDb3VudHNSZXF1ZXN0Gi0udHdpdHRlcmxpa2UuZ3JhcGgudjEuR2V0Rm9sbG93Q291bnRzUmVzcG9uc2UiA5ACARJ2ChBHZXRSZWxhdGlvbnNoaXBzEi0udHdpdHRlcmxpa2UuZ3JhcGgudjEuR2V0UmVsYXRpb25zaGlwc1JlcXVlc3QaLi50d2l0dGVybGlrZS5ncmFwaC52MS5HZXRSZWxhdGlvbnNoaXBzUmVzcG9uc2UiA5ACARKCAQoUTGlzdFBvcHVsYXJGb2xsb3dpbmcSMS50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0UG9wdWxhckZvbGxvd2luZ1JlcXVlc3QaMi50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0UG9wdWxhckZvbGxvd2luZ1Jlc3BvbnNlIgOQAgESUAoFQmxvY2sSIi50d2l0dGVybGlrZS5ncmFwaC52MS5CbG9ja1JlcXVlc3QaIy50d2l0dGVybGlrZS5ncmFwaC52MS5CbG9ja1Jlc3BvbnNlElYKB1VuYmxvY2sSJC50d2l0dGVybGlrZS5ncmFwaC52MS5VbmJsb2NrUmVxdWVzdBolLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLlVuYmxvY2tSZXNwb25zZRJNCgRNdXRlEiEudHdpdHRlcmxpa2UuZ3JhcGgudjEuTXV0ZVJlcXVlc3QaIi50d2l0dGVybGlrZS5ncmFwaC52MS5NdXRlUmVzcG9uc2USUwoGVW5tdXRlEiMudHdpdHRlcmxpa2UuZ3JhcGgudjEuVW5tdXRlUmVxdWVzdBokLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLlVubXV0ZVJlc3BvbnNlEnYKEExpc3RCbG9ja2VkVXNlcnMSLS50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0QmxvY2tlZFVzZXJzUmVxdWVzdBouLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkxpc3RCbG9ja2VkVXNlcnNSZXNwb25zZSIDkAIBEnAKDkxpc3RNdXRlZFVzZXJzEisudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdE11dGVkVXNlcnNSZXF1ZXN0GiwudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdE11dGVkVXNlcnNSZXNwb25zZSIDkAIBEnkKEUZpbHRlckhpZGRlblVzZXJzEi4udHdpdHRlcmxpa2UuZ3JhcGgudjEuRmlsdGVySGlkZGVuVXNlcnNSZXF1ZXN0Gi8udHdpdHRlcmxpa2UuZ3JhcGgudjEuRmlsdGVySGlkZGVuVXNlcnNSZXNwb25zZSIDkAIBEnwKEkxpc3RTdWdnZXN0ZWRVc2VycxIvLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkxpc3RTdWdnZXN0ZWRVc2Vyc1JlcXVlc3QaMC50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0U3VnZ2VzdGVkVXNlcnNSZXNwb25zZSIDkAIBYgZwcm90bzM");
+  fileDesc("CiB0d2l0dGVybGlrZS9ncmFwaC92MS9ncmFwaC5wcm90bxIUdHdpdHRlcmxpa2UuZ3JhcGgudjEiIAoNRm9sbG93UmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIiMKDkZvbGxvd1Jlc3BvbnNlEhEKCXJlcXVlc3RlZBgBIAEoCCIiCg9VbmZvbGxvd1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAyISChBVbmZvbGxvd1Jlc3BvbnNlIk4KFExpc3RGb2xsb3dlcnNSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMSEQoJcGFnZV9zaXplGAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAkiQgoVTGlzdEZvbGxvd2Vyc1Jlc3BvbnNlEhAKCHVzZXJfaWRzGAEgAygDEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJOChRMaXN0Rm9sbG93aW5nUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEhEKCXBhZ2Vfc2l6ZRgCIAEoBRISCgpwYWdlX3Rva2VuGAMgASgJIkIKFUxpc3RGb2xsb3dpbmdSZXNwb25zZRIQCgh1c2VyX2lkcxgBIAMoAxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiKQoWR2V0Rm9sbG93Q291bnRzUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIksKF0dldEZvbGxvd0NvdW50c1Jlc3BvbnNlEhcKD2ZvbGxvd2Vyc19jb3VudBgBIAEoAxIXCg9mb2xsb3dpbmdfY291bnQYAiABKAMiKwoXR2V0UmVsYXRpb25zaGlwc1JlcXVlc3QSEAoIdXNlcl9pZHMYASADKAMiVQoYR2V0UmVsYXRpb25zaGlwc1Jlc3BvbnNlEjkKDXJlbGF0aW9uc2hpcHMYASADKAsyIi50d2l0dGVybGlrZS5ncmFwaC52MS5SZWxhdGlvbnNoaXAixwEKDFJlbGF0aW9uc2hpcBIPCgd1c2VyX2lkGAEgASgDEhEKCWZvbGxvd2luZxgCIAEoCBITCgtmb2xsb3dlZF9ieRgDIAEoCBIQCghibG9ja2luZxgEIAEoCBISCgpibG9ja2VkX2J5GAUgASgIEg4KBm11dGluZxgGIAEoCBIYChBmb2xsb3dfcmVxdWVzdGVkGAcgASgIEhsKE2ZvbGxvd19yZXF1ZXN0ZWRfYnkYCCABKAgSEQoJcHJvdGVjdGVkGAkgASgIIksKG0xpc3RQb3B1bGFyRm9sbG93aW5nUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEhsKE21pbl9mb2xsb3dlcnNfY291bnQYAiABKAMiMAocTGlzdFBvcHVsYXJGb2xsb3dpbmdSZXNwb25zZRIQCgh1c2VyX2lkcxgBIAMoAyIfCgxCbG9ja1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAyIPCg1CbG9ja1Jlc3BvbnNlIiEKDlVuYmxvY2tSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMiEQoPVW5ibG9ja1Jlc3BvbnNlIh4KC011dGVSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMiDgoMTXV0ZVJlc3BvbnNlIiAKDVVubXV0ZVJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAyIQCg5Vbm11dGVSZXNwb25zZSJAChdMaXN0QmxvY2tlZFVzZXJzUmVxdWVzdBIRCglwYWdlX3NpemUYASABKAUSEgoKcGFnZV90b2tlbhgCIAEoCSJFChhMaXN0QmxvY2tlZFVzZXJzUmVzcG9uc2USEAoIdXNlcl9pZHMYASADKAMSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIj4KFUxpc3RNdXRlZFVzZXJzUmVxdWVzdBIRCglwYWdlX3NpemUYASABKAUSEgoKcGFnZV90b2tlbhgCIAEoCSJDChZMaXN0TXV0ZWRVc2Vyc1Jlc3BvbnNlEhAKCHVzZXJfaWRzGAEgAygDEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSI9ChhGaWx0ZXJIaWRkZW5Vc2Vyc1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAxIQCgh1c2VyX2lkcxgCIAMoAyI0ChlGaWx0ZXJIaWRkZW5Vc2Vyc1Jlc3BvbnNlEhcKD2hpZGRlbl91c2VyX2lkcxgBIAMoAyIqChlMaXN0U3VnZ2VzdGVkVXNlcnNSZXF1ZXN0Eg0KBWxpbWl0GAEgASgFIlAKGkxpc3RTdWdnZXN0ZWRVc2Vyc1Jlc3BvbnNlEjIKBXVzZXJzGAEgAygLMiMudHdpdHRlcmxpa2UuZ3JhcGgudjEuU3VnZ2VzdGVkVXNlciKRAQoNU3VnZ2VzdGVkVXNlchIPCgd1c2VyX2lkGAEgASgDEjYKBnJlYXNvbhgCIAEoDjImLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLlN1Z2dlc3Rpb25SZWFzb24SGQoRZm9sbG93ZWRfYnlfY291bnQYAyABKAUSHAoUZm9sbG93ZWRfYnlfdXNlcl9pZHMYBCADKAMiGwoZR2V0UHJpdmFjeVNldHRpbmdzUmVxdWVzdCIvChpHZXRQcml2YWN5U2V0dGluZ3NSZXNwb25zZRIRCglwcm90ZWN0ZWQYASABKAgiMQocVXBkYXRlUHJpdmFjeVNldHRpbmdzUmVxdWVzdBIRCglwcm90ZWN0ZWQYASABKAgiMgodVXBkYXRlUHJpdmFjeVNldHRpbmdzUmVzcG9uc2USEQoJcHJvdGVjdGVkGAEgASgIIkIKGUxpc3RGb2xsb3dSZXF1ZXN0c1JlcXVlc3QSEQoJcGFnZV9zaXplGAEgASgFEhIKCnBhZ2VfdG9rZW4YAiABKAkiRwoaTGlzdEZvbGxvd1JlcXVlc3RzUmVzcG9uc2USEAoIdXNlcl9pZHMYASADKAMSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIi0KGkFjY2VwdEZvbGxvd1JlcXVlc3RSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMiHQobQWNjZXB0Rm9sbG93UmVxdWVzdFJlc3BvbnNlIi4KG0RlY2xpbmVGb2xsb3dSZXF1ZXN0UmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIh4KHERlY2xpbmVGb2xsb3dSZXF1ZXN0UmVzcG9uc2UiUAoWTGlzdEZvbGxvd2VySWRzUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEhEKCXBhZ2Vfc2l6ZRgCIAEoBRISCgpwYWdlX3Rva2VuGAMgASgJIkQKF0xpc3RGb2xsb3dlcklkc1Jlc3BvbnNlEhAKCHVzZXJfaWRzGAEgAygDEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJRChdMaXN0Rm9sbG93aW5nSWRzUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEhEKCXBhZ2Vfc2l6ZRgCIAEoBRISCgpwYWdlX3Rva2VuGAMgASgJIkUKGExpc3RGb2xsb3dpbmdJZHNSZXNwb25zZRIQCgh1c2VyX2lkcxgBIAMoAxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkqpAEKEFN1Z2dlc3Rpb25SZWFzb24SIQodU1VHR0VTVElPTl9SRUFTT05fVU5TUEVDSUZJRUQQABIrCidTVUdHRVNUSU9OX1JFQVNPTl9GT0xMT1dFRF9CWV9GT0xMT1dJTkcQARIhCh1TVUdHRVNUSU9OX1JFQVNPTl9GT0xMT1dTX1lPVRACEh0KGVNVR0dFU1RJT05fUkVBU09OX1BPUFVMQVIQAzKrEwoMR3JhcGhTZXJ2aWNlElMKBkZvbGxvdxIjLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkZvbGxvd1JlcXVlc3QaJC50d2l0dGVybGlrZS5ncmFwaC52MS5Gb2xsb3dSZXNwb25zZRJZCghVbmZvbGxvdxIlLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLlVuZm9sbG93UmVxdWVzdBomLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLlVuZm9sbG93UmVzcG9uc2USbQoNTGlzdEZvbGxvd2VycxIqLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkxpc3RGb2xsb3dlcnNSZXF1ZXN0GisudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdEZvbGxvd2Vyc1Jlc3BvbnNlIgOQAgESbQoNTGlzdEZvbGxvd2luZxIqLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkxpc3RGb2xsb3dpbmdSZXF1ZXN0GisudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdEZvbGxvd2luZ1Jlc3BvbnNlIgOQAgEScwoPR2V0Rm9sbG93Q291bnRzEiwudHdpdHRlcmxpa2UuZ3JhcGgudjEuR2V0Rm9sbG93Q291bnRzUmVxdWVzdBotLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkdldEZvbGxvd0NvdW50c1Jlc3BvbnNlIgOQAgESdgoQR2V0UmVsYXRpb25zaGlwcxItLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkdldFJlbGF0aW9uc2hpcHNSZXF1ZXN0Gi4udHdpdHRlcmxpa2UuZ3JhcGgudjEuR2V0UmVsYXRpb25zaGlwc1Jlc3BvbnNlIgOQAgESggEKFExpc3RQb3B1bGFyRm9sbG93aW5nEjEudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdFBvcHVsYXJGb2xsb3dpbmdSZXF1ZXN0GjIudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdFBvcHVsYXJGb2xsb3dpbmdSZXNwb25zZSIDkAIBElAKBUJsb2NrEiIudHdpdHRlcmxpa2UuZ3JhcGgudjEuQmxvY2tSZXF1ZXN0GiMudHdpdHRlcmxpa2UuZ3JhcGgudjEuQmxvY2tSZXNwb25zZRJWCgdVbmJsb2NrEiQudHdpdHRlcmxpa2UuZ3JhcGgudjEuVW5ibG9ja1JlcXVlc3QaJS50d2l0dGVybGlrZS5ncmFwaC52MS5VbmJsb2NrUmVzcG9uc2USTQoETXV0ZRIhLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLk11dGVSZXF1ZXN0GiIudHdpdHRlcmxpa2UuZ3JhcGgudjEuTXV0ZVJlc3BvbnNlElMKBlVubXV0ZRIjLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLlVubXV0ZVJlcXVlc3QaJC50d2l0dGVybGlrZS5ncmFwaC52MS5Vbm11dGVSZXNwb25zZRJ2ChBMaXN0QmxvY2tlZFVzZXJzEi0udHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdEJsb2NrZWRVc2Vyc1JlcXVlc3QaLi50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0QmxvY2tlZFVzZXJzUmVzcG9uc2UiA5ACARJwCg5MaXN0TXV0ZWRVc2VycxIrLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkxpc3RNdXRlZFVzZXJzUmVxdWVzdBosLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkxpc3RNdXRlZFVzZXJzUmVzcG9uc2UiA5ACARJ5ChFGaWx0ZXJIaWRkZW5Vc2VycxIuLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkZpbHRlckhpZGRlblVzZXJzUmVxdWVzdBovLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkZpbHRlckhpZGRlblVzZXJzUmVzcG9uc2UiA5ACARJ8ChJMaXN0U3VnZ2VzdGVkVXNlcnMSLy50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0U3VnZ2VzdGVkVXNlcnNSZXF1ZXN0GjAudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdFN1Z2dlc3RlZFVzZXJzUmVzcG9uc2UiA5ACARJ8ChJHZXRQcml2YWN5U2V0dGluZ3MSLy50d2l0dGVybGlrZS5ncmFwaC52MS5HZXRQcml2YWN5U2V0dGluZ3NSZXF1ZXN0GjAudHdpdHRlcmxpa2UuZ3JhcGgudjEuR2V0UHJpdmFjeVNldHRpbmdzUmVzcG9uc2UiA5ACARKFAQoVVXBkYXRlUHJpdmFjeVNldHRpbmdzEjIudHdpdHRlcmxpa2UuZ3JhcGgudjEuVXBkYXRlUHJpdmFjeVNldHRpbmdzUmVxdWVzdBozLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLlVwZGF0ZVByaXZhY3lTZXR0aW5nc1Jlc3BvbnNlIgOQAgIScwoPTGlzdEZvbGxvd2VySWRzEiwudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdEZvbGxvd2VySWRzUmVxdWVzdBotLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkxpc3RGb2xsb3dlcklkc1Jlc3BvbnNlIgOQAgESdgoQTGlzdEZvbGxvd2luZ0lkcxItLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkxpc3RGb2xsb3dpbmdJZHNSZXF1ZXN0Gi4udHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdEZvbGxvd2luZ0lkc1Jlc3BvbnNlIgOQAgESfAoSTGlzdEZvbGxvd1JlcXVlc3RzEi8udHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdEZvbGxvd1JlcXVlc3RzUmVxdWVzdBowLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkxpc3RGb2xsb3dSZXF1ZXN0c1Jlc3BvbnNlIgOQAgESegoTQWNjZXB0Rm9sbG93UmVxdWVzdBIwLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkFjY2VwdEZvbGxvd1JlcXVlc3RSZXF1ZXN0GjEudHdpdHRlcmxpa2UuZ3JhcGgudjEuQWNjZXB0Rm9sbG93UmVxdWVzdFJlc3BvbnNlEn0KFERlY2xpbmVGb2xsb3dSZXF1ZXN0EjEudHdpdHRlcmxpa2UuZ3JhcGgudjEuRGVjbGluZUZvbGxvd1JlcXVlc3RSZXF1ZXN0GjIudHdpdHRlcmxpa2UuZ3JhcGgudjEuRGVjbGluZUZvbGxvd1JlcXVlc3RSZXNwb25zZWIGcHJvdG8z");
 
 /**
  * @generated from message twitterlike.graph.v1.FollowRequest
@@ -33,6 +33,12 @@ export const FollowRequestSchema: GenMessage<FollowRequest> = /*@__PURE__*/
  * @generated from message twitterlike.graph.v1.FollowResponse
  */
 export type FollowResponse = Message<"twitterlike.graph.v1.FollowResponse"> & {
+  /**
+   * 對象是受保護的帳號：送出的是追蹤請求，尚未追蹤。
+   *
+   * @generated from field: bool requested = 1;
+   */
+  requested: boolean;
 };
 
 /**
@@ -296,6 +302,27 @@ export type Relationship = Message<"twitterlike.graph.v1.Relationship"> & {
    * @generated from field: bool muting = 6;
    */
   muting: boolean;
+
+  /**
+   * 目前使用者已送出追蹤請求、user_id 還沒處理。
+   *
+   * @generated from field: bool follow_requested = 7;
+   */
+  followRequested: boolean;
+
+  /**
+   * user_id 向目前使用者送出了追蹤請求、還沒處理。
+   *
+   * @generated from field: bool follow_requested_by = 8;
+   */
+  followRequestedBy: boolean;
+
+  /**
+   * user_id 是否為受保護的帳號。
+   *
+   * @generated from field: bool protected = 9;
+   */
+  protected: boolean;
 };
 
 /**
@@ -676,6 +703,278 @@ export const SuggestedUserSchema: GenMessage<SuggestedUser> = /*@__PURE__*/
   messageDesc(file_twitterlike_graph_v1_graph, 31);
 
 /**
+ * @generated from message twitterlike.graph.v1.GetPrivacySettingsRequest
+ */
+export type GetPrivacySettingsRequest = Message<"twitterlike.graph.v1.GetPrivacySettingsRequest"> & {
+};
+
+/**
+ * Describes the message twitterlike.graph.v1.GetPrivacySettingsRequest.
+ * Use `create(GetPrivacySettingsRequestSchema)` to create a new message.
+ */
+export const GetPrivacySettingsRequestSchema: GenMessage<GetPrivacySettingsRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_graph_v1_graph, 32);
+
+/**
+ * @generated from message twitterlike.graph.v1.GetPrivacySettingsResponse
+ */
+export type GetPrivacySettingsResponse = Message<"twitterlike.graph.v1.GetPrivacySettingsResponse"> & {
+  /**
+   * @generated from field: bool protected = 1;
+   */
+  protected: boolean;
+};
+
+/**
+ * Describes the message twitterlike.graph.v1.GetPrivacySettingsResponse.
+ * Use `create(GetPrivacySettingsResponseSchema)` to create a new message.
+ */
+export const GetPrivacySettingsResponseSchema: GenMessage<GetPrivacySettingsResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_graph_v1_graph, 33);
+
+/**
+ * @generated from message twitterlike.graph.v1.UpdatePrivacySettingsRequest
+ */
+export type UpdatePrivacySettingsRequest = Message<"twitterlike.graph.v1.UpdatePrivacySettingsRequest"> & {
+  /**
+   * @generated from field: bool protected = 1;
+   */
+  protected: boolean;
+};
+
+/**
+ * Describes the message twitterlike.graph.v1.UpdatePrivacySettingsRequest.
+ * Use `create(UpdatePrivacySettingsRequestSchema)` to create a new message.
+ */
+export const UpdatePrivacySettingsRequestSchema: GenMessage<UpdatePrivacySettingsRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_graph_v1_graph, 34);
+
+/**
+ * @generated from message twitterlike.graph.v1.UpdatePrivacySettingsResponse
+ */
+export type UpdatePrivacySettingsResponse = Message<"twitterlike.graph.v1.UpdatePrivacySettingsResponse"> & {
+  /**
+   * @generated from field: bool protected = 1;
+   */
+  protected: boolean;
+};
+
+/**
+ * Describes the message twitterlike.graph.v1.UpdatePrivacySettingsResponse.
+ * Use `create(UpdatePrivacySettingsResponseSchema)` to create a new message.
+ */
+export const UpdatePrivacySettingsResponseSchema: GenMessage<UpdatePrivacySettingsResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_graph_v1_graph, 35);
+
+/**
+ * @generated from message twitterlike.graph.v1.ListFollowRequestsRequest
+ */
+export type ListFollowRequestsRequest = Message<"twitterlike.graph.v1.ListFollowRequestsRequest"> & {
+  /**
+   * 1–200，預設 50。
+   *
+   * @generated from field: int32 page_size = 1;
+   */
+  pageSize: number;
+
+  /**
+   * @generated from field: string page_token = 2;
+   */
+  pageToken: string;
+};
+
+/**
+ * Describes the message twitterlike.graph.v1.ListFollowRequestsRequest.
+ * Use `create(ListFollowRequestsRequestSchema)` to create a new message.
+ */
+export const ListFollowRequestsRequestSchema: GenMessage<ListFollowRequestsRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_graph_v1_graph, 36);
+
+/**
+ * @generated from message twitterlike.graph.v1.ListFollowRequestsResponse
+ */
+export type ListFollowRequestsResponse = Message<"twitterlike.graph.v1.ListFollowRequestsResponse"> & {
+  /**
+   * @generated from field: repeated int64 user_ids = 1;
+   */
+  userIds: bigint[];
+
+  /**
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
+};
+
+/**
+ * Describes the message twitterlike.graph.v1.ListFollowRequestsResponse.
+ * Use `create(ListFollowRequestsResponseSchema)` to create a new message.
+ */
+export const ListFollowRequestsResponseSchema: GenMessage<ListFollowRequestsResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_graph_v1_graph, 37);
+
+/**
+ * @generated from message twitterlike.graph.v1.AcceptFollowRequestRequest
+ */
+export type AcceptFollowRequestRequest = Message<"twitterlike.graph.v1.AcceptFollowRequestRequest"> & {
+  /**
+   * @generated from field: int64 user_id = 1;
+   */
+  userId: bigint;
+};
+
+/**
+ * Describes the message twitterlike.graph.v1.AcceptFollowRequestRequest.
+ * Use `create(AcceptFollowRequestRequestSchema)` to create a new message.
+ */
+export const AcceptFollowRequestRequestSchema: GenMessage<AcceptFollowRequestRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_graph_v1_graph, 38);
+
+/**
+ * @generated from message twitterlike.graph.v1.AcceptFollowRequestResponse
+ */
+export type AcceptFollowRequestResponse = Message<"twitterlike.graph.v1.AcceptFollowRequestResponse"> & {
+};
+
+/**
+ * Describes the message twitterlike.graph.v1.AcceptFollowRequestResponse.
+ * Use `create(AcceptFollowRequestResponseSchema)` to create a new message.
+ */
+export const AcceptFollowRequestResponseSchema: GenMessage<AcceptFollowRequestResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_graph_v1_graph, 39);
+
+/**
+ * @generated from message twitterlike.graph.v1.DeclineFollowRequestRequest
+ */
+export type DeclineFollowRequestRequest = Message<"twitterlike.graph.v1.DeclineFollowRequestRequest"> & {
+  /**
+   * @generated from field: int64 user_id = 1;
+   */
+  userId: bigint;
+};
+
+/**
+ * Describes the message twitterlike.graph.v1.DeclineFollowRequestRequest.
+ * Use `create(DeclineFollowRequestRequestSchema)` to create a new message.
+ */
+export const DeclineFollowRequestRequestSchema: GenMessage<DeclineFollowRequestRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_graph_v1_graph, 40);
+
+/**
+ * @generated from message twitterlike.graph.v1.DeclineFollowRequestResponse
+ */
+export type DeclineFollowRequestResponse = Message<"twitterlike.graph.v1.DeclineFollowRequestResponse"> & {
+};
+
+/**
+ * Describes the message twitterlike.graph.v1.DeclineFollowRequestResponse.
+ * Use `create(DeclineFollowRequestResponseSchema)` to create a new message.
+ */
+export const DeclineFollowRequestResponseSchema: GenMessage<DeclineFollowRequestResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_graph_v1_graph, 41);
+
+/**
+ * @generated from message twitterlike.graph.v1.ListFollowerIdsRequest
+ */
+export type ListFollowerIdsRequest = Message<"twitterlike.graph.v1.ListFollowerIdsRequest"> & {
+  /**
+   * @generated from field: int64 user_id = 1;
+   */
+  userId: bigint;
+
+  /**
+   * 1–200，預設 50。
+   *
+   * @generated from field: int32 page_size = 2;
+   */
+  pageSize: number;
+
+  /**
+   * @generated from field: string page_token = 3;
+   */
+  pageToken: string;
+};
+
+/**
+ * Describes the message twitterlike.graph.v1.ListFollowerIdsRequest.
+ * Use `create(ListFollowerIdsRequestSchema)` to create a new message.
+ */
+export const ListFollowerIdsRequestSchema: GenMessage<ListFollowerIdsRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_graph_v1_graph, 42);
+
+/**
+ * @generated from message twitterlike.graph.v1.ListFollowerIdsResponse
+ */
+export type ListFollowerIdsResponse = Message<"twitterlike.graph.v1.ListFollowerIdsResponse"> & {
+  /**
+   * @generated from field: repeated int64 user_ids = 1;
+   */
+  userIds: bigint[];
+
+  /**
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
+};
+
+/**
+ * Describes the message twitterlike.graph.v1.ListFollowerIdsResponse.
+ * Use `create(ListFollowerIdsResponseSchema)` to create a new message.
+ */
+export const ListFollowerIdsResponseSchema: GenMessage<ListFollowerIdsResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_graph_v1_graph, 43);
+
+/**
+ * @generated from message twitterlike.graph.v1.ListFollowingIdsRequest
+ */
+export type ListFollowingIdsRequest = Message<"twitterlike.graph.v1.ListFollowingIdsRequest"> & {
+  /**
+   * @generated from field: int64 user_id = 1;
+   */
+  userId: bigint;
+
+  /**
+   * 1–200，預設 50。
+   *
+   * @generated from field: int32 page_size = 2;
+   */
+  pageSize: number;
+
+  /**
+   * @generated from field: string page_token = 3;
+   */
+  pageToken: string;
+};
+
+/**
+ * Describes the message twitterlike.graph.v1.ListFollowingIdsRequest.
+ * Use `create(ListFollowingIdsRequestSchema)` to create a new message.
+ */
+export const ListFollowingIdsRequestSchema: GenMessage<ListFollowingIdsRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_graph_v1_graph, 44);
+
+/**
+ * @generated from message twitterlike.graph.v1.ListFollowingIdsResponse
+ */
+export type ListFollowingIdsResponse = Message<"twitterlike.graph.v1.ListFollowingIdsResponse"> & {
+  /**
+   * @generated from field: repeated int64 user_ids = 1;
+   */
+  userIds: bigint[];
+
+  /**
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
+};
+
+/**
+ * Describes the message twitterlike.graph.v1.ListFollowingIdsResponse.
+ * Use `create(ListFollowingIdsResponseSchema)` to create a new message.
+ */
+export const ListFollowingIdsResponseSchema: GenMessage<ListFollowingIdsResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_graph_v1_graph, 45);
+
+/**
  * @generated from enum twitterlike.graph.v1.SuggestionReason
  */
 export enum SuggestionReason {
@@ -716,11 +1015,14 @@ export const SuggestionReasonSchema: GenEnum<SuggestionReason> = /*@__PURE__*/
  * GraphService 管理使用者之間的追蹤關係。
  * 清單只回傳使用者 ID；個人檔案請以 UserService.BatchGetProfiles 取得。
  *
+ * 受保護的帳號（私人帳號）：追蹤需要對方核准（Follow 改為送出追蹤請求），只有本人與已核准的追蹤者
+ * 看得到他的貼文、追蹤者與追蹤中清單。看不到時回 PERMISSION_DENIED，ErrorInfo.reason 為 "PROTECTED"（domain "twitterlike"）。
+ *
  * @generated from service twitterlike.graph.v1.GraphService
  */
 export const GraphService: GenService<{
   /**
-   * 追蹤 user_id（需登入且 email 已驗證）。已追蹤時視為成功。
+   * 追蹤 user_id（需登入且 email 已驗證）。已追蹤時視為成功。對象是受保護的帳號時改為送出追蹤請求（requested 為 true；已送出時視為成功）。
    * 追蹤自己：INVALID_ARGUMENT；對象不存在：NOT_FOUND；追蹤數達上限：FAILED_PRECONDITION。
    *
    * @generated from rpc twitterlike.graph.v1.GraphService.Follow
@@ -731,7 +1033,7 @@ export const GraphService: GenService<{
     output: typeof FollowResponseSchema;
   },
   /**
-   * 取消追蹤（需登入且 email 已驗證）。未追蹤時視為成功。
+   * 取消追蹤（需登入且 email 已驗證）；也取消尚未核准的追蹤請求。未追蹤時視為成功。
    *
    * @generated from rpc twitterlike.graph.v1.GraphService.Unfollow
    */
@@ -741,7 +1043,7 @@ export const GraphService: GenService<{
     output: typeof UnfollowResponseSchema;
   },
   /**
-   * 追蹤 user_id 的人，最新的在前。
+   * 追蹤 user_id 的人，最新的在前。受保護的帳號只有本人與追蹤者可以查看（需登入）。
    *
    * @generated from rpc twitterlike.graph.v1.GraphService.ListFollowers
    */
@@ -751,7 +1053,7 @@ export const GraphService: GenService<{
     output: typeof ListFollowersResponseSchema;
   },
   /**
-   * user_id 追蹤的人，最新的在前。
+   * user_id 追蹤的人，最新的在前。受保護的帳號只有本人與追蹤者可以查看（需登入）。
    *
    * @generated from rpc twitterlike.graph.v1.GraphService.ListFollowing
    */
@@ -872,6 +1174,78 @@ export const GraphService: GenService<{
     methodKind: "unary";
     input: typeof ListSuggestedUsersRequestSchema;
     output: typeof ListSuggestedUsersResponseSchema;
+  },
+  /**
+   * 目前使用者的隱私設定（需登入）。
+   *
+   * @generated from rpc twitterlike.graph.v1.GraphService.GetPrivacySettings
+   */
+  getPrivacySettings: {
+    methodKind: "unary";
+    input: typeof GetPrivacySettingsRequestSchema;
+    output: typeof GetPrivacySettingsResponseSchema;
+  },
+  /**
+   * 設定是否保護貼文（需登入且 email 已驗證）。改為公開時，所有尚未處理的追蹤請求自動核准。
+   * 既有的追蹤者不受影響。發出 UserProtectionChanged（user 服務據此更新 Profile.protected）。
+   *
+   * @generated from rpc twitterlike.graph.v1.GraphService.UpdatePrivacySettings
+   */
+  updatePrivacySettings: {
+    methodKind: "unary";
+    input: typeof UpdatePrivacySettingsRequestSchema;
+    output: typeof UpdatePrivacySettingsResponseSchema;
+  },
+  /**
+   * 內部服務用（不經 gateway 開放）：追蹤 user_id 的人，同 ListFollowers 但不檢查受保護的帳號（fanout 推送貼文）。
+   *
+   * @generated from rpc twitterlike.graph.v1.GraphService.ListFollowerIds
+   */
+  listFollowerIds: {
+    methodKind: "unary";
+    input: typeof ListFollowerIdsRequestSchema;
+    output: typeof ListFollowerIdsResponseSchema;
+  },
+  /**
+   * 內部服務用（不經 gateway 開放）：user_id 追蹤的人，同 ListFollowing 但不檢查受保護的帳號（timeline 重建首頁）。
+   *
+   * @generated from rpc twitterlike.graph.v1.GraphService.ListFollowingIds
+   */
+  listFollowingIds: {
+    methodKind: "unary";
+    input: typeof ListFollowingIdsRequestSchema;
+    output: typeof ListFollowingIdsResponseSchema;
+  },
+  /**
+   * 別人送給目前使用者的追蹤請求，最新的在前（需登入）。
+   *
+   * @generated from rpc twitterlike.graph.v1.GraphService.ListFollowRequests
+   */
+  listFollowRequests: {
+    methodKind: "unary";
+    input: typeof ListFollowRequestsRequestSchema;
+    output: typeof ListFollowRequestsResponseSchema;
+  },
+  /**
+   * 核准 user_id 的追蹤請求（需登入且 email 已驗證）：建立追蹤關係。沒有這個請求：NOT_FOUND；
+   * 對方的追蹤數已達上限：FAILED_PRECONDITION（請求一併移除）。
+   *
+   * @generated from rpc twitterlike.graph.v1.GraphService.AcceptFollowRequest
+   */
+  acceptFollowRequest: {
+    methodKind: "unary";
+    input: typeof AcceptFollowRequestRequestSchema;
+    output: typeof AcceptFollowRequestResponseSchema;
+  },
+  /**
+   * 拒絕 user_id 的追蹤請求（需登入）。沒有這個請求時視為成功；對方不會收到通知。
+   *
+   * @generated from rpc twitterlike.graph.v1.GraphService.DeclineFollowRequest
+   */
+  declineFollowRequest: {
+    methodKind: "unary";
+    input: typeof DeclineFollowRequestRequestSchema;
+    output: typeof DeclineFollowRequestResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_twitterlike_graph_v1_graph, 0);

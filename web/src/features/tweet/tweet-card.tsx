@@ -15,6 +15,7 @@ import { TweetMenu } from "@/features/tweet/tweet-menu";
 import { TweetMedia } from "@/features/tweet/tweet-media";
 import { QuotedTweet } from "@/features/tweet/quoted-tweet";
 import { TweetText } from "@/features/tweet/tweet-text";
+import { ProtectedBadge } from "@/features/profile/protected-badge";
 
 /**
  * 一則貼文。若 tweet 是轉推，顯示原文（retweetedTweet）與原作者，並在上方標示誰轉推的。
@@ -91,6 +92,7 @@ export function TweetCard({
             <Link href={`/${shownAuthor.handle}`} className="truncate text-body-strong hover:underline">
               {shownAuthor.displayName || shownAuthor.handle}
             </Link>
+            <ProtectedBadge profile={shownAuthor} />
             <span className="truncate text-muted-foreground">@{shownAuthor.handle}</span>
             <span className="text-muted-foreground" aria-hidden>
               ·

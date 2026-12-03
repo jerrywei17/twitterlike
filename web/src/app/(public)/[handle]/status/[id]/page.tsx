@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { getStatusPage } from "@/features/status/data";
+import { ProtectedStatus } from "@/features/status/protected-status";
 import { StatusView } from "@/features/status/status-view";
 import { AppShell } from "@/features/shell/app-shell";
 import { TweetSkeleton } from "@/features/tweet/tweet-card";
@@ -14,6 +15,7 @@ const EXCERPT_LENGTH = 50;
 
 export async function generateMetadata({ params }: PageProps<"/[handle]/status/[id]">): Promise<Metadata> {
   const data = await getStatusPage((await params).id);
+  if (data?.kind === "protected") return { title: "受保護的貼文", robots: { index: false } };
   if (data?.kind !== "tweet") return { title: "找不到這則貼文" };
   const author = data.authors.find((p) => p.userId === data.tweet.authorId);
   const name = author ? author.displayName || author.handle : "";
@@ -51,6 +53,7 @@ async function Status({ params }: { params: Params }) {
   const { handle, id } = await params;
   const data = await getStatusPage(id);
   if (!data) notFound();
+  if (data.kind === "protected") return <ProtectedStatus id={data.id} />;
   // 轉推本身沒有內容：導向原文（作者 handle 不符時下一次請求會再導正）。
   if (data.kind === "retweet") redirect(tweetHref(handle, data.tweet.retweetOfTweetId));
   // 網址中的 handle 以作者目前的 handle 為準（打錯或對方改過 handle）。

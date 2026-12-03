@@ -35,7 +35,10 @@ export function TweetActions({
   onReply?: () => void;
 }) {
   const [quoting, setQuoting] = useState(false);
-  const signedIn = useOptionalCurrentUser() !== null;
+  const viewer = useOptionalCurrentUser();
+  const signedIn = viewer !== null;
+  // 受保護帳號的貼文不能轉推或引用（作者本人除外）
+  const locked = !!author?.protected && author.userId !== viewer?.profile.userId;
   const router = useRouter();
   const pathname = usePathname();
   const toLogin = () => router.push(`/login?next=${encodeURIComponent(pathname)}`);
@@ -84,7 +87,17 @@ export function TweetActions({
         href={replyHref}
         onClick={onReply}
       />
-      {signedIn ? (
+      {locked ? (
+        <span
+          role="img"
+          aria-label="受保護的貼文無法轉推"
+          title="受保護的貼文無法轉推"
+          className={cn(actionClass, "cursor-not-allowed opacity-50 hover:bg-transparent")}
+        >
+          <Repeat2 className="size-icon-md" aria-hidden />
+          <span className="min-w-4 tabular-nums">{count(retweet.count)}</span>
+        </span>
+      ) : signedIn ? (
         <MoreMenu
           label={retweet.on ? "已轉推，更多轉推選項" : "轉推或引用"}
           align="start"
