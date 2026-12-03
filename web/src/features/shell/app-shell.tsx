@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Home, LogOut, Search, Settings, User } from "lucide-react";
+import { Bell, Bookmark, Home, LogOut, Search, Settings, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -46,11 +46,13 @@ function useNavItems() {
   const unread = useUnreadCount(user !== null);
   if (!user) return null;
   return [
-    { href: "/home", label: "首頁", icon: Home, badge: 0 },
-    { href: "/search", label: "搜尋", icon: Search, badge: 0 },
-    { href: "/notifications", label: "通知", icon: Bell, badge: unread },
-    { href: `/${user.profile.handle}`, label: "個人檔案", icon: User, badge: 0 },
-    { href: "/settings", label: "設定", icon: Settings, badge: 0 },
+    { href: "/home", label: "首頁", icon: Home, badge: 0, mobile: true },
+    { href: "/search", label: "搜尋", icon: Search, badge: 0, mobile: true },
+    { href: "/notifications", label: "通知", icon: Bell, badge: unread, mobile: true },
+    // 窄螢幕的底部導覽列放不下：改放在帳號選單中
+    { href: "/bookmarks", label: "書籤", icon: Bookmark, badge: 0, mobile: false },
+    { href: `/${user.profile.handle}`, label: "個人檔案", icon: User, badge: 0, mobile: true },
+    { href: "/settings", label: "設定", icon: Settings, badge: 0, mobile: true },
   ];
 }
 
@@ -111,17 +113,19 @@ function BottomNav() {
   if (!items) return <GuestButtons />;
   return (
     <>
-      {items.map(({ href, label, icon, badge }) => (
-        <Link
-          key={href}
-          href={href}
-          aria-label={navLabel(label, badge)}
-          aria-current={pathname === href ? "page" : undefined}
-          className="p-3"
-        >
-          <NavIcon icon={icon} badge={badge} active={pathname === href} />
-        </Link>
-      ))}
+      {items
+        .filter((i) => i.mobile)
+        .map(({ href, label, icon, badge }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-label={navLabel(label, badge)}
+            aria-current={pathname === href ? "page" : undefined}
+            className="p-3"
+          >
+            <NavIcon icon={icon} badge={badge} active={pathname === href} />
+          </Link>
+        ))}
       <MobileAccountMenu />
     </>
   );
@@ -141,7 +145,7 @@ function useLogout() {
   return { logout: run, pending };
 }
 
-/** 窄螢幕的帳號選單：點頭像打開，目前只有登出。 */
+/** 窄螢幕的帳號選單：點頭像打開，有書籤與登出。 */
 function MobileAccountMenu() {
   const user = useOptionalCurrentUser()!;
   const name = user.profile.displayName || user.profile.handle;
@@ -157,6 +161,15 @@ function MobileAccountMenu() {
           <div className="fixed inset-0" onClick={() => setOpen(false)} aria-hidden />
           <div role="menu" className="absolute right-0 bottom-full mb-2 w-56 rounded-lg border bg-background p-1 shadow-popover">
             <p className="truncate px-3 py-2 text-body-sm text-muted-foreground">@{user.profile.handle}</p>
+            <Link
+              href="/bookmarks"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-body hover:bg-muted"
+            >
+              <Bookmark className="size-icon-md" aria-hidden />
+              書籤
+            </Link>
             <button
               type="button"
               role="menuitem"

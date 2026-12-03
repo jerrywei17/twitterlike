@@ -15,7 +15,7 @@ import { useOptionalCurrentUser } from "@/features/session/current-user";
 import { markDeleted } from "@/features/tweet/deleted";
 
 /** 有計數或內容會因刪除而改變的查詢：刪除後重新取得。 */
-const AFFECTED = new Set(["GetTweet", "BatchGetTweets", "ListReplies", "ListUserTweets", "GetHomeTimeline"]);
+const AFFECTED = new Set(["GetTweet", "BatchGetTweets", "ListReplies", "ListUserTweets", "GetHomeTimeline", "ListBookmarkedTweets"]);
 
 /** 貼文右上角的「更多」選單：自己的貼文可以刪除；別人的貼文可以靜音、封鎖作者。需登入。 */
 export function TweetMenu({ tweet, authorHandle, onDeleted }: { tweet: Tweet; authorHandle: string; onDeleted?: () => void }) {

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation } from "@connectrpc/connect-query";
-import { Heart, MessageCircle, PenLine, Repeat2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Bookmark, Heart, MessageCircle, PenLine, Repeat2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,7 +18,7 @@ import { useOptionalCurrentUser } from "@/features/session/current-user";
 import { count, tweetHref } from "@/features/tweet/format";
 
 /**
- * 回覆、轉推（選單：轉推／引用）、按讚。按讚與轉推採樂觀更新：先改畫面，失敗再還原。
+ * 回覆、轉推（選單：轉推／引用）、按讚、書籤。按讚、轉推與書籤採樂觀更新：先改畫面，失敗再還原。
  * 傳入的 tweet 必須是原文（對轉推按讚，後端也會改為原文）。
  * @param author tweet 的作者（引用對話框中的預覽用；不給時自行查詢）
  * @param replyHref 回覆按鈕前往的頁面（單則貼文頁）；不給時點回覆呼叫 onReply。
@@ -40,16 +41,34 @@ export function TweetActions({
   const toLogin = () => router.push(`/login?next=${encodeURIComponent(pathname)}`);
   const like = useToggle(tweet.liked, tweet.likeCount);
   const retweet = useToggle(tweet.retweeted, tweet.retweetCount);
+  const bookmark = useToggle(tweet.bookmarked, 0n);
+  const queryClient = useQueryClient();
+  // 書籤頁下次顯示時重新取得（移除的書籤消失、新加入的出現）
+  const bookmarkDone = {
+    onError: bookmark.revert,
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        predicate: (q) =>
+          q.queryKey[0] === "connect-query" && (q.queryKey[1] as { methodName?: string })?.methodName === "ListBookmarkedTweets",
+      }),
+  };
 
   const likeMut = useMutation(TweetService.method.likeTweet, { onError: like.revert });
   const unlikeMut = useMutation(TweetService.method.unlikeTweet, { onError: like.revert });
   const rtMut = useMutation(TweetService.method.retweet, { onError: retweet.revert });
   const unrtMut = useMutation(TweetService.method.unretweet, { onError: retweet.revert });
+  const bmMut = useMutation(TweetService.method.bookmarkTweet, bookmarkDone);
+  const unbmMut = useMutation(TweetService.method.unbookmarkTweet, bookmarkDone);
 
   const onLike = () => {
     if (!signedIn) return toLogin();
     const next = like.toggle();
     (next ? likeMut : unlikeMut).mutate({ tweetId: tweet.id });
+  };
+  const onBookmark = () => {
+    if (!signedIn) return toLogin();
+    const next = bookmark.toggle();
+    (next ? bmMut : unbmMut).mutate({ tweetId: tweet.id });
   };
   const onRetweet = () => {
     const next = retweet.toggle();
@@ -89,6 +108,13 @@ export function TweetActions({
         active={like.on}
         activeClass="text-like"
         onClick={onLike}
+      />
+      <ActionButton
+        label={bookmark.on ? "移除書籤" : "加入書籤"}
+        icon={<Bookmark className={cn("size-icon-md", bookmark.on && "fill-current")} />}
+        active={bookmark.on}
+        activeClass="text-primary"
+        onClick={onBookmark}
       />
     </div>
   );
@@ -138,7 +164,8 @@ function QuoteDialog({ tweet, author, onClose }: { tweet: Tweet; author?: Profil
 function ActionButton(props: {
   label: string;
   icon: React.ReactNode;
-  count: bigint;
+  /** 不給時不顯示計數（書籤只有自己看得到，沒有計數）。 */
+  count?: bigint;
   active?: boolean;
   activeClass?: string;
   href?: string;
@@ -148,7 +175,7 @@ function ActionButton(props: {
   const content = (
     <>
       {props.icon}
-      <span className="min-w-4 tabular-nums">{count(props.count)}</span>
+      {props.count !== undefined && <span className="min-w-4 tabular-nums">{count(props.count)}</span>}
     </>
   );
   if (props.href) {
