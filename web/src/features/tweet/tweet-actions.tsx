@@ -2,6 +2,7 @@
 
 import { useMutation } from "@connectrpc/connect-query";
 import { Heart, MessageCircle, Repeat2 } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -13,8 +14,9 @@ import { count } from "@/features/tweet/format";
 /**
  * 回覆、轉推、按讚。按讚與轉推採樂觀更新：先改畫面，失敗再還原。
  * 傳入的 tweet 必須是原文（對轉推按讚，後端也會改為原文）。
+ * @param replyHref 回覆按鈕前往的頁面（單則貼文頁）；不給時點回覆呼叫 onReply。
  */
-export function TweetActions({ tweet }: { tweet: Tweet }) {
+export function TweetActions({ tweet, replyHref, onReply }: { tweet: Tweet; replyHref?: string; onReply?: () => void }) {
   const signedIn = useOptionalCurrentUser() !== null;
   const router = useRouter();
   const pathname = usePathname();
@@ -40,7 +42,13 @@ export function TweetActions({ tweet }: { tweet: Tweet }) {
 
   return (
     <div className="mt-1 -ml-2 flex max-w-md justify-between text-muted-foreground" onClick={(e) => e.stopPropagation()}>
-      <ActionButton label="回覆" icon={<MessageCircle className="size-icon-md" />} count={tweet.replyCount} disabled />
+      <ActionButton
+        label="回覆"
+        icon={<MessageCircle className="size-icon-md" />}
+        count={tweet.replyCount}
+        href={replyHref}
+        onClick={onReply}
+      />
       <ActionButton
         label={retweet.on ? "取消轉推" : "轉推"}
         icon={<Repeat2 className="size-icon-md" />}
@@ -67,23 +75,35 @@ function ActionButton(props: {
   count: bigint;
   active?: boolean;
   activeClass?: string;
-  disabled?: boolean;
+  href?: string;
   onClick?: () => void;
 }) {
+  const className = cn(
+    "group flex items-center gap-1 rounded-full p-2 text-caption transition-colors duration-(--duration-fast) hover:bg-muted",
+    props.active && props.activeClass,
+  );
+  const content = (
+    <>
+      {props.icon}
+      <span className="min-w-4 tabular-nums">{count(props.count)}</span>
+    </>
+  );
+  if (props.href) {
+    return (
+      <Link href={props.href} aria-label={props.label} className={className}>
+        {content}
+      </Link>
+    );
+  }
   return (
     <button
       type="button"
       aria-label={props.label}
-      aria-pressed={props.onClick ? !!props.active : undefined}
-      disabled={props.disabled}
+      aria-pressed={props.activeClass ? !!props.active : undefined}
       onClick={props.onClick}
-      className={cn(
-        "group flex items-center gap-1 rounded-full p-2 text-caption transition-colors duration-(--duration-fast) hover:bg-muted disabled:opacity-60",
-        props.active && props.activeClass,
-      )}
+      className={className}
     >
-      {props.icon}
-      <span className="min-w-4 tabular-nums">{count(props.count)}</span>
+      {content}
     </button>
   );
 }

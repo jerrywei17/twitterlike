@@ -1,13 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { cn } from "@/lib/cn";
 import type { Mention } from "@/gen/twitterlike/tweet/v1/tweet_pb";
 
 /**
  * 貼文內文，@提及 轉成連結。
  * mentions 的 start／end 是 Unicode code point 位置（不是 JS 字串的 UTF-16 索引），所以先轉成 code point 陣列再切。
  */
-export function TweetText({ text, mentions }: { text: string; mentions: Mention[] }) {
+export function TweetText({ text, mentions, className }: { text: string; mentions: Mention[]; className?: string }) {
   const cps = Array.from(text);
   const parts: ReactNode[] = [];
   let pos = 0;
@@ -24,5 +25,5 @@ export function TweetText({ text, mentions }: { text: string; mentions: Mention[
     pos = m.end;
   }
   parts.push(cps.slice(pos).join(""));
-  return <p className="text-body whitespace-pre-wrap break-words">{parts}</p>;
+  return <p className={cn("text-body whitespace-pre-wrap break-words", className)}>{parts}</p>;
 }

@@ -1,26 +1,57 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Repeat2 } from "lucide-react";
 
 import type { Tweet } from "@/gen/twitterlike/tweet/v1/tweet_pb";
 import type { Profile } from "@/gen/twitterlike/user/v1/user_pb";
+import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/ui/avatar";
-import { fullTime, shortTime } from "@/features/tweet/format";
+import { fullTime, shortTime, tweetHref } from "@/features/tweet/format";
 import { TweetActions } from "@/features/tweet/tweet-actions";
 import { TweetText } from "@/features/tweet/tweet-text";
 
 /**
  * 一則貼文。若 tweet 是轉推，顯示原文（retweetedTweet）與原作者，並在上方標示誰轉推的。
+ * 點空白處進入單則貼文頁；時間是同一個連結（給鍵盤與螢幕閱讀器用）。
  * @param author tweet 本身的作者（轉推時為轉推者）
  * @param originalAuthor 轉推時原文的作者
+ * @param thread 討論串中還有下一則：頭像下方畫一條連接線，且不畫分隔線
  */
-export function TweetCard({ tweet, author, originalAuthor }: { tweet: Tweet; author?: Profile; originalAuthor?: Profile }) {
+export function TweetCard({
+  tweet,
+  author,
+  originalAuthor,
+  thread = false,
+}: {
+  tweet: Tweet;
+  author?: Profile;
+  originalAuthor?: Profile;
+  thread?: boolean;
+}) {
+  const router = useRouter();
   const isRetweet = tweet.retweetOfTweetId !== 0n;
   const shown = isRetweet ? tweet.retweetedTweet : tweet;
   const shownAuthor = isRetweet ? originalAuthor : author;
   if (!shown || !shownAuthor) return null;
+  const href = tweetHref(shownAuthor.handle, shown.id);
+
+  const onClick = (e: React.MouseEvent) => {
+    // 點到連結、按鈕，或正在選取文字時不跳頁。
+    if ((e.target as HTMLElement).closest("a, button") || window.getSelection()?.toString()) return;
+    if (e.metaKey || e.ctrlKey) window.open(href, "_blank", "noopener");
+    else router.push(href);
+  };
 
   return (
-    <article className="border-b px-4 py-3 transition-colors duration-(--duration-fast) hover:bg-muted/50">
+    <article
+      onClick={onClick}
+      className={cn(
+        "cursor-pointer px-4 pt-3 transition-colors duration-(--duration-fast) hover:bg-muted/50",
+        thread ? "pb-0" : "border-b pb-3",
+      )}
+    >
       {isRetweet && author && (
         <p className="mb-1 ml-8 flex items-center gap-1 text-caption font-bold text-muted-foreground">
           <Repeat2 className="size-icon-sm" aria-hidden />
@@ -30,10 +61,13 @@ export function TweetCard({ tweet, author, originalAuthor }: { tweet: Tweet; aut
         </p>
       )}
       <div className="flex gap-3">
-        <Link href={`/${shownAuthor.handle}`} className="shrink-0">
-          <Avatar src={shownAuthor.avatarUrl} name={shownAuthor.displayName || shownAuthor.handle} />
-        </Link>
-        <div className="min-w-0 flex-1">
+        <div className="flex shrink-0 flex-col items-center">
+          <Link href={`/${shownAuthor.handle}`}>
+            <Avatar src={shownAuthor.avatarUrl} name={shownAuthor.displayName || shownAuthor.handle} />
+          </Link>
+          {thread && <div className="mt-1 w-0.5 flex-1 bg-border" aria-hidden />}
+        </div>
+        <div className={cn("min-w-0 flex-1", thread && "pb-3")}>
           <header className="flex items-baseline gap-1 text-body">
             <Link href={`/${shownAuthor.handle}`} className="truncate text-body-strong hover:underline">
               {shownAuthor.displayName || shownAuthor.handle}
@@ -42,13 +76,15 @@ export function TweetCard({ tweet, author, originalAuthor }: { tweet: Tweet; aut
             <span className="text-muted-foreground" aria-hidden>
               ·
             </span>
-            {/* 相對時間在 server 與瀏覽器算出的值可能不同 */}
-            <time className="shrink-0 text-muted-foreground" title={fullTime(shown.createTime)} suppressHydrationWarning>
-              {shortTime(shown.createTime)}
-            </time>
+            <Link href={href} className="shrink-0 text-muted-foreground hover:underline">
+              {/* 相對時間在 server 與瀏覽器算出的值可能不同 */}
+              <time title={fullTime(shown.createTime)} suppressHydrationWarning>
+                {shortTime(shown.createTime)}
+              </time>
+            </Link>
           </header>
           <TweetText text={shown.text} mentions={shown.mentions} />
-          <TweetActions tweet={shown} />
+          <TweetActions tweet={shown} replyHref={href} />
         </div>
       </div>
     </article>

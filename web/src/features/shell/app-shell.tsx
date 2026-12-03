@@ -4,13 +4,14 @@ import { Bell, Home, LogOut, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Suspense, useTransition, type ReactNode } from "react";
+import { Suspense, useState, useTransition, type ReactNode } from "react";
 
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { logout } from "@/lib/session/actions";
 import { useOptionalCurrentUser } from "@/features/session/current-user";
+import { useUnreadCount } from "@/features/notifications/unread-count";
 
 /**
  * 全站外框：寬螢幕左側導覽列、窄螢幕底部導覽列（RWD）。
@@ -42,12 +43,31 @@ export function AppShell({ title, children }: { title?: ReactNode; children: Rea
 
 function useNavItems() {
   const user = useOptionalCurrentUser();
+  const unread = useUnreadCount(user !== null);
   if (!user) return null;
   return [
-    { href: "/home", label: "首頁", icon: Home, disabled: false },
-    { href: "/notifications", label: "通知", icon: Bell, disabled: true },
-    { href: `/${user.profile.handle}`, label: "個人檔案", icon: User, disabled: false },
+    { href: "/home", label: "首頁", icon: Home, badge: 0 },
+    { href: "/notifications", label: "通知", icon: Bell, badge: unread },
+    { href: `/${user.profile.handle}`, label: "個人檔案", icon: User, badge: 0 },
   ];
+}
+
+/** 圖示右上角的未讀數。 */
+function NavIcon({ icon: Icon, badge, active }: { icon: typeof Home; badge: number; active?: boolean }) {
+  return (
+    <span className="relative">
+      <Icon className={cn("size-icon-lg", active && "text-primary sm:text-current")} aria-hidden />
+      {badge > 0 && (
+        <span className="absolute -top-1.5 -right-2 min-w-4.5 rounded-full bg-primary px-1 text-center text-caption leading-4.5 font-bold text-primary-foreground">
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function navLabel(label: string, badge: number) {
+  return badge > 0 ? `${label}（${badge} 則未讀）` : label;
 }
 
 function SideNav() {
@@ -60,20 +80,21 @@ function SideNav() {
         <span className="hidden xl:inline">twitterlike</span>
       </Link>
       <nav className="flex flex-col gap-1">
-        {items?.map(({ href, label, icon: Icon, disabled }) => (
+        {items?.map(({ href, label, icon, badge }) => (
           <Link
             key={href}
-            href={disabled ? "#" : href}
-            aria-disabled={disabled}
+            href={href}
+            aria-label={navLabel(label, badge)}
             aria-current={pathname === href ? "page" : undefined}
             className={cn(
               "flex items-center gap-4 rounded-full p-3 text-title font-normal hover:bg-muted xl:pr-6",
               pathname === href && "font-bold",
-              disabled && "pointer-events-none opacity-50",
             )}
           >
-            <Icon className="size-icon-lg" aria-hidden />
-            <span className="hidden xl:inline">{label}</span>
+            <NavIcon icon={icon} badge={badge} />
+            <span className="hidden xl:inline" aria-hidden>
+              {label}
+            </span>
           </Link>
         ))}
       </nav>
@@ -86,19 +107,28 @@ function BottomNav() {
   const items = useNavItems();
   const pathname = usePathname();
   if (!items) return <GuestButtons />;
-  return items.map(({ href, label, icon: Icon, disabled }) => (
-    <Link key={href} href={disabled ? "#" : href} aria-label={label} className={cn("p-3", disabled && "pointer-events-none opacity-50")}>
-      <Icon className={cn("size-icon-lg", pathname === href && "text-primary")} aria-hidden />
-    </Link>
-  ));
+  return (
+    <>
+      {items.map(({ href, label, icon, badge }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-label={navLabel(label, badge)}
+          aria-current={pathname === href ? "page" : undefined}
+          className="p-3"
+        >
+          <NavIcon icon={icon} badge={badge} active={pathname === href} />
+        </Link>
+      ))}
+      <MobileAccountMenu />
+    </>
+  );
 }
 
-function AccountMenu() {
-  const user = useOptionalCurrentUser()!;
-  const name = user.profile.displayName || user.profile.handle;
+function useLogout() {
   const queryClient = useQueryClient();
   const [pending, startTransition] = useTransition();
-  const onLogout = () =>
+  const run = () =>
     startTransition(async () => {
       await logout();
       queryClient.clear();
@@ -106,6 +136,46 @@ function AccountMenu() {
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/login");
     });
+  return { logout: run, pending };
+}
+
+/** 窄螢幕的帳號選單：點頭像打開，目前只有登出。 */
+function MobileAccountMenu() {
+  const user = useOptionalCurrentUser()!;
+  const name = user.profile.displayName || user.profile.handle;
+  const [open, setOpen] = useState(false);
+  const { logout, pending } = useLogout();
+  return (
+    <div className="relative">
+      <button type="button" aria-label="帳號選單" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="p-2">
+        <Avatar src={user.profile.avatarUrl} name={name} size="sm" />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0" onClick={() => setOpen(false)} aria-hidden />
+          <div role="menu" className="absolute right-0 bottom-full mb-2 w-56 rounded-lg border bg-background p-1 shadow-popover">
+            <p className="truncate px-3 py-2 text-body-sm text-muted-foreground">@{user.profile.handle}</p>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={logout}
+              disabled={pending}
+              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-body hover:bg-muted disabled:opacity-60"
+            >
+              <LogOut className="size-icon-md" aria-hidden />
+              登出
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function AccountMenu() {
+  const user = useOptionalCurrentUser()!;
+  const name = user.profile.displayName || user.profile.handle;
+  const { logout: onLogout, pending } = useLogout();
   return (
     <div className="flex items-center gap-3 rounded-full p-2 xl:p-3">
       <Avatar src={user.profile.avatarUrl} name={name} size="sm" />

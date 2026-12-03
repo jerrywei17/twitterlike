@@ -1,0 +1,173 @@
+"use client";
+
+import { create } from "@bufbuild/protobuf";
+import { useInfiniteQuery, useQuery } from "@connectrpc/connect-query";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useMemo, useState } from "react";
+
+import { BatchGetTweetsResponseSchema, GetTweetResponseSchema, TweetService, type Tweet } from "@/gen/twitterlike/tweet/v1/tweet_pb";
+import type { Profile } from "@/gen/twitterlike/user/v1/user_pb";
+import { errorMessage } from "@/lib/api/errors";
+import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { useOptionalCurrentUser } from "@/features/session/current-user";
+import { useViewerRefetch } from "@/features/session/use-viewer-refetch";
+import type { StatusPageData } from "@/features/status/data";
+import { REPLIES_PAGE_SIZE, REPLY_TEXTAREA_ID } from "@/features/status/shared";
+import { Composer } from "@/features/timeline/composer";
+import { LoadMore } from "@/components/load-more";
+import { fullTime } from "@/features/tweet/format";
+import { TweetActions } from "@/features/tweet/tweet-actions";
+import { TweetCard, TweetSkeleton } from "@/features/tweet/tweet-card";
+import { TweetText } from "@/features/tweet/tweet-text";
+import { useAuthors } from "@/features/tweet/use-authors";
+
+/**
+ * 單則貼文頁：上方是被回覆的貼文鏈，中間是貼文本身（放大顯示），下方是回覆框與回覆（最早在前）。
+ * 資料由 SSR 匿名取得；已登入時在瀏覽器以自己的身分重新取得，補上 liked／retweeted。
+ */
+export function StatusView({ initial }: { initial: StatusPageData }) {
+  const id = initial.tweet.id;
+  const viewer = useOptionalCurrentUser();
+
+  const main = useQuery(TweetService.method.getTweet, { id }, { initialData: create(GetTweetResponseSchema, { tweet: initial.tweet }) });
+  const ancestorIds = initial.ancestors.map((t) => t.id);
+  const ancestors = useQuery(
+    TweetService.method.batchGetTweets,
+    { ids: ancestorIds },
+    { initialData: create(BatchGetTweetsResponseSchema, { tweets: initial.ancestors }), enabled: ancestorIds.length > 0 },
+  );
+  const replies = useInfiniteQuery(
+    TweetService.method.listReplies,
+    { tweetId: id, pageSize: REPLIES_PAGE_SIZE, pageToken: "" },
+    {
+      pageParamKey: "pageToken",
+      getNextPageParam: (last) => last.nextPageToken || undefined,
+      initialData: { pages: [initial.replies], pageParams: [""] },
+    },
+  );
+  useViewerRefetch(main.refetch, replies.refetch, ...(ancestorIds.length ? [ancestors.refetch] : []));
+
+  // 剛送出的回覆：回覆列表最早在前，新回覆可能在還沒載入的頁面裡，所以先接在回覆框下方。
+  const [posted, setPosted] = useState<Tweet[]>([]);
+  const postedIds = new Set(posted.map((t) => t.id));
+  const replyList = useMemo(() => replies.data?.pages.flatMap((p) => p.tweets) ?? [], [replies.data]);
+
+  const tweet = main.data?.tweet ?? initial.tweet;
+  const authors = useAuthors(viewer ? [...initial.authors, viewer.profile] : initial.authors, [
+    ...replyList.map((t) => t.authorId),
+    ...(ancestors.data?.tweets ?? []).map((t) => t.authorId),
+  ]);
+  const author = authors.get(tweet.authorId);
+  if (!author) return null;
+
+  return (
+    <>
+      {initial.parentDeleted && <p className="border-b px-4 py-3 text-body text-muted-foreground">這則貼文已刪除。</p>}
+      {(ancestors.data?.tweets ?? initial.ancestors).map((t) => (
+        <TweetCard key={String(t.id)} tweet={t} author={authors.get(t.authorId)} thread />
+      ))}
+
+      <TweetDetail
+        tweet={tweet}
+        author={author}
+        onReply={() => {
+          const el = document.getElementById(REPLY_TEXTAREA_ID);
+          if (el) el.focus();
+        }}
+      />
+
+      <ReplyBox
+        tweet={tweet}
+        author={author}
+        onPosted={(t) => {
+          setPosted((p) => [t, ...p]);
+          void main.refetch();
+        }}
+      />
+
+      {posted.map((t) => (
+        <TweetCard key={String(t.id)} tweet={t} author={viewer?.profile} />
+      ))}
+      {replyList
+        .filter((t) => !postedIds.has(t.id))
+        .map((t) => (
+          <TweetCard key={String(t.id)} tweet={t} author={authors.get(t.authorId)} />
+        ))}
+      {replies.isFetchingNextPage && <TweetSkeleton />}
+      {replies.isError && <p className="p-4 text-center text-body-sm text-destructive">{errorMessage(replies.error)}</p>}
+      <LoadMore onVisible={() => void replies.fetchNextPage()} disabled={!replies.hasNextPage || replies.isFetchingNextPage} />
+    </>
+  );
+}
+
+const num = new Intl.NumberFormat("zh-Hant");
+
+function TweetDetail({ tweet, author, onReply }: { tweet: Tweet; author: Profile; onReply: () => void }) {
+  const name = author.displayName || author.handle;
+  const stats = [
+    { n: tweet.retweetCount, label: "轉推" },
+    { n: tweet.likeCount, label: "喜歡" },
+  ].filter((s) => s.n > 0n);
+  return (
+    <article className="border-b px-4 pt-3" aria-label={`${name} 的貼文`}>
+      <div className="flex items-center gap-3">
+        <Link href={`/${author.handle}`} className="shrink-0">
+          <Avatar src={author.avatarUrl} name={name} />
+        </Link>
+        <div className="min-w-0">
+          <Link href={`/${author.handle}`} className="block truncate text-body-strong hover:underline">
+            {name}
+          </Link>
+          <p className="truncate text-body text-muted-foreground">@{author.handle}</p>
+        </div>
+      </div>
+      <TweetText text={tweet.text} mentions={tweet.mentions} className="mt-3 text-body-lg" />
+      <p className="mt-3 text-body text-muted-foreground">
+        <time>{fullTime(tweet.createTime)}</time>
+      </p>
+      {stats.length > 0 && (
+        <p className="mt-3 flex gap-5 border-t py-3 text-body">
+          {stats.map((s) => (
+            <span key={s.label}>
+              <strong>{num.format(s.n)}</strong> <span className="text-muted-foreground">{s.label}</span>
+            </span>
+          ))}
+        </p>
+      )}
+      <div className="border-t py-1">
+        <TweetActions tweet={tweet} onReply={onReply} />
+      </div>
+    </article>
+  );
+}
+
+function ReplyBox({ tweet, author, onPosted }: { tweet: Tweet; author: Profile; onPosted: (t: Tweet) => void }) {
+  const viewer = useOptionalCurrentUser();
+  const pathname = usePathname();
+  if (!viewer) {
+    return (
+      <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
+        <p className="text-body text-muted-foreground">登入後就可以回覆。</p>
+        <Link href={`/login?next=${encodeURIComponent(pathname)}`}>
+          <Button size="sm">登入</Button>
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <div>
+      <p className="px-4 pt-3 text-body-sm text-muted-foreground">
+        回覆 <span className="text-link">@{author.handle}</span>
+      </p>
+      <Composer
+        inReplyToTweetId={tweet.id}
+        placeholder="發佈你的回覆"
+        submitLabel="回覆"
+        textareaId={REPLY_TEXTAREA_ID}
+        onPosted={onPosted}
+      />
+    </div>
+  );
+}

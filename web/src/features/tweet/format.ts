@@ -32,3 +32,8 @@ const compact = new Intl.NumberFormat("zh-Hant", { notation: "compact", maximumF
 export function count(n: bigint): string {
   return n === 0n ? "" : compact.format(n);
 }
+
+/** 單則貼文頁的網址。 */
+export function tweetHref(handle: string, id: bigint): string {
+  return `/${handle}/status/${id}`;
+}

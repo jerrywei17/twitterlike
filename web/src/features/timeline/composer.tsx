@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { GetHomeTimelineResponseSchema, TimelineItemSchema, type GetHomeTimelineResponse } from "@/gen/twitterlike/timeline/v1/timeline_pb";
-import { TweetService } from "@/gen/twitterlike/tweet/v1/tweet_pb";
+import { TweetService, type Tweet } from "@/gen/twitterlike/tweet/v1/tweet_pb";
 import { errorMessage, isEmailNotVerified } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/ui/avatar";
@@ -16,20 +16,48 @@ import { FormError } from "@/components/ui/input";
 import { useCurrentUser } from "@/features/session/current-user";
 import { MAX_TWEET_LENGTH, tweetLength } from "@/features/tweet/format";
 
-export function Composer() {
-  const { profile, account } = useCurrentUser();
+/** 首頁的發文框：發文後直接把新貼文放到首頁最上方。 */
+export function HomeComposer() {
+  const { profile } = useCurrentUser();
   const queryClient = useQueryClient();
+  return (
+    <Composer
+      onPosted={(tweet) => {
+        // 自己的貼文經 fan-out 非同步寫入首頁，先直接放到首頁最上方。
+        queryClient.setQueriesData<InfiniteData<GetHomeTimelineResponse>>({ predicate: (q) => isHomeTimelineKey(q.queryKey) }, (data) => {
+          if (!data?.pages[0]) return data;
+          const item = create(TimelineItemSchema, { tweet, author: profile });
+          const first = create(GetHomeTimelineResponseSchema, { ...data.pages[0], items: [item, ...data.pages[0].items] });
+          return { ...data, pages: [first, ...data.pages.slice(1)] };
+        });
+      }}
+    />
+  );
+}
+
+/**
+ * 發文框。給 inReplyToTweetId 時是回覆。
+ * 需在 <CurrentUserProvider> 內且已登入。
+ */
+export function Composer({
+  inReplyToTweetId = 0n,
+  placeholder = "有什麼新鮮事？",
+  submitLabel = "發佈",
+  onPosted,
+  textareaId,
+}: {
+  textareaId?: string;
+  inReplyToTweetId?: bigint;
+  placeholder?: string;
+  submitLabel?: string;
+  onPosted?: (tweet: Tweet) => void;
+}) {
+  const { profile, account } = useCurrentUser();
   const [text, setText] = useState("");
   const create_ = useMutation(TweetService.method.createTweet, {
     onSuccess: (res) => {
       setText("");
-      // 自己的貼文經 fan-out 非同步寫入首頁，先直接放到首頁最上方。
-      queryClient.setQueriesData<InfiniteData<GetHomeTimelineResponse>>({ predicate: (q) => isHomeTimelineKey(q.queryKey) }, (data) => {
-        if (!data?.pages[0] || !res.tweet) return data;
-        const item = create(TimelineItemSchema, { tweet: res.tweet, author: profile });
-        const first = create(GetHomeTimelineResponseSchema, { ...data.pages[0], items: [item, ...data.pages[0].items] });
-        return { ...data, pages: [first, ...data.pages.slice(1)] };
-      });
+      if (res.tweet) onPosted?.(res.tweet);
     },
   });
 
@@ -40,7 +68,7 @@ export function Composer() {
   if (!account.emailVerified) {
     return (
       <div className="border-b px-4 py-3 text-body-sm text-muted-foreground">
-        驗證 email 後就可以發文。
+        驗證 email 後就可以{inReplyToTweetId ? "回覆" : "發文"}。
         <Link href="/verify-email" className="ml-1 text-link hover:underline">
           前往驗證
         </Link>
@@ -53,14 +81,15 @@ export function Composer() {
       className="flex gap-3 border-b px-4 py-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (canPost) create_.mutate({ text });
+        if (canPost) create_.mutate({ text, inReplyToTweetId });
       }}
     >
       <Avatar src={profile.avatarUrl} name={profile.displayName || profile.handle} />
       <div className="flex flex-1 flex-col gap-2">
         <textarea
-          aria-label="貼文內容"
-          placeholder="有什麼新鮮事？"
+          id={textareaId}
+          aria-label={inReplyToTweetId ? "回覆內容" : "貼文內容"}
+          placeholder={placeholder}
           rows={2}
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -74,7 +103,7 @@ export function Composer() {
             </span>
           )}
           <Button type="submit" size="sm" disabled={!canPost}>
-            發佈
+            {submitLabel}
           </Button>
         </div>
       </div>

@@ -1,19 +1,20 @@
 "use client";
 
 import { timestampDate } from "@bufbuild/protobuf/wkt";
-import { useInfiniteQuery, useQuery } from "@connectrpc/connect-query";
+import { useInfiniteQuery } from "@connectrpc/connect-query";
 import { CalendarDays } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { TweetService } from "@/gen/twitterlike/tweet/v1/tweet_pb";
-import { UserService, type Profile } from "@/gen/twitterlike/user/v1/user_pb";
 import { errorMessage } from "@/lib/api/errors";
 import { Avatar } from "@/components/ui/avatar";
 import { useOptionalCurrentUser } from "@/features/session/current-user";
+import { useViewerRefetch } from "@/features/session/use-viewer-refetch";
 import { FollowButton } from "@/features/profile/follow-button";
 import type { ProfilePageData } from "@/features/profile/data";
-import { LoadMore } from "@/features/timeline/load-more";
+import { LoadMore } from "@/components/load-more";
 import { TweetCard, TweetSkeleton } from "@/features/tweet/tweet-card";
+import { useAuthors } from "@/features/tweet/use-authors";
 
 const joinedFmt = new Intl.DateTimeFormat("zh-Hant", { year: "numeric", month: "long" });
 const num = new Intl.NumberFormat("zh-Hant");
@@ -21,7 +22,6 @@ const num = new Intl.NumberFormat("zh-Hant");
 export function ProfileView({ initial }: { initial: ProfilePageData }) {
   const { profile } = initial;
   const viewer = useOptionalCurrentUser();
-  const viewerId = viewer?.profile.userId;
   const [followerDelta, setFollowerDelta] = useState(0);
 
   const tweets = useInfiniteQuery(
@@ -34,11 +34,7 @@ export function ProfileView({ initial }: { initial: ProfilePageData }) {
     },
   );
 
-  // SSR 的資料是匿名取得的。確認登入身分後，以自己的身分重新取得，補上 liked／retweeted。
-  const { refetch } = tweets;
-  useEffect(() => {
-    if (viewerId !== undefined) void refetch();
-  }, [viewerId, refetch]);
+  useViewerRefetch(tweets.refetch);
 
   const list = useMemo(() => tweets.data?.pages.flatMap((p) => p.tweets) ?? [], [tweets.data]);
   const authors = useAuthors(
@@ -85,13 +81,4 @@ export function ProfileView({ initial }: { initial: ProfilePageData }) {
       <LoadMore onVisible={() => void tweets.fetchNextPage()} disabled={!tweets.hasNextPage || tweets.isFetchingNextPage} />
     </>
   );
-}
-
-/** 轉推原文作者：SSR 已帶的直接用，後續頁面出現的新作者再批次查詢。 */
-function useAuthors(initial: Profile[], ids: bigint[]): Map<bigint, Profile> {
-  const known = new Map(initial.map((p) => [p.userId, p]));
-  const missing = [...new Set(ids.filter((id) => id !== 0n && !known.has(id)))].sort();
-  const q = useQuery(UserService.method.batchGetProfiles, { userIds: missing }, { enabled: missing.length > 0 });
-  for (const p of q.data?.profiles ?? []) known.set(p.userId, p);
-  return known;
 }

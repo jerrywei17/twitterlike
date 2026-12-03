@@ -93,7 +93,7 @@
 | `/<handle>`、`/<handle>/status/<id>` | **SSR**（匿名） | 公開可讀、`generateMetadata` 輸出 OG。SSR 資料作為 Query 的 initialData；確認登入身分後在 client 以自己的身分重新取得，補上 `liked`、`retweeted`、追蹤按鈕等個人狀態 |
 | 登入、註冊、忘記／重設密碼 | 靜態頁 + Server Action | 公開頁面，不需資料；表單送出走 Server Action |
 | `/home` | **CSR** | `useInfiniteQuery` 以游標分頁、無限捲動 |
-| `/notifications` | **CSR** | 未讀數以 `refetchInterval`（約 30 秒、分頁不可見時暫停）輪詢；後端目前無推送通道 |
+| `/notifications` | **CSR** | 未讀數以 `refetchInterval`（每分鐘、分頁不可見時暫停，切回分頁時立即更新）輪詢；進入通知頁即標示為已讀；後端目前無推送通道 |
 | `/verify-email`、設定、封鎖／靜音清單 | **CSR** | 需登入，無 SEO 需求 |
 
 - Next.js 16 預設啟用 **Cache Components**（`cacheComponents: true`）：
@@ -139,15 +139,17 @@ web/
 │  ├─ app/
 │  │  ├─ layout.tsx  providers.tsx  globals.css
 │  │  ├─ (auth)/login|signup/   # 靜態頁 + Server Action
-│  │  ├─ (app)/home|verify-email/   # 需登入、CSR（之後：notifications、settings）
-│  │  ├─ (public)/[handle]/     # 個人頁，SSR（之後：status/[id] 單則貼文）
+│  │  ├─ (app)/home|notifications|verify-email/   # 需登入、CSR（之後：settings）
+│  │  ├─ (public)/[handle]/     # 個人頁，SSR
+│  │  ├─ (public)/[handle]/status/[id]/   # 單則貼文（討論串、回覆），SSR
 │  │  └─ api/connect/[...path]/route.ts   # Connect 轉發 + token 續期
 │  ├─ gen/                      # codegen 產物（commit 進 repo，不手改）
 │  ├─ lib/
 │  │  ├─ api/                   # server / browser transport、錯誤處理
 │  │  └─ session/               # cookie 讀寫、single-flight 續期、auth Server Actions
-│  ├─ features/                 # 依領域分：auth、session、shell、timeline、tweet、profile…
-│  ├─ components/ui/            # 基礎元件（shadcn/ui 風格）
+│  ├─ features/                 # 依領域分：auth、session、shell、timeline、tweet、profile、status、notifications
+│  ├─ components/               # 與領域無關的元件（load-more…）
+│  │  └─ ui/                    # 基礎元件（shadcn/ui 風格）
 │  └─ styles/tokens.css         # design-tokens 產物，不手改
 ├─ e2e/                         # Playwright
 ├─ Dockerfile                   # （規劃中）
@@ -156,7 +158,7 @@ web/
 ```
 
 規則：
-- `features/A` 不 import `features/B` 的內部檔案；共用的放 `lib/` 或 `components/`。
+- 跨 feature 只 import 對方對外的元件與 hook（例如 `tweet/tweet-card`、`timeline/composer`、`session/current-user`），不 import 對方的資料取得（`data.ts`）或內部 helper；與領域無關的放 `lib/` 或 `components/`。
 - 只有 `lib/api/` 建立 transport；其他地方只用 hooks 或 server helper，不直接 `fetch` gateway。
 - `lib/session/` 與 `GATEWAY_INTERNAL_URL` 只能在 server 端使用（`import "server-only"` 強制）。
 

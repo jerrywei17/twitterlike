@@ -5,7 +5,7 @@ import { useInfiniteQuery } from "@connectrpc/connect-query";
 import { TimelineService } from "@/gen/twitterlike/timeline/v1/timeline_pb";
 import { errorMessage } from "@/lib/api/errors";
 import { Button } from "@/components/ui/button";
-import { LoadMore } from "@/features/timeline/load-more";
+import { LoadMore } from "@/components/load-more";
 import { TweetCard, TweetSkeleton } from "@/features/tweet/tweet-card";
 
 export function HomeTimeline() {
