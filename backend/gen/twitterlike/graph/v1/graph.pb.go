@@ -21,6 +21,61 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type SuggestionReason int32
+
+const (
+	SuggestionReason_SUGGESTION_REASON_UNSPECIFIED SuggestionReason = 0
+	// 你追蹤的人也在追蹤他。
+	SuggestionReason_SUGGESTION_REASON_FOLLOWED_BY_FOLLOWING SuggestionReason = 1
+	// 他追蹤你，你還沒回追。
+	SuggestionReason_SUGGESTION_REASON_FOLLOWS_YOU SuggestionReason = 2
+	// 熱門帳號（追蹤者多）。
+	SuggestionReason_SUGGESTION_REASON_POPULAR SuggestionReason = 3
+)
+
+// Enum value maps for SuggestionReason.
+var (
+	SuggestionReason_name = map[int32]string{
+		0: "SUGGESTION_REASON_UNSPECIFIED",
+		1: "SUGGESTION_REASON_FOLLOWED_BY_FOLLOWING",
+		2: "SUGGESTION_REASON_FOLLOWS_YOU",
+		3: "SUGGESTION_REASON_POPULAR",
+	}
+	SuggestionReason_value = map[string]int32{
+		"SUGGESTION_REASON_UNSPECIFIED":           0,
+		"SUGGESTION_REASON_FOLLOWED_BY_FOLLOWING": 1,
+		"SUGGESTION_REASON_FOLLOWS_YOU":           2,
+		"SUGGESTION_REASON_POPULAR":               3,
+	}
+)
+
+func (x SuggestionReason) Enum() *SuggestionReason {
+	p := new(SuggestionReason)
+	*p = x
+	return p
+}
+
+func (x SuggestionReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SuggestionReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_twitterlike_graph_v1_graph_proto_enumTypes[0].Descriptor()
+}
+
+func (SuggestionReason) Type() protoreflect.EnumType {
+	return &file_twitterlike_graph_v1_graph_proto_enumTypes[0]
+}
+
+func (x SuggestionReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SuggestionReason.Descriptor instead.
+func (SuggestionReason) EnumDescriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{0}
+}
+
 type FollowRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -1408,6 +1463,166 @@ func (x *FilterHiddenUsersResponse) GetHiddenUserIds() []int64 {
 	return nil
 }
 
+type ListSuggestedUsersRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 1–30，預設 10。
+	Limit         int32 `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSuggestedUsersRequest) Reset() {
+	*x = ListSuggestedUsersRequest{}
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSuggestedUsersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSuggestedUsersRequest) ProtoMessage() {}
+
+func (x *ListSuggestedUsersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSuggestedUsersRequest.ProtoReflect.Descriptor instead.
+func (*ListSuggestedUsersRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *ListSuggestedUsersRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ListSuggestedUsersResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 推薦程度高的在前。可能少於 limit（例如可推薦的人不夠）。
+	Users         []*SuggestedUser `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSuggestedUsersResponse) Reset() {
+	*x = ListSuggestedUsersResponse{}
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSuggestedUsersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSuggestedUsersResponse) ProtoMessage() {}
+
+func (x *ListSuggestedUsersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSuggestedUsersResponse.ProtoReflect.Descriptor instead.
+func (*ListSuggestedUsersResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *ListSuggestedUsersResponse) GetUsers() []*SuggestedUser {
+	if x != nil {
+		return x.Users
+	}
+	return nil
+}
+
+type SuggestedUser struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	UserId int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Reason SuggestionReason       `protobuf:"varint,2,opt,name=reason,proto3,enum=twitterlike.graph.v1.SuggestionReason" json:"reason,omitempty"`
+	// reason 為 FOLLOWED_BY_FOLLOWING 時：你追蹤的人中有幾位在追蹤他（只計你最近追蹤的 200 位）。
+	FollowedByCount int32 `protobuf:"varint,3,opt,name=followed_by_count,json=followedByCount,proto3" json:"followed_by_count,omitempty"`
+	// reason 為 FOLLOWED_BY_FOLLOWING 時：其中最多 2 位（你最近追蹤的在前），客戶端用來顯示「X 和其他 N 人在追蹤」。
+	FollowedByUserIds []int64 `protobuf:"varint,4,rep,packed,name=followed_by_user_ids,json=followedByUserIds,proto3" json:"followed_by_user_ids,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *SuggestedUser) Reset() {
+	*x = SuggestedUser{}
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SuggestedUser) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SuggestedUser) ProtoMessage() {}
+
+func (x *SuggestedUser) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_graph_v1_graph_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SuggestedUser.ProtoReflect.Descriptor instead.
+func (*SuggestedUser) Descriptor() ([]byte, []int) {
+	return file_twitterlike_graph_v1_graph_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *SuggestedUser) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *SuggestedUser) GetReason() SuggestionReason {
+	if x != nil {
+		return x.Reason
+	}
+	return SuggestionReason_SUGGESTION_REASON_UNSPECIFIED
+}
+
+func (x *SuggestedUser) GetFollowedByCount() int32 {
+	if x != nil {
+		return x.FollowedByCount
+	}
+	return 0
+}
+
+func (x *SuggestedUser) GetFollowedByUserIds() []int64 {
+	if x != nil {
+		return x.FollowedByUserIds
+	}
+	return nil
+}
+
 var File_twitterlike_graph_v1_graph_proto protoreflect.FileDescriptor
 
 const file_twitterlike_graph_v1_graph_proto_rawDesc = "" +
@@ -1488,7 +1703,21 @@ const file_twitterlike_graph_v1_graph_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x19\n" +
 	"\buser_ids\x18\x02 \x03(\x03R\auserIds\"C\n" +
 	"\x19FilterHiddenUsersResponse\x12&\n" +
-	"\x0fhidden_user_ids\x18\x01 \x03(\x03R\rhiddenUserIds2\xc1\v\n" +
+	"\x0fhidden_user_ids\x18\x01 \x03(\x03R\rhiddenUserIds\"1\n" +
+	"\x19ListSuggestedUsersRequest\x12\x14\n" +
+	"\x05limit\x18\x01 \x01(\x05R\x05limit\"W\n" +
+	"\x1aListSuggestedUsersResponse\x129\n" +
+	"\x05users\x18\x01 \x03(\v2#.twitterlike.graph.v1.SuggestedUserR\x05users\"\xc5\x01\n" +
+	"\rSuggestedUser\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12>\n" +
+	"\x06reason\x18\x02 \x01(\x0e2&.twitterlike.graph.v1.SuggestionReasonR\x06reason\x12*\n" +
+	"\x11followed_by_count\x18\x03 \x01(\x05R\x0ffollowedByCount\x12/\n" +
+	"\x14followed_by_user_ids\x18\x04 \x03(\x03R\x11followedByUserIds*\xa4\x01\n" +
+	"\x10SuggestionReason\x12!\n" +
+	"\x1dSUGGESTION_REASON_UNSPECIFIED\x10\x00\x12+\n" +
+	"'SUGGESTION_REASON_FOLLOWED_BY_FOLLOWING\x10\x01\x12!\n" +
+	"\x1dSUGGESTION_REASON_FOLLOWS_YOU\x10\x02\x12\x1d\n" +
+	"\x19SUGGESTION_REASON_POPULAR\x10\x032\xbf\f\n" +
 	"\fGraphService\x12S\n" +
 	"\x06Follow\x12#.twitterlike.graph.v1.FollowRequest\x1a$.twitterlike.graph.v1.FollowResponse\x12Y\n" +
 	"\bUnfollow\x12%.twitterlike.graph.v1.UnfollowRequest\x1a&.twitterlike.graph.v1.UnfollowResponse\x12m\n" +
@@ -1503,7 +1732,8 @@ const file_twitterlike_graph_v1_graph_proto_rawDesc = "" +
 	"\x06Unmute\x12#.twitterlike.graph.v1.UnmuteRequest\x1a$.twitterlike.graph.v1.UnmuteResponse\x12v\n" +
 	"\x10ListBlockedUsers\x12-.twitterlike.graph.v1.ListBlockedUsersRequest\x1a..twitterlike.graph.v1.ListBlockedUsersResponse\"\x03\x90\x02\x01\x12p\n" +
 	"\x0eListMutedUsers\x12+.twitterlike.graph.v1.ListMutedUsersRequest\x1a,.twitterlike.graph.v1.ListMutedUsersResponse\"\x03\x90\x02\x01\x12y\n" +
-	"\x11FilterHiddenUsers\x12..twitterlike.graph.v1.FilterHiddenUsersRequest\x1a/.twitterlike.graph.v1.FilterHiddenUsersResponse\"\x03\x90\x02\x01B\xd9\x01\n" +
+	"\x11FilterHiddenUsers\x12..twitterlike.graph.v1.FilterHiddenUsersRequest\x1a/.twitterlike.graph.v1.FilterHiddenUsersResponse\"\x03\x90\x02\x01\x12|\n" +
+	"\x12ListSuggestedUsers\x12/.twitterlike.graph.v1.ListSuggestedUsersRequest\x1a0.twitterlike.graph.v1.ListSuggestedUsersResponse\"\x03\x90\x02\x01B\xd9\x01\n" +
 	"\x18com.twitterlike.graph.v1B\n" +
 	"GraphProtoP\x01Z?github.com/twitterlike/backend/gen/twitterlike/graph/v1;graphv1\xa2\x02\x03TGX\xaa\x02\x14Twitterlike.Graph.V1\xca\x02\x14Twitterlike\\Graph\\V1\xe2\x02 Twitterlike\\Graph\\V1\\GPBMetadata\xea\x02\x16Twitterlike::Graph::V1b\x06proto3"
 
@@ -1519,73 +1749,82 @@ func file_twitterlike_graph_v1_graph_proto_rawDescGZIP() []byte {
 	return file_twitterlike_graph_v1_graph_proto_rawDescData
 }
 
-var file_twitterlike_graph_v1_graph_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_twitterlike_graph_v1_graph_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_twitterlike_graph_v1_graph_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_twitterlike_graph_v1_graph_proto_goTypes = []any{
-	(*FollowRequest)(nil),                // 0: twitterlike.graph.v1.FollowRequest
-	(*FollowResponse)(nil),               // 1: twitterlike.graph.v1.FollowResponse
-	(*UnfollowRequest)(nil),              // 2: twitterlike.graph.v1.UnfollowRequest
-	(*UnfollowResponse)(nil),             // 3: twitterlike.graph.v1.UnfollowResponse
-	(*ListFollowersRequest)(nil),         // 4: twitterlike.graph.v1.ListFollowersRequest
-	(*ListFollowersResponse)(nil),        // 5: twitterlike.graph.v1.ListFollowersResponse
-	(*ListFollowingRequest)(nil),         // 6: twitterlike.graph.v1.ListFollowingRequest
-	(*ListFollowingResponse)(nil),        // 7: twitterlike.graph.v1.ListFollowingResponse
-	(*GetFollowCountsRequest)(nil),       // 8: twitterlike.graph.v1.GetFollowCountsRequest
-	(*GetFollowCountsResponse)(nil),      // 9: twitterlike.graph.v1.GetFollowCountsResponse
-	(*GetRelationshipsRequest)(nil),      // 10: twitterlike.graph.v1.GetRelationshipsRequest
-	(*GetRelationshipsResponse)(nil),     // 11: twitterlike.graph.v1.GetRelationshipsResponse
-	(*Relationship)(nil),                 // 12: twitterlike.graph.v1.Relationship
-	(*ListPopularFollowingRequest)(nil),  // 13: twitterlike.graph.v1.ListPopularFollowingRequest
-	(*ListPopularFollowingResponse)(nil), // 14: twitterlike.graph.v1.ListPopularFollowingResponse
-	(*BlockRequest)(nil),                 // 15: twitterlike.graph.v1.BlockRequest
-	(*BlockResponse)(nil),                // 16: twitterlike.graph.v1.BlockResponse
-	(*UnblockRequest)(nil),               // 17: twitterlike.graph.v1.UnblockRequest
-	(*UnblockResponse)(nil),              // 18: twitterlike.graph.v1.UnblockResponse
-	(*MuteRequest)(nil),                  // 19: twitterlike.graph.v1.MuteRequest
-	(*MuteResponse)(nil),                 // 20: twitterlike.graph.v1.MuteResponse
-	(*UnmuteRequest)(nil),                // 21: twitterlike.graph.v1.UnmuteRequest
-	(*UnmuteResponse)(nil),               // 22: twitterlike.graph.v1.UnmuteResponse
-	(*ListBlockedUsersRequest)(nil),      // 23: twitterlike.graph.v1.ListBlockedUsersRequest
-	(*ListBlockedUsersResponse)(nil),     // 24: twitterlike.graph.v1.ListBlockedUsersResponse
-	(*ListMutedUsersRequest)(nil),        // 25: twitterlike.graph.v1.ListMutedUsersRequest
-	(*ListMutedUsersResponse)(nil),       // 26: twitterlike.graph.v1.ListMutedUsersResponse
-	(*FilterHiddenUsersRequest)(nil),     // 27: twitterlike.graph.v1.FilterHiddenUsersRequest
-	(*FilterHiddenUsersResponse)(nil),    // 28: twitterlike.graph.v1.FilterHiddenUsersResponse
+	(SuggestionReason)(0),                // 0: twitterlike.graph.v1.SuggestionReason
+	(*FollowRequest)(nil),                // 1: twitterlike.graph.v1.FollowRequest
+	(*FollowResponse)(nil),               // 2: twitterlike.graph.v1.FollowResponse
+	(*UnfollowRequest)(nil),              // 3: twitterlike.graph.v1.UnfollowRequest
+	(*UnfollowResponse)(nil),             // 4: twitterlike.graph.v1.UnfollowResponse
+	(*ListFollowersRequest)(nil),         // 5: twitterlike.graph.v1.ListFollowersRequest
+	(*ListFollowersResponse)(nil),        // 6: twitterlike.graph.v1.ListFollowersResponse
+	(*ListFollowingRequest)(nil),         // 7: twitterlike.graph.v1.ListFollowingRequest
+	(*ListFollowingResponse)(nil),        // 8: twitterlike.graph.v1.ListFollowingResponse
+	(*GetFollowCountsRequest)(nil),       // 9: twitterlike.graph.v1.GetFollowCountsRequest
+	(*GetFollowCountsResponse)(nil),      // 10: twitterlike.graph.v1.GetFollowCountsResponse
+	(*GetRelationshipsRequest)(nil),      // 11: twitterlike.graph.v1.GetRelationshipsRequest
+	(*GetRelationshipsResponse)(nil),     // 12: twitterlike.graph.v1.GetRelationshipsResponse
+	(*Relationship)(nil),                 // 13: twitterlike.graph.v1.Relationship
+	(*ListPopularFollowingRequest)(nil),  // 14: twitterlike.graph.v1.ListPopularFollowingRequest
+	(*ListPopularFollowingResponse)(nil), // 15: twitterlike.graph.v1.ListPopularFollowingResponse
+	(*BlockRequest)(nil),                 // 16: twitterlike.graph.v1.BlockRequest
+	(*BlockResponse)(nil),                // 17: twitterlike.graph.v1.BlockResponse
+	(*UnblockRequest)(nil),               // 18: twitterlike.graph.v1.UnblockRequest
+	(*UnblockResponse)(nil),              // 19: twitterlike.graph.v1.UnblockResponse
+	(*MuteRequest)(nil),                  // 20: twitterlike.graph.v1.MuteRequest
+	(*MuteResponse)(nil),                 // 21: twitterlike.graph.v1.MuteResponse
+	(*UnmuteRequest)(nil),                // 22: twitterlike.graph.v1.UnmuteRequest
+	(*UnmuteResponse)(nil),               // 23: twitterlike.graph.v1.UnmuteResponse
+	(*ListBlockedUsersRequest)(nil),      // 24: twitterlike.graph.v1.ListBlockedUsersRequest
+	(*ListBlockedUsersResponse)(nil),     // 25: twitterlike.graph.v1.ListBlockedUsersResponse
+	(*ListMutedUsersRequest)(nil),        // 26: twitterlike.graph.v1.ListMutedUsersRequest
+	(*ListMutedUsersResponse)(nil),       // 27: twitterlike.graph.v1.ListMutedUsersResponse
+	(*FilterHiddenUsersRequest)(nil),     // 28: twitterlike.graph.v1.FilterHiddenUsersRequest
+	(*FilterHiddenUsersResponse)(nil),    // 29: twitterlike.graph.v1.FilterHiddenUsersResponse
+	(*ListSuggestedUsersRequest)(nil),    // 30: twitterlike.graph.v1.ListSuggestedUsersRequest
+	(*ListSuggestedUsersResponse)(nil),   // 31: twitterlike.graph.v1.ListSuggestedUsersResponse
+	(*SuggestedUser)(nil),                // 32: twitterlike.graph.v1.SuggestedUser
 }
 var file_twitterlike_graph_v1_graph_proto_depIdxs = []int32{
-	12, // 0: twitterlike.graph.v1.GetRelationshipsResponse.relationships:type_name -> twitterlike.graph.v1.Relationship
-	0,  // 1: twitterlike.graph.v1.GraphService.Follow:input_type -> twitterlike.graph.v1.FollowRequest
-	2,  // 2: twitterlike.graph.v1.GraphService.Unfollow:input_type -> twitterlike.graph.v1.UnfollowRequest
-	4,  // 3: twitterlike.graph.v1.GraphService.ListFollowers:input_type -> twitterlike.graph.v1.ListFollowersRequest
-	6,  // 4: twitterlike.graph.v1.GraphService.ListFollowing:input_type -> twitterlike.graph.v1.ListFollowingRequest
-	8,  // 5: twitterlike.graph.v1.GraphService.GetFollowCounts:input_type -> twitterlike.graph.v1.GetFollowCountsRequest
-	10, // 6: twitterlike.graph.v1.GraphService.GetRelationships:input_type -> twitterlike.graph.v1.GetRelationshipsRequest
-	13, // 7: twitterlike.graph.v1.GraphService.ListPopularFollowing:input_type -> twitterlike.graph.v1.ListPopularFollowingRequest
-	15, // 8: twitterlike.graph.v1.GraphService.Block:input_type -> twitterlike.graph.v1.BlockRequest
-	17, // 9: twitterlike.graph.v1.GraphService.Unblock:input_type -> twitterlike.graph.v1.UnblockRequest
-	19, // 10: twitterlike.graph.v1.GraphService.Mute:input_type -> twitterlike.graph.v1.MuteRequest
-	21, // 11: twitterlike.graph.v1.GraphService.Unmute:input_type -> twitterlike.graph.v1.UnmuteRequest
-	23, // 12: twitterlike.graph.v1.GraphService.ListBlockedUsers:input_type -> twitterlike.graph.v1.ListBlockedUsersRequest
-	25, // 13: twitterlike.graph.v1.GraphService.ListMutedUsers:input_type -> twitterlike.graph.v1.ListMutedUsersRequest
-	27, // 14: twitterlike.graph.v1.GraphService.FilterHiddenUsers:input_type -> twitterlike.graph.v1.FilterHiddenUsersRequest
-	1,  // 15: twitterlike.graph.v1.GraphService.Follow:output_type -> twitterlike.graph.v1.FollowResponse
-	3,  // 16: twitterlike.graph.v1.GraphService.Unfollow:output_type -> twitterlike.graph.v1.UnfollowResponse
-	5,  // 17: twitterlike.graph.v1.GraphService.ListFollowers:output_type -> twitterlike.graph.v1.ListFollowersResponse
-	7,  // 18: twitterlike.graph.v1.GraphService.ListFollowing:output_type -> twitterlike.graph.v1.ListFollowingResponse
-	9,  // 19: twitterlike.graph.v1.GraphService.GetFollowCounts:output_type -> twitterlike.graph.v1.GetFollowCountsResponse
-	11, // 20: twitterlike.graph.v1.GraphService.GetRelationships:output_type -> twitterlike.graph.v1.GetRelationshipsResponse
-	14, // 21: twitterlike.graph.v1.GraphService.ListPopularFollowing:output_type -> twitterlike.graph.v1.ListPopularFollowingResponse
-	16, // 22: twitterlike.graph.v1.GraphService.Block:output_type -> twitterlike.graph.v1.BlockResponse
-	18, // 23: twitterlike.graph.v1.GraphService.Unblock:output_type -> twitterlike.graph.v1.UnblockResponse
-	20, // 24: twitterlike.graph.v1.GraphService.Mute:output_type -> twitterlike.graph.v1.MuteResponse
-	22, // 25: twitterlike.graph.v1.GraphService.Unmute:output_type -> twitterlike.graph.v1.UnmuteResponse
-	24, // 26: twitterlike.graph.v1.GraphService.ListBlockedUsers:output_type -> twitterlike.graph.v1.ListBlockedUsersResponse
-	26, // 27: twitterlike.graph.v1.GraphService.ListMutedUsers:output_type -> twitterlike.graph.v1.ListMutedUsersResponse
-	28, // 28: twitterlike.graph.v1.GraphService.FilterHiddenUsers:output_type -> twitterlike.graph.v1.FilterHiddenUsersResponse
-	15, // [15:29] is the sub-list for method output_type
-	1,  // [1:15] is the sub-list for method input_type
-	1,  // [1:1] is the sub-list for extension type_name
-	1,  // [1:1] is the sub-list for extension extendee
-	0,  // [0:1] is the sub-list for field type_name
+	13, // 0: twitterlike.graph.v1.GetRelationshipsResponse.relationships:type_name -> twitterlike.graph.v1.Relationship
+	32, // 1: twitterlike.graph.v1.ListSuggestedUsersResponse.users:type_name -> twitterlike.graph.v1.SuggestedUser
+	0,  // 2: twitterlike.graph.v1.SuggestedUser.reason:type_name -> twitterlike.graph.v1.SuggestionReason
+	1,  // 3: twitterlike.graph.v1.GraphService.Follow:input_type -> twitterlike.graph.v1.FollowRequest
+	3,  // 4: twitterlike.graph.v1.GraphService.Unfollow:input_type -> twitterlike.graph.v1.UnfollowRequest
+	5,  // 5: twitterlike.graph.v1.GraphService.ListFollowers:input_type -> twitterlike.graph.v1.ListFollowersRequest
+	7,  // 6: twitterlike.graph.v1.GraphService.ListFollowing:input_type -> twitterlike.graph.v1.ListFollowingRequest
+	9,  // 7: twitterlike.graph.v1.GraphService.GetFollowCounts:input_type -> twitterlike.graph.v1.GetFollowCountsRequest
+	11, // 8: twitterlike.graph.v1.GraphService.GetRelationships:input_type -> twitterlike.graph.v1.GetRelationshipsRequest
+	14, // 9: twitterlike.graph.v1.GraphService.ListPopularFollowing:input_type -> twitterlike.graph.v1.ListPopularFollowingRequest
+	16, // 10: twitterlike.graph.v1.GraphService.Block:input_type -> twitterlike.graph.v1.BlockRequest
+	18, // 11: twitterlike.graph.v1.GraphService.Unblock:input_type -> twitterlike.graph.v1.UnblockRequest
+	20, // 12: twitterlike.graph.v1.GraphService.Mute:input_type -> twitterlike.graph.v1.MuteRequest
+	22, // 13: twitterlike.graph.v1.GraphService.Unmute:input_type -> twitterlike.graph.v1.UnmuteRequest
+	24, // 14: twitterlike.graph.v1.GraphService.ListBlockedUsers:input_type -> twitterlike.graph.v1.ListBlockedUsersRequest
+	26, // 15: twitterlike.graph.v1.GraphService.ListMutedUsers:input_type -> twitterlike.graph.v1.ListMutedUsersRequest
+	28, // 16: twitterlike.graph.v1.GraphService.FilterHiddenUsers:input_type -> twitterlike.graph.v1.FilterHiddenUsersRequest
+	30, // 17: twitterlike.graph.v1.GraphService.ListSuggestedUsers:input_type -> twitterlike.graph.v1.ListSuggestedUsersRequest
+	2,  // 18: twitterlike.graph.v1.GraphService.Follow:output_type -> twitterlike.graph.v1.FollowResponse
+	4,  // 19: twitterlike.graph.v1.GraphService.Unfollow:output_type -> twitterlike.graph.v1.UnfollowResponse
+	6,  // 20: twitterlike.graph.v1.GraphService.ListFollowers:output_type -> twitterlike.graph.v1.ListFollowersResponse
+	8,  // 21: twitterlike.graph.v1.GraphService.ListFollowing:output_type -> twitterlike.graph.v1.ListFollowingResponse
+	10, // 22: twitterlike.graph.v1.GraphService.GetFollowCounts:output_type -> twitterlike.graph.v1.GetFollowCountsResponse
+	12, // 23: twitterlike.graph.v1.GraphService.GetRelationships:output_type -> twitterlike.graph.v1.GetRelationshipsResponse
+	15, // 24: twitterlike.graph.v1.GraphService.ListPopularFollowing:output_type -> twitterlike.graph.v1.ListPopularFollowingResponse
+	17, // 25: twitterlike.graph.v1.GraphService.Block:output_type -> twitterlike.graph.v1.BlockResponse
+	19, // 26: twitterlike.graph.v1.GraphService.Unblock:output_type -> twitterlike.graph.v1.UnblockResponse
+	21, // 27: twitterlike.graph.v1.GraphService.Mute:output_type -> twitterlike.graph.v1.MuteResponse
+	23, // 28: twitterlike.graph.v1.GraphService.Unmute:output_type -> twitterlike.graph.v1.UnmuteResponse
+	25, // 29: twitterlike.graph.v1.GraphService.ListBlockedUsers:output_type -> twitterlike.graph.v1.ListBlockedUsersResponse
+	27, // 30: twitterlike.graph.v1.GraphService.ListMutedUsers:output_type -> twitterlike.graph.v1.ListMutedUsersResponse
+	29, // 31: twitterlike.graph.v1.GraphService.FilterHiddenUsers:output_type -> twitterlike.graph.v1.FilterHiddenUsersResponse
+	31, // 32: twitterlike.graph.v1.GraphService.ListSuggestedUsers:output_type -> twitterlike.graph.v1.ListSuggestedUsersResponse
+	18, // [18:33] is the sub-list for method output_type
+	3,  // [3:18] is the sub-list for method input_type
+	3,  // [3:3] is the sub-list for extension type_name
+	3,  // [3:3] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_graph_v1_graph_proto_init() }
@@ -1598,13 +1837,14 @@ func file_twitterlike_graph_v1_graph_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_graph_v1_graph_proto_rawDesc), len(file_twitterlike_graph_v1_graph_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   29,
+			NumEnums:      1,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_twitterlike_graph_v1_graph_proto_goTypes,
 		DependencyIndexes: file_twitterlike_graph_v1_graph_proto_depIdxs,
+		EnumInfos:         file_twitterlike_graph_v1_graph_proto_enumTypes,
 		MessageInfos:      file_twitterlike_graph_v1_graph_proto_msgTypes,
 	}.Build()
 	File_twitterlike_graph_v1_graph_proto = out.File

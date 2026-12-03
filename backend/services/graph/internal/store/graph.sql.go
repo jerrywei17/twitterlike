@@ -667,3 +667,135 @@ func (q *Queries) MutingAmong(ctx context.Context, arg MutingAmongParams) ([]int
 	}
 	return items, nil
 }
+
+const suggestFollowedByFollowing = `-- name: SuggestFollowedByFollowing :many
+WITH mine AS (
+    SELECT followee_id, id FROM follows WHERE follower_id = $1 ORDER BY id DESC LIMIT 200
+)
+SELECT f2.followee_id::BIGINT AS user_id,
+       count(*)::INT AS followed_by_count,
+       (array_agg(mine.followee_id ORDER BY mine.id DESC))[1:2]::BIGINT[] AS followed_by
+FROM mine
+CROSS JOIN LATERAL (
+    SELECT f.followee_id FROM follows f
+    WHERE f.follower_id = mine.followee_id AND f.followee_id <> $1
+      AND NOT EXISTS (SELECT 1 FROM follows x WHERE x.follower_id = $1 AND x.followee_id = f.followee_id)
+      AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = f.followee_id)
+                                               OR (b.blocker_id = f.followee_id AND b.blocked_id = $1))
+      AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = $1 AND m.muted_id = f.followee_id)
+    ORDER BY f.id DESC
+    LIMIT 200
+) f2
+LEFT JOIN user_counts c ON c.user_id = f2.followee_id
+GROUP BY f2.followee_id, c.followers_count
+ORDER BY count(*) DESC, COALESCE(c.followers_count, 0) DESC, f2.followee_id DESC
+LIMIT $2
+`
+
+type SuggestFollowedByFollowingParams struct {
+	UserID  int64
+	MaxRows int32
+}
+
+type SuggestFollowedByFollowingRow struct {
+	UserID          int64
+	FollowedByCount int32
+	FollowedBy      []int64
+}
+
+// 推薦追蹤共同的排除條件：自己、已追蹤、任一方向封鎖、自己靜音的人。
+// 你最近追蹤的 200 人、各自最近追蹤的人當中（每人最多 200 個符合條件的），依你追蹤的人中有幾位在追蹤他排序（同數時追蹤者多的在前）。
+func (q *Queries) SuggestFollowedByFollowing(ctx context.Context, arg SuggestFollowedByFollowingParams) ([]SuggestFollowedByFollowingRow, error) {
+	rows, err := q.db.Query(ctx, suggestFollowedByFollowing, arg.UserID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SuggestFollowedByFollowingRow
+	for rows.Next() {
+		var i SuggestFollowedByFollowingRow
+		if err := rows.Scan(&i.UserID, &i.FollowedByCount, &i.FollowedBy); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const suggestFollowers = `-- name: SuggestFollowers :many
+SELECT f.follower_id AS user_id FROM follows f
+WHERE f.followee_id = $1
+  AND NOT EXISTS (SELECT 1 FROM follows x WHERE x.follower_id = $1 AND x.followee_id = f.follower_id)
+  AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = f.follower_id)
+                                           OR (b.blocker_id = f.follower_id AND b.blocked_id = $1))
+  AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = $1 AND m.muted_id = f.follower_id)
+ORDER BY f.id DESC
+LIMIT $2
+`
+
+type SuggestFollowersParams struct {
+	UserID  int64
+	MaxRows int32
+}
+
+// 追蹤你、你還沒回追的人，最近追蹤的在前。
+func (q *Queries) SuggestFollowers(ctx context.Context, arg SuggestFollowersParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, suggestFollowers, arg.UserID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var user_id int64
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const suggestPopular = `-- name: SuggestPopular :many
+SELECT c.user_id FROM user_counts c
+WHERE c.followers_count > 0 AND c.user_id <> $1
+  AND EXISTS (SELECT 1 FROM known_users k WHERE k.user_id = c.user_id)
+  AND NOT EXISTS (SELECT 1 FROM follows x WHERE x.follower_id = $1 AND x.followee_id = c.user_id)
+  AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = c.user_id)
+                                           OR (b.blocker_id = c.user_id AND b.blocked_id = $1))
+  AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = $1 AND m.muted_id = c.user_id)
+ORDER BY c.followers_count DESC, c.user_id
+LIMIT $2
+`
+
+type SuggestPopularParams struct {
+	UserID  int64
+	MaxRows int32
+}
+
+// 追蹤者最多的帳號（仍存在的使用者）。
+func (q *Queries) SuggestPopular(ctx context.Context, arg SuggestPopularParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, suggestPopular, arg.UserID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var user_id int64
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

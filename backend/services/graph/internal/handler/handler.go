@@ -95,6 +95,25 @@ func (h *Handler) ListPopularFollowing(ctx context.Context, req *graphv1.ListPop
 	return &graphv1.ListPopularFollowingResponse{UserIds: ids}, nil
 }
 
+func (h *Handler) ListSuggestedUsers(ctx context.Context, req *graphv1.ListSuggestedUsersRequest) (*graphv1.ListSuggestedUsersResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	sgs, err := h.svc.Suggest(ctx, uid, req.GetLimit())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	resp := &graphv1.ListSuggestedUsersResponse{}
+	for _, sg := range sgs {
+		resp.Users = append(resp.Users, &graphv1.SuggestedUser{
+			UserId: sg.UserID, Reason: graphv1.SuggestionReason(sg.Reason),
+			FollowedByCount: sg.FollowedByCount, FollowedByUserIds: sg.FollowedBy,
+		})
+	}
+	return resp, nil
+}
+
 // pairAction 執行需要登入的「目前使用者對 user_id」操作。
 func pairAction(ctx context.Context, target int64, fn func(context.Context, int64, int64) error) error {
 	uid, err := authctx.RequireUserID(ctx)

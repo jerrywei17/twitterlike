@@ -69,6 +69,9 @@ const (
 	// GraphServiceFilterHiddenUsersProcedure is the fully-qualified name of the GraphService's
 	// FilterHiddenUsers RPC.
 	GraphServiceFilterHiddenUsersProcedure = "/twitterlike.graph.v1.GraphService/FilterHiddenUsers"
+	// GraphServiceListSuggestedUsersProcedure is the fully-qualified name of the GraphService's
+	// ListSuggestedUsers RPC.
+	GraphServiceListSuggestedUsersProcedure = "/twitterlike.graph.v1.GraphService/ListSuggestedUsers"
 )
 
 // GraphServiceClient is a client for the twitterlike.graph.v1.GraphService service.
@@ -104,6 +107,9 @@ type GraphServiceClient interface {
 	ListMutedUsers(context.Context, *v1.ListMutedUsersRequest) (*v1.ListMutedUsersResponse, error)
 	// user_ids 當中，user_id 不應在首頁等動態中看到的人：user_id 封鎖或靜音的人、封鎖 user_id 的人（內部服務用）。
 	FilterHiddenUsers(context.Context, *v1.FilterHiddenUsersRequest) (*v1.FilterHiddenUsersResponse, error)
+	// 推薦目前使用者追蹤的人（需登入），依序：你追蹤的人也在追蹤的（人數多的在前）、追蹤你但你還沒回追的、追蹤者最多的帳號。
+	// 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的人。結果隨追蹤關係改變，不分頁。
+	ListSuggestedUsers(context.Context, *v1.ListSuggestedUsersRequest) (*v1.ListSuggestedUsersResponse, error)
 }
 
 // NewGraphServiceClient constructs a client for the twitterlike.graph.v1.GraphService service. By
@@ -209,6 +215,13 @@ func NewGraphServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		listSuggestedUsers: connect.NewClient[v1.ListSuggestedUsersRequest, v1.ListSuggestedUsersResponse](
+			httpClient,
+			baseURL+GraphServiceListSuggestedUsersProcedure,
+			connect.WithSchema(graphServiceMethods.ByName("ListSuggestedUsers")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -228,6 +241,7 @@ type graphServiceClient struct {
 	listBlockedUsers     *connect.Client[v1.ListBlockedUsersRequest, v1.ListBlockedUsersResponse]
 	listMutedUsers       *connect.Client[v1.ListMutedUsersRequest, v1.ListMutedUsersResponse]
 	filterHiddenUsers    *connect.Client[v1.FilterHiddenUsersRequest, v1.FilterHiddenUsersResponse]
+	listSuggestedUsers   *connect.Client[v1.ListSuggestedUsersRequest, v1.ListSuggestedUsersResponse]
 }
 
 // Follow calls twitterlike.graph.v1.GraphService.Follow.
@@ -356,6 +370,15 @@ func (c *graphServiceClient) FilterHiddenUsers(ctx context.Context, req *v1.Filt
 	return nil, err
 }
 
+// ListSuggestedUsers calls twitterlike.graph.v1.GraphService.ListSuggestedUsers.
+func (c *graphServiceClient) ListSuggestedUsers(ctx context.Context, req *v1.ListSuggestedUsersRequest) (*v1.ListSuggestedUsersResponse, error) {
+	response, err := c.listSuggestedUsers.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // GraphServiceHandler is an implementation of the twitterlike.graph.v1.GraphService service.
 type GraphServiceHandler interface {
 	// 追蹤 user_id（需登入且 email 已驗證）。已追蹤時視為成功。
@@ -389,6 +412,9 @@ type GraphServiceHandler interface {
 	ListMutedUsers(context.Context, *v1.ListMutedUsersRequest) (*v1.ListMutedUsersResponse, error)
 	// user_ids 當中，user_id 不應在首頁等動態中看到的人：user_id 封鎖或靜音的人、封鎖 user_id 的人（內部服務用）。
 	FilterHiddenUsers(context.Context, *v1.FilterHiddenUsersRequest) (*v1.FilterHiddenUsersResponse, error)
+	// 推薦目前使用者追蹤的人（需登入），依序：你追蹤的人也在追蹤的（人數多的在前）、追蹤你但你還沒回追的、追蹤者最多的帳號。
+	// 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的人。結果隨追蹤關係改變，不分頁。
+	ListSuggestedUsers(context.Context, *v1.ListSuggestedUsersRequest) (*v1.ListSuggestedUsersResponse, error)
 }
 
 // NewGraphServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -490,6 +516,13 @@ func NewGraphServiceHandler(svc GraphServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	graphServiceListSuggestedUsersHandler := connect.NewUnaryHandlerSimple(
+		GraphServiceListSuggestedUsersProcedure,
+		svc.ListSuggestedUsers,
+		connect.WithSchema(graphServiceMethods.ByName("ListSuggestedUsers")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.graph.v1.GraphService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case GraphServiceFollowProcedure:
@@ -520,6 +553,8 @@ func NewGraphServiceHandler(svc GraphServiceHandler, opts ...connect.HandlerOpti
 			graphServiceListMutedUsersHandler.ServeHTTP(w, r)
 		case GraphServiceFilterHiddenUsersProcedure:
 			graphServiceFilterHiddenUsersHandler.ServeHTTP(w, r)
+		case GraphServiceListSuggestedUsersProcedure:
+			graphServiceListSuggestedUsersHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -583,4 +618,8 @@ func (UnimplementedGraphServiceHandler) ListMutedUsers(context.Context, *v1.List
 
 func (UnimplementedGraphServiceHandler) FilterHiddenUsers(context.Context, *v1.FilterHiddenUsersRequest) (*v1.FilterHiddenUsersResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.FilterHiddenUsers is not implemented"))
+}
+
+func (UnimplementedGraphServiceHandler) ListSuggestedUsers(context.Context, *v1.ListSuggestedUsersRequest) (*v1.ListSuggestedUsersResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.ListSuggestedUsers is not implemented"))
 }

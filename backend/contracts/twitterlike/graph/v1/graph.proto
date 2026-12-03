@@ -52,6 +52,11 @@ service GraphService {
   rpc FilterHiddenUsers(FilterHiddenUsersRequest) returns (FilterHiddenUsersResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 推薦目前使用者追蹤的人（需登入），依序：你追蹤的人也在追蹤的（人數多的在前）、追蹤你但你還沒回追的、追蹤者最多的帳號。
+  // 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的人。結果隨追蹤關係改變，不分頁。
+  rpc ListSuggestedUsers(ListSuggestedUsersRequest) returns (ListSuggestedUsersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message FollowRequest {
@@ -189,4 +194,33 @@ message FilterHiddenUsersRequest {
 message FilterHiddenUsersResponse {
   // user_ids 中應隱藏的人，不保證順序。
   repeated int64 hidden_user_ids = 1;
+}
+
+message ListSuggestedUsersRequest {
+  // 1–30，預設 10。
+  int32 limit = 1;
+}
+
+message ListSuggestedUsersResponse {
+  // 推薦程度高的在前。可能少於 limit（例如可推薦的人不夠）。
+  repeated SuggestedUser users = 1;
+}
+
+message SuggestedUser {
+  int64 user_id = 1;
+  SuggestionReason reason = 2;
+  // reason 為 FOLLOWED_BY_FOLLOWING 時：你追蹤的人中有幾位在追蹤他（只計你最近追蹤的 200 位）。
+  int32 followed_by_count = 3;
+  // reason 為 FOLLOWED_BY_FOLLOWING 時：其中最多 2 位（你最近追蹤的在前），客戶端用來顯示「X 和其他 N 人在追蹤」。
+  repeated int64 followed_by_user_ids = 4;
+}
+
+enum SuggestionReason {
+  SUGGESTION_REASON_UNSPECIFIED = 0;
+  // 你追蹤的人也在追蹤他。
+  SUGGESTION_REASON_FOLLOWED_BY_FOLLOWING = 1;
+  // 他追蹤你，你還沒回追。
+  SUGGESTION_REASON_FOLLOWS_YOU = 2;
+  // 熱門帳號（追蹤者多）。
+  SUGGESTION_REASON_POPULAR = 3;
 }
