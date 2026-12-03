@@ -24,12 +24,19 @@ const (
 )
 
 // Generator 可安全地被多個 goroutine 同時使用。
+//
+// 時間以建立當下的系統時間為起點，之後的經過時間取自單調時鐘（monotonic clock）。
+// 系統時間被 NTP 或 WSL／VM 的時間同步往回調時，ID 仍持續遞增，不會因此失敗；
+// 代價是執行期間與系統時間可能有些微偏差（只影響 ID 內含的時間，不影響唯一性）。
 type Generator struct {
 	mu     sync.Mutex
 	node   int64
 	lastMs int64
 	seq    int64
-	now    func() time.Time
+	// start 帶有單調時鐘讀數；startOffset 是 start 距 Epoch 的時間（依系統時間）。
+	start       time.Time
+	startOffset time.Duration
+	now         func() time.Time
 }
 
 // New 建立節點編號為 node（0–1023）的產生器。同一時間內每個執行個體的 node 必須唯一。
@@ -37,13 +44,15 @@ func New(node int64) (*Generator, error) {
 	if node < 0 || node > MaxNode {
 		return nil, fmt.Errorf("idgen: node %d out of range [0, %d]", node, MaxNode)
 	}
-	return &Generator{node: node, now: time.Now}, nil
+	start := time.Now()
+	return &Generator{node: node, start: start, startOffset: start.Sub(Epoch), now: time.Now}, nil
 }
 
 var ErrClockBackwards = errors.New("idgen: clock moved backwards")
 
-// Next 回傳下一個 ID。同一毫秒序號用盡時會等到下一毫秒；
-// 時鐘倒退超過 5ms 時回傳 ErrClockBackwards，小幅倒退則等待追上。
+// Next 回傳下一個 ID。同一毫秒序號用盡時會等到下一毫秒。
+// 時間倒退超過 5ms 時回傳 ErrClockBackwards，小幅倒退則等待追上
+// （使用單調時鐘時不會發生；保留作為防護，也讓測試可以注入時間）。
 func (g *Generator) Next() (int64, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -72,8 +81,9 @@ func (g *Generator) Next() (int64, error) {
 	return (ms&timeMask)<<(nodeBits+seqBits) | g.node<<seqBits | g.seq, nil
 }
 
+// sinceEpoch 是距 Epoch 的毫秒數。兩個 time.Time 都帶單調時鐘讀數時，Sub 以單調時鐘計算。
 func (g *Generator) sinceEpoch() int64 {
-	return g.now().Sub(Epoch).Milliseconds()
+	return (g.startOffset + g.now().Sub(g.start)).Milliseconds()
 }
 
 // Time 回傳 ID 內含的產生時間。
