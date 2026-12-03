@@ -1,7 +1,11 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+
+import { linkGoogle } from "@/lib/session/actions";
+import { GoogleButton } from "@/features/auth/google-button";
 
 import { useCurrentUser } from "@/features/session/current-user";
 import { HandleForm } from "@/features/settings/handle-form";
@@ -9,7 +13,8 @@ import { ProfileForm } from "@/features/settings/profile-form";
 
 const providerNames: Record<string, string> = { google: "Google" };
 
-export function SettingsView() {
+/** @param googleClientId 由 server 在執行期讀取；未設定時不提供綁定 Google */
+export function SettingsView({ googleClientId }: { googleClientId?: string }) {
   const { account } = useCurrentUser();
   const locked = !account.emailVerified;
   return (
@@ -40,7 +45,43 @@ export function SettingsView() {
             {[account.hasPassword && "密碼", ...account.linkedProviders.map((p) => providerNames[p] ?? p)].filter(Boolean).join("、")}
           </dd>
         </dl>
+        {googleClientId && <LinkGoogle clientId={googleClientId} linked={account.linkedProviders.includes("google")} />}
       </Section>
+    </div>
+  );
+}
+
+/** 綁定 Google：之後可以用 Google 登入同一個帳號。 */
+function LinkGoogle({ clientId, linked }: { clientId: string; linked: boolean }) {
+  const queryClient = useQueryClient();
+  const [done, setDone] = useState(false);
+  if (done)
+    return (
+      <p role="status" className="text-body-sm text-muted-foreground">
+        已綁定 Google。
+      </p>
+    );
+  if (linked) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-body-sm text-muted-foreground">綁定 Google 帳號後，也可以用 Google 登入。</p>
+      <div className="max-w-80">
+        <GoogleButton
+          clientId={clientId}
+          context="use"
+          onCredential={async (credential) => {
+            const res = await linkGoogle(credential);
+            if (!res.error) {
+              setDone(true);
+              // 帳號資訊（登入方式、email 驗證狀態）已改變
+              await queryClient.invalidateQueries({
+                predicate: (q) => (q.queryKey[1] as { methodName?: string })?.methodName === "GetAccount",
+              });
+            }
+            return res;
+          }}
+        />
+      </div>
     </div>
   );
 }

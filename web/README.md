@@ -13,7 +13,7 @@ Next.js（SSR + CSR 混合），PC 與 mobile web 共用同一個 app（RWD）�
 docker compose up -d
 # backend/：依 backend README 啟動各服務與 gateway（make run-auth、run-user… run-gateway）
 
-cp .env.example .env.local   # GATEWAY_INTERNAL_URL
+cp .env.example .env.local   # GATEWAY_INTERNAL_URL、GOOGLE_CLIENT_ID（選填）
 pnpm install
 pnpm dev                     # http://localhost:3000
 ```
@@ -25,3 +25,19 @@ pnpm dev                     # http://localhost:3000
 | `pnpm check` | Prettier、ESLint、型別檢查 |
 | `pnpm build` | production build |
 | `pnpm e2e` | Playwright E2E（需後端在跑，gateway 以 `RATE_LIMIT_ENABLED=false` 啟動；見 docs §6） |
+
+### Google 登入
+
+`GOOGLE_CLIENT_ID`（Web 的 OAuth client ID）在執行期讀取，未設定時不顯示 Google 登入。auth 服務的 `GOOGLE_CLIENT_IDS` 必須包含同一個 ID。
+瀏覽器以 Google Identity Services 取得 ID token，由 Server Action 呼叫 `SignInWithGoogle`／`LinkGoogle`；nonce 由 server 產生並存在 httpOnly cookie。
+
+E2E 不連真的 Google：`e2e/fake-google/server.mjs`（port 9876，Playwright 會自動啟動）簽發 ID token 並提供假的 GIS script。要跑 Google 測試：
+
+```bash
+# auth 服務
+GOOGLE_CLIENT_IDS=e2e-web.apps.googleusercontent.com GOOGLE_JWKS_URL=http://localhost:9876/certs make run-auth
+# web
+GOOGLE_CLIENT_ID=e2e-web.apps.googleusercontent.com pnpm start
+```
+
+未設定時 `e2e/google.spec.ts` 會自動跳過。

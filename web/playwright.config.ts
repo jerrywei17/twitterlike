@@ -16,10 +16,14 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
-  webServer: {
-    command: "pnpm build && pnpm start -p 3000",
-    url: "http://localhost:3000/login",
-    reuseExistingServer: true,
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      command: "pnpm build && pnpm start -p 3000",
+      url: "http://localhost:3000/login",
+      reuseExistingServer: true,
+      timeout: 180_000,
+    },
+    // Google 登入測試用的假 Google（見 e2e/google.spec.ts）
+    { command: "node e2e/fake-google/server.mjs", url: "http://localhost:9876/certs", reuseExistingServer: true },
+  ],
 });

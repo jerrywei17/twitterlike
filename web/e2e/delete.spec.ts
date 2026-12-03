@@ -38,7 +38,14 @@ test("刪除自己的貼文", async ({ page }, testInfo) => {
     .poll(
       async () => {
         await page.goto(`/${handle}`);
-        return page.getByText("還沒有貼文。").filter({ visible: true }).isVisible();
+        return page
+          .getByText("還沒有貼文。")
+          .filter({ visible: true })
+          .waitFor({ timeout: 3_000 })
+          .then(
+            () => true,
+            () => false,
+          );
       },
       { timeout: 20_000 },
     )
@@ -47,7 +54,14 @@ test("刪除自己的貼文", async ({ page }, testInfo) => {
     .poll(
       async () => {
         await page.goto(statusPath);
-        return page.getByText("這則貼文不存在").filter({ visible: true }).isVisible();
+        return page
+          .getByText("這則貼文不存在")
+          .filter({ visible: true })
+          .waitFor({ timeout: 3_000 })
+          .then(
+            () => true,
+            () => false,
+          );
       },
       { timeout: 20_000 },
     )

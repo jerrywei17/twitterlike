@@ -8,6 +8,7 @@ import { AuthService } from "@/gen/twitterlike/auth/v1/auth_pb";
 import { serverClient } from "@/lib/api/server";
 import { errorMessage } from "@/lib/api/errors";
 import { REFRESH_COOKIE, clearTokens, writeTokens } from "@/lib/session/cookies";
+import { isProduction } from "@/lib/env";
 import { forwardedFor, requireAccessToken, safeNext } from "@/lib/session/session";
 
 // 會收發 token 的 auth RPC 只能在這裡（server 端）呼叫：token 只寫進 httpOnly cookie，不會出現在瀏覽器 JS 拿得到的回應中。
@@ -89,4 +90,80 @@ export async function verifyEmail(_: VerifyState, form: FormData): Promise<Verif
     return { error: errorMessage(err) };
   }
   return { next: "/home" };
+}
+
+// ---- Google 登入 ----
+// 瀏覽器以 Google Identity Services 取得 ID token，交給這裡的 Server Action 呼叫後端。
+// nonce 由 server 產生並放在 httpOnly cookie：ID token 必須帶著這次產生的 nonce，防止被攔截的 token 重放。
+
+const GOOGLE_NONCE_COOKIE = "g_nonce";
+
+/** 產生這次 Google 登入用的 nonce（交給 GIS 的 initialize）。 */
+export async function prepareGoogleSignIn(): Promise<string> {
+  const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("base64url");
+  (await cookies()).set(GOOGLE_NONCE_COOKIE, nonce, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 10 * 60,
+  });
+  return nonce;
+}
+
+async function takeGoogleNonce(): Promise<string> {
+  const store = await cookies();
+  const nonce = store.get(GOOGLE_NONCE_COOKIE)?.value ?? "";
+  store.delete(GOOGLE_NONCE_COOKIE);
+  return nonce;
+}
+
+export type GoogleResult = { error?: string; next?: string };
+
+function googleError(err: unknown): string {
+  const e = ConnectError.from(err);
+  switch (e.code) {
+    case Code.AlreadyExists:
+      return "這個 email 已經有帳號。請先用密碼登入，再到「設定」綁定 Google。";
+    case Code.Unauthenticated:
+    case Code.InvalidArgument:
+    case Code.PermissionDenied:
+      return "Google 登入失敗，請再試一次。";
+    case Code.FailedPrecondition:
+      return "無法綁定：這個 Google 帳號的 email 與目前帳號不同，請先驗證目前帳號的 email。";
+    case Code.Unimplemented:
+      return "目前未開放 Google 登入。";
+    default:
+      return errorMessage(err);
+  }
+}
+
+export async function signInWithGoogle(credential: string, next: string): Promise<GoogleResult> {
+  const nonce = await takeGoogleNonce();
+  if (!credential || !nonce) return { error: "Google 登入失敗，請再試一次。" };
+  try {
+    const res = await (await auth()).signInWithGoogle({ idToken: credential, nonce });
+    writeTokens(await cookies(), res.tokens!);
+    // 新帳號先到設定頁確認顯示名稱與使用者名稱（系統配發的 handle 是隨機的）
+    return { next: res.newUser ? "/settings" : safeNext(next) };
+  } catch (err) {
+    return { error: googleError(err) };
+  }
+}
+
+/** 把 Google 帳號綁定到目前登入的帳號。成功時換上反映最新 email 驗證狀態的 access token。 */
+export async function linkGoogle(credential: string): Promise<{ error?: string }> {
+  const nonce = await takeGoogleNonce();
+  if (!credential || !nonce) return { error: "Google 驗證失敗，請再試一次。" };
+  const accessToken = await requireAccessToken();
+  try {
+    const res = await serverClient(AuthService, { accessToken, forwardedFor: await forwardedFor() }).linkGoogle({
+      idToken: credential,
+      nonce,
+    });
+    writeTokens(await cookies(), { accessToken: res.accessToken, accessTokenExpireTime: res.accessTokenExpireTime });
+  } catch (err) {
+    return { error: googleError(err) };
+  }
+  return {};
 }

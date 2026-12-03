@@ -6,3 +6,11 @@ export function gatewayUrl(): string {
 }
 
 export const isProduction = process.env.NODE_ENV === "production";
+
+/**
+ * Google OAuth client ID（Web）。未設定時不提供 Google 登入。
+ * 執行期讀取：呼叫端須在 Suspense 內先 `await connection()`，否則會在 build 時被寫進預先產生的頁面。
+ */
+export function googleClientId(): string {
+  return process.env.GOOGLE_CLIENT_ID ?? "";
+}

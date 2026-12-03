@@ -28,6 +28,6 @@ test("設定：修改個人檔案與使用者名稱", async ({ page }, testInfo)
   // 導覽列的個人檔案連結跟著更新；新網址的個人頁顯示新資料
   await expect(page.getByRole("link", { name: "個人檔案" }).first()).toHaveAttribute("href", `/${newHandle}`);
   await page.goto(`/${newHandle}`);
-  await expect(page.getByRole("heading", { name })).toBeVisible();
-  await expect(page.getByText("第二行 ✨")).toBeVisible();
+  await expect(page.getByRole("heading", { name }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("第二行 ✨").filter({ visible: true })).toBeVisible();
 });

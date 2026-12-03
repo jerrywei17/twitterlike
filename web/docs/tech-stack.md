@@ -32,7 +32,7 @@
 | 表單 | **Server Action + `useActionState` + zod**；需要即時前端驗證的複雜表單（個人檔案編輯等）再引入 react-hook-form | 規則對齊後端限制（貼文 280 字、handle 4–15 字…），最終以後端回應為準 |
 | i18n | 目前只有 `zh-TW`，字串寫在元件內；要支援第二種語言時導入 **next-intl** | 相對時間、數字用內建 `Intl`，不另裝日期函式庫 |
 | 認證 | **自建 session**：access / refresh token 存 **httpOnly cookie**，由 Next.js server 帶給 gateway | 後端已有完整 auth 服務，不用 NextAuth / Auth.js；token 不暴露給瀏覽器 JS |
-| Google 登入 | **Google Identity Services**（官方 script）取得 ID token → `SignInWithGoogle` | 與後端約定一致；帶 `nonce` |
+| Google 登入 | **Google Identity Services**（官方 script）取得 ID token → Server Action 呼叫 `SignInWithGoogle` | 與後端約定一致；`nonce` 由 server 產生、存在 httpOnly cookie。client ID 執行期讀取。E2E 用假 Google（`e2e/fake-google/`） |
 | 圖片 | `next/image`（`remotePatterns` 指向頭像來源 / 之後的媒體 CDN） | RWD 尺寸、lazy load |
 | 單元／元件測試 | **Vitest + Testing Library**；API 以 Connect 的 **`createRouterTransport`** 模擬 | 不需 MSW，直接用產生的 service 型別寫假實作 |
 | E2E | **Playwright**（對本機 docker compose + 後端服務；Mailpit API 取驗證碼） | 跑真的註冊 → 驗證 → 發文流程 |
