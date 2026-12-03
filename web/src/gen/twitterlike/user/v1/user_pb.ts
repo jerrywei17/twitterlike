@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file twitterlike/user/v1/user.proto.
  */
 export const file_twitterlike_user_v1_user: GenFile = /*@__PURE__*/
-  fileDesc("Ch50d2l0dGVybGlrZS91c2VyL3YxL3VzZXIucHJvdG8SE3R3aXR0ZXJsaWtlLnVzZXIudjEipQEKB1Byb2ZpbGUSDwoHdXNlcl9pZBgBIAEoAxIOCgZoYW5kbGUYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJEgsKA2JpbxgEIAEoCRISCgphdmF0YXJfdXJsGAUgASgJEi8KC2NyZWF0ZV90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIRCglwcm90ZWN0ZWQYByABKAgiDgoMR2V0TWVSZXF1ZXN0Ij4KDUdldE1lUmVzcG9uc2USLQoHcHJvZmlsZRgBIAEoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZSJcChRVcGRhdGVQcm9maWxlUmVxdWVzdBIZCgxkaXNwbGF5X25hbWUYASABKAlIAIgBARIQCgNiaW8YAiABKAlIAYgBAUIPCg1fZGlzcGxheV9uYW1lQgYKBF9iaW8iRgoVVXBkYXRlUHJvZmlsZVJlc3BvbnNlEi0KB3Byb2ZpbGUYASABKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUiJQoTQ2hhbmdlSGFuZGxlUmVxdWVzdBIOCgZoYW5kbGUYASABKAkiRQoUQ2hhbmdlSGFuZGxlUmVzcG9uc2USLQoHcHJvZmlsZRgBIAEoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZSIkChBTZXRBdmF0YXJSZXF1ZXN0EhAKCG1lZGlhX2lkGAEgASgDIkIKEVNldEF2YXRhclJlc3BvbnNlEi0KB3Byb2ZpbGUYASABKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUiFQoTUmVtb3ZlQXZhdGFyUmVxdWVzdCJFChRSZW1vdmVBdmF0YXJSZXNwb25zZRItCgdwcm9maWxlGAEgASgLMhwudHdpdHRlcmxpa2UudXNlci52MS5Qcm9maWxlIjAKHkNoZWNrSGFuZGxlQXZhaWxhYmlsaXR5UmVxdWVzdBIOCgZoYW5kbGUYASABKAkiRAofQ2hlY2tIYW5kbGVBdmFpbGFiaWxpdHlSZXNwb25zZRIRCglhdmFpbGFibGUYASABKAgSDgoGcmVhc29uGAIgASgJIiQKEUdldFByb2ZpbGVSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMiQwoSR2V0UHJvZmlsZVJlc3BvbnNlEi0KB3Byb2ZpbGUYASABKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUiKwoZR2V0UHJvZmlsZUJ5SGFuZGxlUmVxdWVzdBIOCgZoYW5kbGUYASABKAkiSwoaR2V0UHJvZmlsZUJ5SGFuZGxlUmVzcG9uc2USLQoHcHJvZmlsZRgBIAEoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZSIrChdCYXRjaEdldFByb2ZpbGVzUmVxdWVzdBIQCgh1c2VyX2lkcxgBIAMoAyJKChhCYXRjaEdldFByb2ZpbGVzUmVzcG9uc2USLgoIcHJvZmlsZXMYASADKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUiMgofQmF0Y2hHZXRQcm9maWxlc0J5SGFuZGxlUmVxdWVzdBIPCgdoYW5kbGVzGAEgAygJIlIKIEJhdGNoR2V0UHJvZmlsZXNCeUhhbmRsZVJlc3BvbnNlEi4KCHByb2ZpbGVzGAEgAygLMhwudHdpdHRlcmxpa2UudXNlci52MS5Qcm9maWxlIkoKElNlYXJjaFVzZXJzUmVxdWVzdBINCgVxdWVyeRgBIAEoCRIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCSJeChNTZWFyY2hVc2Vyc1Jlc3BvbnNlEi4KCHByb2ZpbGVzGAEgAygLMhwudHdpdHRlcmxpa2UudXNlci52MS5Qcm9maWxlEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCTLICQoLVXNlclNlcnZpY2USUwoFR2V0TWUSIS50d2l0dGVybGlrZS51c2VyLnYxLkdldE1lUmVxdWVzdBoiLnR3aXR0ZXJsaWtlLnVzZXIudjEuR2V0TWVSZXNwb25zZSIDkAIBEmYKDVVwZGF0ZVByb2ZpbGUSKS50d2l0dGVybGlrZS51c2VyLnYxLlVwZGF0ZVByb2ZpbGVSZXF1ZXN0GioudHdpdHRlcmxpa2UudXNlci52MS5VcGRhdGVQcm9maWxlUmVzcG9uc2USYwoMQ2hhbmdlSGFuZGxlEigudHdpdHRlcmxpa2UudXNlci52MS5DaGFuZ2VIYW5kbGVSZXF1ZXN0GikudHdpdHRlcmxpa2UudXNlci52MS5DaGFuZ2VIYW5kbGVSZXNwb25zZRJaCglTZXRBdmF0YXISJS50d2l0dGVybGlrZS51c2VyLnYxLlNldEF2YXRhclJlcXVlc3QaJi50d2l0dGVybGlrZS51c2VyLnYxLlNldEF2YXRhclJlc3BvbnNlEmMKDFJlbW92ZUF2YXRhchIoLnR3aXR0ZXJsaWtlLnVzZXIudjEuUmVtb3ZlQXZhdGFyUmVxdWVzdBopLnR3aXR0ZXJsaWtlLnVzZXIudjEuUmVtb3ZlQXZhdGFyUmVzcG9uc2USiQEKF0NoZWNrSGFuZGxlQXZhaWxhYmlsaXR5EjMudHdpdHRlcmxpa2UudXNlci52MS5DaGVja0hhbmRsZUF2YWlsYWJpbGl0eVJlcXVlc3QaNC50d2l0dGVybGlrZS51c2VyLnYxLkNoZWNrSGFuZGxlQXZhaWxhYmlsaXR5UmVzcG9uc2UiA5ACARJiCgpHZXRQcm9maWxlEiYudHdpdHRlcmxpa2UudXNlci52MS5HZXRQcm9maWxlUmVxdWVzdBonLnR3aXR0ZXJsaWtlLnVzZXIudjEuR2V0UHJvZmlsZVJlc3BvbnNlIgOQAgESegoSR2V0UHJvZmlsZUJ5SGFuZGxlEi4udHdpdHRlcmxpa2UudXNlci52MS5HZXRQcm9maWxlQnlIYW5kbGVSZXF1ZXN0Gi8udHdpdHRlcmxpa2UudXNlci52MS5HZXRQcm9maWxlQnlIYW5kbGVSZXNwb25zZSIDkAIBEnQKEEJhdGNoR2V0UHJvZmlsZXMSLC50d2l0dGVybGlrZS51c2VyLnYxLkJhdGNoR2V0UHJvZmlsZXNSZXF1ZXN0Gi0udHdpdHRlcmxpa2UudXNlci52MS5CYXRjaEdldFByb2ZpbGVzUmVzcG9uc2UiA5ACARKMAQoYQmF0Y2hHZXRQcm9maWxlc0J5SGFuZGxlEjQudHdpdHRlcmxpa2UudXNlci52MS5CYXRjaEdldFByb2ZpbGVzQnlIYW5kbGVSZXF1ZXN0GjUudHdpdHRlcmxpa2UudXNlci52MS5CYXRjaEdldFByb2ZpbGVzQnlIYW5kbGVSZXNwb25zZSIDkAIBEmUKC1NlYXJjaFVzZXJzEicudHdpdHRlcmxpa2UudXNlci52MS5TZWFyY2hVc2Vyc1JlcXVlc3QaKC50d2l0dGVybGlrZS51c2VyLnYxLlNlYXJjaFVzZXJzUmVzcG9uc2UiA5ACAWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("Ch50d2l0dGVybGlrZS91c2VyL3YxL3VzZXIucHJvdG8SE3R3aXR0ZXJsaWtlLnVzZXIudjEi3AEKB1Byb2ZpbGUSDwoHdXNlcl9pZBgBIAEoAxIOCgZoYW5kbGUYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJEgsKA2JpbxgEIAEoCRISCgphdmF0YXJfdXJsGAUgASgJEi8KC2NyZWF0ZV90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIRCglwcm90ZWN0ZWQYByABKAgSEAoIbG9jYXRpb24YCCABKAkSDwoHd2Vic2l0ZRgJIAEoCRISCgpiYW5uZXJfdXJsGAogASgJIg4KDEdldE1lUmVxdWVzdCI+Cg1HZXRNZVJlc3BvbnNlEi0KB3Byb2ZpbGUYASABKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUiogEKFFVwZGF0ZVByb2ZpbGVSZXF1ZXN0EhkKDGRpc3BsYXlfbmFtZRgBIAEoCUgAiAEBEhAKA2JpbxgCIAEoCUgBiAEBEhUKCGxvY2F0aW9uGAMgASgJSAKIAQESFAoHd2Vic2l0ZRgEIAEoCUgDiAEBQg8KDV9kaXNwbGF5X25hbWVCBgoEX2Jpb0ILCglfbG9jYXRpb25CCgoIX3dlYnNpdGUiRgoVVXBkYXRlUHJvZmlsZVJlc3BvbnNlEi0KB3Byb2ZpbGUYASABKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUiJQoTQ2hhbmdlSGFuZGxlUmVxdWVzdBIOCgZoYW5kbGUYASABKAkiRQoUQ2hhbmdlSGFuZGxlUmVzcG9uc2USLQoHcHJvZmlsZRgBIAEoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZSIkChBTZXRBdmF0YXJSZXF1ZXN0EhAKCG1lZGlhX2lkGAEgASgDIkIKEVNldEF2YXRhclJlc3BvbnNlEi0KB3Byb2ZpbGUYASABKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUiFQoTUmVtb3ZlQXZhdGFyUmVxdWVzdCJFChRSZW1vdmVBdmF0YXJSZXNwb25zZRItCgdwcm9maWxlGAEgASgLMhwudHdpdHRlcmxpa2UudXNlci52MS5Qcm9maWxlIiQKEFNldEJhbm5lclJlcXVlc3QSEAoIbWVkaWFfaWQYASABKAMiQgoRU2V0QmFubmVyUmVzcG9uc2USLQoHcHJvZmlsZRgBIAEoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZSIVChNSZW1vdmVCYW5uZXJSZXF1ZXN0IkUKFFJlbW92ZUJhbm5lclJlc3BvbnNlEi0KB3Byb2ZpbGUYASABKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUiMAoeQ2hlY2tIYW5kbGVBdmFpbGFiaWxpdHlSZXF1ZXN0Eg4KBmhhbmRsZRgBIAEoCSJECh9DaGVja0hhbmRsZUF2YWlsYWJpbGl0eVJlc3BvbnNlEhEKCWF2YWlsYWJsZRgBIAEoCBIOCgZyZWFzb24YAiABKAkiJAoRR2V0UHJvZmlsZVJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAyJDChJHZXRQcm9maWxlUmVzcG9uc2USLQoHcHJvZmlsZRgBIAEoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZSIrChlHZXRQcm9maWxlQnlIYW5kbGVSZXF1ZXN0Eg4KBmhhbmRsZRgBIAEoCSJLChpHZXRQcm9maWxlQnlIYW5kbGVSZXNwb25zZRItCgdwcm9maWxlGAEgASgLMhwudHdpdHRlcmxpa2UudXNlci52MS5Qcm9maWxlIisKF0JhdGNoR2V0UHJvZmlsZXNSZXF1ZXN0EhAKCHVzZXJfaWRzGAEgAygDIkoKGEJhdGNoR2V0UHJvZmlsZXNSZXNwb25zZRIuCghwcm9maWxlcxgBIAMoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZSIyCh9CYXRjaEdldFByb2ZpbGVzQnlIYW5kbGVSZXF1ZXN0Eg8KB2hhbmRsZXMYASADKAkiUgogQmF0Y2hHZXRQcm9maWxlc0J5SGFuZGxlUmVzcG9uc2USLgoIcHJvZmlsZXMYASADKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUiSgoSU2VhcmNoVXNlcnNSZXF1ZXN0Eg0KBXF1ZXJ5GAEgASgJEhEKCXBhZ2Vfc2l6ZRgCIAEoBRISCgpwYWdlX3Rva2VuGAMgASgJIl4KE1NlYXJjaFVzZXJzUmVzcG9uc2USLgoIcHJvZmlsZXMYASADKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJMokLCgtVc2VyU2VydmljZRJTCgVHZXRNZRIhLnR3aXR0ZXJsaWtlLnVzZXIudjEuR2V0TWVSZXF1ZXN0GiIudHdpdHRlcmxpa2UudXNlci52MS5HZXRNZVJlc3BvbnNlIgOQAgESZgoNVXBkYXRlUHJvZmlsZRIpLnR3aXR0ZXJsaWtlLnVzZXIudjEuVXBkYXRlUHJvZmlsZVJlcXVlc3QaKi50d2l0dGVybGlrZS51c2VyLnYxLlVwZGF0ZVByb2ZpbGVSZXNwb25zZRJjCgxDaGFuZ2VIYW5kbGUSKC50d2l0dGVybGlrZS51c2VyLnYxLkNoYW5nZUhhbmRsZVJlcXVlc3QaKS50d2l0dGVybGlrZS51c2VyLnYxLkNoYW5nZUhhbmRsZVJlc3BvbnNlEloKCVNldEF2YXRhchIlLnR3aXR0ZXJsaWtlLnVzZXIudjEuU2V0QXZhdGFyUmVxdWVzdBomLnR3aXR0ZXJsaWtlLnVzZXIudjEuU2V0QXZhdGFyUmVzcG9uc2USYwoMUmVtb3ZlQXZhdGFyEigudHdpdHRlcmxpa2UudXNlci52MS5SZW1vdmVBdmF0YXJSZXF1ZXN0GikudHdpdHRlcmxpa2UudXNlci52MS5SZW1vdmVBdmF0YXJSZXNwb25zZRJaCglTZXRCYW5uZXISJS50d2l0dGVybGlrZS51c2VyLnYxLlNldEJhbm5lclJlcXVlc3QaJi50d2l0dGVybGlrZS51c2VyLnYxLlNldEJhbm5lclJlc3BvbnNlEmMKDFJlbW92ZUJhbm5lchIoLnR3aXR0ZXJsaWtlLnVzZXIudjEuUmVtb3ZlQmFubmVyUmVxdWVzdBopLnR3aXR0ZXJsaWtlLnVzZXIudjEuUmVtb3ZlQmFubmVyUmVzcG9uc2USiQEKF0NoZWNrSGFuZGxlQXZhaWxhYmlsaXR5EjMudHdpdHRlcmxpa2UudXNlci52MS5DaGVja0hhbmRsZUF2YWlsYWJpbGl0eVJlcXVlc3QaNC50d2l0dGVybGlrZS51c2VyLnYxLkNoZWNrSGFuZGxlQXZhaWxhYmlsaXR5UmVzcG9uc2UiA5ACARJiCgpHZXRQcm9maWxlEiYudHdpdHRlcmxpa2UudXNlci52MS5HZXRQcm9maWxlUmVxdWVzdBonLnR3aXR0ZXJsaWtlLnVzZXIudjEuR2V0UHJvZmlsZVJlc3BvbnNlIgOQAgESegoSR2V0UHJvZmlsZUJ5SGFuZGxlEi4udHdpdHRlcmxpa2UudXNlci52MS5HZXRQcm9maWxlQnlIYW5kbGVSZXF1ZXN0Gi8udHdpdHRlcmxpa2UudXNlci52MS5HZXRQcm9maWxlQnlIYW5kbGVSZXNwb25zZSIDkAIBEnQKEEJhdGNoR2V0UHJvZmlsZXMSLC50d2l0dGVybGlrZS51c2VyLnYxLkJhdGNoR2V0UHJvZmlsZXNSZXF1ZXN0Gi0udHdpdHRlcmxpa2UudXNlci52MS5CYXRjaEdldFByb2ZpbGVzUmVzcG9uc2UiA5ACARKMAQoYQmF0Y2hHZXRQcm9maWxlc0J5SGFuZGxlEjQudHdpdHRlcmxpa2UudXNlci52MS5CYXRjaEdldFByb2ZpbGVzQnlIYW5kbGVSZXF1ZXN0GjUudHdpdHRlcmxpa2UudXNlci52MS5CYXRjaEdldFByb2ZpbGVzQnlIYW5kbGVSZXNwb25zZSIDkAIBEmUKC1NlYXJjaFVzZXJzEicudHdpdHRlcmxpa2UudXNlci52MS5TZWFyY2hVc2Vyc1JlcXVlc3QaKC50d2l0dGVybGlrZS51c2VyLnYxLlNlYXJjaFVzZXJzUmVzcG9uc2UiA5ACAWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message twitterlike.user.v1.Profile
@@ -60,6 +60,27 @@ export type Profile = Message<"twitterlike.user.v1.Profile"> & {
    * @generated from field: bool protected = 7;
    */
   protected: boolean;
+
+  /**
+   * 所在地，可能為空字串。
+   *
+   * @generated from field: string location = 8;
+   */
+  location: string;
+
+  /**
+   * 個人網站（http 或 https 的完整網址），可能為空字串。
+   *
+   * @generated from field: string website = 9;
+   */
+  website: string;
+
+  /**
+   * 個人頁封面圖（3:1），可能為空字串。
+   *
+   * @generated from field: string banner_url = 10;
+   */
+  bannerUrl: string;
 };
 
 /**
@@ -116,6 +137,20 @@ export type UpdateProfileRequest = Message<"twitterlike.user.v1.UpdateProfileReq
    * @generated from field: optional string bio = 2;
    */
   bio?: string | undefined;
+
+  /**
+   * 最多 30 個字元，不可含換行。空字串表示清除。
+   *
+   * @generated from field: optional string location = 3;
+   */
+  location?: string | undefined;
+
+  /**
+   * 最多 100 個字元的 http(s) 網址；沒有寫 scheme 時補上 https://。空字串表示清除。不合規定：INVALID_ARGUMENT。
+   *
+   * @generated from field: optional string website = 4;
+   */
+  website?: string | undefined;
 };
 
 /**
@@ -243,6 +278,70 @@ export const RemoveAvatarResponseSchema: GenMessage<RemoveAvatarResponse> = /*@_
   messageDesc(file_twitterlike_user_v1_user, 10);
 
 /**
+ * @generated from message twitterlike.user.v1.SetBannerRequest
+ */
+export type SetBannerRequest = Message<"twitterlike.user.v1.SetBannerRequest"> & {
+  /**
+   * @generated from field: int64 media_id = 1;
+   */
+  mediaId: bigint;
+};
+
+/**
+ * Describes the message twitterlike.user.v1.SetBannerRequest.
+ * Use `create(SetBannerRequestSchema)` to create a new message.
+ */
+export const SetBannerRequestSchema: GenMessage<SetBannerRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_user_v1_user, 11);
+
+/**
+ * @generated from message twitterlike.user.v1.SetBannerResponse
+ */
+export type SetBannerResponse = Message<"twitterlike.user.v1.SetBannerResponse"> & {
+  /**
+   * @generated from field: twitterlike.user.v1.Profile profile = 1;
+   */
+  profile?: Profile | undefined;
+};
+
+/**
+ * Describes the message twitterlike.user.v1.SetBannerResponse.
+ * Use `create(SetBannerResponseSchema)` to create a new message.
+ */
+export const SetBannerResponseSchema: GenMessage<SetBannerResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_user_v1_user, 12);
+
+/**
+ * @generated from message twitterlike.user.v1.RemoveBannerRequest
+ */
+export type RemoveBannerRequest = Message<"twitterlike.user.v1.RemoveBannerRequest"> & {
+};
+
+/**
+ * Describes the message twitterlike.user.v1.RemoveBannerRequest.
+ * Use `create(RemoveBannerRequestSchema)` to create a new message.
+ */
+export const RemoveBannerRequestSchema: GenMessage<RemoveBannerRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_user_v1_user, 13);
+
+/**
+ * @generated from message twitterlike.user.v1.RemoveBannerResponse
+ */
+export type RemoveBannerResponse = Message<"twitterlike.user.v1.RemoveBannerResponse"> & {
+  /**
+   * @generated from field: twitterlike.user.v1.Profile profile = 1;
+   */
+  profile?: Profile | undefined;
+};
+
+/**
+ * Describes the message twitterlike.user.v1.RemoveBannerResponse.
+ * Use `create(RemoveBannerResponseSchema)` to create a new message.
+ */
+export const RemoveBannerResponseSchema: GenMessage<RemoveBannerResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_user_v1_user, 14);
+
+/**
  * @generated from message twitterlike.user.v1.CheckHandleAvailabilityRequest
  */
 export type CheckHandleAvailabilityRequest = Message<"twitterlike.user.v1.CheckHandleAvailabilityRequest"> & {
@@ -257,7 +356,7 @@ export type CheckHandleAvailabilityRequest = Message<"twitterlike.user.v1.CheckH
  * Use `create(CheckHandleAvailabilityRequestSchema)` to create a new message.
  */
 export const CheckHandleAvailabilityRequestSchema: GenMessage<CheckHandleAvailabilityRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 11);
+  messageDesc(file_twitterlike_user_v1_user, 15);
 
 /**
  * @generated from message twitterlike.user.v1.CheckHandleAvailabilityResponse
@@ -281,7 +380,7 @@ export type CheckHandleAvailabilityResponse = Message<"twitterlike.user.v1.Check
  * Use `create(CheckHandleAvailabilityResponseSchema)` to create a new message.
  */
 export const CheckHandleAvailabilityResponseSchema: GenMessage<CheckHandleAvailabilityResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 12);
+  messageDesc(file_twitterlike_user_v1_user, 16);
 
 /**
  * @generated from message twitterlike.user.v1.GetProfileRequest
@@ -298,7 +397,7 @@ export type GetProfileRequest = Message<"twitterlike.user.v1.GetProfileRequest">
  * Use `create(GetProfileRequestSchema)` to create a new message.
  */
 export const GetProfileRequestSchema: GenMessage<GetProfileRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 13);
+  messageDesc(file_twitterlike_user_v1_user, 17);
 
 /**
  * @generated from message twitterlike.user.v1.GetProfileResponse
@@ -315,7 +414,7 @@ export type GetProfileResponse = Message<"twitterlike.user.v1.GetProfileResponse
  * Use `create(GetProfileResponseSchema)` to create a new message.
  */
 export const GetProfileResponseSchema: GenMessage<GetProfileResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 14);
+  messageDesc(file_twitterlike_user_v1_user, 18);
 
 /**
  * @generated from message twitterlike.user.v1.GetProfileByHandleRequest
@@ -332,7 +431,7 @@ export type GetProfileByHandleRequest = Message<"twitterlike.user.v1.GetProfileB
  * Use `create(GetProfileByHandleRequestSchema)` to create a new message.
  */
 export const GetProfileByHandleRequestSchema: GenMessage<GetProfileByHandleRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 15);
+  messageDesc(file_twitterlike_user_v1_user, 19);
 
 /**
  * @generated from message twitterlike.user.v1.GetProfileByHandleResponse
@@ -349,7 +448,7 @@ export type GetProfileByHandleResponse = Message<"twitterlike.user.v1.GetProfile
  * Use `create(GetProfileByHandleResponseSchema)` to create a new message.
  */
 export const GetProfileByHandleResponseSchema: GenMessage<GetProfileByHandleResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 16);
+  messageDesc(file_twitterlike_user_v1_user, 20);
 
 /**
  * @generated from message twitterlike.user.v1.BatchGetProfilesRequest
@@ -368,7 +467,7 @@ export type BatchGetProfilesRequest = Message<"twitterlike.user.v1.BatchGetProfi
  * Use `create(BatchGetProfilesRequestSchema)` to create a new message.
  */
 export const BatchGetProfilesRequestSchema: GenMessage<BatchGetProfilesRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 17);
+  messageDesc(file_twitterlike_user_v1_user, 21);
 
 /**
  * @generated from message twitterlike.user.v1.BatchGetProfilesResponse
@@ -387,7 +486,7 @@ export type BatchGetProfilesResponse = Message<"twitterlike.user.v1.BatchGetProf
  * Use `create(BatchGetProfilesResponseSchema)` to create a new message.
  */
 export const BatchGetProfilesResponseSchema: GenMessage<BatchGetProfilesResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 18);
+  messageDesc(file_twitterlike_user_v1_user, 22);
 
 /**
  * @generated from message twitterlike.user.v1.BatchGetProfilesByHandleRequest
@@ -406,7 +505,7 @@ export type BatchGetProfilesByHandleRequest = Message<"twitterlike.user.v1.Batch
  * Use `create(BatchGetProfilesByHandleRequestSchema)` to create a new message.
  */
 export const BatchGetProfilesByHandleRequestSchema: GenMessage<BatchGetProfilesByHandleRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 19);
+  messageDesc(file_twitterlike_user_v1_user, 23);
 
 /**
  * @generated from message twitterlike.user.v1.BatchGetProfilesByHandleResponse
@@ -425,7 +524,7 @@ export type BatchGetProfilesByHandleResponse = Message<"twitterlike.user.v1.Batc
  * Use `create(BatchGetProfilesByHandleResponseSchema)` to create a new message.
  */
 export const BatchGetProfilesByHandleResponseSchema: GenMessage<BatchGetProfilesByHandleResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 20);
+  messageDesc(file_twitterlike_user_v1_user, 24);
 
 /**
  * @generated from message twitterlike.user.v1.SearchUsersRequest
@@ -458,7 +557,7 @@ export type SearchUsersRequest = Message<"twitterlike.user.v1.SearchUsersRequest
  * Use `create(SearchUsersRequestSchema)` to create a new message.
  */
 export const SearchUsersRequestSchema: GenMessage<SearchUsersRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 21);
+  messageDesc(file_twitterlike_user_v1_user, 25);
 
 /**
  * @generated from message twitterlike.user.v1.SearchUsersResponse
@@ -482,7 +581,7 @@ export type SearchUsersResponse = Message<"twitterlike.user.v1.SearchUsersRespon
  * Use `create(SearchUsersResponseSchema)` to create a new message.
  */
 export const SearchUsersResponseSchema: GenMessage<SearchUsersResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 22);
+  messageDesc(file_twitterlike_user_v1_user, 26);
 
 /**
  * UserService 管理使用者的公開個人檔案。帳號憑證屬於 AuthService。
@@ -542,6 +641,26 @@ export const UserService: GenService<{
     methodKind: "unary";
     input: typeof RemoveAvatarRequestSchema;
     output: typeof RemoveAvatarResponseSchema;
+  },
+  /**
+   * 以已處理完成的封面圖媒體（MEDIA_PURPOSE_PROFILE_BANNER）設定個人頁封面（需登入且 email 已驗證）。錯誤同 SetAvatar。
+   *
+   * @generated from rpc twitterlike.user.v1.UserService.SetBanner
+   */
+  setBanner: {
+    methodKind: "unary";
+    input: typeof SetBannerRequestSchema;
+    output: typeof SetBannerResponseSchema;
+  },
+  /**
+   * 移除封面（需登入且 email 已驗證）。
+   *
+   * @generated from rpc twitterlike.user.v1.UserService.RemoveBanner
+   */
+  removeBanner: {
+    methodKind: "unary";
+    input: typeof RemoveBannerRequestSchema;
+    output: typeof RemoveBannerResponseSchema;
   },
   /**
    * 檢查 handle 是否可用。

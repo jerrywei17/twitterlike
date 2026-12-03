@@ -15,12 +15,16 @@ import { tweetLength } from "@/features/tweet/format";
 // 與後端一致（以 Unicode code point 計算）
 const MAX_NAME = 50;
 const MAX_BIO = 160;
+const MAX_LOCATION = 30;
+const MAX_WEBSITE = 100;
 
-/** 顯示名稱與自我介紹。 */
+/** 顯示名稱、自我介紹、所在地、個人網站。 */
 export function ProfileForm({ disabled }: { disabled: boolean }) {
   const { profile } = useCurrentUser();
   const [name, setName] = useState(profile.displayName);
   const [bio, setBio] = useState(profile.bio);
+  const [location, setLocation] = useState(profile.location);
+  const [website, setWebsite] = useState(profile.website);
   const [saved, setSaved] = useState(false);
   const setMe = useSetMyProfile();
   const update = useMutation(UserService.method.updateProfile, {
@@ -30,6 +34,8 @@ export function ProfileForm({ disabled }: { disabled: boolean }) {
         // 以後端正規化後的值為準（例如去掉頭尾空白）
         setName(res.profile.displayName);
         setBio(res.profile.bio);
+        setLocation(res.profile.location);
+        setWebsite(res.profile.website);
       }
       setSaved(true);
     },
@@ -37,8 +43,9 @@ export function ProfileForm({ disabled }: { disabled: boolean }) {
 
   const nameLen = tweetLength(name);
   const bioLen = tweetLength(bio);
-  const changed = name !== profile.displayName || bio !== profile.bio;
-  const valid = nameLen <= MAX_NAME && bioLen <= MAX_BIO;
+  const locationLen = tweetLength(location);
+  const changed = name !== profile.displayName || bio !== profile.bio || location !== profile.location || website !== profile.website;
+  const valid = nameLen <= MAX_NAME && bioLen <= MAX_BIO && locationLen <= MAX_LOCATION && website.length <= MAX_WEBSITE;
 
   return (
     <form
@@ -50,6 +57,8 @@ export function ProfileForm({ disabled }: { disabled: boolean }) {
         update.mutate({
           displayName: name !== profile.displayName ? name.trim() : undefined,
           bio: bio !== profile.bio ? bio : undefined,
+          location: location !== profile.location ? location.trim() : undefined,
+          website: website !== profile.website ? website.trim() : undefined,
         });
       }}
     >
@@ -78,6 +87,33 @@ export function ProfileForm({ disabled }: { disabled: boolean }) {
             setSaved(false);
           }}
           className="w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-body placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none disabled:opacity-50"
+        />
+      </Field>
+
+      <Field label="所在地" htmlFor="location" count={locationLen} max={MAX_LOCATION}>
+        <Input
+          id="location"
+          value={location}
+          disabled={disabled}
+          onChange={(e) => {
+            setLocation(e.target.value.replace(/[\r\n]+/g, " "));
+            setSaved(false);
+          }}
+        />
+      </Field>
+
+      <Field label="網站" htmlFor="website">
+        <Input
+          id="website"
+          inputMode="url"
+          value={website}
+          disabled={disabled}
+          maxLength={MAX_WEBSITE}
+          placeholder="example.com"
+          onChange={(e) => {
+            setWebsite(e.target.value);
+            setSaved(false);
+          }}
         />
       </Field>
 

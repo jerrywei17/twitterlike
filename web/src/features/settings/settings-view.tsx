@@ -10,6 +10,7 @@ import { GoogleButton } from "@/features/auth/google-button";
 import { useCurrentUser } from "@/features/session/current-user";
 import { DeleteAccount } from "@/features/settings/delete-account";
 import { AvatarField } from "@/features/settings/avatar-field";
+import { BannerField } from "@/features/settings/banner-field";
 import { HandleForm } from "@/features/settings/handle-form";
 import { PrivacyForm } from "@/features/settings/privacy-form";
 import { ProfileForm } from "@/features/settings/profile-form";
@@ -31,6 +32,7 @@ export function SettingsView({ googleClientId }: { googleClientId?: string }) {
         </p>
       )}
       <Section title="個人檔案">
+        <BannerField disabled={locked} />
         <AvatarField disabled={locked} />
         <ProfileForm disabled={locked} />
       </Section>

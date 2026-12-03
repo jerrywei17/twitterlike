@@ -2,7 +2,7 @@
 
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { useInfiniteQuery } from "@connectrpc/connect-query";
-import { CalendarDays, Mail } from "lucide-react";
+import { CalendarDays, Link2, Mail, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -18,24 +18,29 @@ import { Button } from "@/components/ui/button";
 import { MoreMenu } from "@/components/ui/menu";
 import type { ProfilePageData } from "@/features/profile/data";
 import { LoadMore } from "@/components/load-more";
+import { LinkTabs } from "@/components/tabs";
 import { TweetCard, TweetSkeleton } from "@/features/tweet/tweet-card";
 import { useAuthors } from "@/features/tweet/use-authors";
 
 const joinedFmt = new Intl.DateTimeFormat("zh-Hant", { year: "numeric", month: "long" });
 const num = new Intl.NumberFormat("zh-Hant");
 
-export function ProfileView({ initial }: { initial: ProfilePageData }) {
+export type ProfileTab = "posts" | "media";
+
+/** 個人檔案與貼文列表；tab 為 media 時只列出附有媒體的貼文（含回覆、沒有釘選）。 */
+export function ProfileView({ initial, tab = "posts" }: { initial: ProfilePageData; tab?: ProfileTab }) {
   const { profile } = initial;
   const viewer = useOptionalCurrentUser();
   const [followerDelta, setFollowerDelta] = useState(0);
 
   const tweets = useInfiniteQuery(
     TweetService.method.listUserTweets,
-    { userId: profile.userId, pageSize: 20, pageToken: "" },
+    { userId: profile.userId, pageSize: 20, pageToken: "", mediaOnly: tab === "media" },
     {
       pageParamKey: "pageToken",
       getNextPageParam: (last) => last.nextPageToken || undefined,
-      initialData: initial.tweets ? { pages: [initial.tweets], pageParams: [""] } : undefined,
+      // SSR 只預先取得「貼文」分頁
+      initialData: tab === "posts" && initial.tweets ? { pages: [initial.tweets], pageParams: [""] } : undefined,
       // 看不到受保護的貼文不是暫時性錯誤
       retry: (n, err) => errorInfoReason(err) !== "PROTECTED" && n < 3,
     },
@@ -64,9 +69,13 @@ export function ProfileView({ initial }: { initial: ProfilePageData }) {
 
   return (
     <>
+      <div className="aspect-3/1 w-full bg-muted">
+        {/* eslint-disable-next-line @next/next/no-img-element -- 來源是媒體 CDN，與頭像相同先用 <img> */}
+        {profile.bannerUrl && <img src={profile.bannerUrl} alt="" className="size-full object-cover" />}
+      </div>
       <section className="border-b px-4 pt-4 pb-3">
         <div className="flex items-start justify-between">
-          <Avatar src={profile.avatarUrl} name={name} size="xl" />
+          <Avatar src={profile.avatarUrl} name={name} size="xl" className="-mt-12 ring-4 ring-background" />
           {viewer && !isSelf && (
             <div className="flex items-center gap-2">
               <MoreMenu label={`@${profile.handle} 的更多選項`} items={blockMuteItems(rel, profile.handle, run, pending)} />
@@ -96,12 +105,34 @@ export function ProfileView({ initial }: { initial: ProfilePageData }) {
         </h2>
         <p className="text-body text-muted-foreground">@{profile.handle}</p>
         {profile.bio && <p className="mt-3 text-body whitespace-pre-wrap">{profile.bio}</p>}
-        {profile.createTime && (
-          <p className="mt-3 flex items-center gap-1 text-body text-muted-foreground">
-            <CalendarDays className="size-icon-sm" aria-hidden />
-            {joinedFmt.format(timestampDate(profile.createTime))} 加入
-          </p>
-        )}
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-body text-muted-foreground">
+          {profile.location && (
+            <p className="flex min-w-0 items-center gap-1">
+              <MapPin className="size-icon-sm shrink-0" aria-hidden />
+              <span className="sr-only">所在地：</span>
+              <span className="truncate">{profile.location}</span>
+            </p>
+          )}
+          {profile.website && (
+            <p className="flex min-w-0 items-center gap-1">
+              <Link2 className="size-icon-sm shrink-0" aria-hidden />
+              <a
+                href={profile.website}
+                target="_blank"
+                rel="noopener noreferrer nofollow ugc"
+                className="truncate text-primary hover:underline"
+              >
+                {displayUrl(profile.website)}
+              </a>
+            </p>
+          )}
+          {profile.createTime && (
+            <p className="flex items-center gap-1">
+              <CalendarDays className="size-icon-sm" aria-hidden />
+              {joinedFmt.format(timestampDate(profile.createTime))} 加入
+            </p>
+          )}
+        </div>
         <p className="mt-3 flex gap-5 text-body">
           <Link href={`/${profile.handle}/following`} className="hover:underline">
             <strong>{num.format(initial.counts.followingCount)}</strong> <span className="text-muted-foreground">個跟隨中</span>
@@ -118,6 +149,16 @@ export function ProfileView({ initial }: { initial: ProfilePageData }) {
         )}
       </section>
       {dialog}
+      {!hidden && !protectedHidden && (
+        <LinkTabs
+          label="個人頁分頁"
+          current={tab}
+          tabs={[
+            { key: "posts", label: "貼文", href: `/${profile.handle}` },
+            { key: "media", label: "媒體", href: `/${profile.handle}/media` },
+          ]}
+        />
+      )}
 
       {hidden ? (
         <div className="p-8 text-center">
@@ -138,7 +179,7 @@ export function ProfileView({ initial }: { initial: ProfilePageData }) {
       ) : (
         <>
           {list.length === 0 && !pinned && !tweets.isFetching && (
-            <p className="p-8 text-center text-body text-muted-foreground">還沒有貼文。</p>
+            <p className="p-8 text-center text-body text-muted-foreground">{tab === "media" ? "還沒有照片或影片。" : "還沒有貼文。"}</p>
           )}
           {pinned && <TweetCard tweet={pinned} author={profile} pinned />}
           {list.map((t) => (
@@ -151,4 +192,9 @@ export function ProfileView({ initial }: { initial: ProfilePageData }) {
       )}
     </>
   );
+}
+
+/** 顯示用的網址：去掉 scheme 與結尾的斜線。 */
+export function displayUrl(url: string) {
+  return url.replace(/^https?:\/\//, "").replace(/\/$/, "");
 }
