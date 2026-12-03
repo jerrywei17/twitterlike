@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Home, LogOut, Settings, User } from "lucide-react";
+import { Bell, Home, LogOut, Search, Settings, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -47,6 +47,7 @@ function useNavItems() {
   if (!user) return null;
   return [
     { href: "/home", label: "首頁", icon: Home, badge: 0 },
+    { href: "/search", label: "搜尋", icon: Search, badge: 0 },
     { href: "/notifications", label: "通知", icon: Bell, badge: unread },
     { href: `/${user.profile.handle}`, label: "個人檔案", icon: User, badge: 0 },
     { href: "/settings", label: "設定", icon: Settings, badge: 0 },

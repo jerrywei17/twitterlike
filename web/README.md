@@ -39,6 +39,12 @@ backend 需啟動 `make run-media`。頭像網址由後端的 `MEDIA_PUBLIC_BASE
 全部上傳完成才能發文；有圖片時文字可留空。每張可加替代文字（`alt`，≤ 1000 字）。
 貼文中 1 張依原比例顯示，2–4 張排成 16:9 格子，點圖片以對話框檢視大圖（左右鍵切換）。單則貼文頁的 OG 圖片用貼文的圖片。
 
+### 搜尋
+
+`/search?q=…`（使用者分頁加 `&f=users`）：導覽列的「搜尋」進入，未登入也可使用。貼文用 `TweetService.SearchTweets`
+（每個以空白分隔的詞都要出現，最新在前），使用者用 `UserService.SearchUsers`（handle 或顯示名稱，可帶 @）。
+結果只在瀏覽器取得、不給搜尋引擎收錄（`src/features/search/`）。
+
 ### Google 登入
 
 `GOOGLE_CLIENT_ID`（Web 的 OAuth client ID）在執行期讀取，未設定時不顯示 Google 登入。auth 服務的 `GOOGLE_CLIENT_IDS` 必須包含同一個 ID。

@@ -1,0 +1,138 @@
+"use client";
+
+import { Code, ConnectError } from "@connectrpc/connect";
+import { useInfiniteQuery } from "@connectrpc/connect-query";
+import { Search } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useMemo } from "react";
+
+import { TweetService } from "@/gen/twitterlike/tweet/v1/tweet_pb";
+import { UserService } from "@/gen/twitterlike/user/v1/user_pb";
+import { errorMessage } from "@/lib/api/errors";
+import { LinkTabs } from "@/components/tabs";
+import { LoadMore } from "@/components/load-more";
+import { UserRow } from "@/features/profile/user-row";
+import { MAX_QUERY, parseTab, searchHref, type SearchTab } from "@/features/search/href";
+import { TweetCard, TweetSkeleton } from "@/features/tweet/tweet-card";
+import { useAuthors } from "@/features/tweet/use-authors";
+
+function useSearchState() {
+  const params = useSearchParams();
+  return { q: (params.get("q") ?? "").trim(), tab: parseTab(params.get("f")) };
+}
+
+/** 頁首的搜尋框：送出後換到新查詢的網址（保留目前的分頁）。 */
+export function SearchBox() {
+  const router = useRouter();
+  const { q, tab } = useSearchState();
+  return (
+    <form
+      role="search"
+      // key：從別處（例如瀏覽紀錄）換了查詢時，輸入框跟著重設
+      key={q}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const next = String(new FormData(e.currentTarget).get("q") ?? "").trim();
+        if (next) router.push(searchHref(next, tab));
+      }}
+      className="relative"
+    >
+      <Search className="pointer-events-none absolute top-1/2 left-4 size-icon-sm -translate-y-1/2 text-muted-foreground" aria-hidden />
+      <input
+        type="search"
+        name="q"
+        aria-label="搜尋"
+        placeholder="搜尋貼文或使用者"
+        defaultValue={q}
+        maxLength={MAX_QUERY}
+        autoFocus={!q}
+        enterKeyHint="search"
+        className="h-10 w-full rounded-full border border-input bg-muted pr-4 pl-11 text-body placeholder:text-muted-foreground focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none"
+      />
+    </form>
+  );
+}
+
+const tabs: { key: SearchTab; label: string }[] = [
+  { key: "tweets", label: "貼文" },
+  { key: "users", label: "使用者" },
+];
+
+/** 搜尋結果：上方切換貼文／使用者。 */
+export function SearchResults() {
+  const { q, tab } = useSearchState();
+  if (!q) return <Hint title="搜尋 twitterlike" body="輸入關鍵字搜尋貼文，或以名稱、@帳號搜尋使用者。" />;
+  return (
+    <>
+      <LinkTabs label="搜尋結果" current={tab} tabs={tabs.map((t) => ({ ...t, href: searchHref(q, t.key) }))} />
+      {tab === "users" ? <UserResults key={q} q={q} /> : <TweetResults key={q} q={q} />}
+    </>
+  );
+}
+
+function TweetResults({ q }: { q: string }) {
+  const r = useInfiniteQuery(
+    TweetService.method.searchTweets,
+    { query: q, pageSize: 20, pageToken: "" },
+    { pageParamKey: "pageToken", getNextPageParam: (last) => last.nextPageToken || undefined },
+  );
+  const list = useMemo(() => r.data?.pages.flatMap((p) => p.tweets) ?? [], [r.data]);
+  const authors = useAuthors(
+    [],
+    list.map((t) => t.authorId),
+  );
+
+  if (r.isPending) return <TweetSkeleton />;
+  if (r.isError) return <ErrorText err={r.error} />;
+  if (list.length === 0 && !r.hasNextPage) return <Hint title={`找不到「${q}」的相關貼文`} body="試試其他關鍵字，或減少關鍵字的數量。" />;
+  return (
+    <div>
+      {list.map((t) => {
+        const author = authors.get(t.authorId);
+        return author ? <TweetCard key={String(t.id)} tweet={t} author={author} /> : <TweetSkeleton key={String(t.id)} />;
+      })}
+      {r.isFetchingNextPage && <TweetSkeleton />}
+      <LoadMore onVisible={() => void r.fetchNextPage()} disabled={!r.hasNextPage || r.isFetchingNextPage} />
+    </div>
+  );
+}
+
+function UserResults({ q }: { q: string }) {
+  const r = useInfiniteQuery(
+    UserService.method.searchUsers,
+    { query: q, pageSize: 20, pageToken: "" },
+    { pageParamKey: "pageToken", getNextPageParam: (last) => last.nextPageToken || undefined },
+  );
+  if (r.isPending) return <TweetSkeleton />;
+  if (r.isError) return <ErrorText err={r.error} />;
+  const list = r.data.pages.flatMap((p) => p.profiles);
+  if (list.length === 0) return <Hint title={`找不到「${q}」的相關使用者`} body="試試名稱的一部分，或對方的 @帳號。" />;
+  return (
+    <div>
+      {list.map((p) => (
+        <UserRow key={String(p.userId)} profile={p} />
+      ))}
+      {r.isFetchingNextPage && <TweetSkeleton />}
+      <LoadMore onVisible={() => void r.fetchNextPage()} disabled={!r.hasNextPage || r.isFetchingNextPage} />
+    </div>
+  );
+}
+
+function ErrorText({ err }: { err: unknown }) {
+  const message =
+    ConnectError.from(err).code === Code.InvalidArgument ? "無法搜尋這個關鍵字：最多 100 個字元、10 個關鍵字。" : errorMessage(err);
+  return (
+    <p role="alert" className="p-8 text-center text-body text-muted-foreground">
+      {message}
+    </p>
+  );
+}
+
+function Hint({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="p-8 text-center">
+      <p className="text-title break-words">{title}</p>
+      <p className="mt-2 text-body text-muted-foreground">{body}</p>
+    </div>
+  );
+}
