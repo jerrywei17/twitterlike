@@ -6,7 +6,6 @@ import { useState } from "react";
 import { UserService } from "@/gen/twitterlike/user/v1/user_pb";
 import { errorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
-import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { FormError, Input, Label } from "@/components/ui/input";
 import { useCurrentUser } from "@/features/session/current-user";
@@ -54,11 +53,6 @@ export function ProfileForm({ disabled }: { disabled: boolean }) {
         });
       }}
     >
-      <div className="flex items-center gap-4">
-        <Avatar src={profile.avatarUrl} name={name || profile.handle} size="lg" />
-        <p className="text-body-sm text-muted-foreground">頭像目前會使用 Google 帳號的大頭貼，上傳功能之後提供。</p>
-      </div>
-
       <Field label="顯示名稱" htmlFor="displayName" count={nameLen} max={MAX_NAME}>
         <Input
           id="displayName"

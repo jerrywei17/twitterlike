@@ -11,7 +11,7 @@ Next.js（SSR + CSR 混合），PC 與 mobile web 共用同一個 app（RWD）�
 ```bash
 # workspace 根目錄：基礎設施
 docker compose up -d
-# backend/：依 backend README 啟動各服務與 gateway（make run-auth、run-user… run-gateway）
+# backend/：依 backend README 啟動各服務與 gateway（make run-auth、run-user… run-media、run-gateway）
 
 cp .env.example .env.local   # GATEWAY_INTERNAL_URL、GOOGLE_CLIENT_ID（選填）
 pnpm install
@@ -26,6 +26,12 @@ pnpm dev                     # http://localhost:3000
 | `pnpm check` | Prettier、ESLint、型別檢查、單元測試 |
 | `pnpm build` | production build |
 | `pnpm e2e` | Playwright E2E（需後端在跑，gateway 以 `RATE_LIMIT_ENABLED=false` 啟動；見 docs §6） |
+
+### 頭像上傳
+
+設定頁選檔後依序呼叫 `MediaService.CreateUpload` → 瀏覽器直接以 multipart POST 上傳到物件儲存（不經過 Next.js 與 gateway）→
+`CompleteUpload`（後端裁成正方形 400×400）→ `UserService.SetAvatar`。web 不需要額外設定；本機物件儲存是 workspace compose 的 MinIO（:9000），
+backend 需啟動 `make run-media`。頭像網址由後端的 `MEDIA_PUBLIC_BASE_URL` 決定，目前以 `<img>` 顯示。
 
 ### Google 登入
 

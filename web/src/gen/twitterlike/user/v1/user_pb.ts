@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file twitterlike/user/v1/user.proto.
  */
 export const file_twitterlike_user_v1_user: GenFile = /*@__PURE__*/
-  fileDesc("Ch50d2l0dGVybGlrZS91c2VyL3YxL3VzZXIucHJvdG8SE3R3aXR0ZXJsaWtlLnVzZXIudjEikgEKB1Byb2ZpbGUSDwoHdXNlcl9pZBgBIAEoAxIOCgZoYW5kbGUYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJEgsKA2JpbxgEIAEoCRISCgphdmF0YXJfdXJsGAUgASgJEi8KC2NyZWF0ZV90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIOCgxHZXRNZVJlcXVlc3QiPgoNR2V0TWVSZXNwb25zZRItCgdwcm9maWxlGAEgASgLMhwudHdpdHRlcmxpa2UudXNlci52MS5Qcm9maWxlIlwKFFVwZGF0ZVByb2ZpbGVSZXF1ZXN0EhkKDGRpc3BsYXlfbmFtZRgBIAEoCUgAiAEBEhAKA2JpbxgCIAEoCUgBiAEBQg8KDV9kaXNwbGF5X25hbWVCBgoEX2JpbyJGChVVcGRhdGVQcm9maWxlUmVzcG9uc2USLQoHcHJvZmlsZRgBIAEoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZSIlChNDaGFuZ2VIYW5kbGVSZXF1ZXN0Eg4KBmhhbmRsZRgBIAEoCSJFChRDaGFuZ2VIYW5kbGVSZXNwb25zZRItCgdwcm9maWxlGAEgASgLMhwudHdpdHRlcmxpa2UudXNlci52MS5Qcm9maWxlIjAKHkNoZWNrSGFuZGxlQXZhaWxhYmlsaXR5UmVxdWVzdBIOCgZoYW5kbGUYASABKAkiRAofQ2hlY2tIYW5kbGVBdmFpbGFiaWxpdHlSZXNwb25zZRIRCglhdmFpbGFibGUYASABKAgSDgoGcmVhc29uGAIgASgJIiQKEUdldFByb2ZpbGVSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMiQwoSR2V0UHJvZmlsZVJlc3BvbnNlEi0KB3Byb2ZpbGUYASABKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUiKwoZR2V0UHJvZmlsZUJ5SGFuZGxlUmVxdWVzdBIOCgZoYW5kbGUYASABKAkiSwoaR2V0UHJvZmlsZUJ5SGFuZGxlUmVzcG9uc2USLQoHcHJvZmlsZRgBIAEoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZSIrChdCYXRjaEdldFByb2ZpbGVzUmVxdWVzdBIQCgh1c2VyX2lkcxgBIAMoAyJKChhCYXRjaEdldFByb2ZpbGVzUmVzcG9uc2USLgoIcHJvZmlsZXMYASADKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUiMgofQmF0Y2hHZXRQcm9maWxlc0J5SGFuZGxlUmVxdWVzdBIPCgdoYW5kbGVzGAEgAygJIlIKIEJhdGNoR2V0UHJvZmlsZXNCeUhhbmRsZVJlc3BvbnNlEi4KCHByb2ZpbGVzGAEgAygLMhwudHdpdHRlcmxpa2UudXNlci52MS5Qcm9maWxlMqAHCgtVc2VyU2VydmljZRJTCgVHZXRNZRIhLnR3aXR0ZXJsaWtlLnVzZXIudjEuR2V0TWVSZXF1ZXN0GiIudHdpdHRlcmxpa2UudXNlci52MS5HZXRNZVJlc3BvbnNlIgOQAgESZgoNVXBkYXRlUHJvZmlsZRIpLnR3aXR0ZXJsaWtlLnVzZXIudjEuVXBkYXRlUHJvZmlsZVJlcXVlc3QaKi50d2l0dGVybGlrZS51c2VyLnYxLlVwZGF0ZVByb2ZpbGVSZXNwb25zZRJjCgxDaGFuZ2VIYW5kbGUSKC50d2l0dGVybGlrZS51c2VyLnYxLkNoYW5nZUhhbmRsZVJlcXVlc3QaKS50d2l0dGVybGlrZS51c2VyLnYxLkNoYW5nZUhhbmRsZVJlc3BvbnNlEokBChdDaGVja0hhbmRsZUF2YWlsYWJpbGl0eRIzLnR3aXR0ZXJsaWtlLnVzZXIudjEuQ2hlY2tIYW5kbGVBdmFpbGFiaWxpdHlSZXF1ZXN0GjQudHdpdHRlcmxpa2UudXNlci52MS5DaGVja0hhbmRsZUF2YWlsYWJpbGl0eVJlc3BvbnNlIgOQAgESYgoKR2V0UHJvZmlsZRImLnR3aXR0ZXJsaWtlLnVzZXIudjEuR2V0UHJvZmlsZVJlcXVlc3QaJy50d2l0dGVybGlrZS51c2VyLnYxLkdldFByb2ZpbGVSZXNwb25zZSIDkAIBEnoKEkdldFByb2ZpbGVCeUhhbmRsZRIuLnR3aXR0ZXJsaWtlLnVzZXIudjEuR2V0UHJvZmlsZUJ5SGFuZGxlUmVxdWVzdBovLnR3aXR0ZXJsaWtlLnVzZXIudjEuR2V0UHJvZmlsZUJ5SGFuZGxlUmVzcG9uc2UiA5ACARJ0ChBCYXRjaEdldFByb2ZpbGVzEiwudHdpdHRlcmxpa2UudXNlci52MS5CYXRjaEdldFByb2ZpbGVzUmVxdWVzdBotLnR3aXR0ZXJsaWtlLnVzZXIudjEuQmF0Y2hHZXRQcm9maWxlc1Jlc3BvbnNlIgOQAgESjAEKGEJhdGNoR2V0UHJvZmlsZXNCeUhhbmRsZRI0LnR3aXR0ZXJsaWtlLnVzZXIudjEuQmF0Y2hHZXRQcm9maWxlc0J5SGFuZGxlUmVxdWVzdBo1LnR3aXR0ZXJsaWtlLnVzZXIudjEuQmF0Y2hHZXRQcm9maWxlc0J5SGFuZGxlUmVzcG9uc2UiA5ACAWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("Ch50d2l0dGVybGlrZS91c2VyL3YxL3VzZXIucHJvdG8SE3R3aXR0ZXJsaWtlLnVzZXIudjEikgEKB1Byb2ZpbGUSDwoHdXNlcl9pZBgBIAEoAxIOCgZoYW5kbGUYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJEgsKA2JpbxgEIAEoCRISCgphdmF0YXJfdXJsGAUgASgJEi8KC2NyZWF0ZV90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIOCgxHZXRNZVJlcXVlc3QiPgoNR2V0TWVSZXNwb25zZRItCgdwcm9maWxlGAEgASgLMhwudHdpdHRlcmxpa2UudXNlci52MS5Qcm9maWxlIlwKFFVwZGF0ZVByb2ZpbGVSZXF1ZXN0EhkKDGRpc3BsYXlfbmFtZRgBIAEoCUgAiAEBEhAKA2JpbxgCIAEoCUgBiAEBQg8KDV9kaXNwbGF5X25hbWVCBgoEX2JpbyJGChVVcGRhdGVQcm9maWxlUmVzcG9uc2USLQoHcHJvZmlsZRgBIAEoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZSIlChNDaGFuZ2VIYW5kbGVSZXF1ZXN0Eg4KBmhhbmRsZRgBIAEoCSJFChRDaGFuZ2VIYW5kbGVSZXNwb25zZRItCgdwcm9maWxlGAEgASgLMhwudHdpdHRlcmxpa2UudXNlci52MS5Qcm9maWxlIiQKEFNldEF2YXRhclJlcXVlc3QSEAoIbWVkaWFfaWQYASABKAMiQgoRU2V0QXZhdGFyUmVzcG9uc2USLQoHcHJvZmlsZRgBIAEoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZSIVChNSZW1vdmVBdmF0YXJSZXF1ZXN0IkUKFFJlbW92ZUF2YXRhclJlc3BvbnNlEi0KB3Byb2ZpbGUYASABKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUiMAoeQ2hlY2tIYW5kbGVBdmFpbGFiaWxpdHlSZXF1ZXN0Eg4KBmhhbmRsZRgBIAEoCSJECh9DaGVja0hhbmRsZUF2YWlsYWJpbGl0eVJlc3BvbnNlEhEKCWF2YWlsYWJsZRgBIAEoCBIOCgZyZWFzb24YAiABKAkiJAoRR2V0UHJvZmlsZVJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAyJDChJHZXRQcm9maWxlUmVzcG9uc2USLQoHcHJvZmlsZRgBIAEoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZSIrChlHZXRQcm9maWxlQnlIYW5kbGVSZXF1ZXN0Eg4KBmhhbmRsZRgBIAEoCSJLChpHZXRQcm9maWxlQnlIYW5kbGVSZXNwb25zZRItCgdwcm9maWxlGAEgASgLMhwudHdpdHRlcmxpa2UudXNlci52MS5Qcm9maWxlIisKF0JhdGNoR2V0UHJvZmlsZXNSZXF1ZXN0EhAKCHVzZXJfaWRzGAEgAygDIkoKGEJhdGNoR2V0UHJvZmlsZXNSZXNwb25zZRIuCghwcm9maWxlcxgBIAMoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZSIyCh9CYXRjaEdldFByb2ZpbGVzQnlIYW5kbGVSZXF1ZXN0Eg8KB2hhbmRsZXMYASADKAkiUgogQmF0Y2hHZXRQcm9maWxlc0J5SGFuZGxlUmVzcG9uc2USLgoIcHJvZmlsZXMYASADKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUy4QgKC1VzZXJTZXJ2aWNlElMKBUdldE1lEiEudHdpdHRlcmxpa2UudXNlci52MS5HZXRNZVJlcXVlc3QaIi50d2l0dGVybGlrZS51c2VyLnYxLkdldE1lUmVzcG9uc2UiA5ACARJmCg1VcGRhdGVQcm9maWxlEikudHdpdHRlcmxpa2UudXNlci52MS5VcGRhdGVQcm9maWxlUmVxdWVzdBoqLnR3aXR0ZXJsaWtlLnVzZXIudjEuVXBkYXRlUHJvZmlsZVJlc3BvbnNlEmMKDENoYW5nZUhhbmRsZRIoLnR3aXR0ZXJsaWtlLnVzZXIudjEuQ2hhbmdlSGFuZGxlUmVxdWVzdBopLnR3aXR0ZXJsaWtlLnVzZXIudjEuQ2hhbmdlSGFuZGxlUmVzcG9uc2USWgoJU2V0QXZhdGFyEiUudHdpdHRlcmxpa2UudXNlci52MS5TZXRBdmF0YXJSZXF1ZXN0GiYudHdpdHRlcmxpa2UudXNlci52MS5TZXRBdmF0YXJSZXNwb25zZRJjCgxSZW1vdmVBdmF0YXISKC50d2l0dGVybGlrZS51c2VyLnYxLlJlbW92ZUF2YXRhclJlcXVlc3QaKS50d2l0dGVybGlrZS51c2VyLnYxLlJlbW92ZUF2YXRhclJlc3BvbnNlEokBChdDaGVja0hhbmRsZUF2YWlsYWJpbGl0eRIzLnR3aXR0ZXJsaWtlLnVzZXIudjEuQ2hlY2tIYW5kbGVBdmFpbGFiaWxpdHlSZXF1ZXN0GjQudHdpdHRlcmxpa2UudXNlci52MS5DaGVja0hhbmRsZUF2YWlsYWJpbGl0eVJlc3BvbnNlIgOQAgESYgoKR2V0UHJvZmlsZRImLnR3aXR0ZXJsaWtlLnVzZXIudjEuR2V0UHJvZmlsZVJlcXVlc3QaJy50d2l0dGVybGlrZS51c2VyLnYxLkdldFByb2ZpbGVSZXNwb25zZSIDkAIBEnoKEkdldFByb2ZpbGVCeUhhbmRsZRIuLnR3aXR0ZXJsaWtlLnVzZXIudjEuR2V0UHJvZmlsZUJ5SGFuZGxlUmVxdWVzdBovLnR3aXR0ZXJsaWtlLnVzZXIudjEuR2V0UHJvZmlsZUJ5SGFuZGxlUmVzcG9uc2UiA5ACARJ0ChBCYXRjaEdldFByb2ZpbGVzEiwudHdpdHRlcmxpa2UudXNlci52MS5CYXRjaEdldFByb2ZpbGVzUmVxdWVzdBotLnR3aXR0ZXJsaWtlLnVzZXIudjEuQmF0Y2hHZXRQcm9maWxlc1Jlc3BvbnNlIgOQAgESjAEKGEJhdGNoR2V0UHJvZmlsZXNCeUhhbmRsZRI0LnR3aXR0ZXJsaWtlLnVzZXIudjEuQmF0Y2hHZXRQcm9maWxlc0J5SGFuZGxlUmVxdWVzdBo1LnR3aXR0ZXJsaWtlLnVzZXIudjEuQmF0Y2hHZXRQcm9maWxlc0J5SGFuZGxlUmVzcG9uc2UiA5ACAWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message twitterlike.user.v1.Profile
@@ -172,6 +172,70 @@ export const ChangeHandleResponseSchema: GenMessage<ChangeHandleResponse> = /*@_
   messageDesc(file_twitterlike_user_v1_user, 6);
 
 /**
+ * @generated from message twitterlike.user.v1.SetAvatarRequest
+ */
+export type SetAvatarRequest = Message<"twitterlike.user.v1.SetAvatarRequest"> & {
+  /**
+   * @generated from field: int64 media_id = 1;
+   */
+  mediaId: bigint;
+};
+
+/**
+ * Describes the message twitterlike.user.v1.SetAvatarRequest.
+ * Use `create(SetAvatarRequestSchema)` to create a new message.
+ */
+export const SetAvatarRequestSchema: GenMessage<SetAvatarRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_user_v1_user, 7);
+
+/**
+ * @generated from message twitterlike.user.v1.SetAvatarResponse
+ */
+export type SetAvatarResponse = Message<"twitterlike.user.v1.SetAvatarResponse"> & {
+  /**
+   * @generated from field: twitterlike.user.v1.Profile profile = 1;
+   */
+  profile?: Profile | undefined;
+};
+
+/**
+ * Describes the message twitterlike.user.v1.SetAvatarResponse.
+ * Use `create(SetAvatarResponseSchema)` to create a new message.
+ */
+export const SetAvatarResponseSchema: GenMessage<SetAvatarResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_user_v1_user, 8);
+
+/**
+ * @generated from message twitterlike.user.v1.RemoveAvatarRequest
+ */
+export type RemoveAvatarRequest = Message<"twitterlike.user.v1.RemoveAvatarRequest"> & {
+};
+
+/**
+ * Describes the message twitterlike.user.v1.RemoveAvatarRequest.
+ * Use `create(RemoveAvatarRequestSchema)` to create a new message.
+ */
+export const RemoveAvatarRequestSchema: GenMessage<RemoveAvatarRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_user_v1_user, 9);
+
+/**
+ * @generated from message twitterlike.user.v1.RemoveAvatarResponse
+ */
+export type RemoveAvatarResponse = Message<"twitterlike.user.v1.RemoveAvatarResponse"> & {
+  /**
+   * @generated from field: twitterlike.user.v1.Profile profile = 1;
+   */
+  profile?: Profile | undefined;
+};
+
+/**
+ * Describes the message twitterlike.user.v1.RemoveAvatarResponse.
+ * Use `create(RemoveAvatarResponseSchema)` to create a new message.
+ */
+export const RemoveAvatarResponseSchema: GenMessage<RemoveAvatarResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_user_v1_user, 10);
+
+/**
  * @generated from message twitterlike.user.v1.CheckHandleAvailabilityRequest
  */
 export type CheckHandleAvailabilityRequest = Message<"twitterlike.user.v1.CheckHandleAvailabilityRequest"> & {
@@ -186,7 +250,7 @@ export type CheckHandleAvailabilityRequest = Message<"twitterlike.user.v1.CheckH
  * Use `create(CheckHandleAvailabilityRequestSchema)` to create a new message.
  */
 export const CheckHandleAvailabilityRequestSchema: GenMessage<CheckHandleAvailabilityRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 7);
+  messageDesc(file_twitterlike_user_v1_user, 11);
 
 /**
  * @generated from message twitterlike.user.v1.CheckHandleAvailabilityResponse
@@ -210,7 +274,7 @@ export type CheckHandleAvailabilityResponse = Message<"twitterlike.user.v1.Check
  * Use `create(CheckHandleAvailabilityResponseSchema)` to create a new message.
  */
 export const CheckHandleAvailabilityResponseSchema: GenMessage<CheckHandleAvailabilityResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 8);
+  messageDesc(file_twitterlike_user_v1_user, 12);
 
 /**
  * @generated from message twitterlike.user.v1.GetProfileRequest
@@ -227,7 +291,7 @@ export type GetProfileRequest = Message<"twitterlike.user.v1.GetProfileRequest">
  * Use `create(GetProfileRequestSchema)` to create a new message.
  */
 export const GetProfileRequestSchema: GenMessage<GetProfileRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 9);
+  messageDesc(file_twitterlike_user_v1_user, 13);
 
 /**
  * @generated from message twitterlike.user.v1.GetProfileResponse
@@ -244,7 +308,7 @@ export type GetProfileResponse = Message<"twitterlike.user.v1.GetProfileResponse
  * Use `create(GetProfileResponseSchema)` to create a new message.
  */
 export const GetProfileResponseSchema: GenMessage<GetProfileResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 10);
+  messageDesc(file_twitterlike_user_v1_user, 14);
 
 /**
  * @generated from message twitterlike.user.v1.GetProfileByHandleRequest
@@ -261,7 +325,7 @@ export type GetProfileByHandleRequest = Message<"twitterlike.user.v1.GetProfileB
  * Use `create(GetProfileByHandleRequestSchema)` to create a new message.
  */
 export const GetProfileByHandleRequestSchema: GenMessage<GetProfileByHandleRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 11);
+  messageDesc(file_twitterlike_user_v1_user, 15);
 
 /**
  * @generated from message twitterlike.user.v1.GetProfileByHandleResponse
@@ -278,7 +342,7 @@ export type GetProfileByHandleResponse = Message<"twitterlike.user.v1.GetProfile
  * Use `create(GetProfileByHandleResponseSchema)` to create a new message.
  */
 export const GetProfileByHandleResponseSchema: GenMessage<GetProfileByHandleResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 12);
+  messageDesc(file_twitterlike_user_v1_user, 16);
 
 /**
  * @generated from message twitterlike.user.v1.BatchGetProfilesRequest
@@ -297,7 +361,7 @@ export type BatchGetProfilesRequest = Message<"twitterlike.user.v1.BatchGetProfi
  * Use `create(BatchGetProfilesRequestSchema)` to create a new message.
  */
 export const BatchGetProfilesRequestSchema: GenMessage<BatchGetProfilesRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 13);
+  messageDesc(file_twitterlike_user_v1_user, 17);
 
 /**
  * @generated from message twitterlike.user.v1.BatchGetProfilesResponse
@@ -316,7 +380,7 @@ export type BatchGetProfilesResponse = Message<"twitterlike.user.v1.BatchGetProf
  * Use `create(BatchGetProfilesResponseSchema)` to create a new message.
  */
 export const BatchGetProfilesResponseSchema: GenMessage<BatchGetProfilesResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 14);
+  messageDesc(file_twitterlike_user_v1_user, 18);
 
 /**
  * @generated from message twitterlike.user.v1.BatchGetProfilesByHandleRequest
@@ -335,7 +399,7 @@ export type BatchGetProfilesByHandleRequest = Message<"twitterlike.user.v1.Batch
  * Use `create(BatchGetProfilesByHandleRequestSchema)` to create a new message.
  */
 export const BatchGetProfilesByHandleRequestSchema: GenMessage<BatchGetProfilesByHandleRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 15);
+  messageDesc(file_twitterlike_user_v1_user, 19);
 
 /**
  * @generated from message twitterlike.user.v1.BatchGetProfilesByHandleResponse
@@ -354,7 +418,7 @@ export type BatchGetProfilesByHandleResponse = Message<"twitterlike.user.v1.Batc
  * Use `create(BatchGetProfilesByHandleResponseSchema)` to create a new message.
  */
 export const BatchGetProfilesByHandleResponseSchema: GenMessage<BatchGetProfilesByHandleResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_user_v1_user, 16);
+  messageDesc(file_twitterlike_user_v1_user, 20);
 
 /**
  * UserService 管理使用者的公開個人檔案。帳號憑證屬於 AuthService。
@@ -393,6 +457,27 @@ export const UserService: GenService<{
     methodKind: "unary";
     input: typeof ChangeHandleRequestSchema;
     output: typeof ChangeHandleResponseSchema;
+  },
+  /**
+   * 以處理完成的頭像媒體（MediaService.CompleteUpload，用途 AVATAR）設定頭像（需登入且 email 已驗證）。
+   * 媒體不存在或不是自己的：NOT_FOUND；用途不是頭像或尚未處理完成：FAILED_PRECONDITION。
+   *
+   * @generated from rpc twitterlike.user.v1.UserService.SetAvatar
+   */
+  setAvatar: {
+    methodKind: "unary";
+    input: typeof SetAvatarRequestSchema;
+    output: typeof SetAvatarResponseSchema;
+  },
+  /**
+   * 移除頭像（需登入且 email 已驗證）。
+   *
+   * @generated from rpc twitterlike.user.v1.UserService.RemoveAvatar
+   */
+  removeAvatar: {
+    methodKind: "unary";
+    input: typeof RemoveAvatarRequestSchema;
+    output: typeof RemoveAvatarResponseSchema;
   },
   /**
    * 檢查 handle 是否可用。

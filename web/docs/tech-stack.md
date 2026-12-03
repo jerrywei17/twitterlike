@@ -185,6 +185,7 @@ web/
 - Refresh token 並行續期：是否請後端加入數秒的寬限期（短時間內重用剛輪替的舊 token 回傳同一組新 token），徹底避免多副本下的誤登出。
 - 前端錯誤回報（Sentry 或自架）與 Web Vitals 收集。
 - 通知是否改為推送（SSE / WebSocket）：需後端提供串流 RPC，目前先輪詢。
-- 媒體上傳、搜尋：後端尚未實作，介面待 contract 確定後再設計。
+- 搜尋：後端尚未實作，介面待 contract 確定後再設計。貼文附圖待後端 media 支援（目前只有頭像，見 README「頭像上傳」）。
+- 頭像改用 `next/image`：待正式環境的媒體 CDN 網域確定後設定 `remotePatterns`（目前頭像來源有 Google 與本機 MinIO，先用 `<img>`）。
 - 無障礙標準（目標 WCAG 2.2 AA）的驗收方式（色彩對比已由 design-tokens build 檢查，其餘如鍵盤操作、螢幕閱讀器待定）。
 - 品牌色與字級目前是工程先定的草案值，待設計確認（不使用 Figma，設計值直接在 design-tokens 以 PR 修改）。

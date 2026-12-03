@@ -8,6 +8,7 @@ import { linkGoogle } from "@/lib/session/actions";
 import { GoogleButton } from "@/features/auth/google-button";
 
 import { useCurrentUser } from "@/features/session/current-user";
+import { AvatarField } from "@/features/settings/avatar-field";
 import { HandleForm } from "@/features/settings/handle-form";
 import { ProfileForm } from "@/features/settings/profile-form";
 
@@ -28,6 +29,7 @@ export function SettingsView({ googleClientId }: { googleClientId?: string }) {
         </p>
       )}
       <Section title="個人檔案">
+        <AvatarField disabled={locked} />
         <ProfileForm disabled={locked} />
       </Section>
       <Section title="使用者名稱">
