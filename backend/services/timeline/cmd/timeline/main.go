@@ -14,6 +14,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/list/v1/listv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/timeline/v1/timelinev1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
@@ -79,7 +80,7 @@ func run() error {
 		userv1connect.NewUserServiceClient(hc, cfg.UserURL, grpc),
 		rebuild.New(st, tweets, graph),
 		cfg.CelebrityThreshold,
-	)
+	).WithLists(listv1connect.NewListServiceClient(hc, cfg.GraphURL, grpc, asViewer))
 
 	sub := store.NewSubscriber(ctx, rdb)
 	watch := live.WatchConfig{MaxDuration: cfg.WatchMaxDuration, MinInterval: cfg.WatchMinInterval}

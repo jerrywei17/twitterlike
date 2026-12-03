@@ -16,6 +16,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/list/v1/listv1connect"
 	"github.com/twitterlike/backend/libs/authctx"
 	"github.com/twitterlike/backend/libs/config"
 	"github.com/twitterlike/backend/libs/consumer"
@@ -100,6 +101,10 @@ func run() error {
 	mux := http.NewServeMux()
 	mux.Handle(graphv1connect.NewGraphServiceHandler(
 		handler.New(svc),
+		connect.WithInterceptors(authctx.Interceptor()),
+	))
+	mux.Handle(listv1connect.NewListServiceHandler(
+		handler.NewLists(svc),
 		connect.WithInterceptors(authctx.Interceptor()),
 	))
 

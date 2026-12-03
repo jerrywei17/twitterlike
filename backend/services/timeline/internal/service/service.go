@@ -46,6 +46,7 @@ type Service struct {
 	users              Users
 	rebuild            *rebuild.Rebuilder
 	celebrityThreshold int64
+	lists              Lists
 }
 
 func New(st *store.Store, graph Graph, tweets Tweets, users Users, rb *rebuild.Rebuilder, celebrityThreshold int64) *Service {
@@ -152,9 +153,9 @@ func (s *Service) hydrate(ctx context.Context, userID int64, ids []int64) ([]*ti
 			addAuthor(q.GetAuthorId())
 		}
 	}
-	// 封鎖在 tweet 服務已過濾；這裡主要處理靜音。graph 故障時降級為不過濾。
+	// 封鎖在 tweet 服務已過濾；這裡主要處理靜音（未登入時沒有）。graph 故障時降級為不過濾。
 	hidden := map[int64]bool{}
-	if len(authors) > 0 {
+	if len(authors) > 0 && userID != 0 {
 		hr, err := s.graph.FilterHiddenUsers(ctx, &graphv1.FilterHiddenUsersRequest{UserId: userID, UserIds: authors})
 		if err != nil {
 			slog.WarnContext(ctx, "filter hidden users failed; not filtering muted authors", "err", err)

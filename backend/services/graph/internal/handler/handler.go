@@ -262,11 +262,7 @@ func toConnectError(ctx context.Context, err error) error {
 	case errors.Is(err, service.ErrUserDeleted):
 		return connect.NewError(connect.CodeUnauthenticated, errors.New("account has been deleted"))
 	case errors.Is(err, service.ErrProtected):
-		cerr := connect.NewError(connect.CodePermissionDenied, err)
-		if d, derr := connect.NewErrorDetail(&errdetails.ErrorInfo{Reason: "PROTECTED", Domain: "twitterlike"}); derr == nil {
-			cerr.AddDetail(d)
-		}
-		return cerr
+		return withReason(connect.CodePermissionDenied, err, "PROTECTED")
 	case errors.Is(err, service.ErrBlocked):
 		return connect.NewError(connect.CodePermissionDenied, err)
 	case errors.Is(err, service.ErrFollowLimit), errors.Is(err, service.ErrBlockLimit), errors.Is(err, service.ErrMuteLimit):
@@ -279,4 +275,13 @@ func toConnectError(ctx context.Context, err error) error {
 		slog.ErrorContext(ctx, "internal error", "err", err)
 		return connect.NewError(connect.CodeInternal, errors.New("internal error"))
 	}
+}
+
+// withReason 附上 google.rpc.ErrorInfo（domain twitterlike），讓客戶端依 reason 顯示訊息。
+func withReason(code connect.Code, err error, reason string) error {
+	cerr := connect.NewError(code, err)
+	if d, derr := connect.NewErrorDetail(&errdetails.ErrorInfo{Reason: reason, Domain: "twitterlike"}); derr == nil {
+		cerr.AddDetail(d)
+	}
+	return cerr
 }

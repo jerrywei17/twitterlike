@@ -5,7 +5,7 @@ package twitterlike.timeline.v1;
 import "twitterlike/tweet/v1/tweet.proto";
 import "twitterlike/user/v1/user.proto";
 
-// TimelineService 提供首頁 timeline（追蹤對象與自己的貼文，最新在前）。
+// TimelineService 提供首頁 timeline（追蹤對象與自己的貼文，最新在前）與列表的 timeline。
 service TimelineService {
   // 目前使用者的首頁 timeline（需登入）。
   // 一頁可能少於 page_size（例如貼文已刪除）；是否還有下一頁只看 next_page_token。
@@ -18,6 +18,23 @@ service TimelineService {
   rpc WatchHomeTimeline(WatchHomeTimelineRequest) returns (stream WatchHomeTimelineResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 列表的 timeline：成員的貼文與轉推（不含回覆），最新在前。看不到列表時同 ListService.GetList（NOT_FOUND）。
+  // 未登入也可以查看公開列表；登入時略過讀者封鎖、靜音的作者與看不到的受保護貼文。
+  rpc GetListTimeline(GetListTimelineRequest) returns (GetListTimelineResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetListTimelineRequest {
+  int64 list_id = 1;
+  // 1–100，預設 20。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message GetListTimelineResponse {
+  repeated TimelineItem items = 1;
+  string next_page_token = 2;
 }
 
 message GetHomeTimelineRequest {

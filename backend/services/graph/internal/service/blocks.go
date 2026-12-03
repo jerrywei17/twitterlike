@@ -46,6 +46,9 @@ func (s *Service) Block(ctx context.Context, blocker, target int64) error {
 		} else if c > MaxBlocks {
 			return ErrBlockLimit
 		}
+		if err := q.DeleteListMembershipsBetween(ctx, store.DeleteListMembershipsBetweenParams{A: blocker, B: target}); err != nil {
+			return fmt.Errorf("delete list memberships: %w", err)
+		}
 		if err := q.DeleteFollowRequestsBetween(ctx, store.DeleteFollowRequestsBetweenParams{A: blocker, B: target}); err != nil {
 			return fmt.Errorf("delete follow requests: %w", err)
 		}

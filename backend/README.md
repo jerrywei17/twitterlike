@@ -16,6 +16,7 @@
 | 互動 | 按讚／取消、轉推／取消、引用轉推（按讚數、轉推數、引用數、「我是否已按讚／轉推」）、個人頁面「喜歡」分頁、按讚者與轉推者列表、引用這則貼文的貼文列表 |
 | 通知 | 追蹤、按讚、轉推、引用、回覆、@提及通知；取消行為或刪除貼文時撤回；未讀數（含即時更新串流）、標示已讀 |
 | 私訊 | 一對一對話（追蹤你的人、或曾傳訊息給你的人才能傳給你；有封鎖關係時不行）、對話列表與未讀對話數、已讀狀態（含對方已讀）、收件匣即時更新串流 |
+| 列表 | 自訂列表（公開或私人、每人 20 個、每個 100 人）、列表的 timeline、加入／移除成員、某人的列表 |
 | 私人帳號 | 保護貼文（追蹤需要核准；只有本人與追蹤者看得到貼文、喜歡、追蹤者與追蹤中清單；不能被轉推或引用）、追蹤請求（核准／拒絕／取消；改回公開時全部核准） |
 | 封鎖／靜音 | 封鎖（解除雙方追蹤，雙方不能互相追蹤與互動、互相看不到貼文與通知）、靜音（對方不知道；首頁與通知不再出現他）、封鎖與靜音清單 |
 | 搜尋 | 搜尋使用者（handle、顯示名稱，相符程度排序）、搜尋貼文（包含所有關鍵字，最新在前；中文可用；`#標籤` 完全相符）、最近 24 小時的熱門標籤 |
@@ -63,12 +64,12 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
 | `gateway` | 對外唯一入口：驗證 JWT、轉發開放的 RPC、限流、CORS | Redis（限流） | — | — |
 | `auth` | 帳號、密碼、Google 登入、token、email 驗證、忘記密碼 | Postgres `auth` | `UserRegistered`、`UserDeleted` | — |
 | `user` | 公開個人檔案與 handle | Postgres `user` | — | auth、graph（受保護的標記） |
-| `graph` | 追蹤關係與追蹤數、封鎖、靜音、私人帳號與追蹤請求 | Postgres `graph` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted`、`UserProtectionChanged` | auth |
+| `graph` | 追蹤關係與追蹤數、封鎖、靜音、私人帳號與追蹤請求、列表（`ListService`） | Postgres `graph` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted`、`UserProtectionChanged` | auth |
 | `tweet` | 貼文、回覆、@提及、圖片、轉推、按讚、書籤、釘選、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetEdited`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料）、graph（封鎖） |
 | `notification` | 通知產生、列表、已讀狀態 | Postgres `notification` | — | auth、graph、tweet |
 | `dm` | 一對一私訊：對話、訊息、已讀狀態 | Postgres `dm` | — | auth（刪除帳號） |
 | `media` | 上傳（presigned POST）、圖片處理、公開網址 | Postgres `media`、S3 | — | auth、tweet（貼文圖片的使用與刪除） |
-| `timeline` | 首頁 timeline 讀取（合併、重建、hydrate） | Redis | — | — |
+| `timeline` | 首頁與列表 timeline 讀取（合併、重建、hydrate） | Redis | — | — |
 | `fanout` | 把貼文推入追蹤者的首頁（與 timeline 同目錄，獨立部署） | Redis | — | tweet、graph、auth |
 
 原則：每個服務只讀寫自己的資料，需要別人的資料就透過 RPC 或事件；服務間呼叫走內部網路的 Connect（gRPC），使用者身分由 gateway 以 `X-Twitterlike-User-Id` 往下傳。
@@ -299,6 +300,14 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - **即時更新**（`WatchUnreadNotificationCount`）：`notifications`、`read_state`、`hidden_actors` 的 trigger 在交易提交時
   `NOTIFY notification_unread, '<user_id>'`（涵蓋產生、撤回、已讀、封鎖、靜音所有路徑）。每個行程以一條連線 `LISTEN`，
   分送給該使用者的串流，重新計算未讀數，改變時才送出；LISTEN 斷線重連後所有串流都重新計算。
+
+### 列表
+
+- `ListService` 由 graph 提供（同一個資料庫）：`lists`、`list_members`（成員數讀取時計算）。每人最多 20 個列表（`LIST_LIMIT_REACHED`），每個列表最多 100 人（`LIST_FULL`）。
+- 私人列表只有擁有者看得到，其他人一律 `NOT_FOUND`；修改別人的公開列表 `PERMISSION_DENIED`。加入成員與封鎖取同一把成對鎖：
+  有封鎖關係時不能加入，封鎖時雙方從彼此的列表移除。帳號刪除時刪除其列表與成員資格。
+- `TimelineService.GetListTimeline`：以讀者身分取得成員（私人列表的檢查在 graph），合併各成員在 Redis 的近期貼文（`tl:user:<id>`，不含回覆），
+  沒有完整標記的成員先從 tweet 重建；與首頁相同的 hydrate（略過封鎖、靜音、看不到的受保護貼文）。不另外推送，所以列表數量不影響發文成本。
 
 ### 私人帳號（受保護的帳號）
 - graph 是唯一來源：`protected_users` 與 `follow_requests`。追蹤受保護的帳號改為送出請求（`FollowResponse.requested`），

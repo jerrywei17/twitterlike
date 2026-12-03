@@ -54,8 +54,19 @@ func (h *Handler) GetHomeTimeline(ctx context.Context, req *timelinev1.GetHomeTi
 	return &timelinev1.GetHomeTimelineResponse{Items: p.Items, NextPageToken: p.NextPageToken}, nil
 }
 
+func (h *Handler) GetListTimeline(ctx context.Context, req *timelinev1.GetListTimelineRequest) (*timelinev1.GetListTimelineResponse, error) {
+	viewer, _ := authctx.UserID(ctx)
+	p, err := h.svc.ListTimeline(ctx, viewer, req.GetListId(), req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &timelinev1.GetListTimelineResponse{Items: p.Items, NextPageToken: p.NextPageToken}, nil
+}
+
 func toConnectError(ctx context.Context, err error) error {
 	switch {
+	case errors.Is(err, service.ErrListNotFound):
+		return connect.NewError(connect.CodeNotFound, err)
 	case errors.Is(err, service.ErrInvalidArgument):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, context.Canceled):

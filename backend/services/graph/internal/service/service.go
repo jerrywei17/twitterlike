@@ -415,6 +415,8 @@ func (s *Service) DeleteUser(ctx context.Context, tx pgx.Tx, userID int64) error
 		q.DeleteMutesOfUser,
 		q.DeleteFollowRequestsOfUser,
 		q.DeleteProtectedOfUser,
+		q.DeleteListsOfOwner,
+		q.DeleteListMembershipsOfUser,
 		q.DeleteUserCounts,
 		q.DeleteKnownUser,
 	} {

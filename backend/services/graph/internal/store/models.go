@@ -40,6 +40,22 @@ type KnownUser struct {
 	UserID int64
 }
 
+type List struct {
+	ID          int64
+	OwnerID     int64
+	Name        string
+	Description string
+	Private     bool
+	CreatedAt   time.Time
+}
+
+type ListMember struct {
+	ListID    int64
+	UserID    int64
+	ID        int64
+	CreatedAt time.Time
+}
+
 type Mute struct {
 	MuterID   int64
 	MutedID   int64

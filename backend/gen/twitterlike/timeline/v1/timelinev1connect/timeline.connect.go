@@ -39,6 +39,9 @@ const (
 	// TimelineServiceWatchHomeTimelineProcedure is the fully-qualified name of the TimelineService's
 	// WatchHomeTimeline RPC.
 	TimelineServiceWatchHomeTimelineProcedure = "/twitterlike.timeline.v1.TimelineService/WatchHomeTimeline"
+	// TimelineServiceGetListTimelineProcedure is the fully-qualified name of the TimelineService's
+	// GetListTimeline RPC.
+	TimelineServiceGetListTimelineProcedure = "/twitterlike.timeline.v1.TimelineService/GetListTimeline"
 )
 
 // TimelineServiceClient is a client for the twitterlike.timeline.v1.TimelineService service.
@@ -50,6 +53,9 @@ type TimelineServiceClient interface {
 	// 伺服器會在數分鐘後正常結束串流（讓客戶端以新的 access token 重新連線）；客戶端應在結束或斷線後重新呼叫。
 	// 數量是近似值：已刪除的貼文可能要到下一次變動或重新連線才扣除。
 	WatchHomeTimeline(context.Context, *v1.WatchHomeTimelineRequest) (*connect.ServerStreamForClient[v1.WatchHomeTimelineResponse], error)
+	// 列表的 timeline：成員的貼文與轉推（不含回覆），最新在前。看不到列表時同 ListService.GetList（NOT_FOUND）。
+	// 未登入也可以查看公開列表；登入時略過讀者封鎖、靜音的作者與看不到的受保護貼文。
+	GetListTimeline(context.Context, *v1.GetListTimelineRequest) (*v1.GetListTimelineResponse, error)
 }
 
 // NewTimelineServiceClient constructs a client for the twitterlike.timeline.v1.TimelineService
@@ -77,6 +83,13 @@ func NewTimelineServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		getListTimeline: connect.NewClient[v1.GetListTimelineRequest, v1.GetListTimelineResponse](
+			httpClient,
+			baseURL+TimelineServiceGetListTimelineProcedure,
+			connect.WithSchema(timelineServiceMethods.ByName("GetListTimeline")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -84,6 +97,7 @@ func NewTimelineServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 type timelineServiceClient struct {
 	getHomeTimeline   *connect.Client[v1.GetHomeTimelineRequest, v1.GetHomeTimelineResponse]
 	watchHomeTimeline *connect.Client[v1.WatchHomeTimelineRequest, v1.WatchHomeTimelineResponse]
+	getListTimeline   *connect.Client[v1.GetListTimelineRequest, v1.GetListTimelineResponse]
 }
 
 // GetHomeTimeline calls twitterlike.timeline.v1.TimelineService.GetHomeTimeline.
@@ -100,6 +114,15 @@ func (c *timelineServiceClient) WatchHomeTimeline(ctx context.Context, req *v1.W
 	return c.watchHomeTimeline.CallServerStream(ctx, connect.NewRequest(req))
 }
 
+// GetListTimeline calls twitterlike.timeline.v1.TimelineService.GetListTimeline.
+func (c *timelineServiceClient) GetListTimeline(ctx context.Context, req *v1.GetListTimelineRequest) (*v1.GetListTimelineResponse, error) {
+	response, err := c.getListTimeline.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // TimelineServiceHandler is an implementation of the twitterlike.timeline.v1.TimelineService
 // service.
 type TimelineServiceHandler interface {
@@ -110,6 +133,9 @@ type TimelineServiceHandler interface {
 	// 伺服器會在數分鐘後正常結束串流（讓客戶端以新的 access token 重新連線）；客戶端應在結束或斷線後重新呼叫。
 	// 數量是近似值：已刪除的貼文可能要到下一次變動或重新連線才扣除。
 	WatchHomeTimeline(context.Context, *v1.WatchHomeTimelineRequest, *connect.ServerStream[v1.WatchHomeTimelineResponse]) error
+	// 列表的 timeline：成員的貼文與轉推（不含回覆），最新在前。看不到列表時同 ListService.GetList（NOT_FOUND）。
+	// 未登入也可以查看公開列表；登入時略過讀者封鎖、靜音的作者與看不到的受保護貼文。
+	GetListTimeline(context.Context, *v1.GetListTimelineRequest) (*v1.GetListTimelineResponse, error)
 }
 
 // NewTimelineServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -133,12 +159,21 @@ func NewTimelineServiceHandler(svc TimelineServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	timelineServiceGetListTimelineHandler := connect.NewUnaryHandlerSimple(
+		TimelineServiceGetListTimelineProcedure,
+		svc.GetListTimeline,
+		connect.WithSchema(timelineServiceMethods.ByName("GetListTimeline")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.timeline.v1.TimelineService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case TimelineServiceGetHomeTimelineProcedure:
 			timelineServiceGetHomeTimelineHandler.ServeHTTP(w, r)
 		case TimelineServiceWatchHomeTimelineProcedure:
 			timelineServiceWatchHomeTimelineHandler.ServeHTTP(w, r)
+		case TimelineServiceGetListTimelineProcedure:
+			timelineServiceGetListTimelineHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -154,4 +189,8 @@ func (UnimplementedTimelineServiceHandler) GetHomeTimeline(context.Context, *v1.
 
 func (UnimplementedTimelineServiceHandler) WatchHomeTimeline(context.Context, *v1.WatchHomeTimelineRequest, *connect.ServerStream[v1.WatchHomeTimelineResponse]) error {
 	return connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.timeline.v1.TimelineService.WatchHomeTimeline is not implemented"))
+}
+
+func (UnimplementedTimelineServiceHandler) GetListTimeline(context.Context, *v1.GetListTimelineRequest) (*v1.GetListTimelineResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.timeline.v1.TimelineService.GetListTimeline is not implemented"))
 }

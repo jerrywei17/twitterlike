@@ -6,6 +6,7 @@ import (
 	"github.com/twitterlike/backend/gen/twitterlike/auth/v1/authv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/dm/v1/dmv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/list/v1/listv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/media/v1/mediav1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/notification/v1/notificationv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/timeline/v1/timelinev1connect"
@@ -136,7 +137,18 @@ func Routes() map[string]Route {
 		graphv1connect.GraphServiceDeclineFollowRequestProcedure:  {UpstreamGraph, Required, RateRead},
 
 		// timeline
-		timelinev1connect.TimelineServiceGetHomeTimelineProcedure:   {UpstreamTimeline, Required, RateRead},
+		timelinev1connect.TimelineServiceGetHomeTimelineProcedure: {UpstreamTimeline, Required, RateRead},
+		timelinev1connect.TimelineServiceGetListTimelineProcedure: {UpstreamTimeline, Optional, RateRead},
+
+		listv1connect.ListServiceCreateListProcedure:                {UpstreamGraph, Verified, RateWrite},
+		listv1connect.ListServiceUpdateListProcedure:                {UpstreamGraph, Verified, RateWrite},
+		listv1connect.ListServiceDeleteListProcedure:                {UpstreamGraph, Verified, RateWrite},
+		listv1connect.ListServiceGetListProcedure:                   {UpstreamGraph, Optional, RateRead},
+		listv1connect.ListServiceListUserListsProcedure:             {UpstreamGraph, Optional, RateRead},
+		listv1connect.ListServiceListOwnListsForUserProcedure:       {UpstreamGraph, Required, RateRead},
+		listv1connect.ListServiceAddListMemberProcedure:             {UpstreamGraph, Verified, RateWrite},
+		listv1connect.ListServiceRemoveListMemberProcedure:          {UpstreamGraph, Verified, RateWrite},
+		listv1connect.ListServiceListListMembersProcedure:           {UpstreamGraph, Optional, RateRead},
 		timelinev1connect.TimelineServiceWatchHomeTimelineProcedure: {UpstreamTimeline, Required, RateRead},
 
 		// media（檔案本身由客戶端直傳物件儲存，不經過 gateway；GetMedia、BatchGetMedia 只給內部服務）
