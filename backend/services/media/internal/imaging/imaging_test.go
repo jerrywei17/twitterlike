@@ -261,3 +261,45 @@ func TestFitRejects(t *testing.T) {
 		t.Errorf("garbage: err = %v, want ErrUnsupported", err)
 	}
 }
+
+func TestCoverCropsCenter(t *testing.T) {
+	// 300×300：上中下三條；裁成 3:1 時只留中間那條
+	img := image.NewRGBA(image.Rect(0, 0, 300, 300))
+	for y := range 300 {
+		for x := range 300 {
+			img.SetRGBA(x, y, []color.RGBA{red, green, blue}[y/100])
+		}
+	}
+	out, err := Cover(encodeJPEG(t, img), 150, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := decode(t, out)
+	if got.Bounds().Dx() != 150 || got.Bounds().Dy() != 50 {
+		t.Fatalf("size = %v", got.Bounds())
+	}
+	for _, p := range []image.Point{{5, 5}, {145, 45}, {75, 25}} {
+		if !near(got.At(p.X, p.Y), green) {
+			t.Errorf("at %v = %v, want green", p, got.At(p.X, p.Y))
+		}
+	}
+}
+
+func TestCoverOrientsBeforeCropping(t *testing.T) {
+	// 寬 200、高 100 的圖，EXIF 6（順時針轉 90°）後是 100×200 的直圖：上半部是原圖的左半部
+	img := image.NewRGBA(image.Rect(0, 0, 200, 100))
+	for y := range 100 {
+		for x := range 200 {
+			img.SetRGBA(x, y, []color.RGBA{red, blue}[x/100])
+		}
+	}
+	out, err := Cover(withOrientation(encodeJPEG(t, img), 6, binary.BigEndian), 90, 30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := decode(t, out)
+	// 轉正後 100×200，置中裁 100×33（y 83–116）：跨越兩半的交界，上方是 red、下方是 blue
+	if !near(got.At(45, 2), red) || !near(got.At(45, 27), blue) {
+		t.Errorf("top = %v, bottom = %v", got.At(45, 2), got.At(45, 27))
+	}
+}

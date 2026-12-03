@@ -21,6 +21,8 @@ import (
 const (
 	MaxDisplayNameLen = 50
 	MaxBioLen         = 160
+	MaxLocationLen    = 30
+	MaxWebsiteLen     = 100
 	MaxBatchSize      = 100
 )
 
@@ -150,7 +152,32 @@ func (s *Service) BatchGetByHandle(ctx context.Context, handles []string) ([]sto
 
 // UpdateProfile 更新有提供（非 nil）的欄位。
 func (s *Service) UpdateProfile(ctx context.Context, userID int64, displayName, bio *string) (store.Profile, error) {
+	return s.UpdateProfileFields(ctx, userID, ProfileUpdate{DisplayName: displayName, Bio: bio})
+}
+
+// ProfileUpdate 是要更新的欄位；nil 表示不變。
+type ProfileUpdate struct {
+	DisplayName, Bio, Location, Website *string
+}
+
+// UpdateProfileFields 更新個人檔案的文字欄位（nil 的欄位不變，空字串表示清除）。
+func (s *Service) UpdateProfileFields(ctx context.Context, userID int64, u ProfileUpdate) (store.Profile, error) {
+	displayName, bio := u.DisplayName, u.Bio
 	params := store.UpdateProfileParams{UserID: userID, UpdatedAt: s.now().UTC().Truncate(time.Microsecond)}
+	if u.Location != nil {
+		v := strings.TrimSpace(*u.Location)
+		if utf8.RuneCountInString(v) > MaxLocationLen || hasControl(v, false) {
+			return store.Profile{}, fmt.Errorf("%w: location must be at most %d characters without line breaks", ErrInvalidArgument, MaxLocationLen)
+		}
+		params.Location = pgtype.Text{String: v, Valid: true}
+	}
+	if u.Website != nil {
+		v, err := normalizeWebsite(*u.Website)
+		if err != nil {
+			return store.Profile{}, err
+		}
+		params.Website = pgtype.Text{String: v, Valid: true}
+	}
 	if displayName != nil {
 		v := strings.TrimSpace(*displayName)
 		if utf8.RuneCountInString(v) > MaxDisplayNameLen || hasControl(v, false) {

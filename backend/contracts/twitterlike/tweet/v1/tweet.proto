@@ -232,6 +232,8 @@ message ListUserTweetsRequest {
   string page_token = 3;
   // 是否包含回覆（個人頁面的「回覆」分頁）。
   bool include_replies = 4;
+  // 只列出附有圖片、影片或 GIF 的貼文（個人頁面的「媒體」分頁）：包含回覆、不含轉推，不提供 pinned_tweet。
+  bool media_only = 5;
 }
 
 message ListUserTweetsResponse {
@@ -239,7 +241,7 @@ message ListUserTweetsResponse {
   repeated Tweet tweets = 1;
   // 空字串表示沒有下一頁。
   string next_page_token = 2;
-  // 作者釘選的貼文：只在第一頁（page_token 為空）且 include_replies 為 false 時提供；沒有釘選時為空。
+  // 作者釘選的貼文：只在第一頁（page_token 為空）且 include_replies、media_only 都為 false 時提供；沒有釘選時為空。
   Tweet pinned_tweet = 3;
 }
 

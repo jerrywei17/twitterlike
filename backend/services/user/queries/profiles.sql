@@ -19,6 +19,8 @@ SELECT user_id FROM profiles WHERE lower(handle) = lower(@handle);
 UPDATE profiles
 SET display_name = COALESCE(sqlc.narg('display_name'), display_name),
     bio          = COALESCE(sqlc.narg('bio'), bio),
+    location     = COALESCE(sqlc.narg('location'), location),
+    website      = COALESCE(sqlc.narg('website'), website),
     updated_at   = @updated_at
 WHERE user_id = @user_id
 RETURNING *;
@@ -58,3 +60,9 @@ LIMIT @max_rows OFFSET @skip;
 
 -- name: SetProtected :execrows
 UPDATE profiles SET protected = @protected WHERE user_id = @user_id;
+
+-- name: SetBanner :one
+UPDATE profiles
+SET banner_url = @banner_url, updated_at = @updated_at
+WHERE user_id = @user_id
+RETURNING *;

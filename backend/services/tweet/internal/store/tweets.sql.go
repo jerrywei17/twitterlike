@@ -1035,6 +1035,59 @@ func (q *Queries) ListRetweetingUsers(ctx context.Context, arg ListRetweetingUse
 	return items, nil
 }
 
+const listUserMediaTweets = `-- name: ListUserMediaTweets :many
+SELECT t.id, t.author_id, t.text, t.created_at, t.in_reply_to_tweet_id, t.in_reply_to_user_id, t.conversation_id, t.reply_count, t.retweet_of_tweet_id, t.retweet_of_user_id, t.like_count, t.retweet_count, t.mention_user_ids, t.mention_ranges, t.hashtags, t.quoted_tweet_id, t.quote_count FROM tweets t
+WHERE t.author_id = $1 AND t.id < $2
+  AND EXISTS (SELECT 1 FROM tweet_media m WHERE m.tweet_id = t.id)
+ORDER BY t.id DESC
+LIMIT $3
+`
+
+type ListUserMediaTweetsParams struct {
+	AuthorID int64
+	BeforeID int64
+	MaxRows  int32
+}
+
+// 個人頁「媒體」分頁：自己附有媒體的貼文（含回覆；轉推沒有自己的 tweet_media，自然排除）。
+func (q *Queries) ListUserMediaTweets(ctx context.Context, arg ListUserMediaTweetsParams) ([]Tweet, error) {
+	rows, err := q.db.Query(ctx, listUserMediaTweets, arg.AuthorID, arg.BeforeID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Tweet
+	for rows.Next() {
+		var i Tweet
+		if err := rows.Scan(
+			&i.ID,
+			&i.AuthorID,
+			&i.Text,
+			&i.CreatedAt,
+			&i.InReplyToTweetID,
+			&i.InReplyToUserID,
+			&i.ConversationID,
+			&i.ReplyCount,
+			&i.RetweetOfTweetID,
+			&i.RetweetOfUserID,
+			&i.LikeCount,
+			&i.RetweetCount,
+			&i.MentionUserIds,
+			&i.MentionRanges,
+			&i.Hashtags,
+			&i.QuotedTweetID,
+			&i.QuoteCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUserPosts = `-- name: ListUserPosts :many
 SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags, quoted_tweet_id, quote_count FROM tweets
 WHERE author_id = $1 AND in_reply_to_tweet_id = 0 AND id < $2

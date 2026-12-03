@@ -985,8 +985,10 @@ type ListUserTweetsRequest struct {
 	PageToken string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
 	// 是否包含回覆（個人頁面的「回覆」分頁）。
 	IncludeReplies bool `protobuf:"varint,4,opt,name=include_replies,json=includeReplies,proto3" json:"include_replies,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// 只列出附有圖片、影片或 GIF 的貼文（個人頁面的「媒體」分頁）：包含回覆、不含轉推，不提供 pinned_tweet。
+	MediaOnly     bool `protobuf:"varint,5,opt,name=media_only,json=mediaOnly,proto3" json:"media_only,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListUserTweetsRequest) Reset() {
@@ -1047,13 +1049,20 @@ func (x *ListUserTweetsRequest) GetIncludeReplies() bool {
 	return false
 }
 
+func (x *ListUserTweetsRequest) GetMediaOnly() bool {
+	if x != nil {
+		return x.MediaOnly
+	}
+	return false
+}
+
 type ListUserTweetsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 依時間排序，也包含釘選的貼文（客戶端可自行在列表中略過 pinned_tweet）。
 	Tweets []*Tweet `protobuf:"bytes,1,rep,name=tweets,proto3" json:"tweets,omitempty"`
 	// 空字串表示沒有下一頁。
 	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
-	// 作者釘選的貼文：只在第一頁（page_token 為空）且 include_replies 為 false 時提供；沒有釘選時為空。
+	// 作者釘選的貼文：只在第一頁（page_token 為空）且 include_replies、media_only 都為 false 時提供；沒有釘選時為空。
 	PinnedTweet   *Tweet `protobuf:"bytes,3,opt,name=pinned_tweet,json=pinnedTweet,proto3" json:"pinned_tweet,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2926,13 +2935,15 @@ const file_twitterlike_tweet_v1_tweet_proto_rawDesc = "" +
 	"\x06tweets\x18\x01 \x03(\v2\x1b.twitterlike.tweet.v1.TweetR\x06tweets\"$\n" +
 	"\x12DeleteTweetRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\"\x15\n" +
-	"\x13DeleteTweetResponse\"\x95\x01\n" +
+	"\x13DeleteTweetResponse\"\xb4\x01\n" +
 	"\x15ListUserTweetsRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
 	"page_token\x18\x03 \x01(\tR\tpageToken\x12'\n" +
-	"\x0finclude_replies\x18\x04 \x01(\bR\x0eincludeReplies\"\xb5\x01\n" +
+	"\x0finclude_replies\x18\x04 \x01(\bR\x0eincludeReplies\x12\x1d\n" +
+	"\n" +
+	"media_only\x18\x05 \x01(\bR\tmediaOnly\"\xb5\x01\n" +
 	"\x16ListUserTweetsResponse\x123\n" +
 	"\x06tweets\x18\x01 \x03(\v2\x1b.twitterlike.tweet.v1.TweetR\x06tweets\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12>\n" +

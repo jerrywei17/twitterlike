@@ -101,6 +101,8 @@ func Routes() map[string]Route {
 		userv1connect.UserServiceChangeHandleProcedure:            {UpstreamUser, Verified, RateWrite},
 		userv1connect.UserServiceSetAvatarProcedure:               {UpstreamUser, Verified, RateWrite},
 		userv1connect.UserServiceRemoveAvatarProcedure:            {UpstreamUser, Verified, RateWrite},
+		userv1connect.UserServiceSetBannerProcedure:               {UpstreamUser, Verified, RateWrite},
+		userv1connect.UserServiceRemoveBannerProcedure:            {UpstreamUser, Verified, RateWrite},
 		userv1connect.UserServiceCheckHandleAvailabilityProcedure: {UpstreamUser, Optional, RateRead},
 		userv1connect.UserServiceGetProfileProcedure:              {UpstreamUser, Optional, RateRead},
 		userv1connect.UserServiceGetProfileByHandleProcedure:      {UpstreamUser, Optional, RateRead},

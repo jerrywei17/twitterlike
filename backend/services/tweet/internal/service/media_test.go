@@ -206,3 +206,39 @@ func TestCreateWithVideo(t *testing.T) {
 		}
 	}
 }
+
+func TestListMediaTab(t *testing.T) {
+	svc, ctx := newSvc(t)
+	media := &fakeMedia{byID: map[int64]*mediav1.Media{}}
+	svc.WithMedia(media)
+	media.add(1, 1)
+	media.add(2, 1)
+	withImg, err := svc.Create(ctx, 1, "有圖", 0, []MediaInput{{MediaID: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Create(ctx, 1, "沒圖", 0, nil); err != nil {
+		t.Fatal(err)
+	}
+	reply, err := svc.Create(ctx, 1, "有圖的回覆", withImg.ID, []MediaInput{{MediaID: 2}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Retweet(ctx, 1, withImg.ID); err != nil { // 轉推不算
+		t.Fatal(err)
+	}
+	if err := svc.Pin(ctx, 1, withImg.ID); err != nil {
+		t.Fatal(err)
+	}
+	p, err := svc.ListByAuthorFiltered(ctx, 0, 1, AuthorFilter{MediaOnly: true}, 10, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []int64
+	for _, v := range p.Tweets {
+		ids = append(ids, v.ID)
+	}
+	if !slices.Equal(ids, []int64{reply.ID, withImg.ID}) || p.Pinned != nil {
+		t.Errorf("media tab = %v (pinned %v), want [%d %d] without pinned", ids, p.Pinned, reply.ID, withImg.ID)
+	}
+}

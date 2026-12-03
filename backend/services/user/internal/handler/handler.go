@@ -41,7 +41,9 @@ func (h *Handler) UpdateProfile(ctx context.Context, req *userv1.UpdateProfileRe
 	if err != nil {
 		return nil, err
 	}
-	p, err := h.svc.UpdateProfile(ctx, uid, req.DisplayName, req.Bio)
+	p, err := h.svc.UpdateProfileFields(ctx, uid, service.ProfileUpdate{
+		DisplayName: req.DisplayName, Bio: req.Bio, Location: req.Location, Website: req.Website,
+	})
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
@@ -82,6 +84,30 @@ func (h *Handler) RemoveAvatar(ctx context.Context, _ *userv1.RemoveAvatarReques
 		return nil, toConnectError(ctx, err)
 	}
 	return &userv1.RemoveAvatarResponse{Profile: toProto(p)}, nil
+}
+
+func (h *Handler) SetBanner(ctx context.Context, req *userv1.SetBannerRequest) (*userv1.SetBannerResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p, err := h.svc.SetBanner(ctx, uid, req.GetMediaId())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &userv1.SetBannerResponse{Profile: toProto(p)}, nil
+}
+
+func (h *Handler) RemoveBanner(ctx context.Context, _ *userv1.RemoveBannerRequest) (*userv1.RemoveBannerResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p, err := h.svc.RemoveBanner(ctx, uid)
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &userv1.RemoveBannerResponse{Profile: toProto(p)}, nil
 }
 
 func (h *Handler) CheckHandleAvailability(ctx context.Context, req *userv1.CheckHandleAvailabilityRequest) (*userv1.CheckHandleAvailabilityResponse, error) {
@@ -142,6 +168,9 @@ func toProto(p store.Profile) *userv1.Profile {
 		AvatarUrl:   p.AvatarUrl,
 		CreateTime:  timestamppb.New(p.CreatedAt),
 		Protected:   p.Protected,
+		Location:    p.Location,
+		Website:     p.Website,
+		BannerUrl:   p.BannerUrl,
 	}
 }
 

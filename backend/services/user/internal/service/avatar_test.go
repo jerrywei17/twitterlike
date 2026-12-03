@@ -77,3 +77,22 @@ func TestSetAvatar(t *testing.T) {
 		t.Errorf("SetAvatar without profile: err = %v, want ErrProfileNotReady", err)
 	}
 }
+
+func TestSetBanner(t *testing.T) {
+	svc, ctx := setup(t)
+	const url = "https://cdn.example/banners/30.jpg"
+	svc.WithMedia(fakeMedia{
+		30: {MediaId: 30, OwnerId: 1, Url: url, Purpose: mediav1.MediaPurpose_MEDIA_PURPOSE_PROFILE_BANNER, State: mediav1.MediaState_MEDIA_STATE_READY},
+		31: {MediaId: 31, OwnerId: 1, Url: url, Purpose: mediav1.MediaPurpose_MEDIA_PURPOSE_AVATAR, State: mediav1.MediaState_MEDIA_STATE_READY},
+	})
+	if _, err := svc.SetBanner(ctx, 1, 31); !errors.Is(err, ErrMediaNotUsable) {
+		t.Errorf("avatar media as banner: err = %v", err)
+	}
+	p, err := svc.SetBanner(ctx, 1, 30)
+	if err != nil || p.BannerUrl != url {
+		t.Fatalf("SetBanner = %q, %v", p.BannerUrl, err)
+	}
+	if p, err = svc.RemoveBanner(ctx, 1); err != nil || p.BannerUrl != "" {
+		t.Fatalf("RemoveBanner = %q, %v", p.BannerUrl, err)
+	}
+}

@@ -76,7 +76,7 @@ func (h *Handler) DeleteTweet(ctx context.Context, req *tweetv1.DeleteTweetReque
 }
 
 func (h *Handler) ListUserTweets(ctx context.Context, req *tweetv1.ListUserTweetsRequest) (*tweetv1.ListUserTweetsResponse, error) {
-	p, err := h.svc.ListByAuthor(ctx, viewer(ctx), req.GetUserId(), req.GetIncludeReplies(), req.GetPageSize(), req.GetPageToken())
+	p, err := h.svc.ListByAuthorFiltered(ctx, viewer(ctx), req.GetUserId(), service.AuthorFilter{IncludeReplies: req.GetIncludeReplies(), MediaOnly: req.GetMediaOnly()}, req.GetPageSize(), req.GetPageToken())
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}

@@ -27,6 +27,7 @@ const (
 	PurposeTweetImage int16 = 2
 	PurposeTweetVideo int16 = 3
 	PurposeTweetGIF   int16 = 4
+	PurposeBanner     int16 = 5
 
 	StatePending    int16 = 1
 	StateReady      int16 = 2
@@ -36,15 +37,18 @@ const (
 
 const (
 	AvatarSize = 400
+	// 個人頁封面圖（3:1）。
+	BannerWidth, BannerHeight = 1500, 500
 	// 貼文圖片的長邊上限。
 	TweetImageMaxSide = 2048
 
 	MaxBatchSize = 100
 
 	// 物件 key 的前綴：uploads/ 是客戶端上傳的原檔（私有，1 天後由 lifecycle 刪除），
-	// avatars/、images/、videos/ 是處理後的公開檔（頭像、貼文圖片、影片與 GIF 的 MP4 和封面）。
+	// avatars/、banners/、images/、videos/ 是處理後的公開檔（頭像、個人頁封面、貼文圖片、影片與 GIF 的 MP4 和封面）。
 	UploadPrefix = "uploads/"
 	AvatarPrefix = "avatars/"
+	BannerPrefix = "banners/"
 	ImagePrefix  = "images/"
 	VideoPrefix  = "videos/"
 
@@ -54,7 +58,7 @@ const (
 )
 
 // PublicPrefixes 是可公開讀取的物件前綴。
-var PublicPrefixes = []string{AvatarPrefix, ImagePrefix, VideoPrefix}
+var PublicPrefixes = []string{AvatarPrefix, BannerPrefix, ImagePrefix, VideoPrefix}
 
 var (
 	ErrNotFound        = errors.New("media not found")
@@ -117,7 +121,7 @@ type Upload struct {
 // CreateUpload 建立一筆 PENDING 的媒體，並簽出客戶端直傳用的表單。
 func (s *Service) CreateUpload(ctx context.Context, ownerID int64, purpose int16) (Upload, error) {
 	switch purpose {
-	case PurposeAvatar, PurposeTweetImage:
+	case PurposeAvatar, PurposeBanner, PurposeTweetImage:
 	case PurposeTweetVideo, PurposeTweetGIF:
 		if !s.video.enabled {
 			return Upload{}, fmt.Errorf("%w: video is not supported on this server", ErrInvalidArgument)
@@ -214,7 +218,7 @@ func (s *Service) CompleteUpload(ctx context.Context, ownerID, id int64) (store.
 	return ready, nil
 }
 
-// process 依用途處理圖片：頭像裁成正方形，貼文圖片保持比例縮小。
+// process 依用途處理圖片：頭像裁成正方形，封面裁成 3:1，貼文圖片保持比例縮小。
 func (s *Service) process(ctx context.Context, purpose int16, data []byte) (imaging.Image, error) {
 	select {
 	case s.sem <- struct{}{}:
@@ -224,10 +228,14 @@ func (s *Service) process(ctx context.Context, purpose int16, data []byte) (imag
 	}
 	var out imaging.Image
 	var err error
-	if purpose == PurposeAvatar {
+	switch purpose {
+	case PurposeAvatar:
 		out.Data, err = imaging.Square(data, AvatarSize)
 		out.Width, out.Height = AvatarSize, AvatarSize
-	} else {
+	case PurposeBanner:
+		out.Data, err = imaging.Cover(data, BannerWidth, BannerHeight)
+		out.Width, out.Height = BannerWidth, BannerHeight
+	default:
 		out, err = imaging.Fit(data, TweetImageMaxSide)
 	}
 	switch {
@@ -406,6 +414,8 @@ func publicKey(id int64, purpose int16) string {
 	switch purpose {
 	case PurposeAvatar:
 		return AvatarPrefix + strconv.FormatInt(id, 10) + ".jpg"
+	case PurposeBanner:
+		return BannerPrefix + strconv.FormatInt(id, 10) + ".jpg"
 	case PurposeTweetVideo, PurposeTweetGIF:
 		return VideoPrefix + strconv.FormatInt(id, 10) + ".mp4"
 	default:

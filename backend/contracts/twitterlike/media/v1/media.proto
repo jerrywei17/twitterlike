@@ -44,6 +44,8 @@ enum MediaPurpose {
   MEDIA_PURPOSE_TWEET_VIDEO = 3;
   // GIF 動畫：最長 60 秒；轉成無聲、循環播放用的 H.264 MP4（長邊超過 1280 時縮小），並產生封面 JPEG。
   MEDIA_PURPOSE_TWEET_GIF = 4;
+  // 個人頁封面圖：置中裁成 3:1，輸出 1500×500 JPEG。
+  MEDIA_PURPOSE_PROFILE_BANNER = 5;
 }
 
 enum MediaState {

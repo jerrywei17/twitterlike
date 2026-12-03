@@ -23,4 +23,7 @@ type Profile struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	Protected   bool
+	Location    string
+	Website     string
+	BannerUrl   string
 }

@@ -9,8 +9,8 @@
 |---|---|
 | 帳號 | email + 密碼註冊登入、Google 登入（含帳號合併／綁定）、access token + 可撤銷的 refresh token、登出、刪除帳號（再次確認身分，各服務清除資料） |
 | Email | 6 位數驗證碼驗證 email；未驗證帳號只能讀、7 天未驗證自動刪除；忘記密碼（重設連結） |
-| 個人檔案 | handle（可改，不分大小寫唯一、保留字）、顯示名稱、自我介紹、頭像（上傳或來自 Google）；以 ID 或 handle 查詢、批次查詢 |
-| 媒體 | 頭像與貼文圖片上傳：客戶端以 presigned POST 直傳物件儲存，服務解碼、依 EXIF 轉正、重新編碼為 JPEG（去除 metadata）；頭像裁成 400×400，貼文圖片保持比例、長邊 ≤ 2048；影片與 GIF 動畫以 ffmpeg 在背景轉成 H.264 MP4 並產生封面 |
+| 個人檔案 | handle（可改，不分大小寫唯一、保留字）、顯示名稱、自我介紹、所在地、個人網站、頭像（上傳或來自 Google）、封面圖；以 ID 或 handle 查詢、批次查詢；個人頁「媒體」分頁 |
+| 媒體 | 頭像與貼文圖片上傳：客戶端以 presigned POST 直傳物件儲存，服務解碼、依 EXIF 轉正、重新編碼為 JPEG（去除 metadata）；頭像裁成 400×400，封面裁成 1500×500，貼文圖片保持比例、長邊 ≤ 2048；影片與 GIF 動畫以 ffmpeg 在背景轉成 H.264 MP4 並產生封面 |
 | 追蹤 | 追蹤／取消追蹤、追蹤者與追蹤中清單（分頁）、追蹤數、與多位使用者的關係（追蹤按鈕狀態）；每人最多追蹤 5,000 人；推薦追蹤 |
 | 貼文 | 發文（280 字、最多 4 張圖片或 1 支影片／1 個 GIF，含替代文字）、回覆（多層討論串、回覆數）、@提及、#標籤、刪除、個人頁面貼文列表（貼文／含回覆）、某則貼文的回覆列表 |
 | 互動 | 按讚／取消、轉推／取消、引用轉推（按讚數、轉推數、引用數、「我是否已按讚／轉推」）、個人頁面「喜歡」分頁、按讚者與轉推者列表、引用這則貼文的貼文列表 |
@@ -117,7 +117,7 @@ make run-timeline   # :8085
 make run-fanout     # 健康檢查 :8086
 make run-notification # :8087
 make run-dm           # :8089
-make run-media      # :8088（需要 MinIO；啟動時建立 bucket `media`，`avatars/`、`images/` 可公開讀取）
+make run-media      # :8088（需要 MinIO；啟動時建立 bucket `media`，`avatars/`、`banners/`、`images/`、`videos/` 可公開讀取）
 make run-gateway    # :8080（對外入口；需先啟動上面的服務）
 
 make generate       # 改了 .proto 或 queries/*.sql 後重新產生
@@ -190,15 +190,16 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - 搜尋（`SearchUsers`）：handle 或顯示名稱包含查詢字串（不分大小寫、忽略開頭的 @），依 handle 完全相符、handle 開頭相符、
   顯示名稱開頭相符、其他排序；以 offset 分頁，最多翻到第 500 筆。部分比對以 `pg_trgm` 的 GIN 索引加速。
 - handle 4–15 字元英數與底線、不分大小寫唯一；顯示名稱 ≤ 50 字、自我介紹 ≤ 160 字。頭像：註冊時可來自 Google；`SetAvatar(media_id)` 以自己上傳並處理完成的頭像設定（向 media 的 `GetMedia` 確認擁有者、用途、狀態），`RemoveAvatar` 移除。
+- 所在地 ≤ 30 字（不可換行）；個人網站 ≤ 100 字、只接受 http(s) 且主機名稱含 `.`，沒寫 scheme 時補 `https://`。封面圖：`SetBanner(media_id)`（用途 `PROFILE_BANNER`）、`RemoveBanner`，檢查方式同頭像。
 
 ### Media
 - 流程：`CreateUpload(purpose)` → 客戶端以 multipart POST 直傳物件儲存（先放 `form_fields`，最後放 `file`）→ `CompleteUpload(media_id)` → 以 `media_id` 使用（`SetAvatar`、`CreateTweet` 的 `media`）。
   檔案不經過 gateway。簽好的 policy 限定 key 與大小（`MEDIA_MAX_UPLOAD_BYTES`，預設 5 MiB），`MEDIA_UPLOAD_TTL`（預設 15 分鐘）後失效。
 - 處理：支援 JPEG、PNG、WebP、GIF（第一格）；解碼前檢查尺寸（≤ 5,000 萬像素，防解壓縮炸彈），同時最多處理 2 張。
   依 EXIF orientation 轉正、透明處補白，重新編碼為 JPEG（因此不含 GPS 等 metadata）。
-  頭像（`AVATAR`）置中裁成正方形、縮成 400×400；貼文圖片（`TWEET_IMAGE`）保持比例，長邊超過 2048 才縮小。
-- 物件：`uploads/<id>`（原檔，私有，處理後刪除；bucket lifecycle 1 天後也會刪）、`avatars/<id>.jpg`、`images/<id>.jpg`（公開，`Cache-Control: immutable`）。
-  公開網址為 `MEDIA_PUBLIC_BASE_URL/<avatars|images>/<id>.jpg`；正式環境前面接 CDN，bucket 權限與 lifecycle 由基礎設施設定（本機由 `S3_ENSURE_BUCKET=true` 建立）。
+  頭像（`AVATAR`）置中裁成正方形、縮成 400×400；封面（`PROFILE_BANNER`）轉正後置中裁成 3:1、縮放成 1500×500；貼文圖片（`TWEET_IMAGE`）保持比例，長邊超過 2048 才縮小。
+- 物件：`uploads/<id>`（原檔，私有，處理後刪除；bucket lifecycle 1 天後也會刪）、`avatars/<id>.jpg`、`banners/<id>.jpg`、`images/<id>.jpg`（公開，`Cache-Control: immutable`）。
+  公開網址為 `MEDIA_PUBLIC_BASE_URL/<avatars|banners|images>/<id>.jpg`；正式環境前面接 CDN，bucket 權限與 lifecycle 由基礎設施設定（本機由 `S3_ENSURE_BUCKET=true` 建立）。
 - 物件儲存位址：服務用 `S3_ENDPOINT`；簽給客戶端的上傳位址用 `S3_PUBLIC_ENDPOINT`（未設定時相同）。
 - 超過 `MEDIA_PENDING_RETENTION`（預設 24 小時）未完成的上傳，以及沒有用在貼文上的貼文圖片，會被清除。
 - 貼文圖片的使用由 `TweetCreated.media_ids` 記錄（之後不會被清除）；`TweetDeleted` 時刪除該貼文的圖片。
@@ -213,7 +214,7 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   - 服務關閉時中斷的轉檔保持 `PROCESSING`；15 分鐘後再次呼叫 `CompleteUpload` 會重新開始（以 `processing_at` 區分，舊的結果不會覆寫）。
   - 需要 `ffmpeg`、`ffprobe`（本機 `apt install ffmpeg`）；找不到時服務照常啟動，但影片與 GIF 上傳回 `invalid_argument`。
     `deploy/Dockerfile` 的 distroless 映像沒有 ffmpeg，部署 media 時需要另外的基底映像（尚未處理）。
-- 尚未處理：換掉或移除的舊頭像檔不會刪除（目前只有帳號刪除時清除）。
+- 尚未處理：換掉或移除的舊頭像與封面檔不會刪除（目前只有帳號刪除時清除）。
 
 ### Graph
 - `Follow`／`Unfollow` 冪等（重複呼叫不重複計數、不重複發事件）；不能追蹤自己。
@@ -240,6 +241,7 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   沒有計數、不發事件。貼文刪除時書籤一併刪除；與作者之間有封鎖關係時不能加入，既有書籤在列表中略過。
 - 釘選：`PinTweet`／`UnpinTweet`，每人最多釘選一則自己的貼文（不能是轉推），新的取代舊的；存在 tweet 的 `pinned_tweets`，貼文刪除時一併取消。
   `ListUserTweets` 第一頁（不含回覆）附上 `pinned_tweet`；貼文的 `pinned` 表示是否為作者目前釘選的。
+- 個人頁「媒體」分頁：`ListUserTweets(media_only)` 列出附有圖片、影片或 GIF 的貼文（含回覆、不含轉推），不提供 `pinned_tweet`。
 - 轉推：轉推本身是一則 text 為空的貼文（`retweet_of_tweet_id` 指向原文），每人對同一則原文最多一則；對轉推按讚、回覆、轉推都會改為原文。
   回傳轉推時附上原文（`retweeted_tweet`）；刪除原文時其轉推一併刪除。
 - 引用：`CreateTweet` 帶 `quote_tweet_id`，引用本身是一則一般貼文（`quoted_tweet_id` 指向原文，對象是轉推時改為原文），text 仍不可為空白；

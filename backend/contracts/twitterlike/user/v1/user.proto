@@ -21,6 +21,10 @@ service UserService {
   rpc SetAvatar(SetAvatarRequest) returns (SetAvatarResponse);
   // 移除頭像（需登入且 email 已驗證）。
   rpc RemoveAvatar(RemoveAvatarRequest) returns (RemoveAvatarResponse);
+  // 以已處理完成的封面圖媒體（MEDIA_PURPOSE_PROFILE_BANNER）設定個人頁封面（需登入且 email 已驗證）。錯誤同 SetAvatar。
+  rpc SetBanner(SetBannerRequest) returns (SetBannerResponse);
+  // 移除封面（需登入且 email 已驗證）。
+  rpc RemoveBanner(RemoveBannerRequest) returns (RemoveBannerResponse);
   // 檢查 handle 是否可用。
   rpc CheckHandleAvailability(CheckHandleAvailabilityRequest) returns (CheckHandleAvailabilityResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -60,6 +64,12 @@ message Profile {
   google.protobuf.Timestamp create_time = 6;
   // 受保護的帳號（私人帳號）：只有已核准的追蹤者看得到貼文。由 graph 的 UpdatePrivacySettings 設定，此處為副本（約 1 秒內更新）。
   bool protected = 7;
+  // 所在地，可能為空字串。
+  string location = 8;
+  // 個人網站（http 或 https 的完整網址），可能為空字串。
+  string website = 9;
+  // 個人頁封面圖（3:1），可能為空字串。
+  string banner_url = 10;
 }
 
 message GetMeRequest {}
@@ -73,6 +83,10 @@ message UpdateProfileRequest {
   optional string display_name = 1;
   // 最多 160 個字元。
   optional string bio = 2;
+  // 最多 30 個字元，不可含換行。空字串表示清除。
+  optional string location = 3;
+  // 最多 100 個字元的 http(s) 網址；沒有寫 scheme 時補上 https://。空字串表示清除。不合規定：INVALID_ARGUMENT。
+  optional string website = 4;
 }
 
 message UpdateProfileResponse {
@@ -99,6 +113,20 @@ message SetAvatarResponse {
 message RemoveAvatarRequest {}
 
 message RemoveAvatarResponse {
+  Profile profile = 1;
+}
+
+message SetBannerRequest {
+  int64 media_id = 1;
+}
+
+message SetBannerResponse {
+  Profile profile = 1;
+}
+
+message RemoveBannerRequest {}
+
+message RemoveBannerResponse {
   Profile profile = 1;
 }
 

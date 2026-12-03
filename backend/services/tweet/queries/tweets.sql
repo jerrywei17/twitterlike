@@ -22,6 +22,14 @@ WHERE author_id = @author_id AND in_reply_to_tweet_id = 0 AND id < @before_id
 ORDER BY id DESC
 LIMIT @max_rows;
 
+-- name: ListUserMediaTweets :many
+-- 個人頁「媒體」分頁：自己附有媒體的貼文（含回覆；轉推沒有自己的 tweet_media，自然排除）。
+SELECT t.* FROM tweets t
+WHERE t.author_id = @author_id AND t.id < @before_id
+  AND EXISTS (SELECT 1 FROM tweet_media m WHERE m.tweet_id = t.id)
+ORDER BY t.id DESC
+LIMIT @max_rows;
+
 -- name: ListUserTweets :many
 SELECT * FROM tweets
 WHERE author_id = @author_id AND id < @before_id

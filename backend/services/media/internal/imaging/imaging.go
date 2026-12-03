@@ -45,6 +45,28 @@ func Square(data []byte, size int) ([]byte, error) {
 	return encode(dst)
 }
 
+// Cover 把圖片轉正後置中裁成 w:h 的比例，再縮放成 w×h 的 JPEG（小圖會放大）。透明區域以白色填滿。
+func Cover(data []byte, w, h int) ([]byte, error) {
+	src, format, err := load(data)
+	if err != nil {
+		return nil, err
+	}
+	// 非正方形的裁切與轉正順序有關：先以原尺寸轉正，再裁切縮放。
+	b := src.Bounds()
+	full := scale(src, b, b.Dx(), b.Dy())
+	if format == "jpeg" {
+		full = orient(full, jpegOrientation(data))
+	}
+	fb := full.Bounds()
+	cw, ch := fb.Dx(), fb.Dx()*h/w
+	if ch > fb.Dy() {
+		cw, ch = fb.Dy()*w/h, fb.Dy()
+	}
+	cw, ch = max(cw, 1), max(ch, 1)
+	crop := image.Rect(0, 0, cw, ch).Add(fb.Min).Add(image.Pt((fb.Dx()-cw)/2, (fb.Dy()-ch)/2))
+	return encode(scale(full, crop, w, h))
+}
+
 // Image 是 Fit 的結果。
 type Image struct {
 	Data          []byte

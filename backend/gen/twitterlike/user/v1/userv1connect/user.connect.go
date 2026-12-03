@@ -46,6 +46,11 @@ const (
 	// UserServiceRemoveAvatarProcedure is the fully-qualified name of the UserService's RemoveAvatar
 	// RPC.
 	UserServiceRemoveAvatarProcedure = "/twitterlike.user.v1.UserService/RemoveAvatar"
+	// UserServiceSetBannerProcedure is the fully-qualified name of the UserService's SetBanner RPC.
+	UserServiceSetBannerProcedure = "/twitterlike.user.v1.UserService/SetBanner"
+	// UserServiceRemoveBannerProcedure is the fully-qualified name of the UserService's RemoveBanner
+	// RPC.
+	UserServiceRemoveBannerProcedure = "/twitterlike.user.v1.UserService/RemoveBanner"
 	// UserServiceCheckHandleAvailabilityProcedure is the fully-qualified name of the UserService's
 	// CheckHandleAvailability RPC.
 	UserServiceCheckHandleAvailabilityProcedure = "/twitterlike.user.v1.UserService/CheckHandleAvailability"
@@ -77,6 +82,10 @@ type UserServiceClient interface {
 	SetAvatar(context.Context, *v1.SetAvatarRequest) (*v1.SetAvatarResponse, error)
 	// 移除頭像（需登入且 email 已驗證）。
 	RemoveAvatar(context.Context, *v1.RemoveAvatarRequest) (*v1.RemoveAvatarResponse, error)
+	// 以已處理完成的封面圖媒體（MEDIA_PURPOSE_PROFILE_BANNER）設定個人頁封面（需登入且 email 已驗證）。錯誤同 SetAvatar。
+	SetBanner(context.Context, *v1.SetBannerRequest) (*v1.SetBannerResponse, error)
+	// 移除封面（需登入且 email 已驗證）。
+	RemoveBanner(context.Context, *v1.RemoveBannerRequest) (*v1.RemoveBannerResponse, error)
 	// 檢查 handle 是否可用。
 	CheckHandleAvailability(context.Context, *v1.CheckHandleAvailabilityRequest) (*v1.CheckHandleAvailabilityResponse, error)
 	// 以使用者 ID 取得個人檔案。
@@ -134,6 +143,18 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(userServiceMethods.ByName("RemoveAvatar")),
 			connect.WithClientOptions(opts...),
 		),
+		setBanner: connect.NewClient[v1.SetBannerRequest, v1.SetBannerResponse](
+			httpClient,
+			baseURL+UserServiceSetBannerProcedure,
+			connect.WithSchema(userServiceMethods.ByName("SetBanner")),
+			connect.WithClientOptions(opts...),
+		),
+		removeBanner: connect.NewClient[v1.RemoveBannerRequest, v1.RemoveBannerResponse](
+			httpClient,
+			baseURL+UserServiceRemoveBannerProcedure,
+			connect.WithSchema(userServiceMethods.ByName("RemoveBanner")),
+			connect.WithClientOptions(opts...),
+		),
 		checkHandleAvailability: connect.NewClient[v1.CheckHandleAvailabilityRequest, v1.CheckHandleAvailabilityResponse](
 			httpClient,
 			baseURL+UserServiceCheckHandleAvailabilityProcedure,
@@ -186,6 +207,8 @@ type userServiceClient struct {
 	changeHandle             *connect.Client[v1.ChangeHandleRequest, v1.ChangeHandleResponse]
 	setAvatar                *connect.Client[v1.SetAvatarRequest, v1.SetAvatarResponse]
 	removeAvatar             *connect.Client[v1.RemoveAvatarRequest, v1.RemoveAvatarResponse]
+	setBanner                *connect.Client[v1.SetBannerRequest, v1.SetBannerResponse]
+	removeBanner             *connect.Client[v1.RemoveBannerRequest, v1.RemoveBannerResponse]
 	checkHandleAvailability  *connect.Client[v1.CheckHandleAvailabilityRequest, v1.CheckHandleAvailabilityResponse]
 	getProfile               *connect.Client[v1.GetProfileRequest, v1.GetProfileResponse]
 	getProfileByHandle       *connect.Client[v1.GetProfileByHandleRequest, v1.GetProfileByHandleResponse]
@@ -233,6 +256,24 @@ func (c *userServiceClient) SetAvatar(ctx context.Context, req *v1.SetAvatarRequ
 // RemoveAvatar calls twitterlike.user.v1.UserService.RemoveAvatar.
 func (c *userServiceClient) RemoveAvatar(ctx context.Context, req *v1.RemoveAvatarRequest) (*v1.RemoveAvatarResponse, error) {
 	response, err := c.removeAvatar.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// SetBanner calls twitterlike.user.v1.UserService.SetBanner.
+func (c *userServiceClient) SetBanner(ctx context.Context, req *v1.SetBannerRequest) (*v1.SetBannerResponse, error) {
+	response, err := c.setBanner.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// RemoveBanner calls twitterlike.user.v1.UserService.RemoveBanner.
+func (c *userServiceClient) RemoveBanner(ctx context.Context, req *v1.RemoveBannerRequest) (*v1.RemoveBannerResponse, error) {
+	response, err := c.removeBanner.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -306,6 +347,10 @@ type UserServiceHandler interface {
 	SetAvatar(context.Context, *v1.SetAvatarRequest) (*v1.SetAvatarResponse, error)
 	// 移除頭像（需登入且 email 已驗證）。
 	RemoveAvatar(context.Context, *v1.RemoveAvatarRequest) (*v1.RemoveAvatarResponse, error)
+	// 以已處理完成的封面圖媒體（MEDIA_PURPOSE_PROFILE_BANNER）設定個人頁封面（需登入且 email 已驗證）。錯誤同 SetAvatar。
+	SetBanner(context.Context, *v1.SetBannerRequest) (*v1.SetBannerResponse, error)
+	// 移除封面（需登入且 email 已驗證）。
+	RemoveBanner(context.Context, *v1.RemoveBannerRequest) (*v1.RemoveBannerResponse, error)
 	// 檢查 handle 是否可用。
 	CheckHandleAvailability(context.Context, *v1.CheckHandleAvailabilityRequest) (*v1.CheckHandleAvailabilityResponse, error)
 	// 以使用者 ID 取得個人檔案。
@@ -357,6 +402,18 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		UserServiceRemoveAvatarProcedure,
 		svc.RemoveAvatar,
 		connect.WithSchema(userServiceMethods.ByName("RemoveAvatar")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceSetBannerHandler := connect.NewUnaryHandlerSimple(
+		UserServiceSetBannerProcedure,
+		svc.SetBanner,
+		connect.WithSchema(userServiceMethods.ByName("SetBanner")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceRemoveBannerHandler := connect.NewUnaryHandlerSimple(
+		UserServiceRemoveBannerProcedure,
+		svc.RemoveBanner,
+		connect.WithSchema(userServiceMethods.ByName("RemoveBanner")),
 		connect.WithHandlerOptions(opts...),
 	)
 	userServiceCheckHandleAvailabilityHandler := connect.NewUnaryHandlerSimple(
@@ -413,6 +470,10 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 			userServiceSetAvatarHandler.ServeHTTP(w, r)
 		case UserServiceRemoveAvatarProcedure:
 			userServiceRemoveAvatarHandler.ServeHTTP(w, r)
+		case UserServiceSetBannerProcedure:
+			userServiceSetBannerHandler.ServeHTTP(w, r)
+		case UserServiceRemoveBannerProcedure:
+			userServiceRemoveBannerHandler.ServeHTTP(w, r)
 		case UserServiceCheckHandleAvailabilityProcedure:
 			userServiceCheckHandleAvailabilityHandler.ServeHTTP(w, r)
 		case UserServiceGetProfileProcedure:
@@ -452,6 +513,14 @@ func (UnimplementedUserServiceHandler) SetAvatar(context.Context, *v1.SetAvatarR
 
 func (UnimplementedUserServiceHandler) RemoveAvatar(context.Context, *v1.RemoveAvatarRequest) (*v1.RemoveAvatarResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.user.v1.UserService.RemoveAvatar is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) SetBanner(context.Context, *v1.SetBannerRequest) (*v1.SetBannerResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.user.v1.UserService.SetBanner is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) RemoveBanner(context.Context, *v1.RemoveBannerRequest) (*v1.RemoveBannerResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.user.v1.UserService.RemoveBanner is not implemented"))
 }
 
 func (UnimplementedUserServiceHandler) CheckHandleAvailability(context.Context, *v1.CheckHandleAvailabilityRequest) (*v1.CheckHandleAvailabilityResponse, error) {

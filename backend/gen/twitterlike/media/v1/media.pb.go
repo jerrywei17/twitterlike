@@ -34,6 +34,8 @@ const (
 	MediaPurpose_MEDIA_PURPOSE_TWEET_VIDEO MediaPurpose = 3
 	// GIF 動畫：最長 60 秒；轉成無聲、循環播放用的 H.264 MP4（長邊超過 1280 時縮小），並產生封面 JPEG。
 	MediaPurpose_MEDIA_PURPOSE_TWEET_GIF MediaPurpose = 4
+	// 個人頁封面圖：置中裁成 3:1，輸出 1500×500 JPEG。
+	MediaPurpose_MEDIA_PURPOSE_PROFILE_BANNER MediaPurpose = 5
 )
 
 // Enum value maps for MediaPurpose.
@@ -44,13 +46,15 @@ var (
 		2: "MEDIA_PURPOSE_TWEET_IMAGE",
 		3: "MEDIA_PURPOSE_TWEET_VIDEO",
 		4: "MEDIA_PURPOSE_TWEET_GIF",
+		5: "MEDIA_PURPOSE_PROFILE_BANNER",
 	}
 	MediaPurpose_value = map[string]int32{
-		"MEDIA_PURPOSE_UNSPECIFIED": 0,
-		"MEDIA_PURPOSE_AVATAR":      1,
-		"MEDIA_PURPOSE_TWEET_IMAGE": 2,
-		"MEDIA_PURPOSE_TWEET_VIDEO": 3,
-		"MEDIA_PURPOSE_TWEET_GIF":   4,
+		"MEDIA_PURPOSE_UNSPECIFIED":    0,
+		"MEDIA_PURPOSE_AVATAR":         1,
+		"MEDIA_PURPOSE_TWEET_IMAGE":    2,
+		"MEDIA_PURPOSE_TWEET_VIDEO":    3,
+		"MEDIA_PURPOSE_TWEET_GIF":      4,
+		"MEDIA_PURPOSE_PROFILE_BANNER": 5,
 	}
 )
 
@@ -703,13 +707,14 @@ const file_twitterlike_media_v1_media_proto_rawDesc = "" +
 	"\x14BatchGetMediaRequest\x12\x1b\n" +
 	"\tmedia_ids\x18\x01 \x03(\x03R\bmediaIds\"J\n" +
 	"\x15BatchGetMediaResponse\x121\n" +
-	"\x05media\x18\x01 \x03(\v2\x1b.twitterlike.media.v1.MediaR\x05media*\xa2\x01\n" +
+	"\x05media\x18\x01 \x03(\v2\x1b.twitterlike.media.v1.MediaR\x05media*\xc4\x01\n" +
 	"\fMediaPurpose\x12\x1d\n" +
 	"\x19MEDIA_PURPOSE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14MEDIA_PURPOSE_AVATAR\x10\x01\x12\x1d\n" +
 	"\x19MEDIA_PURPOSE_TWEET_IMAGE\x10\x02\x12\x1d\n" +
 	"\x19MEDIA_PURPOSE_TWEET_VIDEO\x10\x03\x12\x1b\n" +
-	"\x17MEDIA_PURPOSE_TWEET_GIF\x10\x04*\x8d\x01\n" +
+	"\x17MEDIA_PURPOSE_TWEET_GIF\x10\x04\x12 \n" +
+	"\x1cMEDIA_PURPOSE_PROFILE_BANNER\x10\x05*\x8d\x01\n" +
 	"\n" +
 	"MediaState\x12\x1b\n" +
 	"\x17MEDIA_STATE_UNSPECIFIED\x10\x00\x12\x17\n" +

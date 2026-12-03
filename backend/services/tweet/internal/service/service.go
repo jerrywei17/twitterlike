@@ -270,6 +270,18 @@ type Page struct {
 
 // ListByAuthor 回傳作者的貼文（含轉推），最新在前。
 func (s *Service) ListByAuthor(ctx context.Context, viewer, authorID int64, includeReplies bool, pageSize int32, pageToken string) (Page, error) {
+	return s.ListByAuthorFiltered(ctx, viewer, authorID, AuthorFilter{IncludeReplies: includeReplies}, pageSize, pageToken)
+}
+
+// AuthorFilter 選擇個人頁的分頁：預設只有貼文（不含回覆）。
+type AuthorFilter struct {
+	IncludeReplies bool
+	// MediaOnly：附有媒體的貼文（含回覆、不含轉推），不提供釘選。
+	MediaOnly bool
+}
+
+// ListByAuthorFiltered 回傳 authorID 的貼文，最新在前；第一頁且是預設分頁時附上釘選的貼文。
+func (s *Service) ListByAuthorFiltered(ctx context.Context, viewer, authorID int64, f AuthorFilter, pageSize int32, pageToken string) (Page, error) {
 	limit, cursor, err := pageArgs(pageSize, pageToken, math.MaxInt64)
 	if err != nil {
 		return Page{}, err
@@ -286,16 +298,19 @@ func (s *Service) ListByAuthor(ctx context.Context, viewer, authorID int64, incl
 		return Page{}, err
 	}
 	var rows []store.Tweet
-	if includeReplies {
+	switch {
+	case f.MediaOnly:
+		rows, err = q.ListUserMediaTweets(ctx, store.ListUserMediaTweetsParams{AuthorID: authorID, BeforeID: cursor, MaxRows: limit + 1})
+	case f.IncludeReplies:
 		rows, err = q.ListUserTweets(ctx, store.ListUserTweetsParams{AuthorID: authorID, BeforeID: cursor, MaxRows: limit + 1})
-	} else {
+	default:
 		rows, err = q.ListUserPosts(ctx, store.ListUserPostsParams{AuthorID: authorID, BeforeID: cursor, MaxRows: limit + 1})
 	}
 	if err != nil {
 		return Page{}, fmt.Errorf("list user tweets: %w", err)
 	}
 	page, err := s.tweetPage(ctx, viewer, rows, limit, func(t store.Tweet) int64 { return t.ID })
-	if err != nil || includeReplies || pageToken != "" {
+	if err != nil || f.IncludeReplies || f.MediaOnly || pageToken != "" {
 		return page, err
 	}
 	page.Pinned, err = s.pinnedOf(ctx, q, viewer, authorID)
