@@ -179,6 +179,23 @@ func (h *Handler) FilterHiddenUsers(ctx context.Context, req *graphv1.FilterHidd
 	return &graphv1.FilterHiddenUsersResponse{HiddenUserIds: ids}, nil
 }
 
+// ListFollowerIds 與 ListFollowingIds 是內部服務用（gateway 不開放），不檢查受保護的帳號。
+func (h *Handler) ListFollowerIds(ctx context.Context, req *graphv1.ListFollowerIdsRequest) (*graphv1.ListFollowerIdsResponse, error) {
+	p, err := h.svc.ListFollowers(ctx, service.Internal, req.GetUserId(), req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &graphv1.ListFollowerIdsResponse{UserIds: p.UserIDs, NextPageToken: p.NextPageToken}, nil
+}
+
+func (h *Handler) ListFollowingIds(ctx context.Context, req *graphv1.ListFollowingIdsRequest) (*graphv1.ListFollowingIdsResponse, error) {
+	p, err := h.svc.ListFollowing(ctx, service.Internal, req.GetUserId(), req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &graphv1.ListFollowingIdsResponse{UserIds: p.UserIDs, NextPageToken: p.NextPageToken}, nil
+}
+
 func (h *Handler) GetPrivacySettings(ctx context.Context, _ *graphv1.GetPrivacySettingsRequest) (*graphv1.GetPrivacySettingsResponse, error) {
 	uid, err := authctx.RequireUserID(ctx)
 	if err != nil {

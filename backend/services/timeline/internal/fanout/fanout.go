@@ -31,7 +31,7 @@ const (
 type Graph interface {
 	rebuild.Graph
 	GetFollowCounts(context.Context, *graphv1.GetFollowCountsRequest) (*graphv1.GetFollowCountsResponse, error)
-	ListFollowers(context.Context, *graphv1.ListFollowersRequest) (*graphv1.ListFollowersResponse, error)
+	ListFollowerIds(context.Context, *graphv1.ListFollowerIdsRequest) (*graphv1.ListFollowerIdsResponse, error)
 }
 
 type Config struct {
@@ -69,7 +69,7 @@ func (f *Fanout) TweetCreated(ctx context.Context, authorID, tweetID int64) erro
 	}
 	pushed := 0
 	for token := ""; ; {
-		page, err := f.graph.ListFollowers(ctx, &graphv1.ListFollowersRequest{UserId: authorID, PageSize: followersPageSize, PageToken: token})
+		page, err := f.graph.ListFollowerIds(ctx, &graphv1.ListFollowerIdsRequest{UserId: authorID, PageSize: followersPageSize, PageToken: token})
 		if connect.CodeOf(err) == connect.CodeNotFound {
 			break // 作者在推送途中被刪除
 		}

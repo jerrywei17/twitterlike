@@ -33,7 +33,7 @@ func (g *fakeGraph) GetFollowCounts(_ context.Context, r *graphv1.GetFollowCount
 	return &graphv1.GetFollowCountsResponse{FollowersCount: int64(len(fs))}, nil
 }
 
-func (g *fakeGraph) ListFollowers(_ context.Context, r *graphv1.ListFollowersRequest) (*graphv1.ListFollowersResponse, error) {
+func (g *fakeGraph) ListFollowerIds(_ context.Context, r *graphv1.ListFollowerIdsRequest) (*graphv1.ListFollowerIdsResponse, error) {
 	if g.failList {
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("down"))
 	}
@@ -43,15 +43,15 @@ func (g *fakeGraph) ListFollowers(_ context.Context, r *graphv1.ListFollowersReq
 		start, _ = strconv.Atoi(r.GetPageToken())
 	}
 	end := min(start+2, len(fs))
-	resp := &graphv1.ListFollowersResponse{UserIds: fs[start:end]}
+	resp := &graphv1.ListFollowerIdsResponse{UserIds: fs[start:end]}
 	if end < len(fs) {
 		resp.NextPageToken = strconv.Itoa(end)
 	}
 	return resp, nil
 }
 
-func (g *fakeGraph) ListFollowing(context.Context, *graphv1.ListFollowingRequest) (*graphv1.ListFollowingResponse, error) {
-	return &graphv1.ListFollowingResponse{}, nil
+func (g *fakeGraph) ListFollowingIds(context.Context, *graphv1.ListFollowingIdsRequest) (*graphv1.ListFollowingIdsResponse, error) {
+	return &graphv1.ListFollowingIdsResponse{}, nil
 }
 
 // fakeTweets 模擬 tweet 服務：作者 1 在 Redis 之外還有一則較舊的貼文 50（用來驗證回填前會重建）。

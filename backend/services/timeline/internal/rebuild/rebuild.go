@@ -25,7 +25,7 @@ type Tweets interface {
 }
 
 type Graph interface {
-	ListFollowing(context.Context, *graphv1.ListFollowingRequest) (*graphv1.ListFollowingResponse, error)
+	ListFollowingIds(context.Context, *graphv1.ListFollowingIdsRequest) (*graphv1.ListFollowingIdsResponse, error)
 }
 
 type Rebuilder struct {
@@ -89,7 +89,7 @@ func (r *Rebuilder) EnsureHome(ctx context.Context, userID int64) error {
 func (r *Rebuilder) Home(ctx context.Context, userID int64) error {
 	authors := []int64{userID}
 	for token := ""; ; {
-		page, err := r.graph.ListFollowing(ctx, &graphv1.ListFollowingRequest{UserId: userID, PageSize: followingPage, PageToken: token})
+		page, err := r.graph.ListFollowingIds(ctx, &graphv1.ListFollowingIdsRequest{UserId: userID, PageSize: followingPage, PageToken: token})
 		if err != nil {
 			return fmt.Errorf("list following: %w", err)
 		}

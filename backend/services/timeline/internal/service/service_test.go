@@ -46,11 +46,11 @@ func (f *fakes) ListPopularFollowing(_ context.Context, r *graphv1.ListPopularFo
 	return &graphv1.ListPopularFollowingResponse{UserIds: f.popular[r.GetUserId()]}, nil
 }
 
-func (f *fakes) ListFollowing(_ context.Context, r *graphv1.ListFollowingRequest) (*graphv1.ListFollowingResponse, error) {
+func (f *fakes) ListFollowingIds(_ context.Context, r *graphv1.ListFollowingIdsRequest) (*graphv1.ListFollowingIdsResponse, error) {
 	if f.graphDown {
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("down"))
 	}
-	return &graphv1.ListFollowingResponse{UserIds: f.following[r.GetUserId()]}, nil
+	return &graphv1.ListFollowingIdsResponse{UserIds: f.following[r.GetUserId()]}, nil
 }
 
 // BatchListRecentTweetIds 由 f.tweets 依作者彙整（最新在前）。

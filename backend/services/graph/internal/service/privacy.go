@@ -140,9 +140,12 @@ func (s *Service) ListFollowRequests(ctx context.Context, userID int64, pageSize
 	})
 }
 
-// checkVisible：userID 受保護時，只有本人與追蹤者可以查看（viewer 為 0 表示未登入）。
+// Internal 作為 viewer 傳入清單函式：內部服務呼叫，不檢查受保護的帳號。
+const Internal int64 = -1
+
+// checkVisible：userID 受保護時，只有本人與追蹤者可以查看（viewer 為 0 表示未登入，Internal 表示內部服務）。
 func (s *Service) checkVisible(ctx context.Context, viewer, userID int64) error {
-	if viewer == userID {
+	if viewer == userID || viewer == Internal {
 		return nil
 	}
 	q := store.New(s.pool)

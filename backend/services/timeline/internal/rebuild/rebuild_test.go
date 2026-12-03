@@ -20,7 +20,7 @@ type fake struct {
 	calls     int
 }
 
-func (f *fake) ListFollowing(_ context.Context, r *graphv1.ListFollowingRequest) (*graphv1.ListFollowingResponse, error) {
+func (f *fake) ListFollowingIds(_ context.Context, r *graphv1.ListFollowingIdsRequest) (*graphv1.ListFollowingIdsResponse, error) {
 	if f.down {
 		return nil, errors.New("graph down")
 	}
@@ -30,7 +30,7 @@ func (f *fake) ListFollowing(_ context.Context, r *graphv1.ListFollowingRequest)
 		start, _ = strconv.Atoi(r.GetPageToken())
 	}
 	end := min(start+int(r.GetPageSize()), len(fs))
-	resp := &graphv1.ListFollowingResponse{UserIds: fs[start:end]}
+	resp := &graphv1.ListFollowingIdsResponse{UserIds: fs[start:end]}
 	if end < len(fs) {
 		resp.NextPageToken = strconv.Itoa(end)
 	}

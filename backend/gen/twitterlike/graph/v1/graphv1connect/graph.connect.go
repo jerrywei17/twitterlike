@@ -78,6 +78,12 @@ const (
 	// GraphServiceUpdatePrivacySettingsProcedure is the fully-qualified name of the GraphService's
 	// UpdatePrivacySettings RPC.
 	GraphServiceUpdatePrivacySettingsProcedure = "/twitterlike.graph.v1.GraphService/UpdatePrivacySettings"
+	// GraphServiceListFollowerIdsProcedure is the fully-qualified name of the GraphService's
+	// ListFollowerIds RPC.
+	GraphServiceListFollowerIdsProcedure = "/twitterlike.graph.v1.GraphService/ListFollowerIds"
+	// GraphServiceListFollowingIdsProcedure is the fully-qualified name of the GraphService's
+	// ListFollowingIds RPC.
+	GraphServiceListFollowingIdsProcedure = "/twitterlike.graph.v1.GraphService/ListFollowingIds"
 	// GraphServiceListFollowRequestsProcedure is the fully-qualified name of the GraphService's
 	// ListFollowRequests RPC.
 	GraphServiceListFollowRequestsProcedure = "/twitterlike.graph.v1.GraphService/ListFollowRequests"
@@ -130,6 +136,10 @@ type GraphServiceClient interface {
 	// 設定是否保護貼文（需登入且 email 已驗證）。改為公開時，所有尚未處理的追蹤請求自動核准。
 	// 既有的追蹤者不受影響。發出 UserProtectionChanged（user 服務據此更新 Profile.protected）。
 	UpdatePrivacySettings(context.Context, *v1.UpdatePrivacySettingsRequest) (*v1.UpdatePrivacySettingsResponse, error)
+	// 內部服務用（不經 gateway 開放）：追蹤 user_id 的人，同 ListFollowers 但不檢查受保護的帳號（fanout 推送貼文）。
+	ListFollowerIds(context.Context, *v1.ListFollowerIdsRequest) (*v1.ListFollowerIdsResponse, error)
+	// 內部服務用（不經 gateway 開放）：user_id 追蹤的人，同 ListFollowing 但不檢查受保護的帳號（timeline 重建首頁）。
+	ListFollowingIds(context.Context, *v1.ListFollowingIdsRequest) (*v1.ListFollowingIdsResponse, error)
 	// 別人送給目前使用者的追蹤請求，最新的在前（需登入）。
 	ListFollowRequests(context.Context, *v1.ListFollowRequestsRequest) (*v1.ListFollowRequestsResponse, error)
 	// 核准 user_id 的追蹤請求（需登入且 email 已驗證）：建立追蹤關係。沒有這個請求：NOT_FOUND；
@@ -263,6 +273,20 @@ func NewGraphServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
+		listFollowerIds: connect.NewClient[v1.ListFollowerIdsRequest, v1.ListFollowerIdsResponse](
+			httpClient,
+			baseURL+GraphServiceListFollowerIdsProcedure,
+			connect.WithSchema(graphServiceMethods.ByName("ListFollowerIds")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		listFollowingIds: connect.NewClient[v1.ListFollowingIdsRequest, v1.ListFollowingIdsResponse](
+			httpClient,
+			baseURL+GraphServiceListFollowingIdsProcedure,
+			connect.WithSchema(graphServiceMethods.ByName("ListFollowingIds")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 		listFollowRequests: connect.NewClient[v1.ListFollowRequestsRequest, v1.ListFollowRequestsResponse](
 			httpClient,
 			baseURL+GraphServiceListFollowRequestsProcedure,
@@ -304,6 +328,8 @@ type graphServiceClient struct {
 	listSuggestedUsers    *connect.Client[v1.ListSuggestedUsersRequest, v1.ListSuggestedUsersResponse]
 	getPrivacySettings    *connect.Client[v1.GetPrivacySettingsRequest, v1.GetPrivacySettingsResponse]
 	updatePrivacySettings *connect.Client[v1.UpdatePrivacySettingsRequest, v1.UpdatePrivacySettingsResponse]
+	listFollowerIds       *connect.Client[v1.ListFollowerIdsRequest, v1.ListFollowerIdsResponse]
+	listFollowingIds      *connect.Client[v1.ListFollowingIdsRequest, v1.ListFollowingIdsResponse]
 	listFollowRequests    *connect.Client[v1.ListFollowRequestsRequest, v1.ListFollowRequestsResponse]
 	acceptFollowRequest   *connect.Client[v1.AcceptFollowRequestRequest, v1.AcceptFollowRequestResponse]
 	declineFollowRequest  *connect.Client[v1.DeclineFollowRequestRequest, v1.DeclineFollowRequestResponse]
@@ -462,6 +488,24 @@ func (c *graphServiceClient) UpdatePrivacySettings(ctx context.Context, req *v1.
 	return nil, err
 }
 
+// ListFollowerIds calls twitterlike.graph.v1.GraphService.ListFollowerIds.
+func (c *graphServiceClient) ListFollowerIds(ctx context.Context, req *v1.ListFollowerIdsRequest) (*v1.ListFollowerIdsResponse, error) {
+	response, err := c.listFollowerIds.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListFollowingIds calls twitterlike.graph.v1.GraphService.ListFollowingIds.
+func (c *graphServiceClient) ListFollowingIds(ctx context.Context, req *v1.ListFollowingIdsRequest) (*v1.ListFollowingIdsResponse, error) {
+	response, err := c.listFollowingIds.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // ListFollowRequests calls twitterlike.graph.v1.GraphService.ListFollowRequests.
 func (c *graphServiceClient) ListFollowRequests(ctx context.Context, req *v1.ListFollowRequestsRequest) (*v1.ListFollowRequestsResponse, error) {
 	response, err := c.listFollowRequests.CallUnary(ctx, connect.NewRequest(req))
@@ -530,6 +574,10 @@ type GraphServiceHandler interface {
 	// 設定是否保護貼文（需登入且 email 已驗證）。改為公開時，所有尚未處理的追蹤請求自動核准。
 	// 既有的追蹤者不受影響。發出 UserProtectionChanged（user 服務據此更新 Profile.protected）。
 	UpdatePrivacySettings(context.Context, *v1.UpdatePrivacySettingsRequest) (*v1.UpdatePrivacySettingsResponse, error)
+	// 內部服務用（不經 gateway 開放）：追蹤 user_id 的人，同 ListFollowers 但不檢查受保護的帳號（fanout 推送貼文）。
+	ListFollowerIds(context.Context, *v1.ListFollowerIdsRequest) (*v1.ListFollowerIdsResponse, error)
+	// 內部服務用（不經 gateway 開放）：user_id 追蹤的人，同 ListFollowing 但不檢查受保護的帳號（timeline 重建首頁）。
+	ListFollowingIds(context.Context, *v1.ListFollowingIdsRequest) (*v1.ListFollowingIdsResponse, error)
 	// 別人送給目前使用者的追蹤請求，最新的在前（需登入）。
 	ListFollowRequests(context.Context, *v1.ListFollowRequestsRequest) (*v1.ListFollowRequestsResponse, error)
 	// 核准 user_id 的追蹤請求（需登入且 email 已驗證）：建立追蹤關係。沒有這個請求：NOT_FOUND；
@@ -659,6 +707,20 @@ func NewGraphServiceHandler(svc GraphServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
+	graphServiceListFollowerIdsHandler := connect.NewUnaryHandlerSimple(
+		GraphServiceListFollowerIdsProcedure,
+		svc.ListFollowerIds,
+		connect.WithSchema(graphServiceMethods.ByName("ListFollowerIds")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	graphServiceListFollowingIdsHandler := connect.NewUnaryHandlerSimple(
+		GraphServiceListFollowingIdsProcedure,
+		svc.ListFollowingIds,
+		connect.WithSchema(graphServiceMethods.ByName("ListFollowingIds")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	graphServiceListFollowRequestsHandler := connect.NewUnaryHandlerSimple(
 		GraphServiceListFollowRequestsProcedure,
 		svc.ListFollowRequests,
@@ -714,6 +776,10 @@ func NewGraphServiceHandler(svc GraphServiceHandler, opts ...connect.HandlerOpti
 			graphServiceGetPrivacySettingsHandler.ServeHTTP(w, r)
 		case GraphServiceUpdatePrivacySettingsProcedure:
 			graphServiceUpdatePrivacySettingsHandler.ServeHTTP(w, r)
+		case GraphServiceListFollowerIdsProcedure:
+			graphServiceListFollowerIdsHandler.ServeHTTP(w, r)
+		case GraphServiceListFollowingIdsProcedure:
+			graphServiceListFollowingIdsHandler.ServeHTTP(w, r)
 		case GraphServiceListFollowRequestsProcedure:
 			graphServiceListFollowRequestsHandler.ServeHTTP(w, r)
 		case GraphServiceAcceptFollowRequestProcedure:
@@ -795,6 +861,14 @@ func (UnimplementedGraphServiceHandler) GetPrivacySettings(context.Context, *v1.
 
 func (UnimplementedGraphServiceHandler) UpdatePrivacySettings(context.Context, *v1.UpdatePrivacySettingsRequest) (*v1.UpdatePrivacySettingsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.UpdatePrivacySettings is not implemented"))
+}
+
+func (UnimplementedGraphServiceHandler) ListFollowerIds(context.Context, *v1.ListFollowerIdsRequest) (*v1.ListFollowerIdsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.ListFollowerIds is not implemented"))
+}
+
+func (UnimplementedGraphServiceHandler) ListFollowingIds(context.Context, *v1.ListFollowingIdsRequest) (*v1.ListFollowingIdsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.ListFollowingIds is not implemented"))
 }
 
 func (UnimplementedGraphServiceHandler) ListFollowRequests(context.Context, *v1.ListFollowRequestsRequest) (*v1.ListFollowRequestsResponse, error) {

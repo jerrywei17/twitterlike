@@ -69,6 +69,14 @@ service GraphService {
   rpc UpdatePrivacySettings(UpdatePrivacySettingsRequest) returns (UpdatePrivacySettingsResponse) {
     option idempotency_level = IDEMPOTENT;
   }
+  // 內部服務用（不經 gateway 開放）：追蹤 user_id 的人，同 ListFollowers 但不檢查受保護的帳號（fanout 推送貼文）。
+  rpc ListFollowerIds(ListFollowerIdsRequest) returns (ListFollowerIdsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 內部服務用（不經 gateway 開放）：user_id 追蹤的人，同 ListFollowing 但不檢查受保護的帳號（timeline 重建首頁）。
+  rpc ListFollowingIds(ListFollowingIdsRequest) returns (ListFollowingIdsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // 別人送給目前使用者的追蹤請求，最新的在前（需登入）。
   rpc ListFollowRequests(ListFollowRequestsRequest) returns (ListFollowRequestsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -291,3 +299,27 @@ message DeclineFollowRequestRequest {
 }
 
 message DeclineFollowRequestResponse {}
+
+message ListFollowerIdsRequest {
+  int64 user_id = 1;
+  // 1–200，預設 50。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListFollowerIdsResponse {
+  repeated int64 user_ids = 1;
+  string next_page_token = 2;
+}
+
+message ListFollowingIdsRequest {
+  int64 user_id = 1;
+  // 1–200，預設 50。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListFollowingIdsResponse {
+  repeated int64 user_ids = 1;
+  string next_page_token = 2;
+}
