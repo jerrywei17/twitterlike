@@ -47,6 +47,8 @@ export function errorMessage(err: unknown): string {
     case Code.FailedPrecondition:
       if (errorInfoReason(e) === "EDIT_WINDOW_CLOSED") return "已超過可以編輯的時間（發文後 30 分鐘內）。";
       if (errorInfoReason(e) === "EDIT_LIMIT_REACHED") return "這則貼文已達編輯次數上限。";
+      if (errorInfoReason(e) === "POLL_CLOSED") return "投票已結束。";
+      if (errorInfoReason(e) === "ALREADY_VOTED") return "你已經投過票了。";
       return "發生錯誤，請稍後再試。";
     case Code.ResourceExhausted: {
       const s = retryAfterSeconds(e);

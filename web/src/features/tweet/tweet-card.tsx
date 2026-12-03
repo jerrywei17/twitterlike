@@ -17,6 +17,7 @@ import { TweetMenu } from "@/features/tweet/tweet-menu";
 import { TweetMedia } from "@/features/tweet/tweet-media";
 import { QuotedTweet } from "@/features/tweet/quoted-tweet";
 import { TweetText } from "@/features/tweet/tweet-text";
+import { TweetPoll } from "@/features/poll/tweet-poll";
 import { ProtectedBadge } from "@/features/profile/protected-badge";
 
 /**
@@ -112,6 +113,7 @@ export function TweetCard({
           </header>
           <TweetText text={shown.text} mentions={shown.mentions} hashtags={shown.hashtags} />
           <TweetMedia media={shown.media} />
+          <TweetPoll tweet={shown} />
           {shown.quotedTweetId !== 0n && <QuotedTweet tweet={shown.quotedTweet} author={quotedAuthor} />}
           <TweetActions tweet={shown} author={shownAuthor} replyHref={href} />
         </div>

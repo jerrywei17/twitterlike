@@ -19,6 +19,7 @@ import { useCurrentUser } from "@/features/session/current-user";
 import { MAX_TWEET_LENGTH, tweetLength } from "@/features/tweet/format";
 import { AddImagesButton, AttachmentList, useAttachments } from "@/features/tweet/attachments";
 import { QuotedTweet } from "@/features/tweet/quoted-tweet";
+import { AddPollButton, emptyPoll, PollEditor, pollReady, type PollDraft } from "@/features/poll/poll-editor";
 
 /** 首頁的發文框：發文後直接把新貼文放到首頁最上方。 */
 export function HomeComposer() {
@@ -69,9 +70,12 @@ export function Composer({
   const { profile, account } = useCurrentUser();
   const [text, setText] = useState("");
   const attachments = useAttachments();
+  // 投票與媒體不能同時附加
+  const [poll, setPoll] = useState<PollDraft | null>(null);
   const create_ = useMutation(TweetService.method.createTweet, {
     onSuccess: (res) => {
       setText("");
+      setPoll(null);
       attachments.reset();
       if (res.tweet) onPosted?.(res.tweet);
     },
@@ -79,7 +83,7 @@ export function Composer({
 
   const len = tweetLength(text);
   const over = len > MAX_TWEET_LENGTH;
-  const hasContent = text.trim() !== "" || attachments.items.length > 0;
+  const hasContent = poll ? text.trim() !== "" && pollReady(poll) : text.trim() !== "" || attachments.items.length > 0;
   const canPost = hasContent && !over && !attachments.uploading && !attachments.failed && !create_.isPending;
 
   if (!account.emailVerified) {
@@ -100,7 +104,13 @@ export function Composer({
         e.preventDefault();
         if (!canPost) return;
         const media = attachments.items.map((a) => ({ mediaId: a.mediaId!, altText: a.alt }));
-        create_.mutate({ text, inReplyToTweetId, media, quoteTweetId: quoteTweet?.id ?? 0n });
+        create_.mutate({
+          text,
+          inReplyToTweetId,
+          media,
+          quoteTweetId: quoteTweet?.id ?? 0n,
+          poll: poll ? { options: poll.options.map((o) => o.trim()), durationMinutes: poll.durationMinutes } : undefined,
+        });
       }}
     >
       <Avatar src={profile.avatarUrl} name={profile.displayName || profile.handle} />
@@ -116,6 +126,7 @@ export function Composer({
           className="field-sizing-content min-h-12 w-full resize-none bg-transparent py-2 text-body-lg placeholder:text-muted-foreground focus-visible:outline-none"
         />
         <AttachmentList attachments={attachments} disabled={create_.isPending} />
+        {poll && <PollEditor poll={poll} onChange={setPoll} onRemove={() => setPoll(null)} disabled={create_.isPending} />}
         {quoteTweet && <QuotedTweet tweet={quoteTweet} author={quoteAuthor} static className="mt-0" />}
         {attachments.notice && <FormError>{attachments.notice}</FormError>}
         {attachments.failed && <FormError>有檔案上傳失敗，請移除後再試一次。</FormError>}
@@ -125,7 +136,8 @@ export function Composer({
           </FormError>
         )}
         <div className="flex items-center gap-3 border-t pt-2">
-          <AddImagesButton attachments={attachments} disabled={create_.isPending} />
+          <AddImagesButton attachments={attachments} disabled={create_.isPending || !!poll} />
+          <AddPollButton onClick={() => setPoll(emptyPoll())} disabled={create_.isPending || !!poll || attachments.items.length > 0} />
           <span className="flex-1" />
           {len > 0 && (
             <span className={cn("text-caption tabular-nums", over ? "text-destructive" : "text-muted-foreground")}>

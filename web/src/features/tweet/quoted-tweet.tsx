@@ -10,6 +10,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { fullTime, shortTime, tweetHref } from "@/features/tweet/format";
 import { TweetMedia } from "@/features/tweet/tweet-media";
 import { TweetText } from "@/features/tweet/tweet-text";
+import { pollTimeLeft } from "@/features/poll/tweet-poll";
 import { useAuthors } from "@/features/tweet/use-authors";
 
 /**
@@ -63,6 +64,11 @@ export function QuotedTweet({
           </Link>
         </header>
         <TweetText text={tweet.text} mentions={tweet.mentions} hashtags={tweet.hashtags} className="mt-1 line-clamp-6" />
+        {tweet.poll && (
+          <p className="mt-1 text-body-sm text-muted-foreground">
+            投票 · {tweet.poll.totalVotes.toString()} 票 · {pollTimeLeft(tweet.poll)}
+          </p>
+        )}
       </div>
       <TweetMedia media={tweet.media} className="mt-2 rounded-none border-x-0 border-b-0" />
       {tweet.media.length === 0 && <div className="h-2.5" />}

@@ -27,6 +27,7 @@ import { TweetCard, TweetSkeleton } from "@/features/tweet/tweet-card";
 import { TweetMedia } from "@/features/tweet/tweet-media";
 import { QuotedTweet } from "@/features/tweet/quoted-tweet";
 import { TweetText } from "@/features/tweet/tweet-text";
+import { TweetPoll } from "@/features/poll/tweet-poll";
 import { useAuthors } from "@/features/tweet/use-authors";
 
 /**
@@ -141,6 +142,7 @@ function TweetDetail({ tweet: original, author, onReply }: { tweet: Tweet; autho
       </div>
       <TweetText text={tweet.text} mentions={tweet.mentions} hashtags={tweet.hashtags} className="mt-3 text-body-lg" />
       <TweetMedia media={tweet.media} />
+      <TweetPoll tweet={tweet} />
       {tweet.quotedTweetId !== 0n && <QuotedTweet tweet={tweet.quotedTweet} />}
       <p className="mt-3 flex gap-2 text-body text-muted-foreground">
         <time>{fullTime(tweet.createTime)}</time>
