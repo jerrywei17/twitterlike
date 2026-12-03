@@ -26,6 +26,7 @@ func TestValidateHandle(t *testing.T) {
 		"愛麗絲愛麗絲":           ReasonInvalid,
 		"Admin":            ReasonReserved,
 		"settings":         ReasonReserved,
+		"lists":            ReasonReserved,
 		"TwitterLikeNews":  ReasonReserved,
 	}
 	for h, want := range tests {
