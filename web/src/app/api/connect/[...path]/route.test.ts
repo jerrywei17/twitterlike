@@ -11,13 +11,26 @@ const { POST } = await import("@/app/api/connect/[...path]/route");
 const ORIGIN = "http://localhost:3000";
 const PROC = "twitterlike.timeline.v1.TimelineService/GetHomeTimeline";
 
-function call(path: string, init: { origin?: string | null; contentType?: string; cookie?: string; body?: string; xff?: string } = {}) {
-  const headers = new Headers({ "content-type": init.contentType ?? "application/json" });
+function call(
+  path: string,
+  init: {
+    origin?: string | null;
+    contentType?: string;
+    cookie?: string;
+    body?: string;
+    xff?: string;
+    host?: string;
+    forwardedHost?: string;
+    url?: string;
+  } = {},
+) {
+  const headers = new Headers({ "content-type": init.contentType ?? "application/json", host: init.host ?? "localhost:3000" });
+  if (init.forwardedHost) headers.set("x-forwarded-host", init.forwardedHost);
   if (init.origin !== null) headers.set("origin", init.origin ?? ORIGIN);
   if (init.cookie) headers.set("cookie", init.cookie);
   if (init.xff) headers.set("x-forwarded-for", init.xff);
   headers.set("x-not-forwarded", "secret");
-  const req = new NextRequest(`${ORIGIN}/api/connect/${path}`, { method: "POST", headers, body: init.body ?? "{}" });
+  const req = new NextRequest(`${init.url ?? ORIGIN}/api/connect/${path}`, { method: "POST", headers, body: init.body ?? "{}" });
   return POST(req, { params: Promise.resolve({ path: path.split("/") }) });
 }
 
@@ -54,6 +67,18 @@ describe("請求檢查", () => {
     expect((await call(PROC, { origin: "https://evil.example" })).status).toBe(403);
     expect((await call(PROC, { origin: null })).status).toBe(403);
     expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it("容器中監聽位址（0.0.0.0）與使用者看到的網址不同：以 Host 比對", async () => {
+    // standalone server 的 req.url 是監聽位址，不是瀏覽器連到的網址
+    expect((await call(PROC, { url: "http://0.0.0.0:3000" })).status).toBe(200);
+    expect((await call(PROC, { url: "http://0.0.0.0:3000", origin: "http://0.0.0.0:3000" })).status).toBe(403);
+  });
+
+  it("經 ingress 時以 X-Forwarded-Host 比對", async () => {
+    const behindProxy = { url: "http://0.0.0.0:3000", host: "web.default.svc:3000", forwardedHost: "twitterlike.example" };
+    expect((await call(PROC, { ...behindProxy, origin: "https://twitterlike.example" })).status).toBe(200);
+    expect((await call(PROC, { ...behindProxy, origin: "https://evil.example" })).status).toBe(403);
   });
 
   it("不支援的 content-type：415（避免表單送出的簡單請求繞過 CORS）", async () => {

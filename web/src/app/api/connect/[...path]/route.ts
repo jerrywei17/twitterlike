@@ -37,8 +37,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/connect/[..
   if (TOKEN_METHODS.has(procedure)) return connectError(404, "not_found", "procedure not available via this endpoint");
 
   // CSRF：只接受同源請求（cookie 另設 SameSite=Lax）。
-  const origin = req.headers.get("origin");
-  if (origin !== req.nextUrl.origin) return connectError(403, "permission_denied", "cross-origin request");
+  if (!isSameOrigin(req)) return connectError(403, "permission_denied", "cross-origin request");
   const contentType = req.headers.get("content-type") ?? "";
   if (!contentType.startsWith("application/json") && !contentType.startsWith("application/proto")) {
     return connectError(415, "invalid_argument", "unsupported content-type");
@@ -103,6 +102,24 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/connect/[..
   const res = new NextResponse(upstream.body, { status: upstream.status, headers: resHeaders });
   cookieUpdate?.(res);
   return res;
+}
+
+/**
+ * 請求的 Origin 是否就是瀏覽器連到的這個網站。
+ * 不能用 req.nextUrl.origin：容器中（standalone、HOSTNAME=0.0.0.0）它是監聽位址 http://0.0.0.0:3000，不是使用者看到的網址。
+ * 改以 Host（經 ingress 時為 X-Forwarded-Host）比對。跨站頁面無法在請求中自訂這些 header（需要 CORS preflight，這裡不允許）。
+ */
+function isSameOrigin(req: NextRequest): boolean {
+  const origin = req.headers.get("origin");
+  if (!origin) return false;
+  let originHost: string;
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    return false;
+  }
+  const host = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || req.headers.get("host");
+  return !!host && originHost === host;
 }
 
 /** 使用者的來源 IP 鏈：沿用前面代理（LB / ingress）給的 X-Forwarded-For。gateway 依 TrustedProxyHops 取出使用者 IP。 */

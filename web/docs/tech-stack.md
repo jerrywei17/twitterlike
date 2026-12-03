@@ -152,7 +152,7 @@ web/
 │  │  └─ ui/                    # 基礎元件（shadcn/ui 風格）
 │  └─ styles/tokens.css         # design-tokens 產物，不手改
 ├─ e2e/                         # Playwright
-├─ Dockerfile                   # （規劃中）
+├─ Dockerfile                   # standalone + distroless（見 README）
 └─ docs/
    └─ tech-stack.md             # 本文件
 ```

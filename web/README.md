@@ -42,3 +42,16 @@ GOOGLE_CLIENT_ID=e2e-web.apps.googleusercontent.com pnpm start
 ```
 
 未設定時 `e2e/google.spec.ts` 會自動跳過。
+
+## 容器映像
+
+```bash
+docker build -t twitterlike/web:dev .
+docker run -p 3000:3000 -e GATEWAY_INTERNAL_URL=http://<gateway>:8080 twitterlike/web:dev
+```
+
+- Next.js `output: "standalone"`，執行於 distroless（nonroot，無 shell）。映像約 180 MB。
+- 設定全部在執行期以環境變數提供：`GATEWAY_INTERNAL_URL`、`GOOGLE_CLIENT_ID`（選填）。同一個映像部署到各環境。
+- 存活檢查：`GET /api/healthz`（不呼叫 gateway）。
+- 經 ingress 時須保留 `Host` 或設定 `X-Forwarded-Host`：`/api/connect` 以它比對請求的 `Origin`（防 CSRF）。
+- WSL + Docker Desktop 本機測試時，容器連不到 WSL 的 `localhost`，`GATEWAY_INTERNAL_URL` 請用 WSL 的 IP（`hostname -I`）。
