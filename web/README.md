@@ -44,6 +44,7 @@ backend 需啟動 `make run-media`。頭像網址由後端的 `MEDIA_PUBLIC_BASE
 `/search?q=…`（使用者分頁加 `&f=users`）：導覽列的「搜尋」進入，未登入也可使用。貼文用 `TweetService.SearchTweets`
 （每個以空白分隔的詞都要出現，最新在前），使用者用 `UserService.SearchUsers`（handle 或顯示名稱，可帶 @）。
 結果只在瀏覽器取得、不給搜尋引擎收錄（`src/features/search/`）。
+貼文中的 #標籤（`Tweet.hashtags`）連到 `/search?q=%23標籤`，後端以標籤完全相符搜尋（不分大小寫）。
 
 ### Google 登入
 

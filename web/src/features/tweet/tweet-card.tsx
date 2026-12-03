@@ -92,7 +92,7 @@ export function TweetCard({
               <TweetMenu tweet={shown} authorHandle={shownAuthor.handle} />
             </div>
           </header>
-          <TweetText text={shown.text} mentions={shown.mentions} />
+          <TweetText text={shown.text} mentions={shown.mentions} hashtags={shown.hashtags} />
           <TweetMedia media={shown.media} />
           <TweetActions tweet={shown} replyHref={href} />
         </div>

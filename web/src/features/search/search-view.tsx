@@ -61,7 +61,7 @@ const tabs: { key: SearchTab; label: string }[] = [
 /** 搜尋結果：上方切換貼文／使用者。 */
 export function SearchResults() {
   const { q, tab } = useSearchState();
-  if (!q) return <Hint title="搜尋 twitterlike" body="輸入關鍵字搜尋貼文，或以名稱、@帳號搜尋使用者。" />;
+  if (!q) return <Hint title="搜尋 twitterlike" body="輸入關鍵字搜尋貼文、以 #標籤 找同主題的貼文，或以名稱、@帳號搜尋使用者。" />;
   return (
     <>
       <LinkTabs label="搜尋結果" current={tab} tabs={tabs.map((t) => ({ ...t, href: searchHref(q, t.key) }))} />

@@ -134,7 +134,7 @@ function TweetDetail({ tweet, author, onReply }: { tweet: Tweet; author: Profile
           <TweetMenu tweet={tweet} authorHandle={author.handle} />
         </div>
       </div>
-      <TweetText text={tweet.text} mentions={tweet.mentions} className="mt-3 text-body-lg" />
+      <TweetText text={tweet.text} mentions={tweet.mentions} hashtags={tweet.hashtags} className="mt-3 text-body-lg" />
       <TweetMedia media={tweet.media} />
       <p className="mt-3 text-body text-muted-foreground">
         <time>{fullTime(tweet.createTime)}</time>

@@ -55,3 +55,29 @@ test("搜尋貼文與使用者；未登入也能搜尋", async ({ page, browser 
   await expect(guest.getByText(`找不到「${kw}」的相關使用者`)).toBeVisible();
   await guest.context().close();
 });
+
+test("#標籤：連到搜尋頁，只找完全相符的標籤", async ({ page }, testInfo) => {
+  await signUp(page, testInfo, "tag");
+  const tag = `標籤${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  const longer = `今天也是 #${tag}more 的一天`;
+  const exact = `分享 #${tag.toUpperCase()} 心得`;
+  for (const text of [longer, exact]) {
+    await page.getByLabel("貼文內容").fill(text);
+    await page.getByRole("button", { name: "發佈" }).click();
+    await expect(visible(page.locator("article").filter({ hasText: text }))).toHaveCount(1);
+  }
+
+  // 點貼文中的標籤：進入搜尋頁，不會打開貼文
+  const card = visible(page.locator("article").filter({ hasText: exact }));
+  await card.getByRole("link", { name: `#${tag.toUpperCase()}` }).click();
+  await expect(page).toHaveURL(/\/search\?q=%23/);
+  await expect(page.getByRole("searchbox", { name: "搜尋" })).toHaveValue(`#${tag.toUpperCase()}`);
+  await expect(visible(page.locator("article").filter({ hasText: exact }))).toHaveCount(1);
+  await expect(visible(page.locator("article").filter({ hasText: longer }))).toHaveCount(0);
+
+  // 不分大小寫；不帶 # 時是一般文字搜尋，兩則都找得到
+  const box = page.getByRole("searchbox", { name: "搜尋" });
+  await box.fill(tag);
+  await box.press("Enter");
+  await expect(visible(page.locator("article"))).toHaveCount(2);
+});

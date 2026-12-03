@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { MentionSchema } from "@/gen/twitterlike/tweet/v1/tweet_pb";
+import { HashtagSchema, MentionSchema } from "@/gen/twitterlike/tweet/v1/tweet_pb";
 import { TweetText } from "@/features/tweet/tweet-text";
 
 const mention = (start: number, end: number) => create(MentionSchema, { userId: 1n, start, end });
@@ -28,6 +28,19 @@ describe("TweetText", () => {
     expect(html.match(/<a /g)).toHaveLength(2);
     expect(html).toContain('href="/a1"');
     expect(html).toContain('href="/b2"');
+  });
+
+  it("#標籤 連到搜尋頁，與 @提及 混合時依位置排列", () => {
+    const tag = (t: string, start: number) => create(HashtagSchema, { tag: t, start, end: start + Array.from(t).length + 1 });
+    const html = renderToStaticMarkup(
+      <TweetText text="😀 #台灣 @bob #Go" mentions={[mention(6, 10)]} hashtags={[tag("Go", 11), tag("台灣", 2)]} />,
+    );
+    const links = [...html.matchAll(/href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]);
+    expect(links).toEqual([
+      [`/search?q=%23${encodeURIComponent("台灣")}`, "#台灣"],
+      ["/bob", "@bob"],
+      ["/search?q=%23Go", "#Go"],
+    ]);
   });
 
   it("內文會被跳脫，不會插入 HTML", () => {
