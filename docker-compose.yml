@@ -39,9 +39,9 @@ services:
     ports:
       - "${KAFKA_PORT:-9092}:9092"
 
+  # 官方 MinIO 映像已不再發布；這是 Bitnami 凍結的舊版建置，鎖定版本（與 dropboxlike 相同）。只用於本機開發。
   minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
+    image: bitnamilegacy/minio:2025.7.23-debian-12-r5
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
@@ -49,7 +49,12 @@ services:
       - "${MINIO_API_PORT:-9000}:9000"
       - "${MINIO_CONSOLE_PORT:-9001}:9001"
     volumes:
-      - minio-data:/data
+      - minio-data:/bitnami/minio/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
   # 本機寄信測試：攔截所有 SMTP 信件，網頁介面 http://localhost:8025
   mailpit:
