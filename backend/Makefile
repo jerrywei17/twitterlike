@@ -1,6 +1,6 @@
 SERVICES := $(notdir $(wildcard services/*))
 
-.PHONY: generate lint test test-short build docker db-create run-tweet run-auth run-user run-graph run-timeline run-fanout run-notification run-media run-dm run-gateway check-generated
+.PHONY: generate lint test test-short build docker db-create run-tweet run-auth run-user run-graph run-timeline run-fanout run-notification run-media run-dm run-moderation run-gateway check-generated authctl
 
 ## 程式碼產生（產物 commit 進 repo）
 generate:
@@ -54,8 +54,14 @@ run-auth:
 	JWT_SIGNING_KEY=$(DEV_JWT_SIGNING_KEY) JWT_KEY_ID=dev-1 MAIL_MODE=smtp SMTP_ADDR=localhost:1025 \
 	go run ./services/auth/cmd/auth
 
+run-moderation:
+	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/moderation?sslmode=disable \
+	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8090 KAFKA_AUTO_CREATE_TOPICS=true \
+	AUTH_URL=http://localhost:8082 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 \
+	go run ./services/moderation/cmd/moderation
+
 run-gateway:
-	AUTH_URL=http://localhost:8082 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 GRAPH_URL=http://localhost:8084 TIMELINE_URL=http://localhost:8085 NOTIFICATION_URL=http://localhost:8087 MEDIA_URL=http://localhost:8088 DM_URL=http://localhost:8089 \
+	AUTH_URL=http://localhost:8082 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 GRAPH_URL=http://localhost:8084 TIMELINE_URL=http://localhost:8085 NOTIFICATION_URL=http://localhost:8087 MEDIA_URL=http://localhost:8088 DM_URL=http://localhost:8089 MODERATION_URL=http://localhost:8090 \
 	LOG_FORMAT=text HTTP_ADDR=:8080 CORS_ALLOWED_ORIGINS=http://localhost:3000 \
 	go run ./services/gateway/cmd/gateway
 
@@ -96,3 +102,8 @@ run-media:
 	S3_ENDPOINT=http://localhost:9000 S3_ACCESS_KEY=minioadmin S3_SECRET_KEY=minioadmin S3_ENSURE_BUCKET=true \
 	MEDIA_PUBLIC_BASE_URL=http://localhost:9000/media \
 	go run ./services/media/cmd/media
+
+# 指定／取消管理者：make authctl ARGS="admin grant someone@example.com"
+authctl:
+	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/auth?sslmode=disable \
+	go run ./services/auth/cmd/authctl $(ARGS)

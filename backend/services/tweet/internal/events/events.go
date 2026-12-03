@@ -49,6 +49,20 @@ func Handlers(svc *service.Service) map[string]consumer.Handler {
 			}
 			return svc.SetProtected(ctx, ev.GetUserId(), ev.GetProtected())
 		},
+		string(proto.MessageName(&eventsv1.AccountSuspended{})): func(ctx context.Context, e consumer.Event) error {
+			var ev eventsv1.AccountSuspended
+			if err := proto.Unmarshal(e.Payload, &ev); err != nil {
+				return consumer.Permanent(fmt.Errorf("decode AccountSuspended: %w", err))
+			}
+			return svc.SetSuspended(ctx, ev.GetUserId(), true)
+		},
+		string(proto.MessageName(&eventsv1.AccountUnsuspended{})): func(ctx context.Context, e consumer.Event) error {
+			var ev eventsv1.AccountUnsuspended
+			if err := proto.Unmarshal(e.Payload, &ev); err != nil {
+				return consumer.Permanent(fmt.Errorf("decode AccountUnsuspended: %w", err))
+			}
+			return svc.SetSuspended(ctx, ev.GetUserId(), false)
+		},
 		string(proto.MessageName(&eventsv1.UserUnblocked{})): func(ctx context.Context, e consumer.Event) error {
 			var ev eventsv1.UserUnblocked
 			if err := proto.Unmarshal(e.Payload, &ev); err != nil {

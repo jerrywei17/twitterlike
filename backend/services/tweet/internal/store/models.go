@@ -72,6 +72,10 @@ type ProtectedUser struct {
 	UserID int64
 }
 
+type SuspendedUser struct {
+	UserID int64
+}
+
 type Tweet struct {
 	ID               int64
 	AuthorID         int64

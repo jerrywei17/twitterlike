@@ -349,7 +349,7 @@ func (s *Service) LinkGoogle(ctx context.Context, userID int64, idToken, nonce s
 	if err != nil {
 		return "", time.Time{}, err
 	}
-	return s.issuer.Issue(userID, true)
+	return s.accessToken(ctx, store.New(s.pool), userID, true)
 }
 
 func (s *Service) verifyGoogle(ctx context.Context, idToken, nonce string) (google.Claims, error) {
@@ -460,7 +460,7 @@ func (s *Service) DeleteExpired(ctx context.Context) (int64, error) {
 
 // issue 簽發 access token 並建立 refresh token。familyID 為 0 時開新 family（新登入）。
 func (s *Service) issue(ctx context.Context, q *store.Queries, userID, familyID int64, emailVerified bool) (Tokens, error) {
-	access, accessExp, err := s.issuer.Issue(userID, emailVerified)
+	access, accessExp, err := s.accessToken(ctx, q, userID, emailVerified)
 	if err != nil {
 		return Tokens{}, err
 	}

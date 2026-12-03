@@ -70,6 +70,8 @@ message Profile {
   string website = 9;
   // 個人頁封面圖（3:1），可能為空字串。
   string banner_url = 10;
+  // 帳號已被停權（貼文不會顯示）。
+  bool suspended = 11;
 }
 
 message GetMeRequest {}

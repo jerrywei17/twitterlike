@@ -171,6 +171,7 @@ func toProto(p store.Profile) *userv1.Profile {
 		Location:    p.Location,
 		Website:     p.Website,
 		BannerUrl:   p.BannerUrl,
+		Suspended:   p.Suspended,
 	}
 }
 

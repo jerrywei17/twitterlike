@@ -110,6 +110,17 @@ func (q *Queries) CreateRefreshToken(ctx context.Context, arg CreateRefreshToken
 	return err
 }
 
+const credentialExists = `-- name: CredentialExists :one
+SELECT EXISTS (SELECT 1 FROM credentials WHERE user_id = $1)
+`
+
+func (q *Queries) CredentialExists(ctx context.Context, userID int64) (bool, error) {
+	row := q.db.QueryRow(ctx, credentialExists, userID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const deleteCredentials = `-- name: DeleteCredentials :exec
 DELETE FROM credentials WHERE user_id = ANY($1::BIGINT[])
 `
@@ -188,6 +199,22 @@ DELETE FROM refresh_tokens WHERE user_id = ANY($1::BIGINT[])
 func (q *Queries) DeleteRefreshTokensForUsers(ctx context.Context, userIds []int64) error {
 	_, err := q.db.Exec(ctx, deleteRefreshTokensForUsers, userIds)
 	return err
+}
+
+const getAccessFlags = `-- name: GetAccessFlags :one
+SELECT is_admin, suspended_at FROM credentials WHERE user_id = $1
+`
+
+type GetAccessFlagsRow struct {
+	IsAdmin     bool
+	SuspendedAt pgtype.Timestamptz
+}
+
+func (q *Queries) GetAccessFlags(ctx context.Context, userID int64) (GetAccessFlagsRow, error) {
+	row := q.db.QueryRow(ctx, getAccessFlags, userID)
+	var i GetAccessFlagsRow
+	err := row.Scan(&i.IsAdmin, &i.SuspendedAt)
+	return i, err
 }
 
 const getCredentialByEmail = `-- name: GetCredentialByEmail :one
@@ -542,6 +569,23 @@ func (q *Queries) RevokeRefreshTokenFamily(ctx context.Context, arg RevokeRefres
 	return result.RowsAffected(), nil
 }
 
+const setAdminByEmail = `-- name: SetAdminByEmail :execrows
+UPDATE credentials SET is_admin = $1 WHERE email = $2
+`
+
+type SetAdminByEmailParams struct {
+	IsAdmin bool
+	Email   string
+}
+
+func (q *Queries) SetAdminByEmail(ctx context.Context, arg SetAdminByEmailParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setAdminByEmail, arg.IsAdmin, arg.Email)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setPasswordAndVerifyEmail = `-- name: SetPasswordAndVerifyEmail :exec
 UPDATE credentials
 SET password_hash = $2, email_verified = true
@@ -556,6 +600,36 @@ type SetPasswordAndVerifyEmailParams struct {
 func (q *Queries) SetPasswordAndVerifyEmail(ctx context.Context, arg SetPasswordAndVerifyEmailParams) error {
 	_, err := q.db.Exec(ctx, setPasswordAndVerifyEmail, arg.UserID, arg.PasswordHash)
 	return err
+}
+
+const suspendCredential = `-- name: SuspendCredential :execrows
+UPDATE credentials SET suspended_at = $1 WHERE user_id = $2 AND suspended_at IS NULL
+`
+
+type SuspendCredentialParams struct {
+	SuspendedAt pgtype.Timestamptz
+	UserID      int64
+}
+
+// 只在尚未停權時更新（回傳 0 表示已停權或帳號不存在）。
+func (q *Queries) SuspendCredential(ctx context.Context, arg SuspendCredentialParams) (int64, error) {
+	result, err := q.db.Exec(ctx, suspendCredential, arg.SuspendedAt, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const unsuspendCredential = `-- name: UnsuspendCredential :execrows
+UPDATE credentials SET suspended_at = NULL WHERE user_id = $1 AND suspended_at IS NOT NULL
+`
+
+func (q *Queries) UnsuspendCredential(ctx context.Context, userID int64) (int64, error) {
+	result, err := q.db.Exec(ctx, unsuspendCredential, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const upsertEmailVerification = `-- name: UpsertEmailVerification :exec

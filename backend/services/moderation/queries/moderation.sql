@@ -1,0 +1,66 @@
+-- name: UpsertOpenCase :one
+-- 未處理的案件已存在時更新最近被檢舉的時間。
+INSERT INTO cases (id, tweet_id, user_id, tweet_text, status, last_report_at, sort_key, created_at)
+VALUES (@id, @tweet_id, @user_id, @tweet_text, 1, @now, @sort_key, @now)
+ON CONFLICT (tweet_id, user_id) WHERE status = 1
+DO UPDATE SET last_report_at = EXCLUDED.last_report_at, sort_key = EXCLUDED.sort_key
+RETURNING id;
+
+-- name: UpsertReport :exec
+INSERT INTO reports (id, case_id, reporter_id, reason, comment, created_at)
+VALUES (@id, @case_id, @reporter_id, @reason, @comment, @created_at)
+ON CONFLICT (case_id, reporter_id)
+DO UPDATE SET reason = EXCLUDED.reason, comment = EXCLUDED.comment, created_at = EXCLUDED.created_at;
+
+-- name: RecountReports :exec
+UPDATE cases SET report_count = (SELECT count(*) FROM reports WHERE case_id = @id) WHERE id = @id;
+
+-- name: ListCases :many
+SELECT * FROM cases
+WHERE status = @status AND sort_key < @before_key
+ORDER BY sort_key DESC
+LIMIT @max_rows;
+
+-- name: RecentReports :many
+-- 每個案件最新的 @per_case 筆檢舉。
+SELECT id, case_id, reporter_id, reason, comment, created_at FROM (
+    SELECT r.*, row_number() OVER (PARTITION BY r.case_id ORDER BY r.created_at DESC, r.id DESC) AS rn
+    FROM reports r
+    WHERE r.case_id = ANY(@case_ids::BIGINT[])
+) x
+WHERE rn <= @per_case::INT
+ORDER BY case_id, created_at DESC, id DESC;
+
+-- name: GetCase :one
+SELECT * FROM cases WHERE id = $1;
+
+-- name: LockCase :one
+SELECT * FROM cases WHERE id = $1 FOR UPDATE;
+
+-- name: ResolveCase :exec
+UPDATE cases
+SET status = 2, action = @action, resolved_by = @resolved_by, resolved_at = @resolved_at, sort_key = @sort_key
+WHERE id = @id;
+
+-- name: ResolveOpenCasesOfUser :execrows
+-- 停權時一併結案該帳號所有未處理的案件。
+UPDATE cases
+SET status = 2, action = @action, resolved_by = @resolved_by, resolved_at = @resolved_at, sort_key = @sort_key
+WHERE user_id = @user_id AND status = 1;
+
+-- name: InsertAction :exec
+INSERT INTO actions (id, admin_id, action, user_id, tweet_id, case_id, created_at)
+VALUES (@id, @admin_id, @action, @user_id, @tweet_id, @case_id, @created_at);
+
+-- name: DeleteCasesOfUser :exec
+DELETE FROM cases WHERE user_id = $1;
+
+-- name: DeleteReportsBy :many
+DELETE FROM reports WHERE reporter_id = $1 RETURNING case_id;
+
+-- name: RecountCases :exec
+UPDATE cases c SET report_count = (SELECT count(*) FROM reports r WHERE r.case_id = c.id)
+WHERE c.id = ANY(@ids::BIGINT[]);
+
+-- name: DeleteEmptyOpenCases :exec
+DELETE FROM cases WHERE id = ANY(@ids::BIGINT[]) AND status = 1 AND report_count = 0;

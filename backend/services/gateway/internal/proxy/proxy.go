@@ -162,8 +162,12 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				h.writeError(w, r, connect.NewError(connect.CodeUnauthenticated, errors.New("invalid access token")))
 				return
 			}
-			if route.Access == policy.Verified && !claims.EmailVerified {
+			if route.Access >= policy.Verified && !claims.EmailVerified {
 				h.writeError(w, r, emailNotVerifiedError())
+				return
+			}
+			if route.Access == policy.Admin && !claims.Admin {
+				h.writeError(w, r, connect.NewError(connect.CodePermissionDenied, errors.New("administrators only")))
 				return
 			}
 			userID = claims.UserID

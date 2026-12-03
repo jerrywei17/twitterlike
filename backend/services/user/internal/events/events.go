@@ -50,6 +50,26 @@ func Handlers(pool *pgxpool.Pool, svc *service.Service) map[string]consumer.Hand
 			})
 			return err
 		},
+		name(&eventsv1.AccountSuspended{}): func(ctx context.Context, e consumer.Event) error {
+			var ev eventsv1.AccountSuspended
+			if err := proto.Unmarshal(e.Payload, &ev); err != nil {
+				return consumer.Permanent(fmt.Errorf("decode AccountSuspended: %w", err))
+			}
+			_, err := inbox.Process(ctx, pool, ConsumerName, e.ID, func(tx pgx.Tx) error {
+				return svc.SetSuspended(ctx, tx, ev.GetUserId(), true)
+			})
+			return err
+		},
+		name(&eventsv1.AccountUnsuspended{}): func(ctx context.Context, e consumer.Event) error {
+			var ev eventsv1.AccountUnsuspended
+			if err := proto.Unmarshal(e.Payload, &ev); err != nil {
+				return consumer.Permanent(fmt.Errorf("decode AccountUnsuspended: %w", err))
+			}
+			_, err := inbox.Process(ctx, pool, ConsumerName, e.ID, func(tx pgx.Tx) error {
+				return svc.SetSuspended(ctx, tx, ev.GetUserId(), false)
+			})
+			return err
+		},
 		name(&eventsv1.UserDeleted{}): func(ctx context.Context, e consumer.Event) error {
 			var ev eventsv1.UserDeleted
 			if err := proto.Unmarshal(e.Payload, &ev); err != nil {

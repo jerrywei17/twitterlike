@@ -172,6 +172,14 @@ func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, r
 		for id := range prot {
 			hidden[id] = true
 		}
+		// 停權的帳號：對所有人隱藏
+		sus, err := q.SuspendedAmong(ctx, authors)
+		if err != nil {
+			return nil, fmt.Errorf("suspended among: %w", err)
+		}
+		for _, id := range sus {
+			hidden[id] = true
+		}
 	}
 
 	// 圖片：一般貼文與被轉推的原文（轉推列本身沒有圖片）。

@@ -83,10 +83,12 @@ type Claims struct {
 	jwt.RegisteredClaims
 	// email 是否已驗證（OIDC 標準 claim 名稱）。未驗證的帳號只能讀取。
 	EmailVerified bool `json:"email_verified"`
+	// 管理者；false 時省略。
+	Admin bool `json:"admin,omitempty"`
 }
 
 // Issue 簽發 access token，sub = userID。
-func (i *Issuer) Issue(userID int64, emailVerified bool) (string, time.Time, error) {
+func (i *Issuer) Issue(userID int64, emailVerified, admin bool) (string, time.Time, error) {
 	now := i.now()
 	exp := now.Add(i.ttl)
 	jti := make([]byte, 16)
@@ -104,6 +106,7 @@ func (i *Issuer) Issue(userID int64, emailVerified bool) (string, time.Time, err
 			ID:        base64.RawURLEncoding.EncodeToString(jti),
 		},
 		EmailVerified: emailVerified,
+		Admin:         admin,
 	})
 	t.Header["kid"] = i.signing.ID
 	s, err := t.SignedString(i.signing.PrivateKey)

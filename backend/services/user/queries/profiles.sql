@@ -47,7 +47,7 @@ RETURNING *;
 -- 搜尋：@pattern 為已跳脫的 '%term%'（小寫），@term 為小寫的原詞。依相符程度排序後以 offset 分頁。
 -- name: SearchProfiles :many
 SELECT * FROM profiles
-WHERE lower(handle) LIKE @pattern OR lower(display_name) LIKE @pattern
+WHERE (lower(handle) LIKE @pattern OR lower(display_name) LIKE @pattern) AND NOT suspended
 ORDER BY
     CASE
         WHEN lower(handle) = @term::TEXT THEN 0
@@ -60,6 +60,9 @@ LIMIT @max_rows OFFSET @skip;
 
 -- name: SetProtected :execrows
 UPDATE profiles SET protected = @protected WHERE user_id = @user_id;
+
+-- name: SetSuspended :execrows
+UPDATE profiles SET suspended = @suspended WHERE user_id = @user_id;
 
 -- name: SetBanner :one
 UPDATE profiles

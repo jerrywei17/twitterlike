@@ -53,7 +53,7 @@ func keysFromJWKS(t *testing.T, raw []byte) map[string]ed25519.PublicKey {
 
 func TestIssueVerifiableWithJWKS(t *testing.T) {
 	iss := newIssuer(t)
-	tok, exp, err := iss.Issue(12345, true)
+	tok, exp, err := iss.Issue(12345, true, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestIssueVerifiableWithJWKS(t *testing.T) {
 
 func TestTamperedTokenRejected(t *testing.T) {
 	iss := newIssuer(t)
-	tok, _, _ := iss.Issue(1, false)
+	tok, _, _ := iss.Issue(1, false, false)
 	raw, _ := iss.JWKS()
 	keys := keysFromJWKS(t, raw)
 

@@ -39,6 +39,7 @@ type Config struct {
 	NotificationURL string `env:"NOTIFICATION_URL,required"`
 	MediaURL        string `env:"MEDIA_URL,required"`
 	DMURL           string `env:"DM_URL,required"`
+	ModerationURL   string `env:"MODERATION_URL,required"`
 
 	// 預設為 AUTH_URL + /.well-known/jwks.json
 	JWKSURL     string `env:"JWKS_URL"`
@@ -89,6 +90,7 @@ func run() error {
 		policy.UpstreamNotification: cfg.NotificationURL,
 		policy.UpstreamMedia:        cfg.MediaURL,
 		policy.UpstreamDM:           cfg.DMURL,
+		policy.UpstreamModeration:   cfg.ModerationURL,
 	} {
 		u, err := url.Parse(raw)
 		if err != nil || u.Scheme == "" || u.Host == "" {

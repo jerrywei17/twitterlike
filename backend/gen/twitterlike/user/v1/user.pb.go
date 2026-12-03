@@ -40,7 +40,9 @@ type Profile struct {
 	// 個人網站（http 或 https 的完整網址），可能為空字串。
 	Website string `protobuf:"bytes,9,opt,name=website,proto3" json:"website,omitempty"`
 	// 個人頁封面圖（3:1），可能為空字串。
-	BannerUrl     string `protobuf:"bytes,10,opt,name=banner_url,json=bannerUrl,proto3" json:"banner_url,omitempty"`
+	BannerUrl string `protobuf:"bytes,10,opt,name=banner_url,json=bannerUrl,proto3" json:"banner_url,omitempty"`
+	// 帳號已被停權（貼文不會顯示）。
+	Suspended     bool `protobuf:"varint,11,opt,name=suspended,proto3" json:"suspended,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -143,6 +145,13 @@ func (x *Profile) GetBannerUrl() string {
 		return x.BannerUrl
 	}
 	return ""
+}
+
+func (x *Profile) GetSuspended() bool {
+	if x != nil {
+		return x.Suspended
+	}
+	return false
 }
 
 type GetMeRequest struct {
@@ -1339,7 +1348,7 @@ var File_twitterlike_user_v1_user_proto protoreflect.FileDescriptor
 
 const file_twitterlike_user_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x1etwitterlike/user/v1/user.proto\x12\x13twitterlike.user.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbe\x02\n" +
+	"\x1etwitterlike/user/v1/user.proto\x12\x13twitterlike.user.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xdc\x02\n" +
 	"\aProfile\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x16\n" +
 	"\x06handle\x18\x02 \x01(\tR\x06handle\x12!\n" +
@@ -1354,7 +1363,8 @@ const file_twitterlike_user_v1_user_proto_rawDesc = "" +
 	"\awebsite\x18\t \x01(\tR\awebsite\x12\x1d\n" +
 	"\n" +
 	"banner_url\x18\n" +
-	" \x01(\tR\tbannerUrl\"\x0e\n" +
+	" \x01(\tR\tbannerUrl\x12\x1c\n" +
+	"\tsuspended\x18\v \x01(\bR\tsuspended\"\x0e\n" +
 	"\fGetMeRequest\"G\n" +
 	"\rGetMeResponse\x126\n" +
 	"\aprofile\x18\x01 \x01(\v2\x1c.twitterlike.user.v1.ProfileR\aprofile\"\xc7\x01\n" +

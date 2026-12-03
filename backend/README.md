@@ -53,21 +53,23 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
       │                ├────────────────► notification :8087
       │                ├────────────────► media :8088 ──► S3（MinIO）
       │                ├────────────────► dm :8089 ──► graph、user（傳送時檢查）
+      │                ├────────────────► moderation :8090 ──► tweet（移除貼文）、auth（停權）
       │                └────────────────► timeline :8085 ──► Redis ◄── fanout（worker）
       │                                         │ hydrate：tweet、user、graph
       └── 上傳檔案（presigned POST）直接到 S3
-            auth / graph / tweet ── outbox ──► Kafka ──► user、graph、tweet、fanout、notification、media、dm
+            auth / graph / tweet ── outbox ──► Kafka ──► user、graph、tweet、fanout、notification、media、dm、moderation
 ```
 
 | 服務 | 職責 | 資料 | 發出事件 | 消費事件 |
 |---|---|---|---|---|
 | `gateway` | 對外唯一入口：驗證 JWT、轉發開放的 RPC、限流、CORS | Redis（限流） | — | — |
-| `auth` | 帳號、密碼、Google 登入、token、email 驗證、忘記密碼 | Postgres `auth` | `UserRegistered`、`UserDeleted` | — |
+| `auth` | 帳號、密碼、Google 登入、token、email 驗證、忘記密碼、管理者（`authctl`）與停權 | Postgres `auth` | `UserRegistered`、`UserDeleted`、`AccountSuspended`、`AccountUnsuspended` | — |
 | `user` | 公開個人檔案與 handle | Postgres `user` | — | auth、graph（受保護的標記） |
 | `graph` | 追蹤關係與追蹤數、封鎖、靜音、私人帳號與追蹤請求、列表（`ListService`） | Postgres `graph` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted`、`UserProtectionChanged` | auth |
 | `tweet` | 貼文、回覆、@提及、圖片、轉推、按讚、書籤、釘選、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetEdited`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料）、graph（封鎖） |
 | `notification` | 通知產生、列表、已讀狀態 | Postgres `notification` | — | auth、graph、tweet |
 | `dm` | 一對一私訊：對話、訊息、已讀狀態 | Postgres `dm` | — | auth（刪除帳號） |
+| `moderation` | 檢舉（合併成案件）與管理後台：移除貼文、停權 | Postgres `moderation` | — | auth（刪除帳號） |
 | `media` | 上傳（presigned POST）、圖片處理、公開網址 | Postgres `media`、S3 | — | auth、tweet（貼文圖片的使用與刪除） |
 | `timeline` | 首頁與列表 timeline 讀取（合併、重建、hydrate） | Redis | — | — |
 | `fanout` | 把貼文推入追蹤者的首頁（與 timeline 同目錄，獨立部署） | Redis | — | tweet、graph、auth |
@@ -118,6 +120,8 @@ make run-timeline   # :8085
 make run-fanout     # 健康檢查 :8086
 make run-notification # :8087
 make run-dm           # :8089
+make run-moderation   # :8090
+make authctl ARGS="admin grant you@example.com"  # 指定管理者（重新登入或換發 token 後生效）
 make run-media      # :8088（需要 MinIO；啟動時建立 bucket `media`，`avatars/`、`banners/`、`images/`、`videos/` 可公開讀取）
 make run-gateway    # :8080（對外入口；需先啟動上面的服務）
 

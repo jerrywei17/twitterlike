@@ -237,6 +237,16 @@ func (s *Service) Post(ctx context.Context, authorID int64, d Draft) (View, erro
 // Delete 刪除 callerID 自己的貼文，並發出 TweetDeleted。
 // 回覆保留；刪除原文時其轉推一併刪除（不個別發事件）；刪除轉推時原文的轉推數減一。
 func (s *Service) Delete(ctx context.Context, callerID, id int64) error {
+	return s.delete(ctx, callerID, id)
+}
+
+// Remove 是管理者移除貼文（不檢查作者），效果與作者刪除相同。
+func (s *Service) Remove(ctx context.Context, id int64) error {
+	return s.delete(ctx, 0, id)
+}
+
+// delete 刪除貼文；callerID 為 0 時不檢查作者。
+func (s *Service) delete(ctx context.Context, callerID, id int64) error {
 	eventID, err := s.ids.Next()
 	if err != nil {
 		return fmt.Errorf("generate event id: %w", err)
@@ -251,7 +261,7 @@ func (s *Service) Delete(ctx context.Context, callerID, id int64) error {
 		if err != nil {
 			return fmt.Errorf("get tweet: %w", err)
 		}
-		if t.AuthorID != callerID {
+		if callerID != 0 && t.AuthorID != callerID {
 			return ErrPermissionDenied
 		}
 		// 同時刪除兩次時，後到的交易在這裡讀不到列 → NOT_FOUND，不會重複扣計數。

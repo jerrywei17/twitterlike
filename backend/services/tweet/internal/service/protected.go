@@ -72,8 +72,13 @@ func (s *Service) hiddenProtected(ctx context.Context, q *store.Queries, viewer 
 // maxRelationshipsReq 是 graph GetRelationships 一次最多的 ID 數。
 const maxRelationshipsReq = 100
 
-// checkCanSee：author 是受保護的帳號且 viewer 看不到時回傳 ErrProtected。
+// checkCanSee：author 被停權時回傳 ErrNotFound；是受保護的帳號且 viewer 看不到時回傳 ErrProtected。
 func (s *Service) checkCanSee(ctx context.Context, q *store.Queries, viewer, author int64) error {
+	if sus, err := q.SuspendedAmong(ctx, []int64{author}); err != nil {
+		return fmt.Errorf("suspended among: %w", err)
+	} else if len(sus) > 0 {
+		return ErrNotFound
+	}
 	hidden, err := s.hiddenProtected(ctx, q, viewer, []int64{author})
 	if err != nil {
 		return err
@@ -120,6 +125,15 @@ func (s *Service) checkTweetVisible(ctx context.Context, q *store.Queries, viewe
 		return err
 	}
 	return s.checkCanSee(ctx, q, viewer, t.AuthorID)
+}
+
+// SetSuspended 維護 auth 停權帳號的副本（事件處理，冪等）。
+func (s *Service) SetSuspended(ctx context.Context, userID int64, suspended bool) error {
+	q := store.New(s.pool)
+	if suspended {
+		return q.InsertSuspended(ctx, userID)
+	}
+	return q.DeleteSuspended(ctx, userID)
 }
 
 // SetProtected 維護 graph 受保護帳號的副本（事件處理，冪等）。

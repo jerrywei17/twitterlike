@@ -25,6 +25,20 @@ message UserDeleted {
   UserDeletedReason reason = 4;
 }
 
+// 帳號被停權。user 服務標示個人檔案、tweet 服務隱藏其貼文。
+message AccountSuspended {
+  int64 event_id = 1;
+  int64 user_id = 2;
+  google.protobuf.Timestamp create_time = 3;
+}
+
+// 解除停權。
+message AccountUnsuspended {
+  int64 event_id = 1;
+  int64 user_id = 2;
+  google.protobuf.Timestamp create_time = 3;
+}
+
 enum UserDeletedReason {
   USER_DELETED_REASON_UNSPECIFIED = 0;
   // 註冊後超過期限仍未驗證 email，自動刪除。

@@ -63,6 +63,12 @@ const (
 	AuthServiceDeleteAccountProcedure = "/twitterlike.auth.v1.AuthService/DeleteAccount"
 	// AuthServiceGetAccountProcedure is the fully-qualified name of the AuthService's GetAccount RPC.
 	AuthServiceGetAccountProcedure = "/twitterlike.auth.v1.AuthService/GetAccount"
+	// AuthServiceSuspendAccountProcedure is the fully-qualified name of the AuthService's
+	// SuspendAccount RPC.
+	AuthServiceSuspendAccountProcedure = "/twitterlike.auth.v1.AuthService/SuspendAccount"
+	// AuthServiceUnsuspendAccountProcedure is the fully-qualified name of the AuthService's
+	// UnsuspendAccount RPC.
+	AuthServiceUnsuspendAccountProcedure = "/twitterlike.auth.v1.AuthService/UnsuspendAccount"
 )
 
 // AuthServiceClient is a client for the twitterlike.auth.v1.AuthService service.
@@ -108,6 +114,12 @@ type AuthServiceClient interface {
 	// 各服務刪除此使用者的資料並拒絕其後續寫入（尚未過期的 access token 也無法再寫入）。
 	DeleteAccount(context.Context, *v1.DeleteAccountRequest) (*v1.DeleteAccountResponse, error)
 	GetAccount(context.Context, *v1.GetAccountRequest) (*v1.GetAccountResponse, error)
+	// 內部服務用（moderation；gateway 不開放）：停權帳號。撤銷所有 refresh token，之後不能登入或換發 token
+	// （登入時回 PERMISSION_DENIED，ErrorInfo reason ACCOUNT_SUSPENDED），並發出 AccountSuspended。已停權時視為成功。
+	// 尚未過期的 access token 仍可使用到過期為止。帳號不存在：NOT_FOUND。
+	SuspendAccount(context.Context, *v1.SuspendAccountRequest) (*v1.SuspendAccountResponse, error)
+	// 內部服務用：解除停權，發出 AccountUnsuspended。未停權時視為成功。
+	UnsuspendAccount(context.Context, *v1.UnsuspendAccountRequest) (*v1.UnsuspendAccountResponse, error)
 }
 
 // NewAuthServiceClient constructs a client for the twitterlike.auth.v1.AuthService service. By
@@ -194,6 +206,20 @@ func NewAuthServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		suspendAccount: connect.NewClient[v1.SuspendAccountRequest, v1.SuspendAccountResponse](
+			httpClient,
+			baseURL+AuthServiceSuspendAccountProcedure,
+			connect.WithSchema(authServiceMethods.ByName("SuspendAccount")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
+		unsuspendAccount: connect.NewClient[v1.UnsuspendAccountRequest, v1.UnsuspendAccountResponse](
+			httpClient,
+			baseURL+AuthServiceUnsuspendAccountProcedure,
+			connect.WithSchema(authServiceMethods.ByName("UnsuspendAccount")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -211,6 +237,8 @@ type authServiceClient struct {
 	resetPassword         *connect.Client[v1.ResetPasswordRequest, v1.ResetPasswordResponse]
 	deleteAccount         *connect.Client[v1.DeleteAccountRequest, v1.DeleteAccountResponse]
 	getAccount            *connect.Client[v1.GetAccountRequest, v1.GetAccountResponse]
+	suspendAccount        *connect.Client[v1.SuspendAccountRequest, v1.SuspendAccountResponse]
+	unsuspendAccount      *connect.Client[v1.UnsuspendAccountRequest, v1.UnsuspendAccountResponse]
 }
 
 // Register calls twitterlike.auth.v1.AuthService.Register.
@@ -321,6 +349,24 @@ func (c *authServiceClient) GetAccount(ctx context.Context, req *v1.GetAccountRe
 	return nil, err
 }
 
+// SuspendAccount calls twitterlike.auth.v1.AuthService.SuspendAccount.
+func (c *authServiceClient) SuspendAccount(ctx context.Context, req *v1.SuspendAccountRequest) (*v1.SuspendAccountResponse, error) {
+	response, err := c.suspendAccount.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UnsuspendAccount calls twitterlike.auth.v1.AuthService.UnsuspendAccount.
+func (c *authServiceClient) UnsuspendAccount(ctx context.Context, req *v1.UnsuspendAccountRequest) (*v1.UnsuspendAccountResponse, error) {
+	response, err := c.unsuspendAccount.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // AuthServiceHandler is an implementation of the twitterlike.auth.v1.AuthService service.
 type AuthServiceHandler interface {
 	// 以 email + 密碼註冊，成功後直接登入。
@@ -364,6 +410,12 @@ type AuthServiceHandler interface {
 	// 各服務刪除此使用者的資料並拒絕其後續寫入（尚未過期的 access token 也無法再寫入）。
 	DeleteAccount(context.Context, *v1.DeleteAccountRequest) (*v1.DeleteAccountResponse, error)
 	GetAccount(context.Context, *v1.GetAccountRequest) (*v1.GetAccountResponse, error)
+	// 內部服務用（moderation；gateway 不開放）：停權帳號。撤銷所有 refresh token，之後不能登入或換發 token
+	// （登入時回 PERMISSION_DENIED，ErrorInfo reason ACCOUNT_SUSPENDED），並發出 AccountSuspended。已停權時視為成功。
+	// 尚未過期的 access token 仍可使用到過期為止。帳號不存在：NOT_FOUND。
+	SuspendAccount(context.Context, *v1.SuspendAccountRequest) (*v1.SuspendAccountResponse, error)
+	// 內部服務用：解除停權，發出 AccountUnsuspended。未停權時視為成功。
+	UnsuspendAccount(context.Context, *v1.UnsuspendAccountRequest) (*v1.UnsuspendAccountResponse, error)
 }
 
 // NewAuthServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -446,6 +498,20 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	authServiceSuspendAccountHandler := connect.NewUnaryHandlerSimple(
+		AuthServiceSuspendAccountProcedure,
+		svc.SuspendAccount,
+		connect.WithSchema(authServiceMethods.ByName("SuspendAccount")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
+	authServiceUnsuspendAccountHandler := connect.NewUnaryHandlerSimple(
+		AuthServiceUnsuspendAccountProcedure,
+		svc.UnsuspendAccount,
+		connect.WithSchema(authServiceMethods.ByName("UnsuspendAccount")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.auth.v1.AuthService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AuthServiceRegisterProcedure:
@@ -472,6 +538,10 @@ func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption
 			authServiceDeleteAccountHandler.ServeHTTP(w, r)
 		case AuthServiceGetAccountProcedure:
 			authServiceGetAccountHandler.ServeHTTP(w, r)
+		case AuthServiceSuspendAccountProcedure:
+			authServiceSuspendAccountHandler.ServeHTTP(w, r)
+		case AuthServiceUnsuspendAccountProcedure:
+			authServiceUnsuspendAccountHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -527,4 +597,12 @@ func (UnimplementedAuthServiceHandler) DeleteAccount(context.Context, *v1.Delete
 
 func (UnimplementedAuthServiceHandler) GetAccount(context.Context, *v1.GetAccountRequest) (*v1.GetAccountResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.auth.v1.AuthService.GetAccount is not implemented"))
+}
+
+func (UnimplementedAuthServiceHandler) SuspendAccount(context.Context, *v1.SuspendAccountRequest) (*v1.SuspendAccountResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.auth.v1.AuthService.SuspendAccount is not implemented"))
+}
+
+func (UnimplementedAuthServiceHandler) UnsuspendAccount(context.Context, *v1.UnsuspendAccountRequest) (*v1.UnsuspendAccountResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.auth.v1.AuthService.UnsuspendAccount is not implemented"))
 }

@@ -4,6 +4,7 @@ package handler
 import (
 	"context"
 	"errors"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -129,7 +130,23 @@ func (h *Handler) GetAccount(ctx context.Context, _ *authv1.GetAccountRequest) (
 		EmailVerified:   a.EmailVerified,
 		HasPassword:     a.HasPassword,
 		LinkedProviders: a.LinkedProviders,
+		Admin:           a.Admin,
 	}, nil
+}
+
+// SuspendAccount 與 UnsuspendAccount 是內部服務用（gateway 不開放）。
+func (h *Handler) SuspendAccount(ctx context.Context, req *authv1.SuspendAccountRequest) (*authv1.SuspendAccountResponse, error) {
+	if err := h.svc.Suspend(ctx, req.GetUserId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &authv1.SuspendAccountResponse{}, nil
+}
+
+func (h *Handler) UnsuspendAccount(ctx context.Context, req *authv1.UnsuspendAccountRequest) (*authv1.UnsuspendAccountResponse, error) {
+	if err := h.svc.Unsuspend(ctx, req.GetUserId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &authv1.UnsuspendAccountResponse{}, nil
 }
 
 // JWKS 提供 GET /.well-known/jwks.json，給 gateway 取得驗章公鑰。
@@ -168,6 +185,14 @@ func toConnectError(ctx context.Context, err error) error {
 		cerr := connect.NewError(connect.CodeResourceExhausted, err)
 		cerr.Meta().Set("Retry-After", strconv.Itoa(max(1, int(tooSoon.RetryAfter.Seconds()+0.999))))
 		return cerr
+	case errors.Is(err, service.ErrAccountSuspended):
+		cerr := connect.NewError(connect.CodePermissionDenied, err)
+		if d, derr := connect.NewErrorDetail(&errdetails.ErrorInfo{Reason: "ACCOUNT_SUSPENDED", Domain: "twitterlike"}); derr == nil {
+			cerr.AddDetail(d)
+		}
+		return cerr
+	case errors.Is(err, service.ErrAccountNotFound):
+		return connect.NewError(connect.CodeNotFound, err)
 	case errors.Is(err, service.ErrReauthFailed):
 		slog.InfoContext(ctx, "delete account re-authentication failed", "err", err)
 		return connect.NewError(connect.CodePermissionDenied, service.ErrReauthFailed)

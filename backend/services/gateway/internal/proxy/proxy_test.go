@@ -55,6 +55,8 @@ func (fakeVerifier) Verify(_ context.Context, tok string) (jwtauth.Claims, error
 		return jwtauth.Claims{UserID: 42, EmailVerified: true}, nil
 	case "unverified-7":
 		return jwtauth.Claims{UserID: 7}, nil
+	case "admin-1":
+		return jwtauth.Claims{UserID: 1, EmailVerified: true, Admin: true}, nil
 	}
 	return jwtauth.Claims{}, errors.New("bad token")
 }
@@ -387,5 +389,26 @@ func TestUnverifiedEmailIsReadOnly(t *testing.T) {
 		if !found {
 			t.Errorf("%s: missing ErrorInfo reason %s", name, ErrorReasonEmailNotVerified)
 		}
+	}
+}
+
+func TestAdminOnlyRoute(t *testing.T) {
+	e := newEnv(t, func(c *Config) {
+		// 把 GetTweet 當成管理者專用的路由
+		c.Routes[tweetv1connect.TweetServiceGetTweetProcedure] = policy.Route{Upstream: policy.UpstreamTweet, Access: policy.Admin, Rate: policy.RateRead}
+	})
+	for tok, want := range map[string]connect.Code{"good-42": connect.CodePermissionDenied, "unverified-7": connect.CodePermissionDenied, "": connect.CodeUnauthenticated} {
+		opts := []connect.ClientOption{}
+		if tok != "" {
+			opts = append(opts, withHeaders("Authorization", "Bearer "+tok))
+		}
+		_, err := e.client(opts...).GetTweet(context.Background(), &tweetv1.GetTweetRequest{Id: 1})
+		if connect.CodeOf(err) != want {
+			t.Errorf("token %q: err = %v, want %v", tok, err, want)
+		}
+	}
+	resp, err := e.client(withHeaders("Authorization", "Bearer admin-1")).GetTweet(context.Background(), &tweetv1.GetTweetRequest{Id: 1})
+	if err != nil || resp.GetTweet().GetAuthorId() != 1 {
+		t.Errorf("admin: %v, %v", resp, err)
 	}
 }

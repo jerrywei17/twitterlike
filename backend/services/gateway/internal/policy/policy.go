@@ -8,6 +8,7 @@ import (
 	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/list/v1/listv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/media/v1/mediav1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/moderation/v1/moderationv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/notification/v1/notificationv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/timeline/v1/timelinev1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
@@ -26,6 +27,8 @@ const (
 	Required
 	// Verified：必須登入且 email 已驗證。未驗證的帳號只能讀取，所有寫入操作都應使用此等級。
 	Verified
+	// Admin：必須是 email 已驗證的管理者（管理後台）。
+	Admin
 )
 
 // RateClass 是限流類別，額度見 ratelimit 套件。
@@ -47,6 +50,7 @@ const (
 	UpstreamNotification = "notification"
 	UpstreamMedia        = "media"
 	UpstreamDM           = "dm"
+	UpstreamModeration   = "moderation"
 )
 
 type Route struct {
@@ -168,6 +172,13 @@ func Routes() map[string]Route {
 		dmv1connect.DirectMessageServiceMarkConversationReadProcedure:       {UpstreamDM, Required, RateRead},
 		dmv1connect.DirectMessageServiceGetUnreadConversationCountProcedure: {UpstreamDM, Required, RateRead},
 		dmv1connect.DirectMessageServiceWatchInboxProcedure:                 {UpstreamDM, Required, RateRead},
+
+		// moderation（檢舉需要已驗證；其餘限管理者）
+		moderationv1connect.ModerationServiceReportTweetProcedure:       {UpstreamModeration, Verified, RateWrite},
+		moderationv1connect.ModerationServiceReportUserProcedure:        {UpstreamModeration, Verified, RateWrite},
+		moderationv1connect.ModerationServiceListReportCasesProcedure:   {UpstreamModeration, Admin, RateRead},
+		moderationv1connect.ModerationServiceResolveReportCaseProcedure: {UpstreamModeration, Admin, RateWrite},
+		moderationv1connect.ModerationServiceUnsuspendUserProcedure:     {UpstreamModeration, Admin, RateWrite},
 	}
 }
 

@@ -25,6 +25,10 @@ service TweetService {
   // 刪除自己的貼文。不存在：NOT_FOUND；不是作者：PERMISSION_DENIED。
   // 回覆不會一併刪除，其 in_reply_to_tweet_id 仍指向已刪除的貼文。
   rpc DeleteTweet(DeleteTweetRequest) returns (DeleteTweetResponse);
+  // 內部服務用（moderation；gateway 不開放）：管理者移除任何人的貼文，效果與作者刪除相同。不存在：NOT_FOUND。
+  rpc RemoveTweet(RemoveTweetRequest) returns (RemoveTweetResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
   // 編輯自己的貼文文字（需登入且 email 已驗證）：發文後 30 分鐘內、最多 5 次；轉推不能編輯，媒體、回覆與引用的對象不變。
   // 不是作者：PERMISSION_DENIED；超過時限或次數：FAILED_PRECONDITION，ErrorInfo reason 為 EDIT_WINDOW_CLOSED 或 EDIT_LIMIT_REACHED。
   rpc EditTweet(EditTweetRequest) returns (EditTweetResponse);
@@ -308,6 +312,12 @@ message DeleteTweetRequest {
 }
 
 message DeleteTweetResponse {}
+
+message RemoveTweetRequest {
+  int64 id = 1;
+}
+
+message RemoveTweetResponse {}
 
 message ListUserTweetsRequest {
   int64 user_id = 1;

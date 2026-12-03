@@ -113,11 +113,14 @@ type Claims struct {
 	UserID int64
 	// 未驗證 email 的帳號只能讀取；缺少此 claim 的舊 token 視為未驗證。
 	EmailVerified bool
+	// 管理者（管理後台的 API）。
+	Admin bool
 }
 
 type tokenClaims struct {
 	jwt.RegisteredClaims
 	EmailVerified bool `json:"email_verified"`
+	Admin         bool `json:"admin,omitempty"`
 }
 
 // Verify 驗證 token 並回傳其內容。
@@ -137,7 +140,7 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (Claims, error) {
 	if err != nil || id <= 0 {
 		return Claims{}, fmt.Errorf("%w: bad subject", ErrInvalidToken)
 	}
-	return Claims{UserID: id, EmailVerified: claims.EmailVerified}, nil
+	return Claims{UserID: id, EmailVerified: claims.EmailVerified, Admin: claims.Admin}, nil
 }
 
 func (v *Verifier) key(ctx context.Context, kid string) (ed25519.PublicKey, error) {

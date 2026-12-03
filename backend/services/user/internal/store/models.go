@@ -26,4 +26,5 @@ type Profile struct {
 	Location    string
 	Website     string
 	BannerUrl   string
+	Suspended   bool
 }

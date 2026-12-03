@@ -262,3 +262,12 @@ DELETE FROM protected_users WHERE user_id = $1;
 
 -- name: ProtectedAmong :many
 SELECT user_id FROM protected_users WHERE user_id = ANY(@user_ids::BIGINT[]);
+
+-- name: InsertSuspended :exec
+INSERT INTO suspended_users (user_id) VALUES ($1) ON CONFLICT DO NOTHING;
+
+-- name: DeleteSuspended :exec
+DELETE FROM suspended_users WHERE user_id = $1;
+
+-- name: SuspendedAmong :many
+SELECT user_id FROM suspended_users WHERE user_id = ANY(@user_ids::BIGINT[]);

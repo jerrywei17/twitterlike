@@ -75,6 +75,14 @@ func (s *Service) SetProtected(ctx context.Context, tx pgx.Tx, userID int64, pro
 	return nil
 }
 
+// SetSuspended 更新停權標記（auth 的 AccountSuspended／AccountUnsuspended）；個人檔案不存在時不動作。
+func (s *Service) SetSuspended(ctx context.Context, tx pgx.Tx, userID int64, suspended bool) error {
+	if _, err := store.New(tx).SetSuspended(ctx, store.SetSuspendedParams{UserID: userID, Suspended: suspended}); err != nil {
+		return fmt.Errorf("set suspended: %w", err)
+	}
+	return nil
+}
+
 // DeleteUser 刪除個人檔案（冪等）。
 func (s *Service) DeleteUser(ctx context.Context, tx pgx.Tx, userID int64) error {
 	return store.New(tx).DeleteProfile(ctx, userID)

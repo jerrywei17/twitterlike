@@ -143,3 +143,19 @@ DELETE FROM identities WHERE user_id = ANY(@user_ids::BIGINT[]);
 
 -- name: DeleteCredentials :exec
 DELETE FROM credentials WHERE user_id = ANY(@user_ids::BIGINT[]);
+
+-- name: GetAccessFlags :one
+SELECT is_admin, suspended_at FROM credentials WHERE user_id = $1;
+
+-- name: SetAdminByEmail :execrows
+UPDATE credentials SET is_admin = @is_admin WHERE email = @email;
+
+-- name: SuspendCredential :execrows
+-- 只在尚未停權時更新（回傳 0 表示已停權或帳號不存在）。
+UPDATE credentials SET suspended_at = @suspended_at WHERE user_id = @user_id AND suspended_at IS NULL;
+
+-- name: UnsuspendCredential :execrows
+UPDATE credentials SET suspended_at = NULL WHERE user_id = @user_id AND suspended_at IS NOT NULL;
+
+-- name: CredentialExists :one
+SELECT EXISTS (SELECT 1 FROM credentials WHERE user_id = $1);

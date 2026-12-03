@@ -16,6 +16,8 @@ type Credential struct {
 	PasswordHash  pgtype.Text
 	CreatedAt     time.Time
 	EmailVerified bool
+	IsAdmin       bool
+	SuspendedAt   pgtype.Timestamptz
 }
 
 type EmailVerification struct {

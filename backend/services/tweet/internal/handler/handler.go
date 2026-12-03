@@ -78,6 +78,14 @@ func (h *Handler) DeleteTweet(ctx context.Context, req *tweetv1.DeleteTweetReque
 	return &tweetv1.DeleteTweetResponse{}, nil
 }
 
+// RemoveTweet 是內部服務用（gateway 不開放）。
+func (h *Handler) RemoveTweet(ctx context.Context, req *tweetv1.RemoveTweetRequest) (*tweetv1.RemoveTweetResponse, error) {
+	if err := h.svc.Remove(ctx, req.GetId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.RemoveTweetResponse{}, nil
+}
+
 func (h *Handler) VotePoll(ctx context.Context, req *tweetv1.VotePollRequest) (*tweetv1.VotePollResponse, error) {
 	userID, err := authctx.RequireUserID(ctx)
 	if err != nil {

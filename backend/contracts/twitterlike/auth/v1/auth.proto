@@ -61,7 +61,29 @@ service AuthService {
   rpc GetAccount(GetAccountRequest) returns (GetAccountResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 內部服務用（moderation；gateway 不開放）：停權帳號。撤銷所有 refresh token，之後不能登入或換發 token
+  // （登入時回 PERMISSION_DENIED，ErrorInfo reason ACCOUNT_SUSPENDED），並發出 AccountSuspended。已停權時視為成功。
+  // 尚未過期的 access token 仍可使用到過期為止。帳號不存在：NOT_FOUND。
+  rpc SuspendAccount(SuspendAccountRequest) returns (SuspendAccountResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 內部服務用：解除停權，發出 AccountUnsuspended。未停權時視為成功。
+  rpc UnsuspendAccount(UnsuspendAccountRequest) returns (UnsuspendAccountResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
 }
+
+message SuspendAccountRequest {
+  int64 user_id = 1;
+}
+
+message SuspendAccountResponse {}
+
+message UnsuspendAccountRequest {
+  int64 user_id = 1;
+}
+
+message UnsuspendAccountResponse {}
 
 message TokenPair {
   string access_token = 1;
@@ -176,6 +198,8 @@ message GetAccountResponse {
   bool has_password = 4;
   // 已綁定的第三方登入，例如 "google"。
   repeated string linked_providers = 5;
+  // 是否為管理者（可以使用管理後台）。管理者由維運以 authctl 指定。
+  bool admin = 6;
 }
 
 message DeleteAccountRequest {

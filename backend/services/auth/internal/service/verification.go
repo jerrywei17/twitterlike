@@ -50,6 +50,7 @@ type Account struct {
 	EmailVerified   bool
 	HasPassword     bool
 	LinkedProviders []string
+	Admin           bool
 }
 
 // WithMailer 設定寄信方式。未設定時無法寄送驗證碼。
@@ -72,12 +73,17 @@ func (s *Service) GetAccount(ctx context.Context, userID int64) (Account, error)
 	if err != nil {
 		return Account{}, fmt.Errorf("list identities: %w", err)
 	}
+	flags, err := q.GetAccessFlags(ctx, userID)
+	if err != nil {
+		return Account{}, fmt.Errorf("get access flags: %w", err)
+	}
 	return Account{
 		UserID:          cred.UserID,
 		Email:           cred.Email,
 		EmailVerified:   cred.EmailVerified,
 		HasPassword:     cred.PasswordHash.Valid,
 		LinkedProviders: providers,
+		Admin:           flags.IsAdmin,
 	}, nil
 }
 
@@ -150,7 +156,7 @@ func (s *Service) VerifyEmail(ctx context.Context, userID int64, code string) (s
 	if err := s.verifyEmail(ctx, userID, code); err != nil {
 		return "", time.Time{}, err
 	}
-	return s.issuer.Issue(userID, true)
+	return s.accessToken(ctx, store.New(s.pool), userID, true)
 }
 
 func (s *Service) verifyEmail(ctx context.Context, userID int64, code string) error {

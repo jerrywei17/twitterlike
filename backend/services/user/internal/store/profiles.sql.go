@@ -16,7 +16,7 @@ const changeHandle = `-- name: ChangeHandle :one
 UPDATE profiles
 SET handle = $1, updated_at = $2
 WHERE user_id = $3
-RETURNING user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url
+RETURNING user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url, suspended
 `
 
 type ChangeHandleParams struct {
@@ -40,6 +40,7 @@ func (q *Queries) ChangeHandle(ctx context.Context, arg ChangeHandleParams) (Pro
 		&i.Location,
 		&i.Website,
 		&i.BannerUrl,
+		&i.Suspended,
 	)
 	return i, err
 }
@@ -82,7 +83,7 @@ func (q *Queries) DeleteProfile(ctx context.Context, userID int64) error {
 }
 
 const getProfile = `-- name: GetProfile :one
-SELECT user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url FROM profiles WHERE user_id = $1
+SELECT user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url, suspended FROM profiles WHERE user_id = $1
 `
 
 func (q *Queries) GetProfile(ctx context.Context, userID int64) (Profile, error) {
@@ -100,12 +101,13 @@ func (q *Queries) GetProfile(ctx context.Context, userID int64) (Profile, error)
 		&i.Location,
 		&i.Website,
 		&i.BannerUrl,
+		&i.Suspended,
 	)
 	return i, err
 }
 
 const getProfileByHandle = `-- name: GetProfileByHandle :one
-SELECT user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url FROM profiles WHERE lower(handle) = lower($1)
+SELECT user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url, suspended FROM profiles WHERE lower(handle) = lower($1)
 `
 
 func (q *Queries) GetProfileByHandle(ctx context.Context, handle string) (Profile, error) {
@@ -123,12 +125,13 @@ func (q *Queries) GetProfileByHandle(ctx context.Context, handle string) (Profil
 		&i.Location,
 		&i.Website,
 		&i.BannerUrl,
+		&i.Suspended,
 	)
 	return i, err
 }
 
 const getProfiles = `-- name: GetProfiles :many
-SELECT user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url FROM profiles WHERE user_id = ANY($1::BIGINT[])
+SELECT user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url, suspended FROM profiles WHERE user_id = ANY($1::BIGINT[])
 `
 
 func (q *Queries) GetProfiles(ctx context.Context, userIds []int64) ([]Profile, error) {
@@ -152,6 +155,7 @@ func (q *Queries) GetProfiles(ctx context.Context, userIds []int64) ([]Profile, 
 			&i.Location,
 			&i.Website,
 			&i.BannerUrl,
+			&i.Suspended,
 		); err != nil {
 			return nil, err
 		}
@@ -164,7 +168,7 @@ func (q *Queries) GetProfiles(ctx context.Context, userIds []int64) ([]Profile, 
 }
 
 const getProfilesByHandles = `-- name: GetProfilesByHandles :many
-SELECT user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url FROM profiles WHERE lower(handle) = ANY($1::TEXT[])
+SELECT user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url, suspended FROM profiles WHERE lower(handle) = ANY($1::TEXT[])
 `
 
 // 使用 profiles_handle_lower_idx。
@@ -189,6 +193,7 @@ func (q *Queries) GetProfilesByHandles(ctx context.Context, handles []string) ([
 			&i.Location,
 			&i.Website,
 			&i.BannerUrl,
+			&i.Suspended,
 		); err != nil {
 			return nil, err
 		}
@@ -212,8 +217,8 @@ func (q *Queries) HandleOwner(ctx context.Context, handle string) (int64, error)
 }
 
 const searchProfiles = `-- name: SearchProfiles :many
-SELECT user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url FROM profiles
-WHERE lower(handle) LIKE $1 OR lower(display_name) LIKE $1
+SELECT user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url, suspended FROM profiles
+WHERE (lower(handle) LIKE $1 OR lower(display_name) LIKE $1) AND NOT suspended
 ORDER BY
     CASE
         WHEN lower(handle) = $2::TEXT THEN 0
@@ -259,6 +264,7 @@ func (q *Queries) SearchProfiles(ctx context.Context, arg SearchProfilesParams) 
 			&i.Location,
 			&i.Website,
 			&i.BannerUrl,
+			&i.Suspended,
 		); err != nil {
 			return nil, err
 		}
@@ -274,7 +280,7 @@ const setAvatar = `-- name: SetAvatar :one
 UPDATE profiles
 SET avatar_url = $1, updated_at = $2
 WHERE user_id = $3
-RETURNING user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url
+RETURNING user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url, suspended
 `
 
 type SetAvatarParams struct {
@@ -298,6 +304,7 @@ func (q *Queries) SetAvatar(ctx context.Context, arg SetAvatarParams) (Profile, 
 		&i.Location,
 		&i.Website,
 		&i.BannerUrl,
+		&i.Suspended,
 	)
 	return i, err
 }
@@ -306,7 +313,7 @@ const setBanner = `-- name: SetBanner :one
 UPDATE profiles
 SET banner_url = $1, updated_at = $2
 WHERE user_id = $3
-RETURNING user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url
+RETURNING user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url, suspended
 `
 
 type SetBannerParams struct {
@@ -330,6 +337,7 @@ func (q *Queries) SetBanner(ctx context.Context, arg SetBannerParams) (Profile, 
 		&i.Location,
 		&i.Website,
 		&i.BannerUrl,
+		&i.Suspended,
 	)
 	return i, err
 }
@@ -351,6 +359,23 @@ func (q *Queries) SetProtected(ctx context.Context, arg SetProtectedParams) (int
 	return result.RowsAffected(), nil
 }
 
+const setSuspended = `-- name: SetSuspended :execrows
+UPDATE profiles SET suspended = $1 WHERE user_id = $2
+`
+
+type SetSuspendedParams struct {
+	Suspended bool
+	UserID    int64
+}
+
+func (q *Queries) SetSuspended(ctx context.Context, arg SetSuspendedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setSuspended, arg.Suspended, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const updateProfile = `-- name: UpdateProfile :one
 UPDATE profiles
 SET display_name = COALESCE($1, display_name),
@@ -359,7 +384,7 @@ SET display_name = COALESCE($1, display_name),
     website      = COALESCE($4, website),
     updated_at   = $5
 WHERE user_id = $6
-RETURNING user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url
+RETURNING user_id, handle, display_name, bio, avatar_url, created_at, updated_at, protected, location, website, banner_url, suspended
 `
 
 type UpdateProfileParams struct {
@@ -393,6 +418,7 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (P
 		&i.Location,
 		&i.Website,
 		&i.BannerUrl,
+		&i.Suspended,
 	)
 	return i, err
 }

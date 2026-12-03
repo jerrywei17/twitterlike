@@ -373,6 +373,15 @@ func (q *Queries) DeleteRetweetsOfUser(ctx context.Context, arg DeleteRetweetsOf
 	return result.RowsAffected(), nil
 }
 
+const deleteSuspended = `-- name: DeleteSuspended :exec
+DELETE FROM suspended_users WHERE user_id = $1
+`
+
+func (q *Queries) DeleteSuspended(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteSuspended, userID)
+	return err
+}
+
 const deleteTweet = `-- name: DeleteTweet :one
 DELETE FROM tweets WHERE id = $1 RETURNING id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags, quoted_tweet_id, quote_count, edit_count, edited_at
 `
@@ -685,6 +694,15 @@ func (q *Queries) InsertRetweet(ctx context.Context, arg InsertRetweetParams) (i
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const insertSuspended = `-- name: InsertSuspended :exec
+INSERT INTO suspended_users (user_id) VALUES ($1) ON CONFLICT DO NOTHING
+`
+
+func (q *Queries) InsertSuspended(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, insertSuspended, userID)
+	return err
 }
 
 const insertTweetMedia = `-- name: InsertTweetMedia :exec
@@ -1558,6 +1576,30 @@ type SubtractRetweetCountsParams struct {
 func (q *Queries) SubtractRetweetCounts(ctx context.Context, arg SubtractRetweetCountsParams) error {
 	_, err := q.db.Exec(ctx, subtractRetweetCounts, arg.AuthorID, arg.Ids, arg.Counts)
 	return err
+}
+
+const suspendedAmong = `-- name: SuspendedAmong :many
+SELECT user_id FROM suspended_users WHERE user_id = ANY($1::BIGINT[])
+`
+
+func (q *Queries) SuspendedAmong(ctx context.Context, userIds []int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, suspendedAmong, userIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var user_id int64
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const trendingHashtags = `-- name: TrendingHashtags :many

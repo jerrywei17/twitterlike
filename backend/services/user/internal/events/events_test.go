@@ -92,6 +92,21 @@ func TestEventHandlers(t *testing.T) {
 		}
 	})
 
+	t.Run("suspended", func(t *testing.T) {
+		if err := handle(ev(t, 30, &eventsv1.AccountSuspended{EventId: 30, UserId: 100})); err != nil {
+			t.Fatal(err)
+		}
+		if p, _ := svc.Get(ctx, 100); !p.Suspended {
+			t.Fatal("suspended = false")
+		}
+		if err := handle(ev(t, 31, &eventsv1.AccountUnsuspended{EventId: 31, UserId: 100})); err != nil {
+			t.Fatal(err)
+		}
+		if p, _ := svc.Get(ctx, 100); p.Suspended {
+			t.Fatal("suspended = true after unsuspend")
+		}
+	})
+
 	t.Run("non-https avatar ignored, missing create_time defaults to now", func(t *testing.T) {
 		if err := handle(ev(t, 2, &eventsv1.UserRegistered{EventId: 2, UserId: 101, AvatarUrl: "http://evil/x.png"})); err != nil {
 			t.Fatal(err)
