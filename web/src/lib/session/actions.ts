@@ -167,3 +167,40 @@ export async function linkGoogle(credential: string): Promise<{ error?: string }
   }
   return {};
 }
+
+export type ResetRequestState = { error?: string; sentTo?: string; email?: string } | undefined;
+
+/** 寄出重設密碼連結。不論帳號是否存在，後端都回成功（避免被用來探測 email 是否註冊過）。 */
+export async function requestPasswordReset(_: ResetRequestState, form: FormData): Promise<ResetRequestState> {
+  const email = String(form.get("email") ?? "").trim();
+  const parsed = z.email("請輸入有效的 email。").safeParse(email);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message, email };
+  try {
+    await (await auth()).requestPasswordReset({ email: parsed.data });
+  } catch (err) {
+    return { error: errorMessage(err), email };
+  }
+  return { sentTo: parsed.data };
+}
+
+export type ResetState = { error?: string; invalidLink?: boolean; next?: string } | undefined;
+
+const newPassword = z.string().min(8, "密碼至少 8 個字元。").max(128, "密碼最多 128 個字元。");
+
+/** 以重設連結的 token 設定新密碼。成功後所有登入都被登出，因此也清除這個瀏覽器的 cookie。 */
+export async function resetPassword(_: ResetState, form: FormData): Promise<ResetState> {
+  const token = String(form.get("token") ?? "");
+  const password = String(form.get("password") ?? "");
+  if (!token) return { invalidLink: true };
+  const parsed = newPassword.safeParse(password);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+  if (password !== form.get("confirm")) return { error: "兩次輸入的密碼不一致。" };
+  try {
+    await (await auth()).resetPassword({ token, newPassword: parsed.data });
+  } catch (err) {
+    if (ConnectError.from(err).code === Code.InvalidArgument) return { invalidLink: true };
+    return { error: errorMessage(err) };
+  }
+  clearTokens(await cookies());
+  return { next: "/login?reset=1" };
+}

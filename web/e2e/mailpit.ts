@@ -20,3 +20,27 @@ export async function latestVerificationCode(email: string): Promise<string> {
     .toMatch(/^\d{6}$/);
   return code!;
 }
+
+/** 從 Mailpit 取出寄給 email 的最新重設密碼連結（只取路徑與查詢字串，以便對著測試中的 baseURL 開啟）。 */
+export async function latestPasswordResetLink(email: string): Promise<string> {
+  let link: string | undefined;
+  await expect
+    .poll(
+      async () => {
+        const search = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`).then((r) => r.json());
+        for (const m of search.messages ?? []) {
+          const msg = await fetch(`${MAILPIT}/api/v1/message/${m.ID}`).then((r) => r.json());
+          const url = /https?:\/\/\S+\/reset-password\?token=[^\s"<>]+/.exec(msg.Text ?? "")?.[0];
+          if (url) {
+            const u = new URL(url);
+            link = u.pathname + u.search;
+            return link;
+          }
+        }
+        return undefined;
+      },
+      { message: `等待寄給 ${email} 的重設密碼信`, timeout: 15_000 },
+    )
+    .toMatch(/^\/reset-password\?token=/);
+  return link!;
+}

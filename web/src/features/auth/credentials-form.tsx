@@ -30,19 +30,32 @@ const modes = {
 
 export function CredentialsForm({ mode }: { mode: keyof typeof modes }) {
   const m = modes[mode];
-  const next = useSearchParams().get("next") ?? "";
+  const params = useSearchParams();
+  const next = params.get("next") ?? "";
   const [state, formAction, pending] = useActionState<FormState, FormData>(m.action, undefined);
   useSessionChange(state?.next);
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
+      {mode === "login" && params.get("reset") === "1" && !state && (
+        <p role="status" className="rounded-md bg-muted px-3 py-2 text-body-sm">
+          密碼已更新，請用新密碼登入。
+        </p>
+      )}
       <input type="hidden" name="next" value={next} />
       <div className="flex flex-col gap-2">
         <Label htmlFor="email">Email</Label>
         <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={state?.email} />
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="password">密碼</Label>
+        <div className="flex items-baseline justify-between">
+          <Label htmlFor="password">密碼</Label>
+          {mode === "login" && (
+            <Link href="/forgot-password" className="text-body-sm text-link hover:underline">
+              忘記密碼？
+            </Link>
+          )}
+        </div>
         <Input id="password" name="password" type="password" autoComplete={m.passwordAutoComplete} required minLength={8} maxLength={128} />
         {mode === "signup" && <p className="text-caption text-muted-foreground">至少 8 個字元。</p>}
       </div>
