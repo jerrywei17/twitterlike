@@ -204,3 +204,28 @@ export async function resetPassword(_: ResetState, form: FormData): Promise<Rese
   clearTokens(await cookies());
   return { next: "/login?reset=1" };
 }
+
+export type DeleteAccountResult = { error?: string; next?: string };
+
+/**
+ * 永久刪除目前的帳號。需再次確認身分：有密碼的帳號給 password；只用 Google 登入的帳號給新取得的 Google ID token。
+ * 成功後清除這個瀏覽器的 cookie（後端已撤銷所有 refresh token）。
+ */
+export async function deleteAccount(input: { password?: string; googleCredential?: string }): Promise<DeleteAccountResult> {
+  const viaGoogle = !!input.googleCredential;
+  const nonce = viaGoogle ? await takeGoogleNonce() : "";
+  if (!viaGoogle && !input.password) return { error: "請輸入密碼。" };
+  if (viaGoogle && !nonce) return { error: "Google 驗證失敗，請再試一次。" };
+  const accessToken = await requireAccessToken();
+  try {
+    await serverClient(AuthService, { accessToken, forwardedFor: await forwardedFor() }).deleteAccount(
+      viaGoogle ? { googleIdToken: input.googleCredential, googleNonce: nonce } : { password: input.password },
+    );
+  } catch (err) {
+    if (ConnectError.from(err).code === Code.PermissionDenied)
+      return { error: viaGoogle ? "Google 驗證失敗：請使用綁定這個帳號的 Google 帳號。" : "密碼錯誤。" };
+    return { error: errorMessage(err) };
+  }
+  clearTokens(await cookies());
+  return { next: "/?deleted=1" };
+}

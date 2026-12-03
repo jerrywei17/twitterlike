@@ -8,6 +8,7 @@ import { linkGoogle } from "@/lib/session/actions";
 import { GoogleButton } from "@/features/auth/google-button";
 
 import { useCurrentUser } from "@/features/session/current-user";
+import { DeleteAccount } from "@/features/settings/delete-account";
 import { AvatarField } from "@/features/settings/avatar-field";
 import { HandleForm } from "@/features/settings/handle-form";
 import { ProfileForm } from "@/features/settings/profile-form";
@@ -48,6 +49,9 @@ export function SettingsView({ googleClientId }: { googleClientId?: string }) {
           </dd>
         </dl>
         {googleClientId && <LinkGoogle clientId={googleClientId} linked={account.linkedProviders.includes("google")} />}
+      </Section>
+      <Section title="刪除帳號">
+        <DeleteAccount googleClientId={googleClientId} />
       </Section>
     </div>
   );

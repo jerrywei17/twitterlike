@@ -99,3 +99,24 @@ test("email 已驗證的密碼帳號：Google 登入自動合併", async ({ page
   await googleButton(page).click();
   await expect(page).toHaveURL(/\/home$/);
 });
+
+test("只用 Google 登入的帳號：以 Google 再次驗證後刪除帳號", async ({ page }, testInfo) => {
+  const id = uniq("g-del", testInfo);
+  const user = { sub: id, email: `${id}@gmail.example`, name: "要刪除的人" };
+  await useFakeGoogle(page, user);
+  await page.goto("/login");
+  await googleButton(page).click();
+  await expect(page).toHaveURL(/\/settings$/);
+
+  await page.getByRole("region", { name: "刪除帳號" }).getByRole("button", { name: "刪除帳號" }).click();
+  const dialog = page.getByRole("dialog", { name: "永久刪除帳號？" });
+  await expect(dialog.getByText("請用綁定的 Google 帳號再次驗證")).toBeVisible();
+  await expect(dialog.getByLabel("輸入密碼以確認")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "使用 Google 帳號繼續（測試）" }).click();
+  await expect(page).toHaveURL(/\/\?deleted=1$/);
+
+  // 同一個 Google 帳號再登入：是新的帳號
+  await page.goto("/login");
+  await googleButton(page).click();
+  await expect(page).toHaveURL(/\/settings$/);
+});
