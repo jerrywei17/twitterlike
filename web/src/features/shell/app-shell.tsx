@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Bookmark, Home, LogOut, Mail, Search, Settings, User } from "lucide-react";
+import { Bell, Bookmark, Home, List as ListIcon, LogOut, Mail, Search, Settings, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -60,6 +60,7 @@ function useNavItems() {
     { href: "/messages", label: "訊息", icon: Mail, badge: unreadMessages, unit: "個對話", mobile: true },
     // 窄螢幕的底部導覽列放不下：改放在帳號選單中
     { href: "/bookmarks", label: "書籤", icon: Bookmark, badge: 0, mobile: false },
+    { href: "/lists", label: "列表", icon: ListIcon, badge: 0, mobile: false },
     { href: `/${user.profile.handle}`, label: "個人檔案", icon: User, badge: 0, mobile: true },
     { href: "/settings", label: "設定", icon: Settings, badge: 0, mobile: false },
   ];
@@ -154,7 +155,7 @@ function useLogout() {
   return { logout: run, pending };
 }
 
-/** 窄螢幕的帳號選單：點頭像打開，有書籤、設定與登出。 */
+/** 窄螢幕的帳號選單：點頭像打開，有書籤、列表、設定與登出。 */
 function MobileAccountMenu() {
   const user = useOptionalCurrentUser()!;
   const name = user.profile.displayName || user.profile.handle;
@@ -178,6 +179,15 @@ function MobileAccountMenu() {
             >
               <Bookmark className="size-icon-md" aria-hidden />
               書籤
+            </Link>
+            <Link
+              href="/lists"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-body hover:bg-muted"
+            >
+              <ListIcon className="size-icon-md" aria-hidden />
+              列表
             </Link>
             <Link
               href="/settings"

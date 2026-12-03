@@ -2,7 +2,7 @@
 
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { useInfiniteQuery } from "@connectrpc/connect-query";
-import { CalendarDays, Link2, Mail, MapPin } from "lucide-react";
+import { CalendarDays, Link2, ListPlus, Mail, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -19,6 +19,7 @@ import { MoreMenu } from "@/components/ui/menu";
 import type { ProfilePageData } from "@/features/profile/data";
 import { LoadMore } from "@/components/load-more";
 import { LinkTabs } from "@/components/tabs";
+import { AddToListsDialog } from "@/features/lists/add-to-lists-dialog";
 import { TweetCard, TweetSkeleton } from "@/features/tweet/tweet-card";
 import { useAuthors } from "@/features/tweet/use-authors";
 
@@ -32,6 +33,7 @@ export function ProfileView({ initial, tab = "posts" }: { initial: ProfilePageDa
   const { profile } = initial;
   const viewer = useOptionalCurrentUser();
   const [followerDelta, setFollowerDelta] = useState(0);
+  const [addingToLists, setAddingToLists] = useState(false);
 
   const tweets = useInfiniteQuery(
     TweetService.method.listUserTweets,
@@ -66,6 +68,11 @@ export function ProfileView({ initial, tab = "posts" }: { initial: ProfilePageDa
   // SSR 是匿名的：有封鎖關係時不顯示貼文（以觀看者身分查詢會被拒絕）
   const hidden = !!rel && (rel.blocking || rel.blockedBy);
   const name = profile.displayName || profile.handle;
+  const profileMenuItems = () => {
+    const items = blockMuteItems(rel, profile.handle, run, pending);
+    if (!items || rel?.blocking || rel?.blockedBy) return items;
+    return [{ label: "加入或移除列表", icon: ListPlus, onSelect: () => setAddingToLists(true) }, ...items];
+  };
 
   return (
     <>
@@ -78,7 +85,7 @@ export function ProfileView({ initial, tab = "posts" }: { initial: ProfilePageDa
           <Avatar src={profile.avatarUrl} name={name} size="xl" className="-mt-12 ring-4 ring-background" />
           {viewer && !isSelf && (
             <div className="flex items-center gap-2">
-              <MoreMenu label={`@${profile.handle} 的更多選項`} items={blockMuteItems(rel, profile.handle, run, pending)} />
+              <MoreMenu label={`@${profile.handle} 的更多選項`} items={profileMenuItems()} />
               {rel && !rel.blocking && !rel.blockedBy && (
                 <Link
                   href={`/messages/${profile.handle}`}
@@ -149,6 +156,7 @@ export function ProfileView({ initial, tab = "posts" }: { initial: ProfilePageDa
         )}
       </section>
       {dialog}
+      {addingToLists && <AddToListsDialog userId={profile.userId} handle={profile.handle} onClose={() => setAddingToLists(false)} />}
       {!hidden && !protectedHidden && (
         <LinkTabs
           label="個人頁分頁"

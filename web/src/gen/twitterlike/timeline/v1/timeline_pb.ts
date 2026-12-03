@@ -14,7 +14,58 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file twitterlike/timeline/v1/timeline.proto.
  */
 export const file_twitterlike_timeline_v1_timeline: GenFile = /*@__PURE__*/
-  fileDesc("CiZ0d2l0dGVybGlrZS90aW1lbGluZS92MS90aW1lbGluZS5wcm90bxIXdHdpdHRlcmxpa2UudGltZWxpbmUudjEiPwoWR2V0SG9tZVRpbWVsaW5lUmVxdWVzdBIRCglwYWdlX3NpemUYASABKAUSEgoKcGFnZV90b2tlbhgCIAEoCSJoChdHZXRIb21lVGltZWxpbmVSZXNwb25zZRI0CgVpdGVtcxgBIAMoCzIlLnR3aXR0ZXJsaWtlLnRpbWVsaW5lLnYxLlRpbWVsaW5lSXRlbRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAki4QEKDFRpbWVsaW5lSXRlbRIqCgV0d2VldBgBIAEoCzIbLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlR3ZWV0EiwKBmF1dGhvchgCIAEoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZRI8ChZyZXR3ZWV0ZWRfdHdlZXRfYXV0aG9yGAMgASgLMhwudHdpdHRlcmxpa2UudXNlci52MS5Qcm9maWxlEjkKE3F1b3RlZF90d2VldF9hdXRob3IYBCABKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUiMgoYV2F0Y2hIb21lVGltZWxpbmVSZXF1ZXN0EhYKDnNpbmNlX3R3ZWV0X2lkGAEgASgDIjMKGVdhdGNoSG9tZVRpbWVsaW5lUmVzcG9uc2USFgoObmV3X2l0ZW1fY291bnQYASABKAUykAIKD1RpbWVsaW5lU2VydmljZRJ5Cg9HZXRIb21lVGltZWxpbmUSLy50d2l0dGVybGlrZS50aW1lbGluZS52MS5HZXRIb21lVGltZWxpbmVSZXF1ZXN0GjAudHdpdHRlcmxpa2UudGltZWxpbmUudjEuR2V0SG9tZVRpbWVsaW5lUmVzcG9uc2UiA5ACARKBAQoRV2F0Y2hIb21lVGltZWxpbmUSMS50d2l0dGVybGlrZS50aW1lbGluZS52MS5XYXRjaEhvbWVUaW1lbGluZVJlcXVlc3QaMi50d2l0dGVybGlrZS50aW1lbGluZS52MS5XYXRjaEhvbWVUaW1lbGluZVJlc3BvbnNlIgOQAgEwAWIGcHJvdG8z", [file_twitterlike_tweet_v1_tweet, file_twitterlike_user_v1_user]);
+  fileDesc("CiZ0d2l0dGVybGlrZS90aW1lbGluZS92MS90aW1lbGluZS5wcm90bxIXdHdpdHRlcmxpa2UudGltZWxpbmUudjEiUAoWR2V0TGlzdFRpbWVsaW5lUmVxdWVzdBIPCgdsaXN0X2lkGAEgASgDEhEKCXBhZ2Vfc2l6ZRgCIAEoBRISCgpwYWdlX3Rva2VuGAMgASgJImgKF0dldExpc3RUaW1lbGluZVJlc3BvbnNlEjQKBWl0ZW1zGAEgAygLMiUudHdpdHRlcmxpa2UudGltZWxpbmUudjEuVGltZWxpbmVJdGVtEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSI/ChZHZXRIb21lVGltZWxpbmVSZXF1ZXN0EhEKCXBhZ2Vfc2l6ZRgBIAEoBRISCgpwYWdlX3Rva2VuGAIgASgJImgKF0dldEhvbWVUaW1lbGluZVJlc3BvbnNlEjQKBWl0ZW1zGAEgAygLMiUudHdpdHRlcmxpa2UudGltZWxpbmUudjEuVGltZWxpbmVJdGVtEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSLhAQoMVGltZWxpbmVJdGVtEioKBXR3ZWV0GAEgASgLMhsudHdpdHRlcmxpa2UudHdlZXQudjEuVHdlZXQSLAoGYXV0aG9yGAIgASgLMhwudHdpdHRlcmxpa2UudXNlci52MS5Qcm9maWxlEjwKFnJldHdlZXRlZF90d2VldF9hdXRob3IYAyABKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUSOQoTcXVvdGVkX3R3ZWV0X2F1dGhvchgEIAEoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZSIyChhXYXRjaEhvbWVUaW1lbGluZVJlcXVlc3QSFgoOc2luY2VfdHdlZXRfaWQYASABKAMiMwoZV2F0Y2hIb21lVGltZWxpbmVSZXNwb25zZRIWCg5uZXdfaXRlbV9jb3VudBgBIAEoBTKLAwoPVGltZWxpbmVTZXJ2aWNlEnkKD0dldEhvbWVUaW1lbGluZRIvLnR3aXR0ZXJsaWtlLnRpbWVsaW5lLnYxLkdldEhvbWVUaW1lbGluZVJlcXVlc3QaMC50d2l0dGVybGlrZS50aW1lbGluZS52MS5HZXRIb21lVGltZWxpbmVSZXNwb25zZSIDkAIBEoEBChFXYXRjaEhvbWVUaW1lbGluZRIxLnR3aXR0ZXJsaWtlLnRpbWVsaW5lLnYxLldhdGNoSG9tZVRpbWVsaW5lUmVxdWVzdBoyLnR3aXR0ZXJsaWtlLnRpbWVsaW5lLnYxLldhdGNoSG9tZVRpbWVsaW5lUmVzcG9uc2UiA5ACATABEnkKD0dldExpc3RUaW1lbGluZRIvLnR3aXR0ZXJsaWtlLnRpbWVsaW5lLnYxLkdldExpc3RUaW1lbGluZVJlcXVlc3QaMC50d2l0dGVybGlrZS50aW1lbGluZS52MS5HZXRMaXN0VGltZWxpbmVSZXNwb25zZSIDkAIBYgZwcm90bzM", [file_twitterlike_tweet_v1_tweet, file_twitterlike_user_v1_user]);
+
+/**
+ * @generated from message twitterlike.timeline.v1.GetListTimelineRequest
+ */
+export type GetListTimelineRequest = Message<"twitterlike.timeline.v1.GetListTimelineRequest"> & {
+  /**
+   * @generated from field: int64 list_id = 1;
+   */
+  listId: bigint;
+
+  /**
+   * 1–100，預設 20。
+   *
+   * @generated from field: int32 page_size = 2;
+   */
+  pageSize: number;
+
+  /**
+   * @generated from field: string page_token = 3;
+   */
+  pageToken: string;
+};
+
+/**
+ * Describes the message twitterlike.timeline.v1.GetListTimelineRequest.
+ * Use `create(GetListTimelineRequestSchema)` to create a new message.
+ */
+export const GetListTimelineRequestSchema: GenMessage<GetListTimelineRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_timeline_v1_timeline, 0);
+
+/**
+ * @generated from message twitterlike.timeline.v1.GetListTimelineResponse
+ */
+export type GetListTimelineResponse = Message<"twitterlike.timeline.v1.GetListTimelineResponse"> & {
+  /**
+   * @generated from field: repeated twitterlike.timeline.v1.TimelineItem items = 1;
+   */
+  items: TimelineItem[];
+
+  /**
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
+};
+
+/**
+ * Describes the message twitterlike.timeline.v1.GetListTimelineResponse.
+ * Use `create(GetListTimelineResponseSchema)` to create a new message.
+ */
+export const GetListTimelineResponseSchema: GenMessage<GetListTimelineResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_timeline_v1_timeline, 1);
 
 /**
  * @generated from message twitterlike.timeline.v1.GetHomeTimelineRequest
@@ -40,7 +91,7 @@ export type GetHomeTimelineRequest = Message<"twitterlike.timeline.v1.GetHomeTim
  * Use `create(GetHomeTimelineRequestSchema)` to create a new message.
  */
 export const GetHomeTimelineRequestSchema: GenMessage<GetHomeTimelineRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_timeline_v1_timeline, 0);
+  messageDesc(file_twitterlike_timeline_v1_timeline, 2);
 
 /**
  * @generated from message twitterlike.timeline.v1.GetHomeTimelineResponse
@@ -64,7 +115,7 @@ export type GetHomeTimelineResponse = Message<"twitterlike.timeline.v1.GetHomeTi
  * Use `create(GetHomeTimelineResponseSchema)` to create a new message.
  */
 export const GetHomeTimelineResponseSchema: GenMessage<GetHomeTimelineResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_timeline_v1_timeline, 1);
+  messageDesc(file_twitterlike_timeline_v1_timeline, 3);
 
 /**
  * @generated from message twitterlike.timeline.v1.TimelineItem
@@ -104,7 +155,7 @@ export type TimelineItem = Message<"twitterlike.timeline.v1.TimelineItem"> & {
  * Use `create(TimelineItemSchema)` to create a new message.
  */
 export const TimelineItemSchema: GenMessage<TimelineItem> = /*@__PURE__*/
-  messageDesc(file_twitterlike_timeline_v1_timeline, 2);
+  messageDesc(file_twitterlike_timeline_v1_timeline, 4);
 
 /**
  * @generated from message twitterlike.timeline.v1.WatchHomeTimelineRequest
@@ -123,7 +174,7 @@ export type WatchHomeTimelineRequest = Message<"twitterlike.timeline.v1.WatchHom
  * Use `create(WatchHomeTimelineRequestSchema)` to create a new message.
  */
 export const WatchHomeTimelineRequestSchema: GenMessage<WatchHomeTimelineRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_timeline_v1_timeline, 3);
+  messageDesc(file_twitterlike_timeline_v1_timeline, 5);
 
 /**
  * @generated from message twitterlike.timeline.v1.WatchHomeTimelineResponse
@@ -142,10 +193,10 @@ export type WatchHomeTimelineResponse = Message<"twitterlike.timeline.v1.WatchHo
  * Use `create(WatchHomeTimelineResponseSchema)` to create a new message.
  */
 export const WatchHomeTimelineResponseSchema: GenMessage<WatchHomeTimelineResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_timeline_v1_timeline, 4);
+  messageDesc(file_twitterlike_timeline_v1_timeline, 6);
 
 /**
- * TimelineService 提供首頁 timeline（追蹤對象與自己的貼文，最新在前）。
+ * TimelineService 提供首頁 timeline（追蹤對象與自己的貼文，最新在前）與列表的 timeline。
  *
  * @generated from service twitterlike.timeline.v1.TimelineService
  */
@@ -172,6 +223,17 @@ export const TimelineService: GenService<{
     methodKind: "server_streaming";
     input: typeof WatchHomeTimelineRequestSchema;
     output: typeof WatchHomeTimelineResponseSchema;
+  },
+  /**
+   * 列表的 timeline：成員的貼文與轉推（不含回覆），最新在前。看不到列表時同 ListService.GetList（NOT_FOUND）。
+   * 未登入也可以查看公開列表；登入時略過讀者封鎖、靜音的作者與看不到的受保護貼文。
+   *
+   * @generated from rpc twitterlike.timeline.v1.TimelineService.GetListTimeline
+   */
+  getListTimeline: {
+    methodKind: "unary";
+    input: typeof GetListTimelineRequestSchema;
+    output: typeof GetListTimelineResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_twitterlike_timeline_v1_timeline, 0);
