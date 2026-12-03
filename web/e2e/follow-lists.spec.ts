@@ -13,7 +13,7 @@ test("跟隨者／跟隨中清單", async ({ browser }, testInfo) => {
 
   await b.goto(`/${userA.handle}`);
   await b.getByRole("button", { name: "追蹤", exact: true }).click();
-  await expect(b.getByRole("button", { name: "追蹤中" })).toBeVisible();
+  await expect(b.getByRole("button", { name: "追蹤中", exact: true })).toBeVisible();
 
   // A 從自己的個人頁點「跟隨者」
   await a.goto(`/${userA.handle}`);
@@ -26,7 +26,8 @@ test("跟隨者／跟隨中清單", async ({ browser }, testInfo) => {
   await expect(nav.getByRole("link", { name: "跟隨者" })).toHaveAttribute("aria-current", "page");
   const rowB = a.getByRole("link", { name: new RegExp(`@${userB.handle}`) }).filter({ visible: true });
   await expect(rowB.first()).toBeVisible();
-  await expect(a.getByRole("button", { name: "回追" }).filter({ visible: true })).toBeVisible();
+  // 寬螢幕右側欄的推薦追蹤也可能有「回追 @B」：只看清單本身
+  await expect(a.locator("main").getByRole("button", { name: "回追", exact: true }).filter({ visible: true })).toBeVisible();
 
   // 切到「跟隨中」：A 沒有追蹤任何人
   await nav.getByRole("link", { name: "跟隨中" }).click();
@@ -42,7 +43,7 @@ test("跟隨者／跟隨中清單", async ({ browser }, testInfo) => {
       .filter({ visible: true })
       .first(),
   ).toBeVisible();
-  await expect(b.getByRole("button", { name: "追蹤中" }).filter({ visible: true })).toBeVisible();
+  await expect(b.locator("main").getByRole("button", { name: "追蹤中", exact: true }).filter({ visible: true })).toBeVisible();
 
   // 未登入也能看清單（沒有追蹤按鈕）
   const anon = await (await browser.newContext()).newPage();

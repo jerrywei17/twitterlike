@@ -33,7 +33,7 @@ test("靜音與封鎖", async ({ browser }, testInfo) => {
 
   await b.goto(`/${userA.handle}`);
   await b.getByRole("button", { name: "追蹤", exact: true }).click();
-  await expect(b.getByRole("button", { name: "追蹤中" })).toBeVisible();
+  await expect(b.getByRole("button", { name: "追蹤中", exact: true })).toBeVisible();
   await expectInHome(b, textA, true);
 
   // 從首頁貼文的選單靜音 A：A 的貼文從首頁消失
@@ -47,7 +47,7 @@ test("靜音與封鎖", async ({ browser }, testInfo) => {
   await b.goto(`/${userA.handle}`);
   await expect(visible(b.getByText(`你已將 @${userA.handle} 靜音`))).toBeVisible();
   await expect(visible(b.locator("article").filter({ hasText: textA }))).toHaveCount(1);
-  await expect(b.getByRole("button", { name: "追蹤中" })).toBeVisible();
+  await expect(b.getByRole("button", { name: "追蹤中", exact: true })).toBeVisible();
 
   // 設定 → 靜音的帳號 → 解除靜音
   await b.goto("/settings");

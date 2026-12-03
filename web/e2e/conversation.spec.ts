@@ -34,7 +34,7 @@ test("單則貼文頁回覆 → 通知", async ({ browser, request }, testInfo) 
   const userB = await signUp(b, testInfo, "b");
   await b.goto(`/${userA.handle}`);
   await b.getByRole("button", { name: "追蹤", exact: true }).click();
-  await expect(b.getByRole("button", { name: "追蹤中" })).toBeVisible();
+  await expect(b.getByRole("button", { name: "追蹤中", exact: true })).toBeVisible();
 
   await b.goto(statusPath);
   const detail = b.getByRole("article", { name: /的貼文$/ });
@@ -96,7 +96,7 @@ test("單則貼文頁回覆 → 通知", async ({ browser, request }, testInfo) 
   await expect(a).toHaveURL(new RegExp(`${statusPath}/likes$`));
   const row = a.getByText(`@${userB.handle}`).filter({ visible: true });
   await expect(row).toBeVisible();
-  await expect(a.getByRole("button", { name: "回追" }).filter({ visible: true })).toBeVisible();
+  await expect(a.getByRole("button", { name: "回追", exact: true }).filter({ visible: true })).toBeVisible();
   await a.getByRole("link", { name: "轉推" }).filter({ visible: true }).click();
   await expect(a).toHaveURL(new RegExp(`${statusPath}/retweets$`));
   await expect(a.getByText("還沒有人轉推這則貼文。")).toBeVisible();

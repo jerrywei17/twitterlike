@@ -11,6 +11,7 @@ import { LoadMore } from "@/components/load-more";
 import { TweetCard, TweetSkeleton } from "@/features/tweet/tweet-card";
 import { useHomeNewCount } from "@/features/realtime/realtime";
 import { isHomeTimelineKey } from "@/features/timeline/composer";
+import { SuggestedUsers } from "@/features/suggestions/suggested-users";
 
 const HOME_INPUT = { pageSize: 20, pageToken: "" };
 
@@ -38,10 +39,14 @@ export function HomeTimeline() {
   const items = q.data.pages.flatMap((p) => p.items);
   if (items.length === 0) {
     return (
-      <div className="p-8 text-center">
+      <div>
         <NewItemsButton count={newCount} />
-        <p className="text-title">歡迎來到 twitterlike</p>
-        <p className="mt-2 text-body text-muted-foreground">追蹤其他人之後，他們的貼文會出現在這裡。</p>
+        <div className="p-8 text-center">
+          <p className="text-title">歡迎來到 twitterlike</p>
+          <p className="mt-2 text-body text-muted-foreground">追蹤其他人之後，他們的貼文會出現在這裡。</p>
+        </div>
+        {/* 寬螢幕的右側欄已有推薦追蹤 */}
+        <SuggestedUsers limit={5} moreHref="/connect" className="border-t lg:hidden" />
       </div>
     );
   }

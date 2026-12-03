@@ -8,8 +8,11 @@ import { Avatar } from "@/components/ui/avatar";
 import { useOptionalCurrentUser } from "@/features/session/current-user";
 import { FollowButton } from "@/features/profile/follow-button";
 
-/** 使用者列表的一列：頭像、名稱、自我介紹；右側預設是追蹤按鈕（登入且不是自己時），可用 action 換掉。 */
-export function UserRow({ profile, action }: { profile: Profile; action?: ReactNode }) {
+/**
+ * 使用者列表的一列：頭像、名稱、自我介紹；右側預設是追蹤按鈕（登入且不是自己時），可用 action 換掉。
+ * @param note 名稱上方的小字（例如推薦的原因）
+ */
+export function UserRow({ profile, action, note }: { profile: Profile; action?: ReactNode; note?: ReactNode }) {
   const viewer = useOptionalCurrentUser();
   const name = profile.displayName || profile.handle;
   return (
@@ -18,6 +21,7 @@ export function UserRow({ profile, action }: { profile: Profile; action?: ReactN
         <Avatar src={profile.avatarUrl} name={name} />
       </Link>
       <div className="min-w-0 flex-1">
+        {note && <p className="truncate text-caption text-muted-foreground">{note}</p>}
         <div className="flex items-start justify-between gap-3">
           <Link href={`/${profile.handle}`} className="min-w-0">
             <p className="truncate text-body-strong hover:underline">{name}</p>

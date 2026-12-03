@@ -2,15 +2,15 @@
 // @generated from file twitterlike/graph/v1/graph.proto (package twitterlike.graph.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file twitterlike/graph/v1/graph.proto.
  */
 export const file_twitterlike_graph_v1_graph: GenFile = /*@__PURE__*/
-  fileDesc("CiB0d2l0dGVybGlrZS9ncmFwaC92MS9ncmFwaC5wcm90bxIUdHdpdHRlcmxpa2UuZ3JhcGgudjEiIAoNRm9sbG93UmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIhAKDkZvbGxvd1Jlc3BvbnNlIiIKD1VuZm9sbG93UmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIhIKEFVuZm9sbG93UmVzcG9uc2UiTgoUTGlzdEZvbGxvd2Vyc1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAxIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCSJCChVMaXN0Rm9sbG93ZXJzUmVzcG9uc2USEAoIdXNlcl9pZHMYASADKAMSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIk4KFExpc3RGb2xsb3dpbmdSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMSEQoJcGFnZV9zaXplGAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAkiQgoVTGlzdEZvbGxvd2luZ1Jlc3BvbnNlEhAKCHVzZXJfaWRzGAEgAygDEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSIpChZHZXRGb2xsb3dDb3VudHNSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMiSwoXR2V0Rm9sbG93Q291bnRzUmVzcG9uc2USFwoPZm9sbG93ZXJzX2NvdW50GAEgASgDEhcKD2ZvbGxvd2luZ19jb3VudBgCIAEoAyIrChdHZXRSZWxhdGlvbnNoaXBzUmVxdWVzdBIQCgh1c2VyX2lkcxgBIAMoAyJVChhHZXRSZWxhdGlvbnNoaXBzUmVzcG9uc2USOQoNcmVsYXRpb25zaGlwcxgBIAMoCzIiLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLlJlbGF0aW9uc2hpcCJ9CgxSZWxhdGlvbnNoaXASDwoHdXNlcl9pZBgBIAEoAxIRCglmb2xsb3dpbmcYAiABKAgSEwoLZm9sbG93ZWRfYnkYAyABKAgSEAoIYmxvY2tpbmcYBCABKAgSEgoKYmxvY2tlZF9ieRgFIAEoCBIOCgZtdXRpbmcYBiABKAgiSwobTGlzdFBvcHVsYXJGb2xsb3dpbmdSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMSGwoTbWluX2ZvbGxvd2Vyc19jb3VudBgCIAEoAyIwChxMaXN0UG9wdWxhckZvbGxvd2luZ1Jlc3BvbnNlEhAKCHVzZXJfaWRzGAEgAygDIh8KDEJsb2NrUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIg8KDUJsb2NrUmVzcG9uc2UiIQoOVW5ibG9ja1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAyIRCg9VbmJsb2NrUmVzcG9uc2UiHgoLTXV0ZVJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAyIOCgxNdXRlUmVzcG9uc2UiIAoNVW5tdXRlUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIhAKDlVubXV0ZVJlc3BvbnNlIkAKF0xpc3RCbG9ja2VkVXNlcnNSZXF1ZXN0EhEKCXBhZ2Vfc2l6ZRgBIAEoBRISCgpwYWdlX3Rva2VuGAIgASgJIkUKGExpc3RCbG9ja2VkVXNlcnNSZXNwb25zZRIQCgh1c2VyX2lkcxgBIAMoAxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiPgoVTGlzdE11dGVkVXNlcnNSZXF1ZXN0EhEKCXBhZ2Vfc2l6ZRgBIAEoBRISCgpwYWdlX3Rva2VuGAIgASgJIkMKFkxpc3RNdXRlZFVzZXJzUmVzcG9uc2USEAoIdXNlcl9pZHMYASADKAMSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIj0KGEZpbHRlckhpZGRlblVzZXJzUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEhAKCHVzZXJfaWRzGAIgAygDIjQKGUZpbHRlckhpZGRlblVzZXJzUmVzcG9uc2USFwoPaGlkZGVuX3VzZXJfaWRzGAEgAygDMsELCgxHcmFwaFNlcnZpY2USUwoGRm9sbG93EiMudHdpdHRlcmxpa2UuZ3JhcGgudjEuRm9sbG93UmVxdWVzdBokLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkZvbGxvd1Jlc3BvbnNlElkKCFVuZm9sbG93EiUudHdpdHRlcmxpa2UuZ3JhcGgudjEuVW5mb2xsb3dSZXF1ZXN0GiYudHdpdHRlcmxpa2UuZ3JhcGgudjEuVW5mb2xsb3dSZXNwb25zZRJtCg1MaXN0Rm9sbG93ZXJzEioudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdEZvbGxvd2Vyc1JlcXVlc3QaKy50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0Rm9sbG93ZXJzUmVzcG9uc2UiA5ACARJtCg1MaXN0Rm9sbG93aW5nEioudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdEZvbGxvd2luZ1JlcXVlc3QaKy50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0Rm9sbG93aW5nUmVzcG9uc2UiA5ACARJzCg9HZXRGb2xsb3dDb3VudHMSLC50d2l0dGVybGlrZS5ncmFwaC52MS5HZXRGb2xsb3dDb3VudHNSZXF1ZXN0Gi0udHdpdHRlcmxpa2UuZ3JhcGgudjEuR2V0Rm9sbG93Q291bnRzUmVzcG9uc2UiA5ACARJ2ChBHZXRSZWxhdGlvbnNoaXBzEi0udHdpdHRlcmxpa2UuZ3JhcGgudjEuR2V0UmVsYXRpb25zaGlwc1JlcXVlc3QaLi50d2l0dGVybGlrZS5ncmFwaC52MS5HZXRSZWxhdGlvbnNoaXBzUmVzcG9uc2UiA5ACARKCAQoUTGlzdFBvcHVsYXJGb2xsb3dpbmcSMS50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0UG9wdWxhckZvbGxvd2luZ1JlcXVlc3QaMi50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0UG9wdWxhckZvbGxvd2luZ1Jlc3BvbnNlIgOQAgESUAoFQmxvY2sSIi50d2l0dGVybGlrZS5ncmFwaC52MS5CbG9ja1JlcXVlc3QaIy50d2l0dGVybGlrZS5ncmFwaC52MS5CbG9ja1Jlc3BvbnNlElYKB1VuYmxvY2sSJC50d2l0dGVybGlrZS5ncmFwaC52MS5VbmJsb2NrUmVxdWVzdBolLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLlVuYmxvY2tSZXNwb25zZRJNCgRNdXRlEiEudHdpdHRlcmxpa2UuZ3JhcGgudjEuTXV0ZVJlcXVlc3QaIi50d2l0dGVybGlrZS5ncmFwaC52MS5NdXRlUmVzcG9uc2USUwoGVW5tdXRlEiMudHdpdHRlcmxpa2UuZ3JhcGgudjEuVW5tdXRlUmVxdWVzdBokLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLlVubXV0ZVJlc3BvbnNlEnYKEExpc3RCbG9ja2VkVXNlcnMSLS50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0QmxvY2tlZFVzZXJzUmVxdWVzdBouLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkxpc3RCbG9ja2VkVXNlcnNSZXNwb25zZSIDkAIBEnAKDkxpc3RNdXRlZFVzZXJzEisudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdE11dGVkVXNlcnNSZXF1ZXN0GiwudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdE11dGVkVXNlcnNSZXNwb25zZSIDkAIBEnkKEUZpbHRlckhpZGRlblVzZXJzEi4udHdpdHRlcmxpa2UuZ3JhcGgudjEuRmlsdGVySGlkZGVuVXNlcnNSZXF1ZXN0Gi8udHdpdHRlcmxpa2UuZ3JhcGgudjEuRmlsdGVySGlkZGVuVXNlcnNSZXNwb25zZSIDkAIBYgZwcm90bzM");
+  fileDesc("CiB0d2l0dGVybGlrZS9ncmFwaC92MS9ncmFwaC5wcm90bxIUdHdpdHRlcmxpa2UuZ3JhcGgudjEiIAoNRm9sbG93UmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIhAKDkZvbGxvd1Jlc3BvbnNlIiIKD1VuZm9sbG93UmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIhIKEFVuZm9sbG93UmVzcG9uc2UiTgoUTGlzdEZvbGxvd2Vyc1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAxIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCSJCChVMaXN0Rm9sbG93ZXJzUmVzcG9uc2USEAoIdXNlcl9pZHMYASADKAMSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIk4KFExpc3RGb2xsb3dpbmdSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMSEQoJcGFnZV9zaXplGAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAkiQgoVTGlzdEZvbGxvd2luZ1Jlc3BvbnNlEhAKCHVzZXJfaWRzGAEgAygDEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSIpChZHZXRGb2xsb3dDb3VudHNSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMiSwoXR2V0Rm9sbG93Q291bnRzUmVzcG9uc2USFwoPZm9sbG93ZXJzX2NvdW50GAEgASgDEhcKD2ZvbGxvd2luZ19jb3VudBgCIAEoAyIrChdHZXRSZWxhdGlvbnNoaXBzUmVxdWVzdBIQCgh1c2VyX2lkcxgBIAMoAyJVChhHZXRSZWxhdGlvbnNoaXBzUmVzcG9uc2USOQoNcmVsYXRpb25zaGlwcxgBIAMoCzIiLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLlJlbGF0aW9uc2hpcCJ9CgxSZWxhdGlvbnNoaXASDwoHdXNlcl9pZBgBIAEoAxIRCglmb2xsb3dpbmcYAiABKAgSEwoLZm9sbG93ZWRfYnkYAyABKAgSEAoIYmxvY2tpbmcYBCABKAgSEgoKYmxvY2tlZF9ieRgFIAEoCBIOCgZtdXRpbmcYBiABKAgiSwobTGlzdFBvcHVsYXJGb2xsb3dpbmdSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMSGwoTbWluX2ZvbGxvd2Vyc19jb3VudBgCIAEoAyIwChxMaXN0UG9wdWxhckZvbGxvd2luZ1Jlc3BvbnNlEhAKCHVzZXJfaWRzGAEgAygDIh8KDEJsb2NrUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIg8KDUJsb2NrUmVzcG9uc2UiIQoOVW5ibG9ja1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAyIRCg9VbmJsb2NrUmVzcG9uc2UiHgoLTXV0ZVJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAyIOCgxNdXRlUmVzcG9uc2UiIAoNVW5tdXRlUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIhAKDlVubXV0ZVJlc3BvbnNlIkAKF0xpc3RCbG9ja2VkVXNlcnNSZXF1ZXN0EhEKCXBhZ2Vfc2l6ZRgBIAEoBRISCgpwYWdlX3Rva2VuGAIgASgJIkUKGExpc3RCbG9ja2VkVXNlcnNSZXNwb25zZRIQCgh1c2VyX2lkcxgBIAMoAxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiPgoVTGlzdE11dGVkVXNlcnNSZXF1ZXN0EhEKCXBhZ2Vfc2l6ZRgBIAEoBRISCgpwYWdlX3Rva2VuGAIgASgJIkMKFkxpc3RNdXRlZFVzZXJzUmVzcG9uc2USEAoIdXNlcl9pZHMYASADKAMSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIj0KGEZpbHRlckhpZGRlblVzZXJzUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEhAKCHVzZXJfaWRzGAIgAygDIjQKGUZpbHRlckhpZGRlblVzZXJzUmVzcG9uc2USFwoPaGlkZGVuX3VzZXJfaWRzGAEgAygDIioKGUxpc3RTdWdnZXN0ZWRVc2Vyc1JlcXVlc3QSDQoFbGltaXQYASABKAUiUAoaTGlzdFN1Z2dlc3RlZFVzZXJzUmVzcG9uc2USMgoFdXNlcnMYASADKAsyIy50d2l0dGVybGlrZS5ncmFwaC52MS5TdWdnZXN0ZWRVc2VyIpEBCg1TdWdnZXN0ZWRVc2VyEg8KB3VzZXJfaWQYASABKAMSNgoGcmVhc29uGAIgASgOMiYudHdpdHRlcmxpa2UuZ3JhcGgudjEuU3VnZ2VzdGlvblJlYXNvbhIZChFmb2xsb3dlZF9ieV9jb3VudBgDIAEoBRIcChRmb2xsb3dlZF9ieV91c2VyX2lkcxgEIAMoAyqkAQoQU3VnZ2VzdGlvblJlYXNvbhIhCh1TVUdHRVNUSU9OX1JFQVNPTl9VTlNQRUNJRklFRBAAEisKJ1NVR0dFU1RJT05fUkVBU09OX0ZPTExPV0VEX0JZX0ZPTExPV0lORxABEiEKHVNVR0dFU1RJT05fUkVBU09OX0ZPTExPV1NfWU9VEAISHQoZU1VHR0VTVElPTl9SRUFTT05fUE9QVUxBUhADMr8MCgxHcmFwaFNlcnZpY2USUwoGRm9sbG93EiMudHdpdHRlcmxpa2UuZ3JhcGgudjEuRm9sbG93UmVxdWVzdBokLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkZvbGxvd1Jlc3BvbnNlElkKCFVuZm9sbG93EiUudHdpdHRlcmxpa2UuZ3JhcGgudjEuVW5mb2xsb3dSZXF1ZXN0GiYudHdpdHRlcmxpa2UuZ3JhcGgudjEuVW5mb2xsb3dSZXNwb25zZRJtCg1MaXN0Rm9sbG93ZXJzEioudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdEZvbGxvd2Vyc1JlcXVlc3QaKy50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0Rm9sbG93ZXJzUmVzcG9uc2UiA5ACARJtCg1MaXN0Rm9sbG93aW5nEioudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdEZvbGxvd2luZ1JlcXVlc3QaKy50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0Rm9sbG93aW5nUmVzcG9uc2UiA5ACARJzCg9HZXRGb2xsb3dDb3VudHMSLC50d2l0dGVybGlrZS5ncmFwaC52MS5HZXRGb2xsb3dDb3VudHNSZXF1ZXN0Gi0udHdpdHRlcmxpa2UuZ3JhcGgudjEuR2V0Rm9sbG93Q291bnRzUmVzcG9uc2UiA5ACARJ2ChBHZXRSZWxhdGlvbnNoaXBzEi0udHdpdHRlcmxpa2UuZ3JhcGgudjEuR2V0UmVsYXRpb25zaGlwc1JlcXVlc3QaLi50d2l0dGVybGlrZS5ncmFwaC52MS5HZXRSZWxhdGlvbnNoaXBzUmVzcG9uc2UiA5ACARKCAQoUTGlzdFBvcHVsYXJGb2xsb3dpbmcSMS50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0UG9wdWxhckZvbGxvd2luZ1JlcXVlc3QaMi50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0UG9wdWxhckZvbGxvd2luZ1Jlc3BvbnNlIgOQAgESUAoFQmxvY2sSIi50d2l0dGVybGlrZS5ncmFwaC52MS5CbG9ja1JlcXVlc3QaIy50d2l0dGVybGlrZS5ncmFwaC52MS5CbG9ja1Jlc3BvbnNlElYKB1VuYmxvY2sSJC50d2l0dGVybGlrZS5ncmFwaC52MS5VbmJsb2NrUmVxdWVzdBolLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLlVuYmxvY2tSZXNwb25zZRJNCgRNdXRlEiEudHdpdHRlcmxpa2UuZ3JhcGgudjEuTXV0ZVJlcXVlc3QaIi50d2l0dGVybGlrZS5ncmFwaC52MS5NdXRlUmVzcG9uc2USUwoGVW5tdXRlEiMudHdpdHRlcmxpa2UuZ3JhcGgudjEuVW5tdXRlUmVxdWVzdBokLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLlVubXV0ZVJlc3BvbnNlEnYKEExpc3RCbG9ja2VkVXNlcnMSLS50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0QmxvY2tlZFVzZXJzUmVxdWVzdBouLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkxpc3RCbG9ja2VkVXNlcnNSZXNwb25zZSIDkAIBEnAKDkxpc3RNdXRlZFVzZXJzEisudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdE11dGVkVXNlcnNSZXF1ZXN0GiwudHdpdHRlcmxpa2UuZ3JhcGgudjEuTGlzdE11dGVkVXNlcnNSZXNwb25zZSIDkAIBEnkKEUZpbHRlckhpZGRlblVzZXJzEi4udHdpdHRlcmxpa2UuZ3JhcGgudjEuRmlsdGVySGlkZGVuVXNlcnNSZXF1ZXN0Gi8udHdpdHRlcmxpa2UuZ3JhcGgudjEuRmlsdGVySGlkZGVuVXNlcnNSZXNwb25zZSIDkAIBEnwKEkxpc3RTdWdnZXN0ZWRVc2VycxIvLnR3aXR0ZXJsaWtlLmdyYXBoLnYxLkxpc3RTdWdnZXN0ZWRVc2Vyc1JlcXVlc3QaMC50d2l0dGVybGlrZS5ncmFwaC52MS5MaXN0U3VnZ2VzdGVkVXNlcnNSZXNwb25zZSIDkAIBYgZwcm90bzM");
 
 /**
  * @generated from message twitterlike.graph.v1.FollowRequest
@@ -602,6 +602,117 @@ export const FilterHiddenUsersResponseSchema: GenMessage<FilterHiddenUsersRespon
   messageDesc(file_twitterlike_graph_v1_graph, 28);
 
 /**
+ * @generated from message twitterlike.graph.v1.ListSuggestedUsersRequest
+ */
+export type ListSuggestedUsersRequest = Message<"twitterlike.graph.v1.ListSuggestedUsersRequest"> & {
+  /**
+   * 1–30，預設 10。
+   *
+   * @generated from field: int32 limit = 1;
+   */
+  limit: number;
+};
+
+/**
+ * Describes the message twitterlike.graph.v1.ListSuggestedUsersRequest.
+ * Use `create(ListSuggestedUsersRequestSchema)` to create a new message.
+ */
+export const ListSuggestedUsersRequestSchema: GenMessage<ListSuggestedUsersRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_graph_v1_graph, 29);
+
+/**
+ * @generated from message twitterlike.graph.v1.ListSuggestedUsersResponse
+ */
+export type ListSuggestedUsersResponse = Message<"twitterlike.graph.v1.ListSuggestedUsersResponse"> & {
+  /**
+   * 推薦程度高的在前。可能少於 limit（例如可推薦的人不夠）。
+   *
+   * @generated from field: repeated twitterlike.graph.v1.SuggestedUser users = 1;
+   */
+  users: SuggestedUser[];
+};
+
+/**
+ * Describes the message twitterlike.graph.v1.ListSuggestedUsersResponse.
+ * Use `create(ListSuggestedUsersResponseSchema)` to create a new message.
+ */
+export const ListSuggestedUsersResponseSchema: GenMessage<ListSuggestedUsersResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_graph_v1_graph, 30);
+
+/**
+ * @generated from message twitterlike.graph.v1.SuggestedUser
+ */
+export type SuggestedUser = Message<"twitterlike.graph.v1.SuggestedUser"> & {
+  /**
+   * @generated from field: int64 user_id = 1;
+   */
+  userId: bigint;
+
+  /**
+   * @generated from field: twitterlike.graph.v1.SuggestionReason reason = 2;
+   */
+  reason: SuggestionReason;
+
+  /**
+   * reason 為 FOLLOWED_BY_FOLLOWING 時：你追蹤的人中有幾位在追蹤他（只計你最近追蹤的 200 位）。
+   *
+   * @generated from field: int32 followed_by_count = 3;
+   */
+  followedByCount: number;
+
+  /**
+   * reason 為 FOLLOWED_BY_FOLLOWING 時：其中最多 2 位（你最近追蹤的在前），客戶端用來顯示「X 和其他 N 人在追蹤」。
+   *
+   * @generated from field: repeated int64 followed_by_user_ids = 4;
+   */
+  followedByUserIds: bigint[];
+};
+
+/**
+ * Describes the message twitterlike.graph.v1.SuggestedUser.
+ * Use `create(SuggestedUserSchema)` to create a new message.
+ */
+export const SuggestedUserSchema: GenMessage<SuggestedUser> = /*@__PURE__*/
+  messageDesc(file_twitterlike_graph_v1_graph, 31);
+
+/**
+ * @generated from enum twitterlike.graph.v1.SuggestionReason
+ */
+export enum SuggestionReason {
+  /**
+   * @generated from enum value: SUGGESTION_REASON_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * 你追蹤的人也在追蹤他。
+   *
+   * @generated from enum value: SUGGESTION_REASON_FOLLOWED_BY_FOLLOWING = 1;
+   */
+  FOLLOWED_BY_FOLLOWING = 1,
+
+  /**
+   * 他追蹤你，你還沒回追。
+   *
+   * @generated from enum value: SUGGESTION_REASON_FOLLOWS_YOU = 2;
+   */
+  FOLLOWS_YOU = 2,
+
+  /**
+   * 熱門帳號（追蹤者多）。
+   *
+   * @generated from enum value: SUGGESTION_REASON_POPULAR = 3;
+   */
+  POPULAR = 3,
+}
+
+/**
+ * Describes the enum twitterlike.graph.v1.SuggestionReason.
+ */
+export const SuggestionReasonSchema: GenEnum<SuggestionReason> = /*@__PURE__*/
+  enumDesc(file_twitterlike_graph_v1_graph, 0);
+
+/**
  * GraphService 管理使用者之間的追蹤關係。
  * 清單只回傳使用者 ID；個人檔案請以 UserService.BatchGetProfiles 取得。
  *
@@ -750,6 +861,17 @@ export const GraphService: GenService<{
     methodKind: "unary";
     input: typeof FilterHiddenUsersRequestSchema;
     output: typeof FilterHiddenUsersResponseSchema;
+  },
+  /**
+   * 推薦目前使用者追蹤的人（需登入），依序：你追蹤的人也在追蹤的（人數多的在前）、追蹤你但你還沒回追的、追蹤者最多的帳號。
+   * 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的人。結果隨追蹤關係改變，不分頁。
+   *
+   * @generated from rpc twitterlike.graph.v1.GraphService.ListSuggestedUsers
+   */
+  listSuggestedUsers: {
+    methodKind: "unary";
+    input: typeof ListSuggestedUsersRequestSchema;
+    output: typeof ListSuggestedUsersResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_twitterlike_graph_v1_graph, 0);

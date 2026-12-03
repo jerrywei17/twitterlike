@@ -16,6 +16,8 @@ import { UserRow } from "@/features/profile/user-row";
 import { MAX_QUERY, parseTab, searchHref, type SearchTab } from "@/features/search/href";
 import { TweetCard, TweetSkeleton } from "@/features/tweet/tweet-card";
 import { useAuthors } from "@/features/tweet/use-authors";
+import { useOptionalCurrentUser } from "@/features/session/current-user";
+import { SuggestedUsers } from "@/features/suggestions/suggested-users";
 
 function useSearchState() {
   const params = useSearchParams();
@@ -67,6 +69,7 @@ export function SearchResults() {
       <>
         <Hint title="搜尋 twitterlike" body="輸入關鍵字搜尋貼文、以 #標籤 找同主題的貼文，或以名稱、@帳號搜尋使用者。" />
         <TrendingHashtags />
+        <SearchSuggestions />
       </>
     );
   return (
@@ -78,6 +81,13 @@ export function SearchResults() {
 }
 
 const num = new Intl.NumberFormat("zh-Hant");
+
+/** 已登入時的推薦追蹤（窄螢幕主要的入口；寬螢幕的右側欄已有）。 */
+function SearchSuggestions() {
+  const viewer = useOptionalCurrentUser();
+  if (!viewer) return null;
+  return <SuggestedUsers limit={3} moreHref="/connect" hideWhenEmpty className="border-t lg:hidden" />;
+}
 
 /** 最近 24 小時的熱門標籤；沒有任何標籤時不顯示。 */
 function TrendingHashtags() {

@@ -16,7 +16,7 @@ test("即時更新：首頁新貼文與未讀通知", async ({ browser }, testIn
   // A 追蹤 B，回到首頁（目前沒有貼文）
   await a.goto(`/${userB.handle}`);
   await a.getByRole("button", { name: "追蹤", exact: true }).click();
-  await expect(a.getByRole("button", { name: "追蹤中" })).toBeVisible();
+  await expect(a.getByRole("button", { name: "追蹤中", exact: true })).toBeVisible();
   await a.goto("/home");
   await expect(visible(a.getByText("歡迎來到 twitterlike"))).toBeVisible();
 

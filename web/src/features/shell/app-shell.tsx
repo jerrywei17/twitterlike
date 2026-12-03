@@ -12,15 +12,16 @@ import { cn } from "@/lib/cn";
 import { logout } from "@/lib/session/actions";
 import { useOptionalCurrentUser } from "@/features/session/current-user";
 import { useUnreadCount } from "@/features/notifications/unread-count";
+import { SuggestedUsers } from "@/features/suggestions/suggested-users";
 
 /**
- * 全站外框：寬螢幕左側導覽列、窄螢幕底部導覽列（RWD）。
+ * 全站外框：寬螢幕左側導覽列（lg 以上右側另有推薦追蹤）、窄螢幕底部導覽列（RWD）。
  * 公開頁與需登入頁共用；未登入時顯示登入／註冊。
  * 導覽列依目前路徑標示所在頁面；動態路由（/[handle]）的路徑要到請求時才知道，所以導覽列放在 Suspense 內，外框仍可預先產生。
  */
 export function AppShell({ title, children }: { title?: ReactNode; children: ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-6xl justify-center">
+    <div className="mx-auto flex min-h-dvh max-w-7xl justify-center">
       <header className="sticky top-0 hidden h-dvh w-20 shrink-0 flex-col items-center gap-2 px-2 py-3 sm:flex xl:w-64 xl:items-stretch">
         <Suspense>
           <SideNav />
@@ -31,6 +32,10 @@ export function AppShell({ title, children }: { title?: ReactNode; children: Rea
         {title && <div className="sticky top-0 z-10 border-b bg-background/85 px-4 py-3 text-title backdrop-blur">{title}</div>}
         {children}
       </main>
+
+      <Suspense>
+        <Sidebar />
+      </Suspense>
 
       <nav className="fixed inset-x-0 bottom-0 z-10 flex h-14 items-center justify-around border-t bg-background sm:hidden">
         <Suspense>
@@ -222,9 +227,21 @@ function GuestButtons() {
   );
 }
 
+/** 右側欄（lg 以上、已登入）：推薦追蹤。推薦追蹤頁本身不顯示。 */
+function Sidebar() {
+  const user = useOptionalCurrentUser();
+  const pathname = usePathname();
+  if (!user || pathname === "/connect") return null;
+  return (
+    <aside className="sticky top-0 hidden h-dvh w-80 shrink-0 overflow-y-auto px-4 py-3 lg:block">
+      <SuggestedUsers limit={3} moreHref="/connect" hideWhenEmpty className="overflow-hidden rounded-lg border" />
+    </aside>
+  );
+}
+
 export function ShellSkeleton() {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-6xl justify-center" aria-busy aria-label="載入中">
+    <div className="mx-auto flex min-h-dvh max-w-7xl justify-center" aria-busy aria-label="載入中">
       <div className="hidden w-20 shrink-0 sm:block xl:w-64" />
       <div className="min-h-dvh w-full max-w-[600px] border-x" />
     </div>
