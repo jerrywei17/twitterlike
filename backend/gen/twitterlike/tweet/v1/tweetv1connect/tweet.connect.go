@@ -80,6 +80,15 @@ const (
 	// TweetServiceListTrendingHashtagsProcedure is the fully-qualified name of the TweetService's
 	// ListTrendingHashtags RPC.
 	TweetServiceListTrendingHashtagsProcedure = "/twitterlike.tweet.v1.TweetService/ListTrendingHashtags"
+	// TweetServiceBookmarkTweetProcedure is the fully-qualified name of the TweetService's
+	// BookmarkTweet RPC.
+	TweetServiceBookmarkTweetProcedure = "/twitterlike.tweet.v1.TweetService/BookmarkTweet"
+	// TweetServiceUnbookmarkTweetProcedure is the fully-qualified name of the TweetService's
+	// UnbookmarkTweet RPC.
+	TweetServiceUnbookmarkTweetProcedure = "/twitterlike.tweet.v1.TweetService/UnbookmarkTweet"
+	// TweetServiceListBookmarkedTweetsProcedure is the fully-qualified name of the TweetService's
+	// ListBookmarkedTweets RPC.
+	TweetServiceListBookmarkedTweetsProcedure = "/twitterlike.tweet.v1.TweetService/ListBookmarkedTweets"
 )
 
 // TweetServiceClient is a client for the twitterlike.tweet.v1.TweetService service.
@@ -122,6 +131,13 @@ type TweetServiceClient interface {
 	// 最近 24 小時的熱門 #標籤（不含轉推）：依使用的人數排序（同一人發多則只算一次），其次是貼文數。
 	// 結果有快取，約每分鐘更新；不依讀者過濾。
 	ListTrendingHashtags(context.Context, *v1.ListTrendingHashtagsRequest) (*v1.ListTrendingHashtagsResponse, error)
+	// 加入書籤（需登入且 email 已驗證）。書籤只有自己看得到，不通知作者、不公開計數。
+	// 已加入時視為成功。對象是轉推時改為原文。不存在：NOT_FOUND；與作者之間有封鎖關係：PERMISSION_DENIED。
+	BookmarkTweet(context.Context, *v1.BookmarkTweetRequest) (*v1.BookmarkTweetResponse, error)
+	// 移除書籤（給轉推 ID 時改為原文）。未加入時視為成功。
+	UnbookmarkTweet(context.Context, *v1.UnbookmarkTweetRequest) (*v1.UnbookmarkTweetResponse, error)
+	// 目前使用者的書籤，最近加入的在前（需登入）。已刪除的貼文不會出現。
+	ListBookmarkedTweets(context.Context, *v1.ListBookmarkedTweetsRequest) (*v1.ListBookmarkedTweetsResponse, error)
 }
 
 // NewTweetServiceClient constructs a client for the twitterlike.tweet.v1.TweetService service. By
@@ -248,6 +264,25 @@ func NewTweetServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		bookmarkTweet: connect.NewClient[v1.BookmarkTweetRequest, v1.BookmarkTweetResponse](
+			httpClient,
+			baseURL+TweetServiceBookmarkTweetProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("BookmarkTweet")),
+			connect.WithClientOptions(opts...),
+		),
+		unbookmarkTweet: connect.NewClient[v1.UnbookmarkTweetRequest, v1.UnbookmarkTweetResponse](
+			httpClient,
+			baseURL+TweetServiceUnbookmarkTweetProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("UnbookmarkTweet")),
+			connect.WithClientOptions(opts...),
+		),
+		listBookmarkedTweets: connect.NewClient[v1.ListBookmarkedTweetsRequest, v1.ListBookmarkedTweetsResponse](
+			httpClient,
+			baseURL+TweetServiceListBookmarkedTweetsProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("ListBookmarkedTweets")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -270,6 +305,9 @@ type tweetServiceClient struct {
 	searchTweets            *connect.Client[v1.SearchTweetsRequest, v1.SearchTweetsResponse]
 	listQuoteTweets         *connect.Client[v1.ListQuoteTweetsRequest, v1.ListQuoteTweetsResponse]
 	listTrendingHashtags    *connect.Client[v1.ListTrendingHashtagsRequest, v1.ListTrendingHashtagsResponse]
+	bookmarkTweet           *connect.Client[v1.BookmarkTweetRequest, v1.BookmarkTweetResponse]
+	unbookmarkTweet         *connect.Client[v1.UnbookmarkTweetRequest, v1.UnbookmarkTweetResponse]
+	listBookmarkedTweets    *connect.Client[v1.ListBookmarkedTweetsRequest, v1.ListBookmarkedTweetsResponse]
 }
 
 // CreateTweet calls twitterlike.tweet.v1.TweetService.CreateTweet.
@@ -425,6 +463,33 @@ func (c *tweetServiceClient) ListTrendingHashtags(ctx context.Context, req *v1.L
 	return nil, err
 }
 
+// BookmarkTweet calls twitterlike.tweet.v1.TweetService.BookmarkTweet.
+func (c *tweetServiceClient) BookmarkTweet(ctx context.Context, req *v1.BookmarkTweetRequest) (*v1.BookmarkTweetResponse, error) {
+	response, err := c.bookmarkTweet.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UnbookmarkTweet calls twitterlike.tweet.v1.TweetService.UnbookmarkTweet.
+func (c *tweetServiceClient) UnbookmarkTweet(ctx context.Context, req *v1.UnbookmarkTweetRequest) (*v1.UnbookmarkTweetResponse, error) {
+	response, err := c.unbookmarkTweet.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListBookmarkedTweets calls twitterlike.tweet.v1.TweetService.ListBookmarkedTweets.
+func (c *tweetServiceClient) ListBookmarkedTweets(ctx context.Context, req *v1.ListBookmarkedTweetsRequest) (*v1.ListBookmarkedTweetsResponse, error) {
+	response, err := c.listBookmarkedTweets.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // TweetServiceHandler is an implementation of the twitterlike.tweet.v1.TweetService service.
 type TweetServiceHandler interface {
 	// 以目前使用者身分發文。
@@ -465,6 +530,13 @@ type TweetServiceHandler interface {
 	// 最近 24 小時的熱門 #標籤（不含轉推）：依使用的人數排序（同一人發多則只算一次），其次是貼文數。
 	// 結果有快取，約每分鐘更新；不依讀者過濾。
 	ListTrendingHashtags(context.Context, *v1.ListTrendingHashtagsRequest) (*v1.ListTrendingHashtagsResponse, error)
+	// 加入書籤（需登入且 email 已驗證）。書籤只有自己看得到，不通知作者、不公開計數。
+	// 已加入時視為成功。對象是轉推時改為原文。不存在：NOT_FOUND；與作者之間有封鎖關係：PERMISSION_DENIED。
+	BookmarkTweet(context.Context, *v1.BookmarkTweetRequest) (*v1.BookmarkTweetResponse, error)
+	// 移除書籤（給轉推 ID 時改為原文）。未加入時視為成功。
+	UnbookmarkTweet(context.Context, *v1.UnbookmarkTweetRequest) (*v1.UnbookmarkTweetResponse, error)
+	// 目前使用者的書籤，最近加入的在前（需登入）。已刪除的貼文不會出現。
+	ListBookmarkedTweets(context.Context, *v1.ListBookmarkedTweetsRequest) (*v1.ListBookmarkedTweetsResponse, error)
 }
 
 // NewTweetServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -587,6 +659,25 @@ func NewTweetServiceHandler(svc TweetServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	tweetServiceBookmarkTweetHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceBookmarkTweetProcedure,
+		svc.BookmarkTweet,
+		connect.WithSchema(tweetServiceMethods.ByName("BookmarkTweet")),
+		connect.WithHandlerOptions(opts...),
+	)
+	tweetServiceUnbookmarkTweetHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceUnbookmarkTweetProcedure,
+		svc.UnbookmarkTweet,
+		connect.WithSchema(tweetServiceMethods.ByName("UnbookmarkTweet")),
+		connect.WithHandlerOptions(opts...),
+	)
+	tweetServiceListBookmarkedTweetsHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceListBookmarkedTweetsProcedure,
+		svc.ListBookmarkedTweets,
+		connect.WithSchema(tweetServiceMethods.ByName("ListBookmarkedTweets")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.tweet.v1.TweetService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case TweetServiceCreateTweetProcedure:
@@ -623,6 +714,12 @@ func NewTweetServiceHandler(svc TweetServiceHandler, opts ...connect.HandlerOpti
 			tweetServiceListQuoteTweetsHandler.ServeHTTP(w, r)
 		case TweetServiceListTrendingHashtagsProcedure:
 			tweetServiceListTrendingHashtagsHandler.ServeHTTP(w, r)
+		case TweetServiceBookmarkTweetProcedure:
+			tweetServiceBookmarkTweetHandler.ServeHTTP(w, r)
+		case TweetServiceUnbookmarkTweetProcedure:
+			tweetServiceUnbookmarkTweetHandler.ServeHTTP(w, r)
+		case TweetServiceListBookmarkedTweetsProcedure:
+			tweetServiceListBookmarkedTweetsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -698,4 +795,16 @@ func (UnimplementedTweetServiceHandler) ListQuoteTweets(context.Context, *v1.Lis
 
 func (UnimplementedTweetServiceHandler) ListTrendingHashtags(context.Context, *v1.ListTrendingHashtagsRequest) (*v1.ListTrendingHashtagsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.ListTrendingHashtags is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) BookmarkTweet(context.Context, *v1.BookmarkTweetRequest) (*v1.BookmarkTweetResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.BookmarkTweet is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) UnbookmarkTweet(context.Context, *v1.UnbookmarkTweetRequest) (*v1.UnbookmarkTweetResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.UnbookmarkTweet is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) ListBookmarkedTweets(context.Context, *v1.ListBookmarkedTweetsRequest) (*v1.ListBookmarkedTweetsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.ListBookmarkedTweets is not implemented"))
 }

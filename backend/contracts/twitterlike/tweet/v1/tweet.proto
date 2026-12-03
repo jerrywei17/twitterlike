@@ -67,6 +67,15 @@ service TweetService {
   rpc ListTrendingHashtags(ListTrendingHashtagsRequest) returns (ListTrendingHashtagsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 加入書籤（需登入且 email 已驗證）。書籤只有自己看得到，不通知作者、不公開計數。
+  // 已加入時視為成功。對象是轉推時改為原文。不存在：NOT_FOUND；與作者之間有封鎖關係：PERMISSION_DENIED。
+  rpc BookmarkTweet(BookmarkTweetRequest) returns (BookmarkTweetResponse);
+  // 移除書籤（給轉推 ID 時改為原文）。未加入時視為成功。
+  rpc UnbookmarkTweet(UnbookmarkTweetRequest) returns (UnbookmarkTweetResponse);
+  // 目前使用者的書籤，最近加入的在前（需登入）。已刪除的貼文不會出現。
+  rpc ListBookmarkedTweets(ListBookmarkedTweetsRequest) returns (ListBookmarkedTweetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message Tweet {
@@ -107,6 +116,8 @@ message Tweet {
   Tweet quoted_tweet = 20;
   // 引用此貼文的貼文數。
   int64 quote_count = 21;
+  // 目前使用者是否已加入書籤；未登入時為 false。轉推列本身恆為 false，請看 retweeted_tweet；quoted_tweet 中恆為 false。
+  bool bookmarked = 22;
 }
 
 // text 中的一個 #標籤（# 或全形 ＃）。start、end 以 Unicode code point 計算，[start, end) 含開頭的 #。
@@ -352,5 +363,29 @@ message ListRetweetingUsersRequest {
 
 message ListRetweetingUsersResponse {
   repeated int64 user_ids = 1;
+  string next_page_token = 2;
+}
+
+message BookmarkTweetRequest {
+  int64 tweet_id = 1;
+}
+
+message BookmarkTweetResponse {}
+
+message UnbookmarkTweetRequest {
+  int64 tweet_id = 1;
+}
+
+message UnbookmarkTweetResponse {}
+
+message ListBookmarkedTweetsRequest {
+  // 1–100，預設 20。
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListBookmarkedTweetsResponse {
+  // 可能少於 page_size（例如略過了與讀者之間有封鎖關係的作者），請以 next_page_token 判斷是否還有下一頁。
+  repeated Tweet tweets = 1;
   string next_page_token = 2;
 }

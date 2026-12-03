@@ -15,11 +15,11 @@ const purgeBatchSize = 1000
 
 // PurgeResult 是刪除帳號時清除的資料量。
 type PurgeResult struct {
-	Tweets, RetweetsOfUser, Likes int
+	Tweets, RetweetsOfUser, Likes, Bookmarks int
 }
 
 // DeleteAllByAuthor 在帳號刪除時清除該使用者在 tweet 服務的所有資料：
-// 他的貼文（含轉推、回覆）、別人對他貼文的轉推、他的按讚，並修正相關計數。
+// 他的貼文（含轉推、回覆）、別人對他貼文的轉推、他的按讚與書籤，並修正相關計數。
 //
 // 先寫入墓碑（之後他的寫入一律被拒），再分批刪除，每批一個交易；中途失敗重試時從剩下的繼續（冪等）。
 // 不逐則發出 TweetDeleted：消費端應處理 UserDeleted。
@@ -85,6 +85,13 @@ func (s *Service) DeleteAllByAuthor(ctx context.Context, userID int64) (PurgeRes
 				}
 			}
 			return len(tweetIDs), nil
+		}},
+		{&res.Bookmarks, func(q *store.Queries) (int, error) {
+			n, err := q.DeleteBookmarksOfUser(ctx, store.DeleteBookmarksOfUserParams{UserID: userID, MaxRows: purgeBatchSize})
+			if err != nil {
+				return 0, fmt.Errorf("delete bookmarks: %w", err)
+			}
+			return int(n), nil
 		}},
 		{new(int), func(q *store.Queries) (int, error) {
 			return 0, q.DeleteBlocksOfUser(ctx, userID)

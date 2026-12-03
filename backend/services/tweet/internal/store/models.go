@@ -15,6 +15,13 @@ type Block struct {
 	BlockedID int64
 }
 
+type Bookmark struct {
+	TweetID   int64
+	UserID    int64
+	ID        int64
+	CreatedAt time.Time
+}
+
 type DeletedUser struct {
 	UserID    int64
 	DeletedAt time.Time

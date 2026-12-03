@@ -31,7 +31,7 @@ func Handlers(svc *service.Service) map[string]consumer.Handler {
 				return err
 			}
 			slog.InfoContext(ctx, "purged deleted user", "user_id", ev.GetUserId(),
-				"tweets", res.Tweets, "retweets_of_user", res.RetweetsOfUser, "likes", res.Likes)
+				"tweets", res.Tweets, "retweets_of_user", res.RetweetsOfUser, "likes", res.Likes, "bookmarks", res.Bookmarks)
 			return nil
 		},
 		// 封鎖關係副本：同一封鎖者的事件依序到達，直接套用即可（重送時結果相同）。

@@ -61,7 +61,7 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
 | `auth` | 帳號、密碼、Google 登入、token、email 驗證、忘記密碼 | Postgres `auth` | `UserRegistered`、`UserDeleted` | — |
 | `user` | 公開個人檔案與 handle | Postgres `user` | — | auth |
 | `graph` | 追蹤關係與追蹤數、封鎖、靜音 | Postgres `graph` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted` | auth |
-| `tweet` | 貼文、回覆、@提及、圖片、轉推、按讚、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料）、graph（封鎖） |
+| `tweet` | 貼文、回覆、@提及、圖片、轉推、按讚、書籤、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料）、graph（封鎖） |
 | `notification` | 通知產生、列表、已讀狀態 | Postgres `notification` | — | auth、graph、tweet |
 | `media` | 上傳（presigned POST）、圖片處理、公開網址 | Postgres `media`、S3 | — | auth、tweet（貼文圖片的使用與刪除） |
 | `timeline` | 首頁 timeline 讀取（合併、重建、hydrate） | Redis | — | — |
@@ -227,6 +227,8 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - 刪除：只有作者能刪，實際刪除；回覆保留並仍指向已刪除的貼文（客戶端顯示「此貼文已刪除」），不能再回覆已刪除的貼文。
 - 帳號刪除（`UserDeleted`）時刪除該使用者所有貼文：每 1,000 則一個交易，並修正他人貼文的回覆數。
 - 按讚：`LikeTweet`／`UnlikeTweet` 冪等；`like_count` 與按讚紀錄同交易維護；貼文刪除時按讚一併刪除。
+- 書籤：`BookmarkTweet`／`UnbookmarkTweet` 冪等，對轉推時改為原文；只有本人看得到（`bookmarked` 欄位、`ListBookmarkedTweets`），
+  沒有計數、不發事件。貼文刪除時書籤一併刪除；與作者之間有封鎖關係時不能加入，既有書籤在列表中略過。
 - 轉推：轉推本身是一則 text 為空的貼文（`retweet_of_tweet_id` 指向原文），每人對同一則原文最多一則；對轉推按讚、回覆、轉推都會改為原文。
   回傳轉推時附上原文（`retweeted_tweet`）；刪除原文時其轉推一併刪除。
 - 引用：`CreateTweet` 帶 `quote_tweet_id`，引用本身是一則一般貼文（`quoted_tweet_id` 指向原文，對象是轉推時改為原文），text 仍不可為空白；

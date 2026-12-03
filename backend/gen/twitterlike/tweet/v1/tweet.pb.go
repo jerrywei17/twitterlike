@@ -115,7 +115,9 @@ type Tweet struct {
 	// 已刪除、或作者與讀者之間有封鎖關係時為空，但 quoted_tweet_id 仍有值（客戶端顯示「無法顯示這則貼文」）。
 	QuotedTweet *Tweet `protobuf:"bytes,20,opt,name=quoted_tweet,json=quotedTweet,proto3" json:"quoted_tweet,omitempty"`
 	// 引用此貼文的貼文數。
-	QuoteCount    int64 `protobuf:"varint,21,opt,name=quote_count,json=quoteCount,proto3" json:"quote_count,omitempty"`
+	QuoteCount int64 `protobuf:"varint,21,opt,name=quote_count,json=quoteCount,proto3" json:"quote_count,omitempty"`
+	// 目前使用者是否已加入書籤；未登入時為 false。轉推列本身恆為 false，請看 retweeted_tweet；quoted_tweet 中恆為 false。
+	Bookmarked    bool `protobuf:"varint,22,opt,name=bookmarked,proto3" json:"bookmarked,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -295,6 +297,13 @@ func (x *Tweet) GetQuoteCount() int64 {
 		return x.QuoteCount
 	}
 	return 0
+}
+
+func (x *Tweet) GetBookmarked() bool {
+	if x != nil {
+		return x.Bookmarked
+	}
+	return false
 }
 
 // text 中的一個 #標籤（# 或全形 ＃）。start、end 以 Unicode code point 計算，[start, end) 含開頭的 #。
@@ -2396,11 +2405,277 @@ func (x *ListRetweetingUsersResponse) GetNextPageToken() string {
 	return ""
 }
 
+type BookmarkTweetRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TweetId       int64                  `protobuf:"varint,1,opt,name=tweet_id,json=tweetId,proto3" json:"tweet_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BookmarkTweetRequest) Reset() {
+	*x = BookmarkTweetRequest{}
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BookmarkTweetRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BookmarkTweetRequest) ProtoMessage() {}
+
+func (x *BookmarkTweetRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BookmarkTweetRequest.ProtoReflect.Descriptor instead.
+func (*BookmarkTweetRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *BookmarkTweetRequest) GetTweetId() int64 {
+	if x != nil {
+		return x.TweetId
+	}
+	return 0
+}
+
+type BookmarkTweetResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BookmarkTweetResponse) Reset() {
+	*x = BookmarkTweetResponse{}
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BookmarkTweetResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BookmarkTweetResponse) ProtoMessage() {}
+
+func (x *BookmarkTweetResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BookmarkTweetResponse.ProtoReflect.Descriptor instead.
+func (*BookmarkTweetResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{42}
+}
+
+type UnbookmarkTweetRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TweetId       int64                  `protobuf:"varint,1,opt,name=tweet_id,json=tweetId,proto3" json:"tweet_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnbookmarkTweetRequest) Reset() {
+	*x = UnbookmarkTweetRequest{}
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnbookmarkTweetRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnbookmarkTweetRequest) ProtoMessage() {}
+
+func (x *UnbookmarkTweetRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnbookmarkTweetRequest.ProtoReflect.Descriptor instead.
+func (*UnbookmarkTweetRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *UnbookmarkTweetRequest) GetTweetId() int64 {
+	if x != nil {
+		return x.TweetId
+	}
+	return 0
+}
+
+type UnbookmarkTweetResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnbookmarkTweetResponse) Reset() {
+	*x = UnbookmarkTweetResponse{}
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnbookmarkTweetResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnbookmarkTweetResponse) ProtoMessage() {}
+
+func (x *UnbookmarkTweetResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnbookmarkTweetResponse.ProtoReflect.Descriptor instead.
+func (*UnbookmarkTweetResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{44}
+}
+
+type ListBookmarkedTweetsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 1–100，預設 20。
+	PageSize      int32  `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken     string `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBookmarkedTweetsRequest) Reset() {
+	*x = ListBookmarkedTweetsRequest{}
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBookmarkedTweetsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBookmarkedTweetsRequest) ProtoMessage() {}
+
+func (x *ListBookmarkedTweetsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBookmarkedTweetsRequest.ProtoReflect.Descriptor instead.
+func (*ListBookmarkedTweetsRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *ListBookmarkedTweetsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListBookmarkedTweetsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+type ListBookmarkedTweetsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 可能少於 page_size（例如略過了與讀者之間有封鎖關係的作者），請以 next_page_token 判斷是否還有下一頁。
+	Tweets        []*Tweet `protobuf:"bytes,1,rep,name=tweets,proto3" json:"tweets,omitempty"`
+	NextPageToken string   `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBookmarkedTweetsResponse) Reset() {
+	*x = ListBookmarkedTweetsResponse{}
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBookmarkedTweetsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBookmarkedTweetsResponse) ProtoMessage() {}
+
+func (x *ListBookmarkedTweetsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBookmarkedTweetsResponse.ProtoReflect.Descriptor instead.
+func (*ListBookmarkedTweetsResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *ListBookmarkedTweetsResponse) GetTweets() []*Tweet {
+	if x != nil {
+		return x.Tweets
+	}
+	return nil
+}
+
+func (x *ListBookmarkedTweetsResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
 var File_twitterlike_tweet_v1_tweet_proto protoreflect.FileDescriptor
 
 const file_twitterlike_tweet_v1_tweet_proto_rawDesc = "" +
 	"\n" +
-	" twitterlike/tweet/v1/tweet.proto\x12\x14twitterlike.tweet.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x83\a\n" +
+	" twitterlike/tweet/v1/tweet.proto\x12\x14twitterlike.tweet.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa3\a\n" +
 	"\x05Tweet\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\tauthor_id\x18\x02 \x01(\x03R\bauthorId\x12\x12\n" +
@@ -2427,7 +2702,10 @@ const file_twitterlike_tweet_v1_tweet_proto_rawDesc = "" +
 	"\x0fquoted_tweet_id\x18\x13 \x01(\x03R\rquotedTweetId\x12>\n" +
 	"\fquoted_tweet\x18\x14 \x01(\v2\x1b.twitterlike.tweet.v1.TweetR\vquotedTweet\x12\x1f\n" +
 	"\vquote_count\x18\x15 \x01(\x03R\n" +
-	"quoteCount\"C\n" +
+	"quoteCount\x12\x1e\n" +
+	"\n" +
+	"bookmarked\x18\x16 \x01(\bR\n" +
+	"bookmarked\"C\n" +
 	"\aHashtag\x12\x10\n" +
 	"\x03tag\x18\x01 \x01(\tR\x03tag\x12\x14\n" +
 	"\x05start\x18\x02 \x01(\x05R\x05start\x12\x10\n" +
@@ -2556,12 +2834,25 @@ const file_twitterlike_tweet_v1_tweet_proto_rawDesc = "" +
 	"page_token\x18\x03 \x01(\tR\tpageToken\"`\n" +
 	"\x1bListRetweetingUsersResponse\x12\x19\n" +
 	"\buser_ids\x18\x01 \x03(\x03R\auserIds\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"1\n" +
+	"\x14BookmarkTweetRequest\x12\x19\n" +
+	"\btweet_id\x18\x01 \x01(\x03R\atweetId\"\x17\n" +
+	"\x15BookmarkTweetResponse\"3\n" +
+	"\x16UnbookmarkTweetRequest\x12\x19\n" +
+	"\btweet_id\x18\x01 \x01(\x03R\atweetId\"\x19\n" +
+	"\x17UnbookmarkTweetResponse\"Y\n" +
+	"\x1bListBookmarkedTweetsRequest\x12\x1b\n" +
+	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x02 \x01(\tR\tpageToken\"{\n" +
+	"\x1cListBookmarkedTweetsResponse\x123\n" +
+	"\x06tweets\x18\x01 \x03(\v2\x1b.twitterlike.tweet.v1.TweetR\x06tweets\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken*g\n" +
 	"\tMediaType\x12\x1a\n" +
 	"\x16MEDIA_TYPE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10MEDIA_TYPE_IMAGE\x10\x01\x12\x14\n" +
 	"\x10MEDIA_TYPE_VIDEO\x10\x02\x12\x12\n" +
-	"\x0eMEDIA_TYPE_GIF\x10\x032\xda\x0e\n" +
+	"\x0eMEDIA_TYPE_GIF\x10\x032\xb9\x11\n" +
 	"\fTweetService\x12b\n" +
 	"\vCreateTweet\x12(.twitterlike.tweet.v1.CreateTweetRequest\x1a).twitterlike.tweet.v1.CreateTweetResponse\x12^\n" +
 	"\bGetTweet\x12%.twitterlike.tweet.v1.GetTweetRequest\x1a&.twitterlike.tweet.v1.GetTweetResponse\"\x03\x90\x02\x01\x12p\n" +
@@ -2579,7 +2870,10 @@ const file_twitterlike_tweet_v1_tweet_proto_rawDesc = "" +
 	"\vListReplies\x12(.twitterlike.tweet.v1.ListRepliesRequest\x1a).twitterlike.tweet.v1.ListRepliesResponse\"\x03\x90\x02\x01\x12j\n" +
 	"\fSearchTweets\x12).twitterlike.tweet.v1.SearchTweetsRequest\x1a*.twitterlike.tweet.v1.SearchTweetsResponse\"\x03\x90\x02\x01\x12s\n" +
 	"\x0fListQuoteTweets\x12,.twitterlike.tweet.v1.ListQuoteTweetsRequest\x1a-.twitterlike.tweet.v1.ListQuoteTweetsResponse\"\x03\x90\x02\x01\x12\x82\x01\n" +
-	"\x14ListTrendingHashtags\x121.twitterlike.tweet.v1.ListTrendingHashtagsRequest\x1a2.twitterlike.tweet.v1.ListTrendingHashtagsResponse\"\x03\x90\x02\x01B\xd9\x01\n" +
+	"\x14ListTrendingHashtags\x121.twitterlike.tweet.v1.ListTrendingHashtagsRequest\x1a2.twitterlike.tweet.v1.ListTrendingHashtagsResponse\"\x03\x90\x02\x01\x12h\n" +
+	"\rBookmarkTweet\x12*.twitterlike.tweet.v1.BookmarkTweetRequest\x1a+.twitterlike.tweet.v1.BookmarkTweetResponse\x12n\n" +
+	"\x0fUnbookmarkTweet\x12,.twitterlike.tweet.v1.UnbookmarkTweetRequest\x1a-.twitterlike.tweet.v1.UnbookmarkTweetResponse\x12\x82\x01\n" +
+	"\x14ListBookmarkedTweets\x121.twitterlike.tweet.v1.ListBookmarkedTweetsRequest\x1a2.twitterlike.tweet.v1.ListBookmarkedTweetsResponse\"\x03\x90\x02\x01B\xd9\x01\n" +
 	"\x18com.twitterlike.tweet.v1B\n" +
 	"TweetProtoP\x01Z?github.com/twitterlike/backend/gen/twitterlike/tweet/v1;tweetv1\xa2\x02\x03TTX\xaa\x02\x14Twitterlike.Tweet.V1\xca\x02\x14Twitterlike\\Tweet\\V1\xe2\x02 Twitterlike\\Tweet\\V1\\GPBMetadata\xea\x02\x16Twitterlike::Tweet::V1b\x06proto3"
 
@@ -2596,7 +2890,7 @@ func file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP() []byte {
 }
 
 var file_twitterlike_tweet_v1_tweet_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_twitterlike_tweet_v1_tweet_proto_msgTypes = make([]protoimpl.MessageInfo, 41)
+var file_twitterlike_tweet_v1_tweet_proto_msgTypes = make([]protoimpl.MessageInfo, 47)
 var file_twitterlike_tweet_v1_tweet_proto_goTypes = []any{
 	(MediaType)(0),                          // 0: twitterlike.tweet.v1.MediaType
 	(*Tweet)(nil),                           // 1: twitterlike.tweet.v1.Tweet
@@ -2640,10 +2934,16 @@ var file_twitterlike_tweet_v1_tweet_proto_goTypes = []any{
 	(*ListLikingUsersResponse)(nil),         // 39: twitterlike.tweet.v1.ListLikingUsersResponse
 	(*ListRetweetingUsersRequest)(nil),      // 40: twitterlike.tweet.v1.ListRetweetingUsersRequest
 	(*ListRetweetingUsersResponse)(nil),     // 41: twitterlike.tweet.v1.ListRetweetingUsersResponse
-	(*timestamppb.Timestamp)(nil),           // 42: google.protobuf.Timestamp
+	(*BookmarkTweetRequest)(nil),            // 42: twitterlike.tweet.v1.BookmarkTweetRequest
+	(*BookmarkTweetResponse)(nil),           // 43: twitterlike.tweet.v1.BookmarkTweetResponse
+	(*UnbookmarkTweetRequest)(nil),          // 44: twitterlike.tweet.v1.UnbookmarkTweetRequest
+	(*UnbookmarkTweetResponse)(nil),         // 45: twitterlike.tweet.v1.UnbookmarkTweetResponse
+	(*ListBookmarkedTweetsRequest)(nil),     // 46: twitterlike.tweet.v1.ListBookmarkedTweetsRequest
+	(*ListBookmarkedTweetsResponse)(nil),    // 47: twitterlike.tweet.v1.ListBookmarkedTweetsResponse
+	(*timestamppb.Timestamp)(nil),           // 48: google.protobuf.Timestamp
 }
 var file_twitterlike_tweet_v1_tweet_proto_depIdxs = []int32{
-	42, // 0: twitterlike.tweet.v1.Tweet.create_time:type_name -> google.protobuf.Timestamp
+	48, // 0: twitterlike.tweet.v1.Tweet.create_time:type_name -> google.protobuf.Timestamp
 	1,  // 1: twitterlike.tweet.v1.Tweet.retweeted_tweet:type_name -> twitterlike.tweet.v1.Tweet
 	5,  // 2: twitterlike.tweet.v1.Tweet.mentions:type_name -> twitterlike.tweet.v1.Mention
 	3,  // 3: twitterlike.tweet.v1.Tweet.media:type_name -> twitterlike.tweet.v1.MediaAttachment
@@ -2662,45 +2962,52 @@ var file_twitterlike_tweet_v1_tweet_proto_depIdxs = []int32{
 	27, // 16: twitterlike.tweet.v1.BatchListRecentTweetIdsResponse.users:type_name -> twitterlike.tweet.v1.UserTweetIds
 	1,  // 17: twitterlike.tweet.v1.RetweetResponse.tweet:type_name -> twitterlike.tweet.v1.Tweet
 	1,  // 18: twitterlike.tweet.v1.ListLikedTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
-	6,  // 19: twitterlike.tweet.v1.TweetService.CreateTweet:input_type -> twitterlike.tweet.v1.CreateTweetRequest
-	8,  // 20: twitterlike.tweet.v1.TweetService.GetTweet:input_type -> twitterlike.tweet.v1.GetTweetRequest
-	10, // 21: twitterlike.tweet.v1.TweetService.BatchGetTweets:input_type -> twitterlike.tweet.v1.BatchGetTweetsRequest
-	12, // 22: twitterlike.tweet.v1.TweetService.DeleteTweet:input_type -> twitterlike.tweet.v1.DeleteTweetRequest
-	14, // 23: twitterlike.tweet.v1.TweetService.ListUserTweets:input_type -> twitterlike.tweet.v1.ListUserTweetsRequest
-	25, // 24: twitterlike.tweet.v1.TweetService.BatchListRecentTweetIds:input_type -> twitterlike.tweet.v1.BatchListRecentTweetIdsRequest
-	28, // 25: twitterlike.tweet.v1.TweetService.LikeTweet:input_type -> twitterlike.tweet.v1.LikeTweetRequest
-	30, // 26: twitterlike.tweet.v1.TweetService.UnlikeTweet:input_type -> twitterlike.tweet.v1.UnlikeTweetRequest
-	32, // 27: twitterlike.tweet.v1.TweetService.Retweet:input_type -> twitterlike.tweet.v1.RetweetRequest
-	34, // 28: twitterlike.tweet.v1.TweetService.Unretweet:input_type -> twitterlike.tweet.v1.UnretweetRequest
-	36, // 29: twitterlike.tweet.v1.TweetService.ListLikedTweets:input_type -> twitterlike.tweet.v1.ListLikedTweetsRequest
-	38, // 30: twitterlike.tweet.v1.TweetService.ListLikingUsers:input_type -> twitterlike.tweet.v1.ListLikingUsersRequest
-	40, // 31: twitterlike.tweet.v1.TweetService.ListRetweetingUsers:input_type -> twitterlike.tweet.v1.ListRetweetingUsersRequest
-	16, // 32: twitterlike.tweet.v1.TweetService.ListReplies:input_type -> twitterlike.tweet.v1.ListRepliesRequest
-	18, // 33: twitterlike.tweet.v1.TweetService.SearchTweets:input_type -> twitterlike.tweet.v1.SearchTweetsRequest
-	20, // 34: twitterlike.tweet.v1.TweetService.ListQuoteTweets:input_type -> twitterlike.tweet.v1.ListQuoteTweetsRequest
-	22, // 35: twitterlike.tweet.v1.TweetService.ListTrendingHashtags:input_type -> twitterlike.tweet.v1.ListTrendingHashtagsRequest
-	7,  // 36: twitterlike.tweet.v1.TweetService.CreateTweet:output_type -> twitterlike.tweet.v1.CreateTweetResponse
-	9,  // 37: twitterlike.tweet.v1.TweetService.GetTweet:output_type -> twitterlike.tweet.v1.GetTweetResponse
-	11, // 38: twitterlike.tweet.v1.TweetService.BatchGetTweets:output_type -> twitterlike.tweet.v1.BatchGetTweetsResponse
-	13, // 39: twitterlike.tweet.v1.TweetService.DeleteTweet:output_type -> twitterlike.tweet.v1.DeleteTweetResponse
-	15, // 40: twitterlike.tweet.v1.TweetService.ListUserTweets:output_type -> twitterlike.tweet.v1.ListUserTweetsResponse
-	26, // 41: twitterlike.tweet.v1.TweetService.BatchListRecentTweetIds:output_type -> twitterlike.tweet.v1.BatchListRecentTweetIdsResponse
-	29, // 42: twitterlike.tweet.v1.TweetService.LikeTweet:output_type -> twitterlike.tweet.v1.LikeTweetResponse
-	31, // 43: twitterlike.tweet.v1.TweetService.UnlikeTweet:output_type -> twitterlike.tweet.v1.UnlikeTweetResponse
-	33, // 44: twitterlike.tweet.v1.TweetService.Retweet:output_type -> twitterlike.tweet.v1.RetweetResponse
-	35, // 45: twitterlike.tweet.v1.TweetService.Unretweet:output_type -> twitterlike.tweet.v1.UnretweetResponse
-	37, // 46: twitterlike.tweet.v1.TweetService.ListLikedTweets:output_type -> twitterlike.tweet.v1.ListLikedTweetsResponse
-	39, // 47: twitterlike.tweet.v1.TweetService.ListLikingUsers:output_type -> twitterlike.tweet.v1.ListLikingUsersResponse
-	41, // 48: twitterlike.tweet.v1.TweetService.ListRetweetingUsers:output_type -> twitterlike.tweet.v1.ListRetweetingUsersResponse
-	17, // 49: twitterlike.tweet.v1.TweetService.ListReplies:output_type -> twitterlike.tweet.v1.ListRepliesResponse
-	19, // 50: twitterlike.tweet.v1.TweetService.SearchTweets:output_type -> twitterlike.tweet.v1.SearchTweetsResponse
-	21, // 51: twitterlike.tweet.v1.TweetService.ListQuoteTweets:output_type -> twitterlike.tweet.v1.ListQuoteTweetsResponse
-	23, // 52: twitterlike.tweet.v1.TweetService.ListTrendingHashtags:output_type -> twitterlike.tweet.v1.ListTrendingHashtagsResponse
-	36, // [36:53] is the sub-list for method output_type
-	19, // [19:36] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	1,  // 19: twitterlike.tweet.v1.ListBookmarkedTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
+	6,  // 20: twitterlike.tweet.v1.TweetService.CreateTweet:input_type -> twitterlike.tweet.v1.CreateTweetRequest
+	8,  // 21: twitterlike.tweet.v1.TweetService.GetTweet:input_type -> twitterlike.tweet.v1.GetTweetRequest
+	10, // 22: twitterlike.tweet.v1.TweetService.BatchGetTweets:input_type -> twitterlike.tweet.v1.BatchGetTweetsRequest
+	12, // 23: twitterlike.tweet.v1.TweetService.DeleteTweet:input_type -> twitterlike.tweet.v1.DeleteTweetRequest
+	14, // 24: twitterlike.tweet.v1.TweetService.ListUserTweets:input_type -> twitterlike.tweet.v1.ListUserTweetsRequest
+	25, // 25: twitterlike.tweet.v1.TweetService.BatchListRecentTweetIds:input_type -> twitterlike.tweet.v1.BatchListRecentTweetIdsRequest
+	28, // 26: twitterlike.tweet.v1.TweetService.LikeTweet:input_type -> twitterlike.tweet.v1.LikeTweetRequest
+	30, // 27: twitterlike.tweet.v1.TweetService.UnlikeTweet:input_type -> twitterlike.tweet.v1.UnlikeTweetRequest
+	32, // 28: twitterlike.tweet.v1.TweetService.Retweet:input_type -> twitterlike.tweet.v1.RetweetRequest
+	34, // 29: twitterlike.tweet.v1.TweetService.Unretweet:input_type -> twitterlike.tweet.v1.UnretweetRequest
+	36, // 30: twitterlike.tweet.v1.TweetService.ListLikedTweets:input_type -> twitterlike.tweet.v1.ListLikedTweetsRequest
+	38, // 31: twitterlike.tweet.v1.TweetService.ListLikingUsers:input_type -> twitterlike.tweet.v1.ListLikingUsersRequest
+	40, // 32: twitterlike.tweet.v1.TweetService.ListRetweetingUsers:input_type -> twitterlike.tweet.v1.ListRetweetingUsersRequest
+	16, // 33: twitterlike.tweet.v1.TweetService.ListReplies:input_type -> twitterlike.tweet.v1.ListRepliesRequest
+	18, // 34: twitterlike.tweet.v1.TweetService.SearchTweets:input_type -> twitterlike.tweet.v1.SearchTweetsRequest
+	20, // 35: twitterlike.tweet.v1.TweetService.ListQuoteTweets:input_type -> twitterlike.tweet.v1.ListQuoteTweetsRequest
+	22, // 36: twitterlike.tweet.v1.TweetService.ListTrendingHashtags:input_type -> twitterlike.tweet.v1.ListTrendingHashtagsRequest
+	42, // 37: twitterlike.tweet.v1.TweetService.BookmarkTweet:input_type -> twitterlike.tweet.v1.BookmarkTweetRequest
+	44, // 38: twitterlike.tweet.v1.TweetService.UnbookmarkTweet:input_type -> twitterlike.tweet.v1.UnbookmarkTweetRequest
+	46, // 39: twitterlike.tweet.v1.TweetService.ListBookmarkedTweets:input_type -> twitterlike.tweet.v1.ListBookmarkedTweetsRequest
+	7,  // 40: twitterlike.tweet.v1.TweetService.CreateTweet:output_type -> twitterlike.tweet.v1.CreateTweetResponse
+	9,  // 41: twitterlike.tweet.v1.TweetService.GetTweet:output_type -> twitterlike.tweet.v1.GetTweetResponse
+	11, // 42: twitterlike.tweet.v1.TweetService.BatchGetTweets:output_type -> twitterlike.tweet.v1.BatchGetTweetsResponse
+	13, // 43: twitterlike.tweet.v1.TweetService.DeleteTweet:output_type -> twitterlike.tweet.v1.DeleteTweetResponse
+	15, // 44: twitterlike.tweet.v1.TweetService.ListUserTweets:output_type -> twitterlike.tweet.v1.ListUserTweetsResponse
+	26, // 45: twitterlike.tweet.v1.TweetService.BatchListRecentTweetIds:output_type -> twitterlike.tweet.v1.BatchListRecentTweetIdsResponse
+	29, // 46: twitterlike.tweet.v1.TweetService.LikeTweet:output_type -> twitterlike.tweet.v1.LikeTweetResponse
+	31, // 47: twitterlike.tweet.v1.TweetService.UnlikeTweet:output_type -> twitterlike.tweet.v1.UnlikeTweetResponse
+	33, // 48: twitterlike.tweet.v1.TweetService.Retweet:output_type -> twitterlike.tweet.v1.RetweetResponse
+	35, // 49: twitterlike.tweet.v1.TweetService.Unretweet:output_type -> twitterlike.tweet.v1.UnretweetResponse
+	37, // 50: twitterlike.tweet.v1.TweetService.ListLikedTweets:output_type -> twitterlike.tweet.v1.ListLikedTweetsResponse
+	39, // 51: twitterlike.tweet.v1.TweetService.ListLikingUsers:output_type -> twitterlike.tweet.v1.ListLikingUsersResponse
+	41, // 52: twitterlike.tweet.v1.TweetService.ListRetweetingUsers:output_type -> twitterlike.tweet.v1.ListRetweetingUsersResponse
+	17, // 53: twitterlike.tweet.v1.TweetService.ListReplies:output_type -> twitterlike.tweet.v1.ListRepliesResponse
+	19, // 54: twitterlike.tweet.v1.TweetService.SearchTweets:output_type -> twitterlike.tweet.v1.SearchTweetsResponse
+	21, // 55: twitterlike.tweet.v1.TweetService.ListQuoteTweets:output_type -> twitterlike.tweet.v1.ListQuoteTweetsResponse
+	23, // 56: twitterlike.tweet.v1.TweetService.ListTrendingHashtags:output_type -> twitterlike.tweet.v1.ListTrendingHashtagsResponse
+	43, // 57: twitterlike.tweet.v1.TweetService.BookmarkTweet:output_type -> twitterlike.tweet.v1.BookmarkTweetResponse
+	45, // 58: twitterlike.tweet.v1.TweetService.UnbookmarkTweet:output_type -> twitterlike.tweet.v1.UnbookmarkTweetResponse
+	47, // 59: twitterlike.tweet.v1.TweetService.ListBookmarkedTweets:output_type -> twitterlike.tweet.v1.ListBookmarkedTweetsResponse
+	40, // [40:60] is the sub-list for method output_type
+	20, // [20:40] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_tweet_v1_tweet_proto_init() }
@@ -2714,7 +3021,7 @@ func file_twitterlike_tweet_v1_tweet_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_tweet_v1_tweet_proto_rawDesc), len(file_twitterlike_tweet_v1_tweet_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   41,
+			NumMessages:   47,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

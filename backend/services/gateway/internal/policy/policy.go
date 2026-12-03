@@ -86,6 +86,10 @@ func Routes() map[string]Route {
 		tweetv1connect.TweetServiceListLikedTweetsProcedure:      {UpstreamTweet, Optional, RateRead},
 		tweetv1connect.TweetServiceListLikingUsersProcedure:      {UpstreamTweet, Optional, RateRead},
 		tweetv1connect.TweetServiceListRetweetingUsersProcedure:  {UpstreamTweet, Optional, RateRead},
+		// 書籤只有本人看得到；加入／移除仍是寫入，需已驗證
+		tweetv1connect.TweetServiceBookmarkTweetProcedure:        {UpstreamTweet, Verified, RateWrite},
+		tweetv1connect.TweetServiceUnbookmarkTweetProcedure:      {UpstreamTweet, Verified, RateWrite},
+		tweetv1connect.TweetServiceListBookmarkedTweetsProcedure: {UpstreamTweet, Required, RateRead},
 
 		// user
 		userv1connect.UserServiceGetMeProcedure:                   {UpstreamUser, Required, RateRead},

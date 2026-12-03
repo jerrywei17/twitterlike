@@ -209,3 +209,25 @@ WHERE tweets.id >= @min_id AND tweets.retweet_of_tweet_id = 0 AND cardinality(tw
 GROUP BY tag
 ORDER BY user_count DESC, tweet_count DESC, tag
 LIMIT @max_rows;
+
+-- name: InsertBookmark :execrows
+INSERT INTO bookmarks (tweet_id, user_id, id, created_at)
+VALUES (@tweet_id, @user_id, @id, @created_at)
+ON CONFLICT DO NOTHING;
+
+-- name: DeleteBookmark :exec
+DELETE FROM bookmarks WHERE user_id = @user_id AND tweet_id = @tweet_id;
+
+-- name: ListBookmarkedTweets :many
+SELECT sqlc.embed(t), b.id AS bookmark_id
+FROM bookmarks b JOIN tweets t ON t.id = b.tweet_id
+WHERE b.user_id = @user_id AND b.id < @before_id
+ORDER BY b.id DESC
+LIMIT @max_rows;
+
+-- name: BookmarkedAmong :many
+SELECT tweet_id FROM bookmarks WHERE user_id = @user_id AND tweet_id = ANY(@tweet_ids::BIGINT[]);
+
+-- name: DeleteBookmarksOfUser :execrows
+DELETE FROM bookmarks
+WHERE (user_id, tweet_id) IN (SELECT b.user_id, b.tweet_id FROM bookmarks b WHERE b.user_id = @user_id LIMIT @max_rows);

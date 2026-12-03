@@ -200,6 +200,7 @@ func toProto(v service.View) *tweetv1.Tweet {
 		QuoteCount:       v.QuoteCount,
 		Liked:            v.Liked,
 		Retweeted:        v.Retweeted,
+		Bookmarked:       v.Bookmarked,
 	}
 	for _, m := range v.Mentions() {
 		t.Mentions = append(t.Mentions, &tweetv1.Mention{UserId: m.UserID, Start: m.Start, End: m.End})
@@ -276,4 +277,38 @@ func (h *Handler) ListQuoteTweets(ctx context.Context, req *tweetv1.ListQuoteTwe
 		return nil, toConnectError(ctx, err)
 	}
 	return &tweetv1.ListQuoteTweetsResponse{Tweets: toProtos(p.Tweets), NextPageToken: p.NextPageToken}, nil
+}
+
+func (h *Handler) BookmarkTweet(ctx context.Context, req *tweetv1.BookmarkTweetRequest) (*tweetv1.BookmarkTweetResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.Bookmark(ctx, userID, req.GetTweetId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.BookmarkTweetResponse{}, nil
+}
+
+func (h *Handler) UnbookmarkTweet(ctx context.Context, req *tweetv1.UnbookmarkTweetRequest) (*tweetv1.UnbookmarkTweetResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.Unbookmark(ctx, userID, req.GetTweetId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.UnbookmarkTweetResponse{}, nil
+}
+
+func (h *Handler) ListBookmarkedTweets(ctx context.Context, req *tweetv1.ListBookmarkedTweetsRequest) (*tweetv1.ListBookmarkedTweetsResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p, err := h.svc.ListBookmarked(ctx, userID, req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.ListBookmarkedTweetsResponse{Tweets: toProtos(p.Tweets), NextPageToken: p.NextPageToken}, nil
 }

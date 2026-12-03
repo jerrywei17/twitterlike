@@ -187,12 +187,13 @@ func TestPurgeDeletedUser(t *testing.T) {
 	_ = svc.Like(ctx, 1, other.ID)                // 1 按讚 2
 	_ = svc.Like(ctx, 3, own.ID)                  // 3 按讚 1（隨貼文刪除）
 	_, _ = svc.Create(ctx, 1, "r", other.ID, nil) // 1 回覆 2
+	_ = svc.Bookmark(ctx, 1, other.ID)            // 1 的書籤
 
 	res, err := svc.DeleteAllByAuthor(ctx, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res != (PurgeResult{Tweets: 3, RetweetsOfUser: 1, Likes: 1}) {
+	if res != (PurgeResult{Tweets: 3, RetweetsOfUser: 1, Likes: 1, Bookmarks: 1}) {
 		t.Errorf("purge = %+v", res)
 	}
 	v, _ := svc.Get(ctx, 0, other.ID)

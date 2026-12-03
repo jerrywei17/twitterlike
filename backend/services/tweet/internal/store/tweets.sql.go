@@ -127,6 +127,35 @@ func (q *Queries) BlockedEitherWay(ctx context.Context, arg BlockedEitherWayPara
 	return exists, err
 }
 
+const bookmarkedAmong = `-- name: BookmarkedAmong :many
+SELECT tweet_id FROM bookmarks WHERE user_id = $1 AND tweet_id = ANY($2::BIGINT[])
+`
+
+type BookmarkedAmongParams struct {
+	UserID   int64
+	TweetIds []int64
+}
+
+func (q *Queries) BookmarkedAmong(ctx context.Context, arg BookmarkedAmongParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, bookmarkedAmong, arg.UserID, arg.TweetIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var tweet_id int64
+		if err := rows.Scan(&tweet_id); err != nil {
+			return nil, err
+		}
+		items = append(items, tweet_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createTweet = `-- name: CreateTweet :exec
 INSERT INTO tweets (id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id,
                     mention_user_ids, mention_ranges, hashtags, quoted_tweet_id)
@@ -186,6 +215,38 @@ DELETE FROM blocks WHERE blocker_id = $1 OR blocked_id = $1
 func (q *Queries) DeleteBlocksOfUser(ctx context.Context, userID int64) error {
 	_, err := q.db.Exec(ctx, deleteBlocksOfUser, userID)
 	return err
+}
+
+const deleteBookmark = `-- name: DeleteBookmark :exec
+DELETE FROM bookmarks WHERE user_id = $1 AND tweet_id = $2
+`
+
+type DeleteBookmarkParams struct {
+	UserID  int64
+	TweetID int64
+}
+
+func (q *Queries) DeleteBookmark(ctx context.Context, arg DeleteBookmarkParams) error {
+	_, err := q.db.Exec(ctx, deleteBookmark, arg.UserID, arg.TweetID)
+	return err
+}
+
+const deleteBookmarksOfUser = `-- name: DeleteBookmarksOfUser :execrows
+DELETE FROM bookmarks
+WHERE (user_id, tweet_id) IN (SELECT b.user_id, b.tweet_id FROM bookmarks b WHERE b.user_id = $1 LIMIT $2)
+`
+
+type DeleteBookmarksOfUserParams struct {
+	UserID  int64
+	MaxRows int32
+}
+
+func (q *Queries) DeleteBookmarksOfUser(ctx context.Context, arg DeleteBookmarksOfUserParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteBookmarksOfUser, arg.UserID, arg.MaxRows)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deleteLike = `-- name: DeleteLike :execrows
@@ -475,6 +536,32 @@ func (q *Queries) InsertBlock(ctx context.Context, arg InsertBlockParams) error 
 	return err
 }
 
+const insertBookmark = `-- name: InsertBookmark :execrows
+INSERT INTO bookmarks (tweet_id, user_id, id, created_at)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT DO NOTHING
+`
+
+type InsertBookmarkParams struct {
+	TweetID   int64
+	UserID    int64
+	ID        int64
+	CreatedAt time.Time
+}
+
+func (q *Queries) InsertBookmark(ctx context.Context, arg InsertBookmarkParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertBookmark,
+		arg.TweetID,
+		arg.UserID,
+		arg.ID,
+		arg.CreatedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const insertLike = `-- name: InsertLike :execrows
 INSERT INTO likes (tweet_id, user_id, id, created_at)
 VALUES ($1, $2, $3, $4)
@@ -586,6 +673,64 @@ func (q *Queries) LikedAmong(ctx context.Context, arg LikedAmongParams) ([]int64
 			return nil, err
 		}
 		items = append(items, tweet_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBookmarkedTweets = `-- name: ListBookmarkedTweets :many
+SELECT t.id, t.author_id, t.text, t.created_at, t.in_reply_to_tweet_id, t.in_reply_to_user_id, t.conversation_id, t.reply_count, t.retweet_of_tweet_id, t.retweet_of_user_id, t.like_count, t.retweet_count, t.mention_user_ids, t.mention_ranges, t.hashtags, t.quoted_tweet_id, t.quote_count, b.id AS bookmark_id
+FROM bookmarks b JOIN tweets t ON t.id = b.tweet_id
+WHERE b.user_id = $1 AND b.id < $2
+ORDER BY b.id DESC
+LIMIT $3
+`
+
+type ListBookmarkedTweetsParams struct {
+	UserID   int64
+	BeforeID int64
+	MaxRows  int32
+}
+
+type ListBookmarkedTweetsRow struct {
+	Tweet      Tweet
+	BookmarkID int64
+}
+
+func (q *Queries) ListBookmarkedTweets(ctx context.Context, arg ListBookmarkedTweetsParams) ([]ListBookmarkedTweetsRow, error) {
+	rows, err := q.db.Query(ctx, listBookmarkedTweets, arg.UserID, arg.BeforeID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListBookmarkedTweetsRow
+	for rows.Next() {
+		var i ListBookmarkedTweetsRow
+		if err := rows.Scan(
+			&i.Tweet.ID,
+			&i.Tweet.AuthorID,
+			&i.Tweet.Text,
+			&i.Tweet.CreatedAt,
+			&i.Tweet.InReplyToTweetID,
+			&i.Tweet.InReplyToUserID,
+			&i.Tweet.ConversationID,
+			&i.Tweet.ReplyCount,
+			&i.Tweet.RetweetOfTweetID,
+			&i.Tweet.RetweetOfUserID,
+			&i.Tweet.LikeCount,
+			&i.Tweet.RetweetCount,
+			&i.Tweet.MentionUserIds,
+			&i.Tweet.MentionRanges,
+			&i.Tweet.Hashtags,
+			&i.Tweet.QuotedTweetID,
+			&i.Tweet.QuoteCount,
+			&i.BookmarkID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
