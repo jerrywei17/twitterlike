@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 import { logOut, PASSWORD, signUp } from "./helpers";
 import { latestPasswordResetLink } from "./mailpit";

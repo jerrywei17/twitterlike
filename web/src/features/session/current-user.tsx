@@ -45,7 +45,18 @@ export function useCurrentUser(): CurrentUser {
   return v;
 }
 
-/** 未登入或尚未取得時為 null。 */
+/**
+ * 未登入或尚未取得時為 null。
+ *
+ * 公開頁的 server HTML 一律是未登入的樣子。Suspense 內較晚串流進來的區塊（例如個人頁內容、導覽列）hydrate 時，
+ * 瀏覽器可能已經取得目前使用者；若直接使用會與 server HTML 不符（hydration error）。
+ * 因此 hydrate 期間一律回傳 null，hydrate 完成後才換成目前使用者。
+ */
 export function useOptionalCurrentUser(): CurrentUser | null {
-  return use(Ctx);
+  const v = use(Ctx);
+  const hydrated = useSyncExternalStore(noopSubscribe, isClient, notClient);
+  return hydrated ? v : null;
 }
+
+const isClient = () => true;
+const notClient = () => false;
