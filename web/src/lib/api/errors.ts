@@ -44,6 +44,10 @@ export function errorMessage(err: unknown): string {
       // 受保護的帳號（私人帳號）：不是追蹤者
       if (errorInfoReason(e) === "PROTECTED") return "這個帳號受到保護，只有獲得核准的追蹤者才能查看。";
       return "你沒有權限執行此操作。";
+    case Code.FailedPrecondition:
+      if (errorInfoReason(e) === "EDIT_WINDOW_CLOSED") return "已超過可以編輯的時間（發文後 30 分鐘內）。";
+      if (errorInfoReason(e) === "EDIT_LIMIT_REACHED") return "這則貼文已達編輯次數上限。";
+      return "發生錯誤，請稍後再試。";
     case Code.ResourceExhausted: {
       const s = retryAfterSeconds(e);
       return s ? `操作太頻繁，請 ${s} 秒後再試。` : "操作太頻繁，請稍後再試。";

@@ -3,7 +3,7 @@
 import { useMutation } from "@connectrpc/connect-query";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useQueryClient } from "@tanstack/react-query";
-import { Pin, PinOff, Trash2 } from "lucide-react";
+import { Pencil, Pin, PinOff, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { TweetService, type Tweet } from "@/gen/twitterlike/tweet/v1/tweet_pb";
@@ -13,6 +13,7 @@ import { MoreMenu } from "@/components/ui/menu";
 import { blockMuteItems, useBlockMute, useRelationship } from "@/features/profile/relationship";
 import { useOptionalCurrentUser } from "@/features/session/current-user";
 import { markDeleted } from "@/features/tweet/deleted";
+import { canEdit, EditTweetDialog } from "@/features/tweet/edit-dialog";
 
 /** 有計數或內容會因刪除而改變的查詢：刪除後重新取得。 */
 const AFFECTED = new Set(["GetTweet", "BatchGetTweets", "ListReplies", "ListUserTweets", "GetHomeTimeline", "ListBookmarkedTweets"]);
@@ -26,7 +27,7 @@ function useInvalidateAffected() {
     });
 }
 
-/** 貼文右上角的「更多」選單：自己的貼文可以釘選、刪除；別人的貼文可以靜音、封鎖作者。需登入。 */
+/** 貼文右上角的「更多」選單：自己的貼文可以編輯（30 分鐘內）、釘選、刪除；別人的貼文可以靜音、封鎖作者。需登入。 */
 export function TweetMenu({ tweet, authorHandle, onDeleted }: { tweet: Tweet; authorHandle: string; onDeleted?: () => void }) {
   const viewer = useOptionalCurrentUser();
   if (!viewer) return null;
@@ -40,6 +41,7 @@ export function TweetMenu({ tweet, authorHandle, onDeleted }: { tweet: Tweet; au
 function OwnTweetMenu({ tweet, onDeleted }: { tweet: Tweet; onDeleted?: () => void }) {
   const invalidate = useInvalidateAffected();
   const [confirming, setConfirming] = useState(false);
+  const [editing, setEditing] = useState(false);
   const del = useMutation(TweetService.method.deleteTweet);
   const pin = useMutation(TweetService.method.pinTweet, { onSuccess: invalidate });
   const unpin = useMutation(TweetService.method.unpinTweet, { onSuccess: invalidate });
@@ -64,6 +66,7 @@ function OwnTweetMenu({ tweet, onDeleted }: { tweet: Tweet; onDeleted?: () => vo
       <MoreMenu
         className="-my-1"
         items={[
+          ...(canEdit(tweet) ? [{ label: "編輯", icon: Pencil, onSelect: () => setEditing(true) }] : []),
           tweet.pinned
             ? {
                 label: "從個人檔案取消釘選",
@@ -88,6 +91,7 @@ function OwnTweetMenu({ tweet, onDeleted }: { tweet: Tweet; onDeleted?: () => vo
           },
         ]}
       />
+      {editing && <EditTweetDialog tweet={tweet} onClose={() => setEditing(false)} />}
       {confirming && (
         <div onClick={(e) => e.stopPropagation()}>
           <ConfirmDialog

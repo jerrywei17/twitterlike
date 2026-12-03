@@ -10,6 +10,8 @@ import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/ui/avatar";
 import { fullTime, shortTime, tweetHref } from "@/features/tweet/format";
 import { useIsDeleted } from "@/features/tweet/deleted";
+import { useEdited } from "@/features/tweet/edited";
+import { EditedLabel } from "@/features/tweet/edit-history";
 import { TweetActions } from "@/features/tweet/tweet-actions";
 import { TweetMenu } from "@/features/tweet/tweet-menu";
 import { TweetMedia } from "@/features/tweet/tweet-media";
@@ -43,7 +45,7 @@ export function TweetCard({
 }) {
   const router = useRouter();
   const isRetweet = tweet.retweetOfTweetId !== 0n;
-  const shown = isRetweet ? tweet.retweetedTweet : tweet;
+  const shown = useEdited(isRetweet ? tweet.retweetedTweet : tweet);
   const shownAuthor = isRetweet ? originalAuthor : author;
   // 轉推列本身或原文被刪除時都不顯示
   const deleted = useIsDeleted(shown?.id);
@@ -103,6 +105,7 @@ export function TweetCard({
                 {shortTime(shown.createTime)}
               </time>
             </Link>
+            <EditedLabel tweet={shown} />
             <div className="ml-auto self-start">
               <TweetMenu tweet={shown} authorHandle={shownAuthor.handle} />
             </div>

@@ -21,6 +21,8 @@ import { fullTime, tweetHref } from "@/features/tweet/format";
 import { useIsDeleted } from "@/features/tweet/deleted";
 import { TweetActions } from "@/features/tweet/tweet-actions";
 import { TweetMenu } from "@/features/tweet/tweet-menu";
+import { useEdited } from "@/features/tweet/edited";
+import { EditedLabel } from "@/features/tweet/edit-history";
 import { TweetCard, TweetSkeleton } from "@/features/tweet/tweet-card";
 import { TweetMedia } from "@/features/tweet/tweet-media";
 import { QuotedTweet } from "@/features/tweet/quoted-tweet";
@@ -110,7 +112,8 @@ export function StatusView({ initial }: { initial: StatusPageData }) {
 
 const num = new Intl.NumberFormat("zh-Hant");
 
-function TweetDetail({ tweet, author, onReply }: { tweet: Tweet; author: Profile; onReply: () => void }) {
+function TweetDetail({ tweet: original, author, onReply }: { tweet: Tweet; author: Profile; onReply: () => void }) {
+  const tweet = useEdited(original);
   const deleted = useIsDeleted(tweet.id);
   const name = author.displayName || author.handle;
   if (deleted) return <p className="border-b px-4 py-6 text-body text-muted-foreground">這則貼文已刪除。</p>;
@@ -139,8 +142,9 @@ function TweetDetail({ tweet, author, onReply }: { tweet: Tweet; author: Profile
       <TweetText text={tweet.text} mentions={tweet.mentions} hashtags={tweet.hashtags} className="mt-3 text-body-lg" />
       <TweetMedia media={tweet.media} />
       {tweet.quotedTweetId !== 0n && <QuotedTweet tweet={tweet.quotedTweet} />}
-      <p className="mt-3 text-body text-muted-foreground">
+      <p className="mt-3 flex gap-2 text-body text-muted-foreground">
         <time>{fullTime(tweet.createTime)}</time>
+        <EditedLabel tweet={tweet} />
       </p>
       {stats.length > 0 && (
         <p className="mt-3 flex gap-5 border-t py-3 text-body">
