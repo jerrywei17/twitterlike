@@ -8,7 +8,16 @@ const refreshTokens = vi.fn();
 vi.mock("@/lib/session/refresh", () => ({ refreshTokens: (...a: unknown[]) => refreshTokens(...a) }));
 
 type Stream = (input: unknown, opts: { signal: AbortSignal }) => AsyncIterable<unknown>;
-const streams: { unread: Stream; home: Stream } = { unread: () => (async function* () {})(), home: () => (async function* () {})() };
+const empty: Stream = () => (async function* () {})();
+const streams: { unread: Stream; home: Stream; inbox: Stream } = { unread: empty, home: empty, inbox: empty };
+/** 送出 values 後保持開啟，直到請求結束。 */
+const openStream =
+  (...values: unknown[]): Stream =>
+  (_i, o) =>
+    (async function* () {
+      yield* values;
+      await new Promise((resolve) => o.signal.addEventListener("abort", resolve));
+    })();
 const calls: { method: string; input: unknown; token?: string }[] = [];
 vi.mock("@/lib/api/server", () => ({
   serverClient: (_svc: unknown, opts: { accessToken?: string }) => ({
@@ -19,6 +28,10 @@ vi.mock("@/lib/api/server", () => ({
     watchHomeTimeline: (input: unknown, o: { signal: AbortSignal }) => {
       calls.push({ method: "home", input, token: opts.accessToken });
       return streams.home(input, o);
+    },
+    watchInbox: (input: unknown, o: { signal: AbortSignal }) => {
+      calls.push({ method: "inbox", input, token: opts.accessToken });
+      return streams.inbox(input, o);
     },
   }),
 }));
@@ -50,6 +63,7 @@ beforeEach(() => {
     (async function* () {
       yield { newItemCount: 2 };
     })();
+  streams.inbox = openStream();
 });
 
 describe("請求檢查", () => {
@@ -101,18 +115,55 @@ describe("串流", () => {
     expect(text).toContain('event: unread\ndata: {"count":3}\n\n');
     expect(text).toContain('event: unread\ndata: {"count":4}\n\n');
     expect(text).not.toContain("event: home");
-    expect(calls).toEqual([{ method: "unread", input: {}, token: TOKEN }]);
+    expect(calls).toEqual([
+      { method: "unread", input: {}, token: TOKEN },
+      { method: "inbox", input: {}, token: TOKEN },
+    ]);
   });
 
   it("有 home_since 時也轉發首頁新貼文數", async () => {
     // 未讀串流保持開啟，首頁串流結束時整個回應結束
-    streams.unread = (_i, o) =>
-      (async function* () {
-        yield { count: 0n };
-        await new Promise((resolve) => o.signal.addEventListener("abort", resolve));
-      })();
+    streams.unread = openStream({ count: 0n });
     const text = await readAll(await get("?home_since=123456789012345678"));
     expect(text).toContain('event: home\ndata: {"newItemCount":2}\n\n');
-    expect(calls[1]).toEqual({ method: "home", input: { sinceTweetId: 123456789012345678n }, token: TOKEN });
+    expect(calls[2]).toEqual({ method: "home", input: { sinceTweetId: 123456789012345678n }, token: TOKEN });
+  });
+
+  it("轉發私訊收件匣（ID 為字串）", async () => {
+    streams.unread = openStream({ count: 0n });
+    streams.inbox = () =>
+      (async function* () {
+        yield { unreadConversationCount: 2n, latestMessageId: 123456789012345678n, readVersion: 5n };
+      })();
+    const text = await readAll(await get());
+    expect(text).toContain('event: inbox\ndata: {"unread":2,"latestMessageId":"123456789012345678","readVersion":"5"}\n\n');
+  });
+
+  it("私訊串流失敗：送出 inbox-closed，其他串流繼續", async () => {
+    vi.spyOn(console, "warn").mockImplementationOnce(() => {});
+    streams.unread = (_i, o) =>
+      (async function* () {
+        yield { count: 1n };
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        yield { count: 2n };
+        await new Promise((resolve) => o.signal.addEventListener("abort", resolve));
+      })();
+    streams.inbox = () =>
+      (async function* () {
+        yield* [];
+        throw new ConnectError("down", Code.Unavailable);
+      })();
+    const res = await get();
+    const reader = res.body!.getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    while (!text.includes('{"count":2}')) {
+      const r = await reader.read();
+      if (r.done) break;
+      text += decoder.decode(r.value);
+    }
+    await reader.cancel();
+    expect(text).toContain("event: inbox-closed\n");
+    expect(text).toContain('event: unread\ndata: {"count":2}\n\n');
   });
 });

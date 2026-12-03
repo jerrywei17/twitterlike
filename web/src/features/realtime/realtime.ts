@@ -6,6 +6,7 @@ import { useEffect, useSyncExternalStore } from "react";
  * 即時更新：每個分頁一條 EventSource（/api/events），由需要它的元件共用（參照計數）。
  * - 未讀通知數：useRealtime().unread
  * - 首頁新貼文數：useHomeNewCount(sinceId)，在首頁時才訂閱（連線網址帶 home_since，改變時重新連線）
+ * - 私訊收件匣：useRealtime().inbox（私訊串流失敗時為 null，呼叫端改用輪詢）
  * 連不上（未登入、後端故障、瀏覽器不支援）時 connected 為 false，呼叫端改用輪詢。
  */
 export type RealtimeState = {
@@ -14,9 +15,13 @@ export type RealtimeState = {
   unread: number | null;
   /** 首頁比 sinceId 新的項目數；20 表示 20 以上。 */
   homeNew: number;
+  inbox: InboxState | null;
 };
 
-const INITIAL: RealtimeState = { connected: false, unread: null, homeNew: 0 };
+/** 私訊收件匣：latestMessageId、readVersion 改變時重新取得對話列表與目前的對話。 */
+export type InboxState = { unread: number; latestMessageId: string; readVersion: string };
+
+const INITIAL: RealtimeState = { connected: false, unread: null, homeNew: 0, inbox: null };
 const MIN_BACKOFF_MS = 5_000;
 const MAX_BACKOFF_MS = 60_000;
 
@@ -61,11 +66,13 @@ function connect() {
   };
   source.addEventListener("unread", (e) => set({ unread: (JSON.parse(e.data) as { count: number }).count }));
   source.addEventListener("home", (e) => set({ homeNew: (JSON.parse(e.data) as { newItemCount: number }).newItemCount }));
+  source.addEventListener("inbox", (e) => set({ inbox: JSON.parse(e.data) as InboxState }));
+  source.addEventListener("inbox-closed", () => set({ inbox: null }));
   source.onerror = () => {
     // CONNECTING：串流正常結束或斷線，瀏覽器自動重連（保持 connected，避免輪詢來回切換）。
     // CLOSED：伺服器回了錯誤狀態碼（未登入、後端故障），瀏覽器不再重連：改用輪詢，稍後自行重試。
     if (source.readyState !== EventSource.CLOSED) return;
-    set({ connected: false });
+    set({ connected: false, inbox: null });
     es = null;
     retryTimer = setTimeout(connect, backoff);
     backoff = Math.min(backoff * 2, MAX_BACKOFF_MS);

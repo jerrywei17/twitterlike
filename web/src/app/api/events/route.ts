@@ -1,6 +1,7 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { DirectMessageService } from "@/gen/twitterlike/dm/v1/dm_pb";
 import { NotificationService } from "@/gen/twitterlike/notification/v1/notification_pb";
 import { TimelineService } from "@/gen/twitterlike/timeline/v1/timeline_pb";
 import { serverClient } from "@/lib/api/server";
@@ -9,6 +10,8 @@ import { forwardSession, isSameOrigin } from "@/lib/session/request";
 // 即時更新（Server-Sent Events）：把後端的串流 RPC 轉成瀏覽器 EventSource 可讀的格式，一個分頁一條連線。
 // - event: unread  data: {"count":N}            未讀通知數（WatchUnreadNotificationCount）
 // - event: home    data: {"newItemCount":N}     有 home_since 時：首頁比它新的項目數（WatchHomeTimeline，20 表示 20 以上）
+// - event: inbox   data: {"unread":N,"latestMessageId":"…","readVersion":"…"}  私訊收件匣（WatchInbox；ID 為字串）
+// - event: inbox-closed                        私訊串流失敗：只停止這一項（客戶端改用輪詢），不中斷其他即時更新
 // 後端約 4 分鐘後正常結束串流，這裡隨之結束回應；EventSource 自動重新連線（此時續期 access token）。
 
 /** 上游串流的逾時：須大於後端的 WATCH_MAX_DURATION（4m），讓後端先正常結束。 */
@@ -81,18 +84,35 @@ export async function GET(req: NextRequest) {
       write(`retry: ${RETRY_MS}\n\n`);
       if (!first.done) send("unread", { count: Number(first.value.count) });
 
-      // 任一條上游串流結束（正常結束或錯誤）就結束整個回應，由 EventSource 重新連線。
-      const pump = async <T>(it: AsyncIterator<T>, fn: (v: T) => void) => {
+      // 必要的上游串流結束（正常結束或錯誤）就結束整個回應，由 EventSource 重新連線。
+      // 非必要的（私訊）出錯時只通知客戶端，避免它故障時整條連線不斷重連；正常結束時一樣結束整個回應。
+      const pump = async <T>(it: AsyncIterator<T>, fn: (v: T) => void, onError?: () => void) => {
+        let failed = false;
         try {
           for (let r = await it.next(); !r.done; r = await it.next()) fn(r.value);
         } catch (err) {
           const code = ConnectError.from(err).code;
-          if (code !== Code.Canceled && !abort.signal.aborted) console.warn("events: upstream stream ended with error", code);
+          if (code !== Code.Canceled && !abort.signal.aborted) {
+            console.warn("events: upstream stream ended with error", code);
+            failed = true;
+          }
         } finally {
-          close();
+          if (failed && onError) onError();
+          else close();
         }
       };
       void pump(unread, (m) => send("unread", { count: Number(m.count) }));
+      const inbox = serverClient(DirectMessageService, client).watchInbox({}, opts)[Symbol.asyncIterator]();
+      void pump(
+        inbox,
+        (m) =>
+          send("inbox", {
+            unread: Number(m.unreadConversationCount),
+            latestMessageId: String(m.latestMessageId),
+            readVersion: String(m.readVersion),
+          }),
+        () => send("inbox-closed", {}),
+      );
       if (homeSince !== null) {
         const home = serverClient(TimelineService, client).watchHomeTimeline({ sinceTweetId: homeSince }, opts)[Symbol.asyncIterator]();
         void pump(home, (m) => send("home", { newItemCount: m.newItemCount }));

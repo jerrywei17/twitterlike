@@ -2,7 +2,7 @@
 
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { useInfiniteQuery } from "@connectrpc/connect-query";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Mail } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -66,6 +66,16 @@ export function ProfileView({ initial }: { initial: ProfilePageData }) {
           {viewer && !isSelf && (
             <div className="flex items-center gap-2">
               <MoreMenu label={`@${profile.handle} 的更多選項`} items={blockMuteItems(rel, profile.handle, run, pending)} />
+              {rel && !rel.blocking && !rel.blockedBy && (
+                <Link
+                  href={`/messages/${profile.handle}`}
+                  aria-label="傳送訊息"
+                  title="傳送訊息"
+                  className="inline-flex size-9 items-center justify-center rounded-full border border-input hover:bg-muted"
+                >
+                  <Mail className="size-icon-md" aria-hidden />
+                </Link>
+              )}
               {rel?.blocking ? (
                 <Button variant="destructive" className="w-28" disabled={pending} onClick={() => run("unblock")}>
                   解除封鎖

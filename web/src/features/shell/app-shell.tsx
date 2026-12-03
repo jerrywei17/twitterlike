@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Bookmark, Home, LogOut, Search, Settings, User } from "lucide-react";
+import { Bell, Bookmark, Home, LogOut, Mail, Search, Settings, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,15 +11,17 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { logout } from "@/lib/session/actions";
 import { useOptionalCurrentUser } from "@/features/session/current-user";
+import { useUnreadConversations } from "@/features/messages/inbox";
 import { useUnreadCount } from "@/features/notifications/unread-count";
 import { SuggestedUsers } from "@/features/suggestions/suggested-users";
 
 /**
  * 全站外框：寬螢幕左側導覽列（lg 以上右側另有推薦追蹤）、窄螢幕底部導覽列（RWD）。
  * 公開頁與需登入頁共用；未登入時顯示登入／註冊。
+ * fill：內容區是直向 flex，子元素可用 flex-1 填滿剩下的高度（例如底部固定輸入框的對話頁）。
  * 導覽列依目前路徑標示所在頁面；動態路由（/[handle]）的路徑要到請求時才知道，所以導覽列放在 Suspense 內，外框仍可預先產生。
  */
-export function AppShell({ title, children }: { title?: ReactNode; children: ReactNode }) {
+export function AppShell({ title, fill, children }: { title?: ReactNode; fill?: boolean; children: ReactNode }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-7xl justify-center">
       <header className="sticky top-0 hidden h-dvh w-20 shrink-0 flex-col items-center gap-2 px-2 py-3 sm:flex xl:w-64 xl:items-stretch">
@@ -28,7 +30,7 @@ export function AppShell({ title, children }: { title?: ReactNode; children: Rea
         </Suspense>
       </header>
 
-      <main className="min-h-dvh w-full max-w-[600px] border-x pb-16 sm:pb-0">
+      <main className={cn("min-h-dvh w-full max-w-[600px] border-x pb-16 sm:pb-0", fill && "flex flex-col")}>
         {title && <div className="sticky top-0 z-10 border-b bg-background/85 px-4 py-3 text-title backdrop-blur">{title}</div>}
         {children}
       </main>
@@ -49,15 +51,17 @@ export function AppShell({ title, children }: { title?: ReactNode; children: Rea
 function useNavItems() {
   const user = useOptionalCurrentUser();
   const unread = useUnreadCount(user !== null);
+  const unreadMessages = useUnreadConversations(user !== null);
   if (!user) return null;
   return [
     { href: "/home", label: "首頁", icon: Home, badge: 0, mobile: true },
     { href: "/search", label: "搜尋", icon: Search, badge: 0, mobile: true },
     { href: "/notifications", label: "通知", icon: Bell, badge: unread, mobile: true },
+    { href: "/messages", label: "訊息", icon: Mail, badge: unreadMessages, unit: "個對話", mobile: true },
     // 窄螢幕的底部導覽列放不下：改放在帳號選單中
     { href: "/bookmarks", label: "書籤", icon: Bookmark, badge: 0, mobile: false },
     { href: `/${user.profile.handle}`, label: "個人檔案", icon: User, badge: 0, mobile: true },
-    { href: "/settings", label: "設定", icon: Settings, badge: 0, mobile: true },
+    { href: "/settings", label: "設定", icon: Settings, badge: 0, mobile: false },
   ];
 }
 
@@ -75,8 +79,8 @@ function NavIcon({ icon: Icon, badge, active }: { icon: typeof Home; badge: numb
   );
 }
 
-function navLabel(label: string, badge: number) {
-  return badge > 0 ? `${label}（${badge} 則未讀）` : label;
+function navLabel(label: string, badge: number, unit = "則") {
+  return badge > 0 ? `${label}（${badge} ${unit}未讀）` : label;
 }
 
 function SideNav() {
@@ -89,11 +93,11 @@ function SideNav() {
         <span className="hidden xl:inline">twitterlike</span>
       </Link>
       <nav className="flex flex-col gap-1">
-        {items?.map(({ href, label, icon, badge }) => (
+        {items?.map(({ href, label, icon, badge, unit }) => (
           <Link
             key={href}
             href={href}
-            aria-label={navLabel(label, badge)}
+            aria-label={navLabel(label, badge, unit)}
             aria-current={pathname === href ? "page" : undefined}
             className={cn(
               "flex items-center gap-4 rounded-full p-3 text-title font-normal hover:bg-muted xl:pr-6",
@@ -120,11 +124,11 @@ function BottomNav() {
     <>
       {items
         .filter((i) => i.mobile)
-        .map(({ href, label, icon, badge }) => (
+        .map(({ href, label, icon, badge, unit }) => (
           <Link
             key={href}
             href={href}
-            aria-label={navLabel(label, badge)}
+            aria-label={navLabel(label, badge, unit)}
             aria-current={pathname === href ? "page" : undefined}
             className="p-3"
           >
@@ -150,7 +154,7 @@ function useLogout() {
   return { logout: run, pending };
 }
 
-/** 窄螢幕的帳號選單：點頭像打開，有書籤與登出。 */
+/** 窄螢幕的帳號選單：點頭像打開，有書籤、設定與登出。 */
 function MobileAccountMenu() {
   const user = useOptionalCurrentUser()!;
   const name = user.profile.displayName || user.profile.handle;
@@ -174,6 +178,15 @@ function MobileAccountMenu() {
             >
               <Bookmark className="size-icon-md" aria-hidden />
               書籤
+            </Link>
+            <Link
+              href="/settings"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-body hover:bg-muted"
+            >
+              <Settings className="size-icon-md" aria-hidden />
+              設定
             </Link>
             <button
               type="button"

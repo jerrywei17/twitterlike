@@ -67,12 +67,14 @@
   - **拒絕會收發 token 的 auth RPC**（`Register`、`Login`、`RefreshToken`、`Logout`、`SignInWithGoogle`、`LinkGoogle`、`VerifyEmail`、`DeleteAccount`），
     否則 token 會出現在瀏覽器 JS 拿得到的回應裡；這些只能走 Server Action。
   - 除此之外**不在 web 維護 RPC 開放清單**：哪些 RPC 能對外、需什麼權限，一律由 gateway 的 policy 決定（單一事實來源）。
-- **即時更新（SSE）**：`app/api/events/route.ts`（`GET`）以使用者身分呼叫後端的串流 RPC（`WatchUnreadNotificationCount`；
-  帶 `home_since` 時加上 `WatchHomeTimeline`），轉成 `text/event-stream`（`event: unread`、`event: home`），每 20 秒送註解心跳。
+- **即時更新（SSE）**：`app/api/events/route.ts`（`GET`）以使用者身分呼叫後端的串流 RPC（`WatchUnreadNotificationCount`、`WatchInbox`；
+  帶 `home_since` 時加上 `WatchHomeTimeline`），轉成 `text/event-stream`（`event: unread`、`event: inbox`、`event: home`），每 20 秒送註解心跳。
+  私訊串流失敗時只送 `event: inbox-closed`（客戶端改用輪詢），不中斷其他即時更新。
   - CSRF：EventSource 的同源 GET 不一定帶 `Origin`，以 `Sec-Fetch-Site: same-origin` 判斷。未登入回 401；第一則訊息前上游失敗時回 401／503（瀏覽器不會快速重連）。
   - 後端約 4 分鐘後正常結束串流，回應隨之結束，EventSource 自動重連（`retry: 1000`），重連時順便續期 access token。
   - 瀏覽器端 `features/realtime/realtime.ts`：每個分頁一條 EventSource，由需要的元件共用；連不上時（401／503）退回輪詢，並以 5–60 秒退避重試。
   - 未讀數：連線中用串流的值，否則每分鐘輪詢。首頁：「顯示 N 則新貼文」按鈕，點了回到頂端並從第一頁重新載入；目前最新一則改變時以新的 `home_since` 重新連線。
+  - 私訊：`inbox` 的最新訊息 ID 或對方已讀版本改變時，私訊頁重新取得對話列表與目前的對話（`features/messages/inbox.ts`）；串流不可用時列表每 15 秒、對話每 10 秒輪詢。
   - 限制：開發環境（HTTP/1.1）每個網域最多 6 條連線，每個分頁佔一條；開很多分頁時會卡住其他請求。正式環境經 HTTP/2 不受此限。
 - 三條路徑都用同一份 codegen 產物。
 
