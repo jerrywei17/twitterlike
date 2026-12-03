@@ -76,6 +76,7 @@ func Routes() map[string]Route {
 		tweetv1connect.TweetServiceDeleteTweetProcedure:          {UpstreamTweet, Verified, RateWrite},
 		tweetv1connect.TweetServiceListUserTweetsProcedure:       {UpstreamTweet, Optional, RateRead},
 		tweetv1connect.TweetServiceListRepliesProcedure:          {UpstreamTweet, Optional, RateRead},
+		tweetv1connect.TweetServiceListQuoteTweetsProcedure:      {UpstreamTweet, Optional, RateRead},
 		tweetv1connect.TweetServiceSearchTweetsProcedure:         {UpstreamTweet, Optional, RateRead},
 		tweetv1connect.TweetServiceListTrendingHashtagsProcedure: {UpstreamTweet, Optional, RateRead},
 		tweetv1connect.TweetServiceLikeTweetProcedure:            {UpstreamTweet, Verified, RateWrite},

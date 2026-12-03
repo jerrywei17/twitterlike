@@ -34,6 +34,8 @@ enum NotificationType {
   NOTIFICATION_TYPE_REPLY = 4;
   // 在貼文中 @提及你（tweet 為該貼文）。同時是回覆你的貼文時只會收到 REPLY。
   NOTIFICATION_TYPE_MENTION = 5;
+  // actor 引用了你的 tweet；tweet 是引用的貼文本身（quoted_tweet 為你的貼文）。同時提及你時只會收到 QUOTE。
+  NOTIFICATION_TYPE_QUOTE = 6;
 }
 
 message Notification {

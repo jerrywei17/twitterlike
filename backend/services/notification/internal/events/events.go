@@ -54,9 +54,16 @@ func Handlers(svc *service.Service) map[string]consumer.Handler {
 					return err
 				}
 			}
-			// 被回覆者已收到 REPLY，不再重複通知提及。
+			if ev.GetQuotedTweetId() != 0 {
+				e := base
+				e.Recipient, e.Type, e.TweetID = ev.GetQuotedUserId(), notificationv1.NotificationType_NOTIFICATION_TYPE_QUOTE, ev.GetTweetId()
+				if err := svc.Notify(ctx, e); err != nil {
+					return err
+				}
+			}
+			// 被回覆者、被引用者已收到 REPLY／QUOTE，不再重複通知提及。
 			for _, uid := range ev.GetMentionedUserIds() {
-				if uid == ev.GetInReplyToUserId() {
+				if uid == ev.GetInReplyToUserId() || uid == ev.GetQuotedUserId() {
 					continue
 				}
 				e := base

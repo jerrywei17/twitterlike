@@ -27,6 +27,24 @@ func (q *Queries) AddLikeCount(ctx context.Context, arg AddLikeCountParams) (int
 	return result.RowsAffected(), nil
 }
 
+const addQuoteCount = `-- name: AddQuoteCount :execrows
+UPDATE tweets SET quote_count = quote_count + $1 WHERE id = $2
+`
+
+type AddQuoteCountParams struct {
+	Delta int64
+	ID    int64
+}
+
+// 原文在這之間被刪除時更新不到列。
+func (q *Queries) AddQuoteCount(ctx context.Context, arg AddQuoteCountParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addQuoteCount, arg.Delta, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const addReplyCount = `-- name: AddReplyCount :exec
 UPDATE tweets SET reply_count = reply_count + $1 WHERE id = $2
 `
@@ -111,9 +129,9 @@ func (q *Queries) BlockedEitherWay(ctx context.Context, arg BlockedEitherWayPara
 
 const createTweet = `-- name: CreateTweet :exec
 INSERT INTO tweets (id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id,
-                    mention_user_ids, mention_ranges, hashtags)
+                    mention_user_ids, mention_ranges, hashtags, quoted_tweet_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
-        $8::BIGINT[], $9::INT[], $10::TEXT[])
+        $8::BIGINT[], $9::INT[], $10::TEXT[], $11)
 `
 
 type CreateTweetParams struct {
@@ -127,6 +145,7 @@ type CreateTweetParams struct {
 	MentionUserIds   []int64
 	MentionRanges    []int32
 	Hashtags         []string
+	QuotedTweetID    int64
 }
 
 func (q *Queries) CreateTweet(ctx context.Context, arg CreateTweetParams) error {
@@ -141,6 +160,7 @@ func (q *Queries) CreateTweet(ctx context.Context, arg CreateTweetParams) error 
 		arg.MentionUserIds,
 		arg.MentionRanges,
 		arg.Hashtags,
+		arg.QuotedTweetID,
 	)
 	return err
 }
@@ -270,7 +290,7 @@ func (q *Queries) DeleteRetweetsOfUser(ctx context.Context, arg DeleteRetweetsOf
 }
 
 const deleteTweet = `-- name: DeleteTweet :one
-DELETE FROM tweets WHERE id = $1 RETURNING id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags
+DELETE FROM tweets WHERE id = $1 RETURNING id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags, quoted_tweet_id, quote_count
 `
 
 func (q *Queries) DeleteTweet(ctx context.Context, id int64) (Tweet, error) {
@@ -292,6 +312,8 @@ func (q *Queries) DeleteTweet(ctx context.Context, id int64) (Tweet, error) {
 		&i.MentionUserIds,
 		&i.MentionRanges,
 		&i.Hashtags,
+		&i.QuotedTweetID,
+		&i.QuoteCount,
 	)
 	return i, err
 }
@@ -299,7 +321,7 @@ func (q *Queries) DeleteTweet(ctx context.Context, id int64) (Tweet, error) {
 const deleteTweetsOfAuthor = `-- name: DeleteTweetsOfAuthor :many
 DELETE FROM tweets
 WHERE id IN (SELECT tweets.id FROM tweets WHERE tweets.author_id = $1 LIMIT $2)
-RETURNING in_reply_to_tweet_id, retweet_of_tweet_id
+RETURNING in_reply_to_tweet_id, retweet_of_tweet_id, quoted_tweet_id
 `
 
 type DeleteTweetsOfAuthorParams struct {
@@ -310,6 +332,7 @@ type DeleteTweetsOfAuthorParams struct {
 type DeleteTweetsOfAuthorRow struct {
 	InReplyToTweetID int64
 	RetweetOfTweetID int64
+	QuotedTweetID    int64
 }
 
 // 帳號刪除：分批刪除（每批一個交易），回傳被刪貼文所回覆／轉推的對象以修正計數。
@@ -322,7 +345,7 @@ func (q *Queries) DeleteTweetsOfAuthor(ctx context.Context, arg DeleteTweetsOfAu
 	var items []DeleteTweetsOfAuthorRow
 	for rows.Next() {
 		var i DeleteTweetsOfAuthorRow
-		if err := rows.Scan(&i.InReplyToTweetID, &i.RetweetOfTweetID); err != nil {
+		if err := rows.Scan(&i.InReplyToTweetID, &i.RetweetOfTweetID, &i.QuotedTweetID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -334,7 +357,7 @@ func (q *Queries) DeleteTweetsOfAuthor(ctx context.Context, arg DeleteTweetsOfAu
 }
 
 const getRetweet = `-- name: GetRetweet :one
-SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags FROM tweets WHERE author_id = $1 AND retweet_of_tweet_id = $2
+SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags, quoted_tweet_id, quote_count FROM tweets WHERE author_id = $1 AND retweet_of_tweet_id = $2
 `
 
 type GetRetweetParams struct {
@@ -361,12 +384,14 @@ func (q *Queries) GetRetweet(ctx context.Context, arg GetRetweetParams) (Tweet, 
 		&i.MentionUserIds,
 		&i.MentionRanges,
 		&i.Hashtags,
+		&i.QuotedTweetID,
+		&i.QuoteCount,
 	)
 	return i, err
 }
 
 const getTweet = `-- name: GetTweet :one
-SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags FROM tweets WHERE id = $1
+SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags, quoted_tweet_id, quote_count FROM tweets WHERE id = $1
 `
 
 func (q *Queries) GetTweet(ctx context.Context, id int64) (Tweet, error) {
@@ -388,12 +413,14 @@ func (q *Queries) GetTweet(ctx context.Context, id int64) (Tweet, error) {
 		&i.MentionUserIds,
 		&i.MentionRanges,
 		&i.Hashtags,
+		&i.QuotedTweetID,
+		&i.QuoteCount,
 	)
 	return i, err
 }
 
 const getTweetsByIDs = `-- name: GetTweetsByIDs :many
-SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags FROM tweets WHERE id = ANY($1::BIGINT[])
+SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags, quoted_tweet_id, quote_count FROM tweets WHERE id = ANY($1::BIGINT[])
 `
 
 func (q *Queries) GetTweetsByIDs(ctx context.Context, ids []int64) ([]Tweet, error) {
@@ -421,6 +448,8 @@ func (q *Queries) GetTweetsByIDs(ctx context.Context, ids []int64) ([]Tweet, err
 			&i.MentionUserIds,
 			&i.MentionRanges,
 			&i.Hashtags,
+			&i.QuotedTweetID,
+			&i.QuoteCount,
 		); err != nil {
 			return nil, err
 		}
@@ -559,7 +588,7 @@ func (q *Queries) LikedAmong(ctx context.Context, arg LikedAmongParams) ([]int64
 }
 
 const listLikedTweets = `-- name: ListLikedTweets :many
-SELECT t.id, t.author_id, t.text, t.created_at, t.in_reply_to_tweet_id, t.in_reply_to_user_id, t.conversation_id, t.reply_count, t.retweet_of_tweet_id, t.retweet_of_user_id, t.like_count, t.retweet_count, t.mention_user_ids, t.mention_ranges, t.hashtags, l.id AS like_id
+SELECT t.id, t.author_id, t.text, t.created_at, t.in_reply_to_tweet_id, t.in_reply_to_user_id, t.conversation_id, t.reply_count, t.retweet_of_tweet_id, t.retweet_of_user_id, t.like_count, t.retweet_count, t.mention_user_ids, t.mention_ranges, t.hashtags, t.quoted_tweet_id, t.quote_count, l.id AS like_id
 FROM likes l JOIN tweets t ON t.id = l.tweet_id
 WHERE l.user_id = $1 AND l.id < $2
 ORDER BY l.id DESC
@@ -602,6 +631,8 @@ func (q *Queries) ListLikedTweets(ctx context.Context, arg ListLikedTweetsParams
 			&i.Tweet.MentionUserIds,
 			&i.Tweet.MentionRanges,
 			&i.Tweet.Hashtags,
+			&i.Tweet.QuotedTweetID,
+			&i.Tweet.QuoteCount,
 			&i.LikeID,
 		); err != nil {
 			return nil, err
@@ -652,8 +683,59 @@ func (q *Queries) ListLikingUsers(ctx context.Context, arg ListLikingUsersParams
 	return items, nil
 }
 
+const listQuotes = `-- name: ListQuotes :many
+SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags, quoted_tweet_id, quote_count FROM tweets
+WHERE quoted_tweet_id = $1 AND id < $2
+ORDER BY id DESC
+LIMIT $3
+`
+
+type ListQuotesParams struct {
+	TweetID  int64
+	BeforeID int64
+	MaxRows  int32
+}
+
+func (q *Queries) ListQuotes(ctx context.Context, arg ListQuotesParams) ([]Tweet, error) {
+	rows, err := q.db.Query(ctx, listQuotes, arg.TweetID, arg.BeforeID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Tweet
+	for rows.Next() {
+		var i Tweet
+		if err := rows.Scan(
+			&i.ID,
+			&i.AuthorID,
+			&i.Text,
+			&i.CreatedAt,
+			&i.InReplyToTweetID,
+			&i.InReplyToUserID,
+			&i.ConversationID,
+			&i.ReplyCount,
+			&i.RetweetOfTweetID,
+			&i.RetweetOfUserID,
+			&i.LikeCount,
+			&i.RetweetCount,
+			&i.MentionUserIds,
+			&i.MentionRanges,
+			&i.Hashtags,
+			&i.QuotedTweetID,
+			&i.QuoteCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listReplies = `-- name: ListReplies :many
-SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags FROM tweets
+SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags, quoted_tweet_id, quote_count FROM tweets
 WHERE in_reply_to_tweet_id = $1 AND id > $2
 ORDER BY id
 LIMIT $3
@@ -690,6 +772,8 @@ func (q *Queries) ListReplies(ctx context.Context, arg ListRepliesParams) ([]Twe
 			&i.MentionUserIds,
 			&i.MentionRanges,
 			&i.Hashtags,
+			&i.QuotedTweetID,
+			&i.QuoteCount,
 		); err != nil {
 			return nil, err
 		}
@@ -740,7 +824,7 @@ func (q *Queries) ListRetweetingUsers(ctx context.Context, arg ListRetweetingUse
 }
 
 const listUserPosts = `-- name: ListUserPosts :many
-SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags FROM tweets
+SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags, quoted_tweet_id, quote_count FROM tweets
 WHERE author_id = $1 AND in_reply_to_tweet_id = 0 AND id < $2
 ORDER BY id DESC
 LIMIT $3
@@ -777,6 +861,8 @@ func (q *Queries) ListUserPosts(ctx context.Context, arg ListUserPostsParams) ([
 			&i.MentionUserIds,
 			&i.MentionRanges,
 			&i.Hashtags,
+			&i.QuotedTweetID,
+			&i.QuoteCount,
 		); err != nil {
 			return nil, err
 		}
@@ -789,7 +875,7 @@ func (q *Queries) ListUserPosts(ctx context.Context, arg ListUserPostsParams) ([
 }
 
 const listUserTweets = `-- name: ListUserTweets :many
-SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags FROM tweets
+SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags, quoted_tweet_id, quote_count FROM tweets
 WHERE author_id = $1 AND id < $2
 ORDER BY id DESC
 LIMIT $3
@@ -826,6 +912,8 @@ func (q *Queries) ListUserTweets(ctx context.Context, arg ListUserTweetsParams) 
 			&i.MentionUserIds,
 			&i.MentionRanges,
 			&i.Hashtags,
+			&i.QuotedTweetID,
+			&i.QuoteCount,
 		); err != nil {
 			return nil, err
 		}
@@ -942,7 +1030,7 @@ func (q *Queries) RetweetedAmong(ctx context.Context, arg RetweetedAmongParams) 
 }
 
 const searchTweets = `-- name: SearchTweets :many
-SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags FROM tweets
+SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags, quoted_tweet_id, quote_count FROM tweets
 WHERE retweet_of_tweet_id = 0 AND id < $1
   AND text ILIKE $2::TEXT AND text ILIKE ALL($3::TEXT[])
 ORDER BY id DESC
@@ -987,6 +1075,8 @@ func (q *Queries) SearchTweets(ctx context.Context, arg SearchTweetsParams) ([]T
 			&i.MentionUserIds,
 			&i.MentionRanges,
 			&i.Hashtags,
+			&i.QuotedTweetID,
+			&i.QuoteCount,
 		); err != nil {
 			return nil, err
 		}
@@ -999,7 +1089,7 @@ func (q *Queries) SearchTweets(ctx context.Context, arg SearchTweetsParams) ([]T
 }
 
 const searchTweetsByHashtags = `-- name: SearchTweetsByHashtags :many
-SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags FROM tweets
+SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges, hashtags, quoted_tweet_id, quote_count FROM tweets
 WHERE retweet_of_tweet_id = 0 AND id < $1
   AND hashtags @> $2::TEXT[] AND text ILIKE ALL($3::TEXT[])
 ORDER BY id DESC
@@ -1044,6 +1134,8 @@ func (q *Queries) SearchTweetsByHashtags(ctx context.Context, arg SearchTweetsBy
 			&i.MentionUserIds,
 			&i.MentionRanges,
 			&i.Hashtags,
+			&i.QuotedTweetID,
+			&i.QuoteCount,
 		); err != nil {
 			return nil, err
 		}
@@ -1069,6 +1161,23 @@ type SubtractLikeCountsParams struct {
 // 不需排除任何作者：按讚者自己的貼文若被刪除，其按讚已由 FK cascade 一併刪除。
 func (q *Queries) SubtractLikeCounts(ctx context.Context, arg SubtractLikeCountsParams) error {
 	_, err := q.db.Exec(ctx, subtractLikeCounts, arg.Ids, arg.Counts)
+	return err
+}
+
+const subtractQuoteCounts = `-- name: SubtractQuoteCounts :exec
+UPDATE tweets t SET quote_count = t.quote_count - d.n
+FROM (SELECT unnest($2::BIGINT[]) AS id, unnest($3::BIGINT[]) AS n) d
+WHERE t.id = d.id AND t.author_id <> $1
+`
+
+type SubtractQuoteCountsParams struct {
+	AuthorID int64
+	Ids      []int64
+	Counts   []int64
+}
+
+func (q *Queries) SubtractQuoteCounts(ctx context.Context, arg SubtractQuoteCountsParams) error {
+	_, err := q.db.Exec(ctx, subtractQuoteCounts, arg.AuthorID, arg.Ids, arg.Counts)
 	return err
 }
 

@@ -38,6 +38,8 @@ const (
 	NotificationType_NOTIFICATION_TYPE_REPLY NotificationType = 4
 	// 在貼文中 @提及你（tweet 為該貼文）。同時是回覆你的貼文時只會收到 REPLY。
 	NotificationType_NOTIFICATION_TYPE_MENTION NotificationType = 5
+	// actor 引用了你的 tweet；tweet 是引用的貼文本身（quoted_tweet 為你的貼文）。同時提及你時只會收到 QUOTE。
+	NotificationType_NOTIFICATION_TYPE_QUOTE NotificationType = 6
 )
 
 // Enum value maps for NotificationType.
@@ -49,6 +51,7 @@ var (
 		3: "NOTIFICATION_TYPE_RETWEET",
 		4: "NOTIFICATION_TYPE_REPLY",
 		5: "NOTIFICATION_TYPE_MENTION",
+		6: "NOTIFICATION_TYPE_QUOTE",
 	}
 	NotificationType_value = map[string]int32{
 		"NOTIFICATION_TYPE_UNSPECIFIED": 0,
@@ -57,6 +60,7 @@ var (
 		"NOTIFICATION_TYPE_RETWEET":     3,
 		"NOTIFICATION_TYPE_REPLY":       4,
 		"NOTIFICATION_TYPE_MENTION":     5,
+		"NOTIFICATION_TYPE_QUOTE":       6,
 	}
 )
 
@@ -462,14 +466,15 @@ const file_twitterlike_notification_v1_notification_proto_rawDesc = "" +
 	"\x05count\x18\x01 \x01(\x03R\x05count\"8\n" +
 	"\x1cMarkNotificationsReadRequest\x12\x18\n" +
 	"\bup_to_id\x18\x01 \x01(\x03R\x06upToId\"\x1f\n" +
-	"\x1dMarkNotificationsReadResponse*\xca\x01\n" +
+	"\x1dMarkNotificationsReadResponse*\xe7\x01\n" +
 	"\x10NotificationType\x12!\n" +
 	"\x1dNOTIFICATION_TYPE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18NOTIFICATION_TYPE_FOLLOW\x10\x01\x12\x1a\n" +
 	"\x16NOTIFICATION_TYPE_LIKE\x10\x02\x12\x1d\n" +
 	"\x19NOTIFICATION_TYPE_RETWEET\x10\x03\x12\x1b\n" +
 	"\x17NOTIFICATION_TYPE_REPLY\x10\x04\x12\x1d\n" +
-	"\x19NOTIFICATION_TYPE_MENTION\x10\x052\xda\x03\n" +
+	"\x19NOTIFICATION_TYPE_MENTION\x10\x05\x12\x1b\n" +
+	"\x17NOTIFICATION_TYPE_QUOTE\x10\x062\xda\x03\n" +
 	"\x13NotificationService\x12\x87\x01\n" +
 	"\x11ListNotifications\x125.twitterlike.notification.v1.ListNotificationsRequest\x1a6.twitterlike.notification.v1.ListNotificationsResponse\"\x03\x90\x02\x01\x12\xa2\x01\n" +
 	"\x1aGetUnreadNotificationCount\x12>.twitterlike.notification.v1.GetUnreadNotificationCountRequest\x1a?.twitterlike.notification.v1.GetUnreadNotificationCountResponse\"\x03\x90\x02\x01\x12\x93\x01\n" +

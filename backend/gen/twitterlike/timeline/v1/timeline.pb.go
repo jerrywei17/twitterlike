@@ -138,8 +138,10 @@ type TimelineItem struct {
 	Author *v11.Profile `protobuf:"bytes,2,opt,name=author,proto3" json:"author,omitempty"`
 	// 轉推時為原文作者。
 	RetweetedTweetAuthor *v11.Profile `protobuf:"bytes,3,opt,name=retweeted_tweet_author,json=retweetedTweetAuthor,proto3" json:"retweeted_tweet_author,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// 呈現的貼文（轉推時為原文）引用了別的貼文時，被引用貼文的作者；quoted_tweet 為空時也為空。
+	QuotedTweetAuthor *v11.Profile `protobuf:"bytes,4,opt,name=quoted_tweet_author,json=quotedTweetAuthor,proto3" json:"quoted_tweet_author,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *TimelineItem) Reset() {
@@ -193,6 +195,13 @@ func (x *TimelineItem) GetRetweetedTweetAuthor() *v11.Profile {
 	return nil
 }
 
+func (x *TimelineItem) GetQuotedTweetAuthor() *v11.Profile {
+	if x != nil {
+		return x.QuotedTweetAuthor
+	}
+	return nil
+}
+
 var File_twitterlike_timeline_v1_timeline_proto protoreflect.FileDescriptor
 
 const file_twitterlike_timeline_v1_timeline_proto_rawDesc = "" +
@@ -204,11 +213,12 @@ const file_twitterlike_timeline_v1_timeline_proto_rawDesc = "" +
 	"page_token\x18\x02 \x01(\tR\tpageToken\"~\n" +
 	"\x17GetHomeTimelineResponse\x12;\n" +
 	"\x05items\x18\x01 \x03(\v2%.twitterlike.timeline.v1.TimelineItemR\x05items\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xcb\x01\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x99\x02\n" +
 	"\fTimelineItem\x121\n" +
 	"\x05tweet\x18\x01 \x01(\v2\x1b.twitterlike.tweet.v1.TweetR\x05tweet\x124\n" +
 	"\x06author\x18\x02 \x01(\v2\x1c.twitterlike.user.v1.ProfileR\x06author\x12R\n" +
-	"\x16retweeted_tweet_author\x18\x03 \x01(\v2\x1c.twitterlike.user.v1.ProfileR\x14retweetedTweetAuthor2\x8c\x01\n" +
+	"\x16retweeted_tweet_author\x18\x03 \x01(\v2\x1c.twitterlike.user.v1.ProfileR\x14retweetedTweetAuthor\x12L\n" +
+	"\x13quoted_tweet_author\x18\x04 \x01(\v2\x1c.twitterlike.user.v1.ProfileR\x11quotedTweetAuthor2\x8c\x01\n" +
 	"\x0fTimelineService\x12y\n" +
 	"\x0fGetHomeTimeline\x12/.twitterlike.timeline.v1.GetHomeTimelineRequest\x1a0.twitterlike.timeline.v1.GetHomeTimelineResponse\"\x03\x90\x02\x01B\xf1\x01\n" +
 	"\x1bcom.twitterlike.timeline.v1B\rTimelineProtoP\x01ZEgithub.com/twitterlike/backend/gen/twitterlike/timeline/v1;timelinev1\xa2\x02\x03TTX\xaa\x02\x17Twitterlike.Timeline.V1\xca\x02\x17Twitterlike\\Timeline\\V1\xe2\x02#Twitterlike\\Timeline\\V1\\GPBMetadata\xea\x02\x19Twitterlike::Timeline::V1b\x06proto3"
@@ -238,13 +248,14 @@ var file_twitterlike_timeline_v1_timeline_proto_depIdxs = []int32{
 	3, // 1: twitterlike.timeline.v1.TimelineItem.tweet:type_name -> twitterlike.tweet.v1.Tweet
 	4, // 2: twitterlike.timeline.v1.TimelineItem.author:type_name -> twitterlike.user.v1.Profile
 	4, // 3: twitterlike.timeline.v1.TimelineItem.retweeted_tweet_author:type_name -> twitterlike.user.v1.Profile
-	0, // 4: twitterlike.timeline.v1.TimelineService.GetHomeTimeline:input_type -> twitterlike.timeline.v1.GetHomeTimelineRequest
-	1, // 5: twitterlike.timeline.v1.TimelineService.GetHomeTimeline:output_type -> twitterlike.timeline.v1.GetHomeTimelineResponse
-	5, // [5:6] is the sub-list for method output_type
-	4, // [4:5] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	4, // 4: twitterlike.timeline.v1.TimelineItem.quoted_tweet_author:type_name -> twitterlike.user.v1.Profile
+	0, // 5: twitterlike.timeline.v1.TimelineService.GetHomeTimeline:input_type -> twitterlike.timeline.v1.GetHomeTimelineRequest
+	1, // 6: twitterlike.timeline.v1.TimelineService.GetHomeTimeline:output_type -> twitterlike.timeline.v1.GetHomeTimelineResponse
+	6, // [6:7] is the sub-list for method output_type
+	5, // [5:6] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_timeline_v1_timeline_proto_init() }

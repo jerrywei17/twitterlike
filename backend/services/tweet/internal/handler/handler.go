@@ -38,7 +38,9 @@ func (h *Handler) CreateTweet(ctx context.Context, req *tweetv1.CreateTweetReque
 	for i, m := range req.GetMedia() {
 		media[i] = service.MediaInput{MediaID: m.GetMediaId(), AltText: m.GetAltText()}
 	}
-	t, err := h.svc.Create(ctx, userID, req.GetText(), req.GetInReplyToTweetId(), media)
+	t, err := h.svc.Post(ctx, userID, service.Draft{
+		Text: req.GetText(), InReplyTo: req.GetInReplyToTweetId(), QuoteOf: req.GetQuoteTweetId(), Media: media,
+	})
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
@@ -194,6 +196,8 @@ func toProto(v service.View) *tweetv1.Tweet {
 		RetweetOfUserId:  v.RetweetOfUserID,
 		LikeCount:        v.LikeCount,
 		RetweetCount:     v.RetweetCount,
+		QuotedTweetId:    v.QuotedTweetID,
+		QuoteCount:       v.QuoteCount,
 		Liked:            v.Liked,
 		Retweeted:        v.Retweeted,
 	}
@@ -210,6 +214,9 @@ func toProto(v service.View) *tweetv1.Tweet {
 	}
 	if v.Original != nil {
 		t.RetweetedTweet = toProto(*v.Original)
+	}
+	if v.Quoted != nil {
+		t.QuotedTweet = toProto(*v.Quoted)
 	}
 	return t
 }
@@ -260,4 +267,12 @@ func (h *Handler) ListTrendingHashtags(ctx context.Context, req *tweetv1.ListTre
 		out[i] = &tweetv1.TrendingHashtag{Tag: t.Tag, TweetCount: t.TweetCount, UserCount: t.UserCount}
 	}
 	return &tweetv1.ListTrendingHashtagsResponse{Hashtags: out}, nil
+}
+
+func (h *Handler) ListQuoteTweets(ctx context.Context, req *tweetv1.ListQuoteTweetsRequest) (*tweetv1.ListQuoteTweetsResponse, error) {
+	p, err := h.svc.ListQuotes(ctx, viewer(ctx), req.GetTweetId(), req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.ListQuoteTweetsResponse{Tweets: toProtos(p.Tweets), NextPageToken: p.NextPageToken}, nil
 }

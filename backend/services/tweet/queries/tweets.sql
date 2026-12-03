@@ -1,8 +1,8 @@
 -- name: CreateTweet :exec
 INSERT INTO tweets (id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id,
-                    mention_user_ids, mention_ranges, hashtags)
+                    mention_user_ids, mention_ranges, hashtags, quoted_tweet_id)
 VALUES (@id, @author_id, @text, @created_at, @in_reply_to_tweet_id, @in_reply_to_user_id, @conversation_id,
-        @mention_user_ids::BIGINT[], @mention_ranges::INT[], @hashtags::TEXT[]);
+        @mention_user_ids::BIGINT[], @mention_ranges::INT[], @hashtags::TEXT[], @quoted_tweet_id);
 
 -- name: GetTweet :one
 SELECT * FROM tweets WHERE id = $1;
@@ -49,7 +49,7 @@ ORDER BY 1, 2 DESC;
 -- name: DeleteTweetsOfAuthor :many
 DELETE FROM tweets
 WHERE id IN (SELECT tweets.id FROM tweets WHERE tweets.author_id = @author_id LIMIT @max_rows)
-RETURNING in_reply_to_tweet_id, retweet_of_tweet_id;
+RETURNING in_reply_to_tweet_id, retweet_of_tweet_id, quoted_tweet_id;
 
 -- 帳號刪除：別人對此使用者貼文的轉推（原文已刪除）。
 -- name: DeleteRetweetsOfUser :execrows
@@ -82,6 +82,21 @@ WHERE t.id = d.id;
 UPDATE tweets t SET reply_count = t.reply_count - d.n
 FROM (SELECT unnest(@ids::BIGINT[]) AS id, unnest(@counts::BIGINT[]) AS n) d
 WHERE t.id = d.id AND t.author_id <> @author_id;
+
+-- name: SubtractQuoteCounts :exec
+UPDATE tweets t SET quote_count = t.quote_count - d.n
+FROM (SELECT unnest(@ids::BIGINT[]) AS id, unnest(@counts::BIGINT[]) AS n) d
+WHERE t.id = d.id AND t.author_id <> @author_id;
+
+-- 原文在這之間被刪除時更新不到列。
+-- name: AddQuoteCount :execrows
+UPDATE tweets SET quote_count = quote_count + @delta WHERE id = @id;
+
+-- name: ListQuotes :many
+SELECT * FROM tweets
+WHERE quoted_tweet_id = @tweet_id AND id < @before_id
+ORDER BY id DESC
+LIMIT @max_rows;
 
 -- name: AddLikeCount :execrows
 UPDATE tweets SET like_count = like_count + @delta WHERE id = @id;

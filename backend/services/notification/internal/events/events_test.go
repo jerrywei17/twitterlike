@@ -221,6 +221,12 @@ func TestMentionsBlocksMutes(t *testing.T) {
 	expect(1, "REPLY:2")
 	expect(3, "MENTION:2")
 
+	// 4 引用 5 的貼文並提及 5、6：5 只收到 QUOTE，6 收到 MENTION
+	handle(&eventsv1.TweetCreated{EventId: id(), TweetId: 12, AuthorId: 4, QuotedTweetId: 50, QuotedUserId: 5,
+		MentionedUserIds: []int64{5, 6}, CreateTime: now})
+	expect(5, "QUOTE:4")
+	expect(6, "MENTION:4")
+
 	// 3 靜音 2：通知隱藏、新的不產生；解除後舊的恢復
 	handle(&eventsv1.UserMuted{EventId: id(), MuterId: 3, MutedId: 2})
 	handle(&eventsv1.TweetCreated{EventId: id(), TweetId: 11, AuthorId: 2, MentionedUserIds: []int64{3}, CreateTime: now})

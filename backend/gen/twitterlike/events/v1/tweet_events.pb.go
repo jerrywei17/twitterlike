@@ -39,7 +39,10 @@ type TweetCreated struct {
 	// 貼文中 @提及的使用者（不重複，最多 10 個）。
 	MentionedUserIds []int64 `protobuf:"varint,10,rep,packed,name=mentioned_user_ids,json=mentionedUserIds,proto3" json:"mentioned_user_ids,omitempty"`
 	// 附加的圖片（media 服務的 media_id），依順序。
-	MediaIds      []int64 `protobuf:"varint,11,rep,packed,name=media_ids,json=mediaIds,proto3" json:"media_ids,omitempty"`
+	MediaIds []int64 `protobuf:"varint,11,rep,packed,name=media_ids,json=mediaIds,proto3" json:"media_ids,omitempty"`
+	// 引用的貼文與其作者；0 表示不是引用。
+	QuotedTweetId int64 `protobuf:"varint,12,opt,name=quoted_tweet_id,json=quotedTweetId,proto3" json:"quoted_tweet_id,omitempty"`
+	QuotedUserId  int64 `protobuf:"varint,13,opt,name=quoted_user_id,json=quotedUserId,proto3" json:"quoted_user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -149,6 +152,20 @@ func (x *TweetCreated) GetMediaIds() []int64 {
 		return x.MediaIds
 	}
 	return nil
+}
+
+func (x *TweetCreated) GetQuotedTweetId() int64 {
+	if x != nil {
+		return x.QuotedTweetId
+	}
+	return 0
+}
+
+func (x *TweetCreated) GetQuotedUserId() int64 {
+	if x != nil {
+		return x.QuotedUserId
+	}
+	return 0
 }
 
 // 貼文已刪除。消費端應移除其副本（timeline、搜尋索引、通知等）；media 服務刪除其圖片。
@@ -379,7 +396,7 @@ var File_twitterlike_events_v1_tweet_events_proto protoreflect.FileDescriptor
 
 const file_twitterlike_events_v1_tweet_events_proto_rawDesc = "" +
 	"\n" +
-	"(twitterlike/events/v1/tweet_events.proto\x12\x15twitterlike.events.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xcc\x03\n" +
+	"(twitterlike/events/v1/tweet_events.proto\x12\x15twitterlike.events.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9a\x04\n" +
 	"\fTweetCreated\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x19\n" +
 	"\btweet_id\x18\x02 \x01(\x03R\atweetId\x12\x1b\n" +
@@ -393,7 +410,9 @@ const file_twitterlike_events_v1_tweet_events_proto_rawDesc = "" +
 	"\x12retweet_of_user_id\x18\t \x01(\x03R\x0fretweetOfUserId\x12,\n" +
 	"\x12mentioned_user_ids\x18\n" +
 	" \x03(\x03R\x10mentionedUserIds\x12\x1b\n" +
-	"\tmedia_ids\x18\v \x03(\x03R\bmediaIds\"\x9e\x01\n" +
+	"\tmedia_ids\x18\v \x03(\x03R\bmediaIds\x12&\n" +
+	"\x0fquoted_tweet_id\x18\f \x01(\x03R\rquotedTweetId\x12$\n" +
+	"\x0equoted_user_id\x18\r \x01(\x03R\fquotedUserId\"\x9e\x01\n" +
 	"\fTweetDeleted\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x19\n" +
 	"\btweet_id\x18\x02 \x01(\x03R\atweetId\x12\x1b\n" +

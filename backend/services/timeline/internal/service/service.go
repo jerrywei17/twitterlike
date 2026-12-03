@@ -148,6 +148,9 @@ func (s *Service) hydrate(ctx context.Context, userID int64, ids []int64) ([]*ti
 		if o := t.GetRetweetedTweet(); o != nil {
 			addAuthor(o.GetAuthorId())
 		}
+		if q := shownTweet(t).GetQuotedTweet(); q != nil {
+			addAuthor(q.GetAuthorId())
+		}
 	}
 	// 封鎖在 tweet 服務已過濾；這裡主要處理靜音。graph 故障時降級為不過濾。
 	hidden := map[int64]bool{}
@@ -191,6 +194,10 @@ func (s *Service) hydrate(ctx context.Context, userID int64, ids []int64) ([]*ti
 			item.RetweetedTweetAuthor = op
 			content = o.GetId()
 		}
+		// 被引用貼文的作者不做靜音過濾（只隱藏整則的作者）；查不到個人檔案時只是不附作者
+		if q := shownTweet(t).GetQuotedTweet(); q != nil {
+			item.QuotedTweetAuthor = profiles[q.GetAuthorId()]
+		}
 		if shown[content] {
 			continue
 		}
@@ -210,4 +217,12 @@ func decodePageToken(tok string) (int64, error) {
 		return 0, fmt.Errorf("%w: %w", ErrInvalidArgument, err)
 	}
 	return v, nil
+}
+
+// shownTweet 是畫面上呈現內容的貼文：轉推時為原文。
+func shownTweet(t *tweetv1.Tweet) *tweetv1.Tweet {
+	if o := t.GetRetweetedTweet(); o != nil {
+		return o
+	}
+	return t
 }

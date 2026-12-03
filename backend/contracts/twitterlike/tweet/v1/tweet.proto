@@ -58,6 +58,10 @@ service TweetService {
   rpc SearchTweets(SearchTweetsRequest) returns (SearchTweetsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 引用某則貼文的貼文，最新在前。與讀者之間有封鎖關係的作者不會出現。
+  rpc ListQuoteTweets(ListQuoteTweetsRequest) returns (ListQuoteTweetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // 最近 24 小時的熱門 #標籤（不含轉推）：依使用的人數排序（同一人發多則只算一次），其次是貼文數。
   // 結果有快取，約每分鐘更新；不依讀者過濾。
   rpc ListTrendingHashtags(ListTrendingHashtagsRequest) returns (ListTrendingHashtagsResponse) {
@@ -96,6 +100,13 @@ message Tweet {
   repeated MediaAttachment media = 17;
   // text 中的 #標籤，依出現順序。
   repeated Hashtag hashtags = 18;
+  // 引用的貼文；0 表示不是引用。
+  int64 quoted_tweet_id = 19;
+  // 引用的貼文內容（只有一層：其本身的 quoted_tweet 為空，liked／retweeted 恆為 false）。
+  // 已刪除、或作者與讀者之間有封鎖關係時為空，但 quoted_tweet_id 仍有值（客戶端顯示「無法顯示這則貼文」）。
+  Tweet quoted_tweet = 20;
+  // 引用此貼文的貼文數。
+  int64 quote_count = 21;
 }
 
 // text 中的一個 #標籤（# 或全形 ＃）。start、end 以 Unicode code point 計算，[start, end) 含開頭的 #。
@@ -141,6 +152,9 @@ message CreateTweetRequest {
   // 附加的圖片，最多 4 張、不可重複。媒體不存在或不是自己的：NOT_FOUND；
   // 不是已完成的貼文圖片、已用在別的貼文、或上傳超過 6 小時：FAILED_PRECONDITION。
   repeated MediaInput media = 3;
+  // 要引用的貼文；0 表示不是引用。對象是轉推時改為原文。不存在：NOT_FOUND；與作者之間有封鎖關係：PERMISSION_DENIED。
+  // 引用時 text 仍不可為空白（除非附加圖片）。
+  int64 quote_tweet_id = 4;
 }
 
 message CreateTweetResponse {
@@ -209,6 +223,18 @@ message SearchTweetsRequest {
 
 message SearchTweetsResponse {
   // 可能少於 page_size（例如略過了被封鎖的作者），請以 next_page_token 判斷是否還有下一頁。
+  repeated Tweet tweets = 1;
+  string next_page_token = 2;
+}
+
+message ListQuoteTweetsRequest {
+  int64 tweet_id = 1;
+  // 1–100，預設 20。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListQuoteTweetsResponse {
   repeated Tweet tweets = 1;
   string next_page_token = 2;
 }

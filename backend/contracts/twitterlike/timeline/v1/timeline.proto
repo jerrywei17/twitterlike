@@ -34,4 +34,6 @@ message TimelineItem {
   twitterlike.user.v1.Profile author = 2;
   // 轉推時為原文作者。
   twitterlike.user.v1.Profile retweeted_tweet_author = 3;
+  // 呈現的貼文（轉推時為原文）引用了別的貼文時，被引用貼文的作者；quoted_tweet 為空時也為空。
+  twitterlike.user.v1.Profile quoted_tweet_author = 4;
 }

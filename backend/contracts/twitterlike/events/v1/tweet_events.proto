@@ -25,6 +25,9 @@ message TweetCreated {
   repeated int64 mentioned_user_ids = 10;
   // 附加的圖片（media 服務的 media_id），依順序。
   repeated int64 media_ids = 11;
+  // 引用的貼文與其作者；0 表示不是引用。
+  int64 quoted_tweet_id = 12;
+  int64 quoted_user_id = 13;
 }
 
 // 貼文已刪除。消費端應移除其副本（timeline、搜尋索引、通知等）；media 服務刪除其圖片。

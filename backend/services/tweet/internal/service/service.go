@@ -68,9 +68,23 @@ func New(pool *pgxpool.Pool, ids IDGenerator) *Service {
 	return &Service{pool: pool, ids: ids, now: time.Now, trend: &trendCache{}}
 }
 
-// Create 建立貼文（inReplyTo 非 0 時為回覆），並在同一交易寫入 TweetCreated 事件到 outbox。
-// 回覆的對象是轉推時，改為回覆原文。附加圖片時 text 可以是空白（存成空字串）。
+// Create 是不引用貼文時的 Post（inReplyTo 非 0 時為回覆）。
 func (s *Service) Create(ctx context.Context, authorID int64, text string, inReplyTo int64, mediaIn []MediaInput) (View, error) {
+	return s.Post(ctx, authorID, Draft{Text: text, InReplyTo: inReplyTo, Media: mediaIn})
+}
+
+// Draft 是要發出的貼文。
+type Draft struct {
+	Text      string
+	InReplyTo int64 // 回覆的對象；0 表示不是回覆
+	QuoteOf   int64 // 引用的貼文；0 表示不是引用
+	Media     []MediaInput
+}
+
+// Post 建立貼文（可以是回覆、引用），並在同一交易寫入 TweetCreated 事件到 outbox。
+// 回覆或引用的對象是轉推時，改為原文。附加圖片時 text 可以是空白（存成空字串）。
+func (s *Service) Post(ctx context.Context, authorID int64, d Draft) (View, error) {
+	text, inReplyTo, mediaIn := d.Text, d.InReplyTo, d.Media
 	if err := validateMediaInputs(mediaIn); err != nil {
 		return View{}, err
 	}
@@ -81,6 +95,9 @@ func (s *Service) Create(ctx context.Context, authorID int64, text string, inRep
 	}
 	if inReplyTo < 0 {
 		return View{}, fmt.Errorf("%w: invalid in_reply_to_tweet_id", ErrInvalidArgument)
+	}
+	if d.QuoteOf < 0 {
+		return View{}, fmt.Errorf("%w: invalid quote_tweet_id", ErrInvalidArgument)
 	}
 	media, err := s.resolveMedia(ctx, authorID, mediaIn)
 	if err != nil {
@@ -113,6 +130,7 @@ func (s *Service) Create(ctx context.Context, authorID int64, text string, inRep
 	if t.MentionUserIds == nil {
 		t.MentionUserIds, t.MentionRanges = []int64{}, []int32{}
 	}
+	var quotedUser int64
 	err = pgxutil.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := tombstone.Guard(ctx, tx, authorID); err != nil {
 			return err
@@ -131,10 +149,27 @@ func (s *Service) Create(ctx context.Context, authorID int64, text string, inRep
 				return fmt.Errorf("increment reply count: %w", err)
 			}
 		}
+		if d.QuoteOf != 0 {
+			quoted, err := resolveOriginal(ctx, q, d.QuoteOf)
+			if err != nil {
+				return fmt.Errorf("quote_tweet_id %d: %w", d.QuoteOf, err)
+			}
+			if err := checkNotBlocked(ctx, q, authorID, quoted.AuthorID); err != nil {
+				return err
+			}
+			// 原文在這之間被刪除時更新不到列
+			if n, err := q.AddQuoteCount(ctx, store.AddQuoteCountParams{ID: quoted.ID, Delta: 1}); err != nil {
+				return fmt.Errorf("increment quote count: %w", err)
+			} else if n == 0 {
+				return fmt.Errorf("quote_tweet_id %d: %w", d.QuoteOf, ErrNotFound)
+			}
+			t.QuotedTweetID, quotedUser = quoted.ID, quoted.AuthorID
+		}
 		if err := q.CreateTweet(ctx, store.CreateTweetParams{
 			ID: t.ID, AuthorID: t.AuthorID, Text: t.Text, CreatedAt: t.CreatedAt,
 			InReplyToTweetID: t.InReplyToTweetID, InReplyToUserID: t.InReplyToUserID, ConversationID: t.ConversationID,
 			MentionUserIds: t.MentionUserIds, MentionRanges: t.MentionRanges, Hashtags: t.Hashtags,
+			QuotedTweetID: t.QuotedTweetID,
 		}); err != nil {
 			return fmt.Errorf("insert tweet: %w", err)
 		}
@@ -156,10 +191,18 @@ func (s *Service) Create(ctx context.Context, authorID int64, text string, inRep
 			ConversationId:   t.ConversationID,
 			MentionedUserIds: mentioned,
 			MediaIds:         mediaIDs,
+			QuotedTweetId:    t.QuotedTweetID,
+			QuotedUserId:     quotedUser,
 		})
 	})
 	if err != nil {
 		return View{}, err
+	}
+	if t.QuotedTweetID != 0 {
+		// 附上被引用的貼文（客戶端直接顯示回傳的貼文）
+		if vs, err := s.hydrate(ctx, store.New(s.pool), authorID, []store.Tweet{t}); err == nil && len(vs) == 1 {
+			return vs[0], nil
+		}
 	}
 	return View{Tweet: t, Media: media}, nil
 }
@@ -198,6 +241,11 @@ func (s *Service) Delete(ctx context.Context, callerID, id int64) error {
 		default:
 			if _, err := q.DeleteRetweetsOf(ctx, id); err != nil {
 				return fmt.Errorf("delete retweets: %w", err)
+			}
+		}
+		if t.QuotedTweetID != 0 { // 原文已刪除時不會更新任何列
+			if _, err := q.AddQuoteCount(ctx, store.AddQuoteCountParams{ID: t.QuotedTweetID, Delta: -1}); err != nil {
+				return fmt.Errorf("decrement quote count: %w", err)
 			}
 		}
 		if t.InReplyToTweetID != 0 { // 被回覆的貼文已刪除時不會更新任何列
@@ -239,6 +287,19 @@ func (s *Service) ListByAuthor(ctx context.Context, viewer, authorID int64, incl
 	}
 	if err != nil {
 		return Page{}, fmt.Errorf("list user tweets: %w", err)
+	}
+	return s.tweetPage(ctx, viewer, rows, limit, func(t store.Tweet) int64 { return t.ID })
+}
+
+// ListQuotes 回傳引用 tweetID 的貼文，最新在前。
+func (s *Service) ListQuotes(ctx context.Context, viewer, tweetID int64, pageSize int32, pageToken string) (Page, error) {
+	limit, cursor, err := pageArgs(pageSize, pageToken, math.MaxInt64)
+	if err != nil {
+		return Page{}, err
+	}
+	rows, err := store.New(s.pool).ListQuotes(ctx, store.ListQuotesParams{TweetID: tweetID, BeforeID: cursor, MaxRows: limit + 1})
+	if err != nil {
+		return Page{}, fmt.Errorf("list quotes: %w", err)
 	}
 	return s.tweetPage(ctx, viewer, rows, limit, func(t store.Tweet) int64 { return t.ID })
 }

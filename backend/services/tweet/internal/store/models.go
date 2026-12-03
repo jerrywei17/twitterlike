@@ -53,6 +53,8 @@ type Tweet struct {
 	MentionUserIds   []int64
 	MentionRanges    []int32
 	Hashtags         []string
+	QuotedTweetID    int64
+	QuoteCount       int64
 }
 
 type TweetMedia struct {

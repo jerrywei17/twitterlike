@@ -37,8 +37,11 @@ func (s *Service) DeleteAllByAuthor(ctx context.Context, userID int64) (PurgeRes
 			if err != nil {
 				return 0, fmt.Errorf("delete tweets: %w", err)
 			}
-			replies, retweets := map[int64]int64{}, map[int64]int64{}
+			replies, retweets, quotes := map[int64]int64{}, map[int64]int64{}, map[int64]int64{}
 			for _, r := range rows {
+				if r.QuotedTweetID != 0 {
+					quotes[r.QuotedTweetID]++
+				}
 				if r.InReplyToTweetID != 0 {
 					replies[r.InReplyToTweetID]++
 				}
@@ -53,6 +56,11 @@ func (s *Service) DeleteAllByAuthor(ctx context.Context, userID int64) (PurgeRes
 			}
 			if ids, ns := unzip(retweets); len(ids) > 0 {
 				if err := q.SubtractRetweetCounts(ctx, store.SubtractRetweetCountsParams{AuthorID: userID, Ids: ids, Counts: ns}); err != nil {
+					return 0, err
+				}
+			}
+			if ids, ns := unzip(quotes); len(ids) > 0 {
+				if err := q.SubtractQuoteCounts(ctx, store.SubtractQuoteCountsParams{AuthorID: userID, Ids: ids, Counts: ns}); err != nil {
 					return 0, err
 				}
 			}

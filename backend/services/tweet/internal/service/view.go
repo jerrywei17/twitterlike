@@ -14,11 +14,14 @@ type View struct {
 	Retweeted bool
 	// 轉推時為原文（只有一層）。
 	Original *View
+	// 引用時為被引用的貼文（只有一層，不含讀者的按讚／轉推狀態）；已刪除或有封鎖關係時為 nil。
+	Quoted *View
 	// 附加的圖片，依順序。
 	Media []store.TweetMedia
 }
 
-// hydrate 依 rows 順序組出 View。原文已刪除的轉推、與讀者之間有封鎖關係的作者（含被轉推的原文作者）會被略過；
+// hydrate 依 rows 順序組出 View（含轉推的原文、引用的貼文）。原文已刪除的轉推、與讀者之間有封鎖關係的作者（含被轉推的原文作者）會被略過；
+// 被引用的貼文已刪除或作者有封鎖關係時，只是不附上 Quoted；
 // viewer 為 0 表示未登入。
 func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, rows []store.Tweet) ([]View, error) {
 	if len(rows) == 0 {
@@ -38,6 +41,29 @@ func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, r
 		}
 		for _, o := range os {
 			origs[o.ID] = o
+		}
+	}
+
+	// 被引用的貼文：一般貼文與被轉推的原文都可能是引用
+	var quotedIDs []int64
+	for _, r := range rows {
+		if r.QuotedTweetID != 0 {
+			quotedIDs = append(quotedIDs, r.QuotedTweetID)
+		}
+	}
+	for _, o := range origs {
+		if o.QuotedTweetID != 0 {
+			quotedIDs = append(quotedIDs, o.QuotedTweetID)
+		}
+	}
+	quoted := map[int64]store.Tweet{}
+	if len(quotedIDs) > 0 {
+		qs, err := q.GetTweetsByIDs(ctx, quotedIDs)
+		if err != nil {
+			return nil, fmt.Errorf("get quoted: %w", err)
+		}
+		for _, t := range qs {
+			quoted[t.ID] = t
 		}
 	}
 
@@ -80,6 +106,9 @@ func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, r
 		for _, o := range origs {
 			authors = append(authors, o.AuthorID)
 		}
+		for _, t := range quoted {
+			authors = append(authors, t.AuthorID)
+		}
 		ids, err := q.BlockRelatedAmong(ctx, store.BlockRelatedAmongParams{UserID: viewer, UserIds: authors})
 		if err != nil {
 			return nil, fmt.Errorf("blocks: %w", err)
@@ -99,25 +128,40 @@ func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, r
 	for id := range origs {
 		withMedia = append(withMedia, id)
 	}
+	for id := range quoted {
+		withMedia = append(withMedia, id)
+	}
 	media, err := mediaOf(ctx, q, withMedia)
 	if err != nil {
 		return nil, err
 	}
 
+	quotedView := func(t store.Tweet) *View {
+		if t.QuotedTweetID == 0 {
+			return nil
+		}
+		qt, ok := quoted[t.QuotedTweetID]
+		if !ok || hidden[qt.AuthorID] {
+			return nil
+		}
+		return &View{Tweet: qt, Media: media[qt.ID]}
+	}
 	out := make([]View, 0, len(rows))
 	for _, r := range rows {
 		if hidden[r.AuthorID] {
 			continue
 		}
 		if r.RetweetOfTweetID == 0 {
-			out = append(out, View{Tweet: r, Liked: liked[r.ID], Retweeted: retweeted[r.ID], Media: media[r.ID]})
+			out = append(out, View{Tweet: r, Liked: liked[r.ID], Retweeted: retweeted[r.ID], Media: media[r.ID], Quoted: quotedView(r)})
 			continue
 		}
 		o, ok := origs[r.RetweetOfTweetID]
 		if !ok || hidden[o.AuthorID] {
 			continue
 		}
-		out = append(out, View{Tweet: r, Original: &View{Tweet: o, Liked: liked[o.ID], Retweeted: retweeted[o.ID], Media: media[o.ID]}})
+		out = append(out, View{Tweet: r, Original: &View{
+			Tweet: o, Liked: liked[o.ID], Retweeted: retweeted[o.ID], Media: media[o.ID], Quoted: quotedView(o),
+		}})
 	}
 	return out, nil
 }
