@@ -91,11 +91,14 @@
 | 頁面 | 渲染 | 說明 |
 |---|---|---|
 | `/<handle>`、`/<handle>/status/<id>` | **SSR**（匿名） | 公開可讀、`generateMetadata` 輸出 OG。SSR 資料作為 Query 的 initialData；確認登入身分後在 client 以自己的身分重新取得，補上 `liked`、`retweeted`、追蹤按鈕等個人狀態 |
+| `/<handle>/followers`、`/following`、`/status/<id>/likes`、`/retweets` | 外框 SSR、清單 **CSR** | 清單變動頻繁、不需收錄（`noindex`）；只回傳 ID，每頁再 `BatchGetProfiles` |
 | 登入、註冊、忘記／重設密碼 | 靜態頁 + Server Action | 公開頁面，不需資料；表單送出走 Server Action |
 | `/home` | **CSR** | `useInfiniteQuery` 以游標分頁、無限捲動 |
 | `/notifications` | **CSR** | 未讀數以 `refetchInterval`（每分鐘、分頁不可見時暫停，切回分頁時立即更新）輪詢；進入通知頁即標示為已讀；後端目前無推送通道 |
 | `/verify-email`、設定、封鎖／靜音清單 | **CSR** | 需登入，無 SEO 需求 |
 
+- 公開頁的 server HTML 一律是未登入的樣子。`useOptionalCurrentUser()` 在 hydrate 期間回傳 null、之後才是目前使用者，
+  否則 Suspense 內較晚 hydrate 的區塊會與 server HTML 不符（React #418）。E2E 遇到頁面未捕捉的錯誤一律失敗（`e2e/test.ts`）。
 - Next.js 16 預設啟用 **Cache Components**（`cacheComponents: true`）：
   - 需登入的頁面放在 route group `(app)`，build 時預先產生靜態外框（導覽列、骨架），資料全部在瀏覽器取得。
   - 公開頁放在 `(public)`：外框預先產生，資料在 `<Suspense>` 內串流；資料函式以 `"use cache"` + `cacheLife("seconds")` 快取（匿名取得，與觀看者無關）。
