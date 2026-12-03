@@ -191,6 +191,34 @@ func (q *Queries) HandleOwner(ctx context.Context, handle string) (int64, error)
 	return user_id, err
 }
 
+const setAvatar = `-- name: SetAvatar :one
+UPDATE profiles
+SET avatar_url = $1, updated_at = $2
+WHERE user_id = $3
+RETURNING user_id, handle, display_name, bio, avatar_url, created_at, updated_at
+`
+
+type SetAvatarParams struct {
+	AvatarUrl string
+	UpdatedAt time.Time
+	UserID    int64
+}
+
+func (q *Queries) SetAvatar(ctx context.Context, arg SetAvatarParams) (Profile, error) {
+	row := q.db.QueryRow(ctx, setAvatar, arg.AvatarUrl, arg.UpdatedAt, arg.UserID)
+	var i Profile
+	err := row.Scan(
+		&i.UserID,
+		&i.Handle,
+		&i.DisplayName,
+		&i.Bio,
+		&i.AvatarUrl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateProfile = `-- name: UpdateProfile :one
 UPDATE profiles
 SET display_name = COALESCE($1, display_name),

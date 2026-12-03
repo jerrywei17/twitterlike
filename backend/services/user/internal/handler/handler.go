@@ -60,6 +60,30 @@ func (h *Handler) ChangeHandle(ctx context.Context, req *userv1.ChangeHandleRequ
 	return &userv1.ChangeHandleResponse{Profile: toProto(p)}, nil
 }
 
+func (h *Handler) SetAvatar(ctx context.Context, req *userv1.SetAvatarRequest) (*userv1.SetAvatarResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p, err := h.svc.SetAvatar(ctx, uid, req.GetMediaId())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &userv1.SetAvatarResponse{Profile: toProto(p)}, nil
+}
+
+func (h *Handler) RemoveAvatar(ctx context.Context, _ *userv1.RemoveAvatarRequest) (*userv1.RemoveAvatarResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p, err := h.svc.RemoveAvatar(ctx, uid)
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &userv1.RemoveAvatarResponse{Profile: toProto(p)}, nil
+}
+
 func (h *Handler) CheckHandleAvailability(ctx context.Context, req *userv1.CheckHandleAvailabilityRequest) (*userv1.CheckHandleAvailabilityResponse, error) {
 	uid, _ := authctx.UserID(ctx)
 	ok, reason, err := h.svc.CheckHandle(ctx, uid, req.GetHandle())
@@ -130,6 +154,13 @@ func toConnectError(ctx context.Context, err error) error {
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, service.ErrHandleTaken):
 		return connect.NewError(connect.CodeAlreadyExists, err)
+	case errors.Is(err, service.ErrMediaNotFound):
+		return connect.NewError(connect.CodeNotFound, err)
+	case errors.Is(err, service.ErrMediaNotUsable):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
+	case errors.Is(err, service.ErrUpstream):
+		slog.WarnContext(ctx, "upstream error", "err", err)
+		return connect.NewError(connect.CodeUnavailable, errors.New("temporarily unavailable, please retry"))
 	case errors.Is(err, context.Canceled):
 		return connect.NewError(connect.CodeCanceled, err)
 	case errors.Is(err, context.DeadlineExceeded):

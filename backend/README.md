@@ -9,7 +9,8 @@
 |---|---|
 | 帳號 | email + 密碼註冊登入、Google 登入（含帳號合併／綁定）、access token + 可撤銷的 refresh token、登出、刪除帳號（再次確認身分，各服務清除資料） |
 | Email | 6 位數驗證碼驗證 email；未驗證帳號只能讀、7 天未驗證自動刪除；忘記密碼（重設連結） |
-| 個人檔案 | handle（可改，不分大小寫唯一、保留字）、顯示名稱、自我介紹、頭像；以 ID 或 handle 查詢、批次查詢 |
+| 個人檔案 | handle（可改，不分大小寫唯一、保留字）、顯示名稱、自我介紹、頭像（上傳或來自 Google）；以 ID 或 handle 查詢、批次查詢 |
+| 媒體 | 頭像上傳：客戶端以 presigned POST 直傳物件儲存，服務解碼、依 EXIF 轉正、裁成正方形、縮成 400×400 JPEG（去除 metadata） |
 | 追蹤 | 追蹤／取消追蹤、追蹤者與追蹤中清單（分頁）、追蹤數、與多位使用者的關係（追蹤按鈕狀態）；每人最多追蹤 5,000 人 |
 | 貼文 | 發文（280 字）、回覆（多層討論串、回覆數）、@提及、刪除、個人頁面貼文列表（貼文／含回覆）、某則貼文的回覆列表 |
 | 互動 | 按讚／取消、轉推／取消（按讚數、轉推數、「我是否已按讚／轉推」）、個人頁面「喜歡」分頁、按讚者與轉推者列表 |
@@ -18,7 +19,7 @@
 | 首頁 timeline | 追蹤對象與自己的貼文，最新在前、游標分頁；混合式 fan-out（一般帳號推送、大帳號讀取時合併）；Redis 遺失資料時自動重建 |
 | 平台 | 單一對外入口 gateway：JWT 驗證、per-RPC 開放清單、Redis 限流、CORS；服務間以 Kafka 事件同步資料 |
 
-尚未實作：引用轉推、#標籤、推播（APNs／FCM）、媒體上傳、搜尋、Apple 登入、mobile-bff。
+尚未實作：引用轉推、#標籤、推播（APNs／FCM）、貼文附圖／影片、搜尋、Apple 登入、mobile-bff。
 
 ## 技術棧
 
@@ -29,6 +30,7 @@
 | 資料庫 | PostgreSQL 17；pgx/v5、[sqlc](https://sqlc.dev)（SQL 產生型別安全的 Go）、[goose](https://github.com/pressly/goose)（migration，嵌入 binary） |
 | 快取／限流 | Redis 7（go-redis/v9）：首頁 timeline、gateway 限流 |
 | 事件 | Kafka（franz-go）；Transactional Outbox 發送、消費端以事件 ID 去重 |
+| 物件儲存 | S3 相容（本機 MinIO；minio-go）；圖片處理用標準庫與 `golang.org/x/image` |
 | 認證 | 自建 auth：EdDSA（Ed25519）JWT access token + JWKS、輪替式 refresh token、argon2id 密碼雜湊；Google ID token 驗證（go-oidc） |
 | ID | Snowflake 式 64-bit ID（時間可排序，用於分頁游標） |
 | 寄信 | SMTP（本機用 Mailpit） |
@@ -41,13 +43,15 @@
 
 ```
 web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
-                       │ JWT 驗證、限流   user :8083   │ Postgres（每服務一個 database）
-                       │                  graph :8084  │
-                       │                  tweet :8081 ─┘
-                       ├────────────────► notification :8087 ─┘
-                       └────────────────► timeline :8085 ──► Redis ◄── fanout（worker）
-                                                │ hydrate：tweet、user、graph
-            auth / graph / tweet ── outbox ──► Kafka ──► user、graph、tweet、fanout、notification
+      │                │ JWT 驗證、限流   user :8083   │ Postgres（每服務一個 database）
+      │                │                  graph :8084  │
+      │                │                  tweet :8081 ─┤
+      │                ├────────────────► notification :8087
+      │                ├────────────────► media :8088 ──► S3（MinIO）
+      │                └────────────────► timeline :8085 ──► Redis ◄── fanout（worker）
+      │                                         │ hydrate：tweet、user、graph
+      └── 上傳檔案（presigned POST）直接到 S3
+            auth / graph / tweet ── outbox ──► Kafka ──► user、graph、tweet、fanout、notification、media
 ```
 
 | 服務 | 職責 | 資料 | 發出事件 | 消費事件 |
@@ -58,6 +62,7 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
 | `graph` | 追蹤關係與追蹤數、封鎖、靜音 | Postgres `graph` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted` | auth |
 | `tweet` | 貼文、回覆、@提及、轉推、按讚、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料）、graph（封鎖） |
 | `notification` | 通知產生、列表、已讀狀態 | Postgres `notification` | — | auth、graph、tweet |
+| `media` | 上傳（presigned POST）、圖片處理、公開網址 | Postgres `media`、S3 | — | auth |
 | `timeline` | 首頁 timeline 讀取（合併、重建、hydrate） | Redis | — | — |
 | `fanout` | 把貼文推入追蹤者的首頁（與 timeline 同目錄，獨立部署） | Redis | — | tweet、graph、auth |
 
@@ -106,6 +111,7 @@ make run-tweet      # :8081
 make run-timeline   # :8085
 make run-fanout     # 健康檢查 :8086
 make run-notification # :8087
+make run-media      # :8088（需要 MinIO；啟動時建立 bucket `media`，`avatars/` 可公開讀取）
 make run-gateway    # :8080（對外入口；需先啟動上面的服務）
 
 make generate       # 改了 .proto 或 queries/*.sql 後重新產生
@@ -167,14 +173,25 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 
 ### 刪除帳號的資料清除
 - 收到 `UserDeleted` 時：user 刪除個人檔案；graph 刪除追蹤關係並修正對方計數；tweet 刪除他的貼文、轉推、按讚與別人對他貼文的轉推並修正計數；
-  timeline 刪除他的快取；notification 刪除他收到與造成的通知。
-- 刪除後尚未過期的 access token（最多 15 分鐘）仍能通過 gateway。graph、tweet、notification 以 `libs/tombstone` 處理：
+  timeline 刪除他的快取；notification 刪除他收到與造成的通知；media 刪除他上傳的檔案。
+- 刪除後尚未過期的 access token（最多 15 分鐘）仍能通過 gateway。graph、tweet、notification、media 以 `libs/tombstone` 處理：
   先寫入墓碑（等進行中的寫入交易結束）再清除資料，之後他的寫入一律回 `unauthenticated`（"account has been deleted"），
   因此不會留下刪除後才寫入的資料。
 
 ### User
 - 個人檔案由 `UserRegistered` 建立（預設 handle `user_xxxxxxxx`），`UserDeleted` 時刪除。建立前 `GetMe` 回 `unavailable`，客戶端重試即可（通常 1 秒內）。
-- handle 4–15 字元英數與底線、不分大小寫唯一；顯示名稱 ≤ 50 字、自我介紹 ≤ 160 字。頭像目前只來自 Google，之後由 media 服務上傳。
+- handle 4–15 字元英數與底線、不分大小寫唯一；顯示名稱 ≤ 50 字、自我介紹 ≤ 160 字。頭像：註冊時可來自 Google；`SetAvatar(media_id)` 以自己上傳並處理完成的頭像設定（向 media 的 `GetMedia` 確認擁有者、用途、狀態），`RemoveAvatar` 移除。
+
+### Media
+- 流程：`CreateUpload(purpose)` → 客戶端以 multipart POST 直傳物件儲存（先放 `form_fields`，最後放 `file`）→ `CompleteUpload(media_id)` → 以 `media_id` 使用（如 `SetAvatar`）。
+  檔案不經過 gateway。簽好的 policy 限定 key 與大小（`MEDIA_MAX_UPLOAD_BYTES`，預設 5 MiB），`MEDIA_UPLOAD_TTL`（預設 15 分鐘）後失效。
+- 處理：支援 JPEG、PNG、WebP、GIF（第一格）；解碼前檢查尺寸（≤ 5,000 萬像素，防解壓縮炸彈），同時最多處理 2 張。
+  依 EXIF orientation 轉正、置中裁成正方形、縮成 400×400、透明處補白，重新編碼為 JPEG（因此不含 GPS 等 metadata）。
+- 物件：`uploads/<id>`（原檔，私有，處理後刪除；bucket lifecycle 1 天後也會刪）、`avatars/<id>.jpg`（公開，`Cache-Control: immutable`）。
+  公開網址為 `MEDIA_PUBLIC_BASE_URL/avatars/<id>.jpg`；正式環境前面接 CDN，bucket 權限與 lifecycle 由基礎設施設定（本機由 `S3_ENSURE_BUCKET=true` 建立）。
+- 物件儲存位址：服務用 `S3_ENDPOINT`；簽給客戶端的上傳位址用 `S3_PUBLIC_ENDPOINT`（未設定時相同）。
+- 超過 `MEDIA_PENDING_RETENTION`（預設 24 小時）未完成的上傳會被清除。
+- 尚未處理：換掉或移除的舊頭像檔不會刪除（目前只有帳號刪除時清除）。
 
 ### Graph
 - `Follow`／`Unfollow` 冪等（重複呼叫不重複計數、不重複發事件）；不能追蹤自己。

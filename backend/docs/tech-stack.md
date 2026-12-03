@@ -51,7 +51,7 @@
 | `timeline` | 首頁 timeline 組裝與快取 | Redis |
 | `fanout` | 消費發文事件，寫入追蹤者的 timeline 快取（程式碼在 `services/timeline/cmd/fanout`，獨立部署） | 無（寫 Redis） |
 | `notification` | 通知產生、推播（APNs / FCM） | Postgres |
-| `media` | presigned 上傳、轉檔、縮圖 | S3 + Postgres（metadata） |
+| `media` | presigned 上傳、轉檔、縮圖（目前：頭像） | S3 + Postgres（metadata） |
 | `search` | 貼文 / 使用者搜尋 | 第一階段 Postgres FTS，之後 OpenSearch |
 
 原則：

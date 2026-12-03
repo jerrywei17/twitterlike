@@ -1,9 +1,10 @@
 package policy
 
 import (
-	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
 	"testing"
 
+	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/media/v1/mediav1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
 )
@@ -15,6 +16,7 @@ func TestInternalOnlyNotExposed(t *testing.T) {
 		graphv1connect.GraphServiceListPopularFollowingProcedure,
 		graphv1connect.GraphServiceFilterHiddenUsersProcedure,
 		userv1connect.UserServiceBatchGetProfilesByHandleProcedure,
+		mediav1connect.MediaServiceGetMediaProcedure,
 	} {
 		if _, ok := Routes()[p]; ok {
 			t.Errorf("%s must not be exposed through the gateway", p)

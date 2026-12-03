@@ -35,6 +35,7 @@ type Service struct {
 	pool       *pgxpool.Pool
 	now        func() time.Time
 	randHandle func() string
+	media      MediaClient
 }
 
 func New(pool *pgxpool.Pool) *Service {

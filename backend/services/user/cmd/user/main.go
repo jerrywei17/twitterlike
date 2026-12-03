@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/twitterlike/backend/gen/twitterlike/media/v1/mediav1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
 	"github.com/twitterlike/backend/libs/authctx"
 	"github.com/twitterlike/backend/libs/config"
@@ -22,6 +23,7 @@ import (
 	"github.com/twitterlike/backend/libs/kafkax"
 	"github.com/twitterlike/backend/libs/observability"
 	"github.com/twitterlike/backend/libs/pgxutil"
+	"github.com/twitterlike/backend/libs/rpcclient"
 	"github.com/twitterlike/backend/libs/server"
 	"github.com/twitterlike/backend/services/user/internal/events"
 	"github.com/twitterlike/backend/services/user/internal/handler"
@@ -37,6 +39,9 @@ type Config struct {
 	ConsumerGroup string `env:"KAFKA_CONSUMER_GROUP" envDefault:"user"`
 	// 去重紀錄保留期，須長於 Kafka 事件保留期。
 	InboxRetention time.Duration `env:"INBOX_RETENTION" envDefault:"336h"`
+	// media 服務（設定頭像時確認媒體）。
+	MediaURL        string        `env:"MEDIA_URL,required"`
+	UpstreamTimeout time.Duration `env:"UPSTREAM_TIMEOUT" envDefault:"2s"`
 }
 
 func main() {
@@ -70,7 +75,8 @@ func run() error {
 		}
 	}
 
-	svc := service.New(pool)
+	media := mediav1connect.NewMediaServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.MediaURL, connect.WithGRPC())
+	svc := service.New(pool).WithMedia(media)
 
 	cons, err := consumer.New(ctx, cfg.Kafka, cfg.ServiceName, consumer.Config{
 		Group:    cfg.ConsumerGroup,

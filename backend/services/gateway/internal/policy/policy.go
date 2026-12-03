@@ -5,6 +5,7 @@ package policy
 import (
 	"github.com/twitterlike/backend/gen/twitterlike/auth/v1/authv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/media/v1/mediav1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/notification/v1/notificationv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/timeline/v1/timelinev1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
@@ -42,6 +43,7 @@ const (
 	UpstreamGraph        = "graph"
 	UpstreamTimeline     = "timeline"
 	UpstreamNotification = "notification"
+	UpstreamMedia        = "media"
 )
 
 type Route struct {
@@ -86,6 +88,8 @@ func Routes() map[string]Route {
 		userv1connect.UserServiceGetMeProcedure:                   {UpstreamUser, Required, RateRead},
 		userv1connect.UserServiceUpdateProfileProcedure:           {UpstreamUser, Verified, RateWrite},
 		userv1connect.UserServiceChangeHandleProcedure:            {UpstreamUser, Verified, RateWrite},
+		userv1connect.UserServiceSetAvatarProcedure:               {UpstreamUser, Verified, RateWrite},
+		userv1connect.UserServiceRemoveAvatarProcedure:            {UpstreamUser, Verified, RateWrite},
 		userv1connect.UserServiceCheckHandleAvailabilityProcedure: {UpstreamUser, Optional, RateRead},
 		userv1connect.UserServiceGetProfileProcedure:              {UpstreamUser, Optional, RateRead},
 		userv1connect.UserServiceGetProfileByHandleProcedure:      {UpstreamUser, Optional, RateRead},
@@ -109,6 +113,10 @@ func Routes() map[string]Route {
 
 		// timeline
 		timelinev1connect.TimelineServiceGetHomeTimelineProcedure: {UpstreamTimeline, Required, RateRead},
+
+		// media（檔案本身由客戶端直傳物件儲存，不經過 gateway；GetMedia 只給內部服務）
+		mediav1connect.MediaServiceCreateUploadProcedure:   {UpstreamMedia, Verified, RateWrite},
+		mediav1connect.MediaServiceCompleteUploadProcedure: {UpstreamMedia, Verified, RateWrite},
 
 		// notification（標示已讀只改自己的狀態，未驗證帳號也可以）
 		notificationv1connect.NotificationServiceListNotificationsProcedure:          {UpstreamNotification, Required, RateRead},

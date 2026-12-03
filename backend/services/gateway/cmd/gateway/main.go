@@ -37,6 +37,7 @@ type Config struct {
 	GraphURL        string `env:"GRAPH_URL,required"`
 	TimelineURL     string `env:"TIMELINE_URL,required"`
 	NotificationURL string `env:"NOTIFICATION_URL,required"`
+	MediaURL        string `env:"MEDIA_URL,required"`
 
 	// 預設為 AUTH_URL + /.well-known/jwks.json
 	JWKSURL     string `env:"JWKS_URL"`
@@ -83,6 +84,7 @@ func run() error {
 		policy.UpstreamGraph:        cfg.GraphURL,
 		policy.UpstreamTimeline:     cfg.TimelineURL,
 		policy.UpstreamNotification: cfg.NotificationURL,
+		policy.UpstreamMedia:        cfg.MediaURL,
 	} {
 		u, err := url.Parse(raw)
 		if err != nil || u.Scheme == "" || u.Host == "" {

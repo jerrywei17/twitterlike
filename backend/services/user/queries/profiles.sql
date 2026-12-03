@@ -35,3 +35,9 @@ DELETE FROM profiles WHERE user_id = $1;
 -- 使用 profiles_handle_lower_idx。
 -- name: GetProfilesByHandles :many
 SELECT * FROM profiles WHERE lower(handle) = ANY(@handles::TEXT[]);
+
+-- name: SetAvatar :one
+UPDATE profiles
+SET avatar_url = @avatar_url, updated_at = @updated_at
+WHERE user_id = @user_id
+RETURNING *;

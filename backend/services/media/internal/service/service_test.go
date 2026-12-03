@@ -1,0 +1,298 @@
+package service
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"sort"
+	"testing"
+	"time"
+
+	"github.com/twitterlike/backend/libs/idgen"
+	"github.com/twitterlike/backend/libs/testutil/pgtest"
+	"github.com/twitterlike/backend/libs/testutil/s3test"
+	"github.com/twitterlike/backend/services/media/internal/storage"
+	"github.com/twitterlike/backend/services/media/migrations"
+)
+
+const maxUpload = 64 << 10
+
+func setup(t *testing.T) (*Service, context.Context, string) {
+	t.Helper()
+	endpoint := s3test.New(t)
+	pool := pgtest.New(t, migrations.FS)
+	ctx := context.Background()
+	st, err := storage.New(storage.Config{
+		Endpoint: endpoint, Region: "us-east-1", Bucket: "media",
+		AccessKey: s3test.AccessKey, SecretKey: s3test.SecretKey,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.EnsureBucket(ctx, AvatarPrefix, UploadPrefix); err != nil {
+		t.Fatal(err)
+	}
+	ids, err := idgen.New(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := New(pool, ids, st, Config{PublicBaseURL: endpoint + "/media/", MaxUploadBytes: maxUpload, UploadTTL: time.Minute})
+	return svc, ctx, endpoint
+}
+
+// post 依 CreateUpload 的結果以 multipart POST 上傳檔案，回傳 HTTP 狀態碼。
+func post(t *testing.T, up Upload, data []byte) int {
+	t.Helper()
+	var body bytes.Buffer
+	w := multipart.NewWriter(&body)
+	keys := make([]string, 0, len(up.Fields))
+	for k := range up.Fields {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		if err := w.WriteField(k, up.Fields[k]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fw, err := w.CreateFormFile("file", "photo.jpg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = fw.Write(data)
+	_ = w.Close()
+	res, err := http.Post(up.URL, w.FormDataContentType(), &body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	_, _ = io.Copy(io.Discard, res.Body)
+	return res.StatusCode
+}
+
+func photo(t *testing.T, w, h int) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	for y := range h {
+		for x := range w {
+			img.SetRGBA(x, y, color.RGBA{uint8(x), uint8(y), 128, 255})
+		}
+	}
+	var b bytes.Buffer
+	if err := jpeg.Encode(&b, img, nil); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
+}
+
+func TestAvatarUploadFlow(t *testing.T) {
+	svc, ctx, _ := setup(t)
+
+	up, err := svc.CreateUpload(ctx, 1, PurposeAvatar)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if up.MaxBytes != maxUpload || up.Media.State != StatePending || svc.URL(up.Media) != "" {
+		t.Fatalf("unexpected upload: %+v", up)
+	}
+
+	// 還沒上傳就 Complete
+	if _, err := svc.CompleteUpload(ctx, 1, up.Media.ID); !errors.Is(err, ErrNotUploaded) {
+		t.Fatalf("complete before upload: err = %v, want ErrNotUploaded", err)
+	}
+
+	if code := post(t, up, photo(t, 640, 480)); code != http.StatusNoContent {
+		t.Fatalf("upload status = %d, want 204", code)
+	}
+
+	// 別人不能完成或使用
+	if _, err := svc.CompleteUpload(ctx, 2, up.Media.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("complete by other user: err = %v, want ErrNotFound", err)
+	}
+
+	m, err := svc.CompleteUpload(ctx, 1, up.Media.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.State != StateReady || m.Width != AvatarSize || m.Height != AvatarSize || !m.ReadyAt.Valid {
+		t.Fatalf("media after complete = %+v", m)
+	}
+
+	// 公開網址可匿名讀取，且是 400×400 JPEG
+	res, err := http.Get(svc.URL(m))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "image/jpeg" {
+		t.Fatalf("GET %s = %d %s", svc.URL(m), res.StatusCode, res.Header.Get("Content-Type"))
+	}
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(body))
+	if err != nil || format != "jpeg" || cfg.Width != AvatarSize || cfg.Height != AvatarSize {
+		t.Fatalf("avatar = %s %dx%d (%v)", format, cfg.Width, cfg.Height, err)
+	}
+
+	// 原檔已刪除；再次 Complete 回傳同樣結果
+	if _, err := svc.store.Get(ctx, uploadKey(m.ID), maxUpload); !errors.Is(err, storage.ErrNotFound) {
+		t.Errorf("original upload still exists: %v", err)
+	}
+	again, err := svc.CompleteUpload(ctx, 1, up.Media.ID)
+	if err != nil || again.ID != m.ID || again.State != StateReady {
+		t.Fatalf("second complete = %+v, %v", again, err)
+	}
+
+	// 原檔（uploads/）不可公開讀取
+	up2, err := svc.CreateUpload(ctx, 1, PurposeAvatar)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code := post(t, up2, photo(t, 10, 10)); code != http.StatusNoContent {
+		t.Fatalf("upload status = %d", code)
+	}
+	res, err = http.Get(svc.cfg.PublicBaseURL + "/" + uploadKey(up2.Media.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusForbidden {
+		t.Errorf("anonymous GET of original = %d, want 403", res.StatusCode)
+	}
+}
+
+func TestUploadRejected(t *testing.T) {
+	svc, ctx, _ := setup(t)
+
+	if _, err := svc.CreateUpload(ctx, 1, 0); !errors.Is(err, ErrInvalidArgument) {
+		t.Errorf("unspecified purpose: err = %v, want ErrInvalidArgument", err)
+	}
+
+	// 超過大小上限：物件儲存依簽章的 policy 拒絕
+	up, err := svc.CreateUpload(ctx, 1, PurposeAvatar)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code := post(t, up, make([]byte, maxUpload+1)); code < 400 {
+		t.Errorf("oversized upload status = %d, want 4xx", code)
+	}
+	// 表單只能寫到簽好的 key
+	other := up
+	other.Fields = map[string]string{}
+	for k, v := range up.Fields {
+		other.Fields[k] = v
+	}
+	other.Fields["key"] = AvatarPrefix + "evil.jpg"
+	if code := post(t, other, photo(t, 10, 10)); code < 400 {
+		t.Errorf("upload to another key status = %d, want 4xx", code)
+	}
+
+	// 不是圖片
+	if code := post(t, up, []byte("definitely not an image")); code != http.StatusNoContent {
+		t.Fatalf("upload status = %d", code)
+	}
+	if _, err := svc.CompleteUpload(ctx, 1, up.Media.ID); !errors.Is(err, ErrInvalidArgument) {
+		t.Errorf("garbage: err = %v, want ErrInvalidArgument", err)
+	}
+	if _, err := svc.CompleteUpload(ctx, 1, 12345); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown id: err = %v, want ErrNotFound", err)
+	}
+}
+
+func TestPurgeUser(t *testing.T) {
+	svc, ctx, _ := setup(t)
+
+	up, err := svc.CreateUpload(ctx, 1, PurposeAvatar)
+	if err != nil {
+		t.Fatal(err)
+	}
+	post(t, up, photo(t, 50, 50))
+	ready, err := svc.CompleteUpload(ctx, 1, up.Media.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pending, err := svc.CreateUpload(ctx, 1, PurposeAvatar)
+	if err != nil {
+		t.Fatal(err)
+	}
+	post(t, pending, photo(t, 50, 50))
+	keep, err := svc.CreateUpload(ctx, 2, PurposeAvatar)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for range 2 { // 可重複執行
+		n, err := svc.PurgeUser(ctx, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = n
+	}
+	for _, id := range []int64{ready.ID, pending.Media.ID} {
+		if _, err := svc.Get(ctx, id); !errors.Is(err, ErrNotFound) {
+			t.Errorf("media %d after purge: err = %v", id, err)
+		}
+	}
+	if _, err := svc.store.Get(ctx, publicKey(ready), maxUpload); !errors.Is(err, storage.ErrNotFound) {
+		t.Errorf("avatar object after purge: %v", err)
+	}
+	if _, err := svc.store.Get(ctx, uploadKey(pending.Media.ID), maxUpload); !errors.Is(err, storage.ErrNotFound) {
+		t.Errorf("upload object after purge: %v", err)
+	}
+	if _, err := svc.Get(ctx, keep.Media.ID); err != nil {
+		t.Errorf("other user's media: %v", err)
+	}
+	// 刪除後（舊 token）不能再上傳
+	if _, err := svc.CreateUpload(ctx, 1, PurposeAvatar); !errors.Is(err, ErrUserDeleted) {
+		t.Errorf("create after purge: err = %v, want ErrUserDeleted", err)
+	}
+}
+
+func TestSweepExpired(t *testing.T) {
+	svc, ctx, _ := setup(t)
+
+	old, err := svc.CreateUpload(ctx, 1, PurposeAvatar)
+	if err != nil {
+		t.Fatal(err)
+	}
+	post(t, old, photo(t, 20, 20))
+	done, err := svc.CreateUpload(ctx, 1, PurposeAvatar)
+	if err != nil {
+		t.Fatal(err)
+	}
+	post(t, done, photo(t, 20, 20))
+	if _, err := svc.CompleteUpload(ctx, 1, done.Media.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	svc.now = func() time.Time { return time.Now().Add(2 * time.Hour) }
+	fresh, err := svc.CreateUpload(ctx, 1, PurposeAvatar)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	n, err := svc.SweepExpired(ctx, time.Hour)
+	if err != nil || n != 1 {
+		t.Fatalf("SweepExpired = %d, %v; want 1", n, err)
+	}
+	if _, err := svc.Get(ctx, old.Media.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("expired pending media: err = %v", err)
+	}
+	if _, err := svc.store.Get(ctx, uploadKey(old.Media.ID), maxUpload); !errors.Is(err, storage.ErrNotFound) {
+		t.Errorf("expired upload object: %v", err)
+	}
+	for _, id := range []int64{done.Media.ID, fresh.Media.ID} {
+		if _, err := svc.Get(ctx, id); err != nil {
+			t.Errorf("media %d should be kept: %v", id, err)
+		}
+	}
+	// 被清掉的上傳不能再完成
+	if _, err := svc.CompleteUpload(ctx, 1, old.Media.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("complete swept upload: err = %v, want ErrNotFound", err)
+	}
+}

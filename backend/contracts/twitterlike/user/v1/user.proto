@@ -16,6 +16,11 @@ service UserService {
   rpc UpdateProfile(UpdateProfileRequest) returns (UpdateProfileResponse);
   // 變更 @handle（需登入且 email 已驗證）。已被使用：ALREADY_EXISTS；格式不符或保留字：INVALID_ARGUMENT。
   rpc ChangeHandle(ChangeHandleRequest) returns (ChangeHandleResponse);
+  // 以處理完成的頭像媒體（MediaService.CompleteUpload，用途 AVATAR）設定頭像（需登入且 email 已驗證）。
+  // 媒體不存在或不是自己的：NOT_FOUND；用途不是頭像或尚未處理完成：FAILED_PRECONDITION。
+  rpc SetAvatar(SetAvatarRequest) returns (SetAvatarResponse);
+  // 移除頭像（需登入且 email 已驗證）。
+  rpc RemoveAvatar(RemoveAvatarRequest) returns (RemoveAvatarResponse);
   // 檢查 handle 是否可用。
   rpc CheckHandleAvailability(CheckHandleAvailabilityRequest) returns (CheckHandleAvailabilityResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -73,6 +78,20 @@ message ChangeHandleRequest {
 }
 
 message ChangeHandleResponse {
+  Profile profile = 1;
+}
+
+message SetAvatarRequest {
+  int64 media_id = 1;
+}
+
+message SetAvatarResponse {
+  Profile profile = 1;
+}
+
+message RemoveAvatarRequest {}
+
+message RemoveAvatarResponse {
   Profile profile = 1;
 }
 

@@ -1,0 +1,204 @@
+package imaging
+
+import (
+	"bytes"
+	"encoding/binary"
+	"errors"
+	"hash/crc32"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
+	"testing"
+)
+
+var (
+	red    = color.RGBA{255, 0, 0, 255}
+	green  = color.RGBA{0, 255, 0, 255}
+	blue   = color.RGBA{0, 0, 255, 255}
+	yellow = color.RGBA{255, 255, 0, 255}
+	white  = color.RGBA{255, 255, 255, 255}
+)
+
+// quadrants 回傳 n×n、左上紅、右上綠、左下藍、右下黃的圖。
+func quadrants(n int) *image.RGBA {
+	img := image.NewRGBA(image.Rect(0, 0, n, n))
+	for y := range n {
+		for x := range n {
+			c := red
+			switch {
+			case x >= n/2 && y < n/2:
+				c = green
+			case x < n/2 && y >= n/2:
+				c = blue
+			case x >= n/2 && y >= n/2:
+				c = yellow
+			}
+			img.SetRGBA(x, y, c)
+		}
+	}
+	return img
+}
+
+func encodeJPEG(t *testing.T, img image.Image) []byte {
+	t.Helper()
+	var b bytes.Buffer
+	if err := jpeg.Encode(&b, img, &jpeg.Options{Quality: 95}); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
+}
+
+// withOrientation 在 SOI 之後插入只含 orientation 的 EXIF APP1 區段。
+func withOrientation(jpg []byte, o uint16, bo binary.ByteOrder) []byte {
+	tiff := make([]byte, 8+2+12+4)
+	if bo == binary.LittleEndian {
+		copy(tiff, "II")
+	} else {
+		copy(tiff, "MM")
+	}
+	bo.PutUint16(tiff[2:], 42)
+	bo.PutUint32(tiff[4:], 8)
+	bo.PutUint16(tiff[8:], 1)
+	bo.PutUint16(tiff[10:], 0x0112)
+	bo.PutUint16(tiff[12:], 3)
+	bo.PutUint32(tiff[14:], 1)
+	bo.PutUint16(tiff[18:], o)
+	seg := append([]byte("Exif\x00\x00"), tiff...)
+	app1 := []byte{0xFF, 0xE1, 0, 0}
+	binary.BigEndian.PutUint16(app1[2:], uint16(len(seg)+2))
+	app1 = append(app1, seg...)
+	out := append([]byte{}, jpg[:2]...)
+	out = append(out, app1...)
+	return append(out, jpg[2:]...)
+}
+
+func decode(t *testing.T, data []byte) image.Image {
+	t.Helper()
+	img, format, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if format != "jpeg" {
+		t.Fatalf("output format = %s, want jpeg", format)
+	}
+	return img
+}
+
+func near(c color.Color, want color.RGBA) bool {
+	r, g, b, _ := c.RGBA()
+	d := func(a uint32, w uint8) bool { x := int(a>>8) - int(w); return x > -40 && x < 40 }
+	return d(r, want.R) && d(g, want.G) && d(b, want.B)
+}
+
+func TestSquareOrientation(t *testing.T) {
+	cases := []struct {
+		o              uint16
+		tl, tr, bl, br color.RGBA
+	}{
+		{1, red, green, blue, yellow},
+		{2, green, red, yellow, blue},
+		{3, yellow, blue, green, red},
+		{4, blue, yellow, red, green},
+		{5, red, blue, green, yellow},
+		{6, blue, red, yellow, green},
+		{7, yellow, green, blue, red},
+		{8, green, yellow, red, blue},
+	}
+	src := encodeJPEG(t, quadrants(200))
+	for _, bo := range []binary.ByteOrder{binary.LittleEndian, binary.BigEndian} {
+		for _, c := range cases {
+			out, err := Square(withOrientation(src, c.o, bo), 100)
+			if err != nil {
+				t.Fatal(err)
+			}
+			img := decode(t, out)
+			if img.Bounds().Dx() != 100 || img.Bounds().Dy() != 100 {
+				t.Fatalf("size = %v", img.Bounds())
+			}
+			for _, p := range []struct {
+				x, y int
+				want color.RGBA
+			}{{25, 25, c.tl}, {75, 25, c.tr}, {25, 75, c.bl}, {75, 75, c.br}} {
+				if got := img.At(p.x, p.y); !near(got, p.want) {
+					t.Errorf("%v orientation %d at (%d,%d) = %v, want %v", bo, c.o, p.x, p.y, got, p.want)
+				}
+			}
+		}
+	}
+}
+
+func TestSquareCropsCenter(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 300, 100))
+	for y := range 100 {
+		for x := range 300 {
+			img.SetRGBA(x, y, []color.RGBA{red, green, blue}[x/100])
+		}
+	}
+	out, err := Square(encodeJPEG(t, img), 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := decode(t, out)
+	for _, p := range []image.Point{{5, 5}, {45, 45}, {25, 25}} {
+		if !near(got.At(p.X, p.Y), green) {
+			t.Errorf("at %v = %v, want green", p, got.At(p.X, p.Y))
+		}
+	}
+}
+
+func TestSquareTransparentPNGOnWhite(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 40, 40)) // 全透明
+	var b bytes.Buffer
+	if err := png.Encode(&b, img); err != nil {
+		t.Fatal(err)
+	}
+	out, err := Square(b.Bytes(), 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := decode(t, out).At(10, 10); !near(got, white) {
+		t.Errorf("transparent pixel = %v, want white", got)
+	}
+}
+
+func TestSquareRejects(t *testing.T) {
+	if _, err := Square([]byte("not an image at all"), 10); !errors.Is(err, ErrUnsupported) {
+		t.Errorf("garbage: err = %v, want ErrUnsupported", err)
+	}
+	truncated := encodeJPEG(t, quadrants(64))[:200]
+	if _, err := Square(truncated, 10); !errors.Is(err, ErrUnsupported) {
+		t.Errorf("truncated: err = %v, want ErrUnsupported", err)
+	}
+	if _, err := Square(pngHeader(20000, 20000), 10); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("huge: err = %v, want ErrTooLarge", err)
+	}
+}
+
+// pngHeader 回傳只有簽章與 IHDR 的 PNG（足以讓 DecodeConfig 讀出尺寸）。
+func pngHeader(w, h uint32) []byte {
+	ihdr := make([]byte, 13)
+	binary.BigEndian.PutUint32(ihdr[0:], w)
+	binary.BigEndian.PutUint32(ihdr[4:], h)
+	ihdr[8], ihdr[9] = 8, 6 // 8-bit RGBA
+	chunk := binary.BigEndian.AppendUint32(nil, 13)
+	chunk = append(chunk, "IHDR"...)
+	chunk = append(chunk, ihdr...)
+	chunk = binary.BigEndian.AppendUint32(chunk, crc32.ChecksumIEEE(chunk[4:]))
+	return append([]byte("\x89PNG\r\n\x1a\n"), chunk...)
+}
+
+func TestJPEGOrientationMalformed(t *testing.T) {
+	jpg := encodeJPEG(t, quadrants(16))
+	for _, data := range [][]byte{
+		nil,
+		{0xFF, 0xD8},
+		{0xFF, 0xD8, 0xFF, 0xE1, 0xFF, 0xFF}, // 長度超出資料
+		append([]byte{0xFF, 0xD8, 0xFF, 0xE1, 0x00, 0x0A}, "Exif\x00\x00II*\x00"...),
+		jpg,
+	} {
+		if got := jpegOrientation(data); got != 1 {
+			t.Errorf("jpegOrientation(%x...) = %d, want 1", data[:min(len(data), 8)], got)
+		}
+	}
+}

@@ -41,6 +41,11 @@ const (
 	// UserServiceChangeHandleProcedure is the fully-qualified name of the UserService's ChangeHandle
 	// RPC.
 	UserServiceChangeHandleProcedure = "/twitterlike.user.v1.UserService/ChangeHandle"
+	// UserServiceSetAvatarProcedure is the fully-qualified name of the UserService's SetAvatar RPC.
+	UserServiceSetAvatarProcedure = "/twitterlike.user.v1.UserService/SetAvatar"
+	// UserServiceRemoveAvatarProcedure is the fully-qualified name of the UserService's RemoveAvatar
+	// RPC.
+	UserServiceRemoveAvatarProcedure = "/twitterlike.user.v1.UserService/RemoveAvatar"
 	// UserServiceCheckHandleAvailabilityProcedure is the fully-qualified name of the UserService's
 	// CheckHandleAvailability RPC.
 	UserServiceCheckHandleAvailabilityProcedure = "/twitterlike.user.v1.UserService/CheckHandleAvailability"
@@ -65,6 +70,11 @@ type UserServiceClient interface {
 	UpdateProfile(context.Context, *v1.UpdateProfileRequest) (*v1.UpdateProfileResponse, error)
 	// 變更 @handle（需登入且 email 已驗證）。已被使用：ALREADY_EXISTS；格式不符或保留字：INVALID_ARGUMENT。
 	ChangeHandle(context.Context, *v1.ChangeHandleRequest) (*v1.ChangeHandleResponse, error)
+	// 以處理完成的頭像媒體（MediaService.CompleteUpload，用途 AVATAR）設定頭像（需登入且 email 已驗證）。
+	// 媒體不存在或不是自己的：NOT_FOUND；用途不是頭像或尚未處理完成：FAILED_PRECONDITION。
+	SetAvatar(context.Context, *v1.SetAvatarRequest) (*v1.SetAvatarResponse, error)
+	// 移除頭像（需登入且 email 已驗證）。
+	RemoveAvatar(context.Context, *v1.RemoveAvatarRequest) (*v1.RemoveAvatarResponse, error)
 	// 檢查 handle 是否可用。
 	CheckHandleAvailability(context.Context, *v1.CheckHandleAvailabilityRequest) (*v1.CheckHandleAvailabilityResponse, error)
 	// 以使用者 ID 取得個人檔案。
@@ -105,6 +115,18 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+UserServiceChangeHandleProcedure,
 			connect.WithSchema(userServiceMethods.ByName("ChangeHandle")),
+			connect.WithClientOptions(opts...),
+		),
+		setAvatar: connect.NewClient[v1.SetAvatarRequest, v1.SetAvatarResponse](
+			httpClient,
+			baseURL+UserServiceSetAvatarProcedure,
+			connect.WithSchema(userServiceMethods.ByName("SetAvatar")),
+			connect.WithClientOptions(opts...),
+		),
+		removeAvatar: connect.NewClient[v1.RemoveAvatarRequest, v1.RemoveAvatarResponse](
+			httpClient,
+			baseURL+UserServiceRemoveAvatarProcedure,
+			connect.WithSchema(userServiceMethods.ByName("RemoveAvatar")),
 			connect.WithClientOptions(opts...),
 		),
 		checkHandleAvailability: connect.NewClient[v1.CheckHandleAvailabilityRequest, v1.CheckHandleAvailabilityResponse](
@@ -150,6 +172,8 @@ type userServiceClient struct {
 	getMe                    *connect.Client[v1.GetMeRequest, v1.GetMeResponse]
 	updateProfile            *connect.Client[v1.UpdateProfileRequest, v1.UpdateProfileResponse]
 	changeHandle             *connect.Client[v1.ChangeHandleRequest, v1.ChangeHandleResponse]
+	setAvatar                *connect.Client[v1.SetAvatarRequest, v1.SetAvatarResponse]
+	removeAvatar             *connect.Client[v1.RemoveAvatarRequest, v1.RemoveAvatarResponse]
 	checkHandleAvailability  *connect.Client[v1.CheckHandleAvailabilityRequest, v1.CheckHandleAvailabilityResponse]
 	getProfile               *connect.Client[v1.GetProfileRequest, v1.GetProfileResponse]
 	getProfileByHandle       *connect.Client[v1.GetProfileByHandleRequest, v1.GetProfileByHandleResponse]
@@ -178,6 +202,24 @@ func (c *userServiceClient) UpdateProfile(ctx context.Context, req *v1.UpdatePro
 // ChangeHandle calls twitterlike.user.v1.UserService.ChangeHandle.
 func (c *userServiceClient) ChangeHandle(ctx context.Context, req *v1.ChangeHandleRequest) (*v1.ChangeHandleResponse, error) {
 	response, err := c.changeHandle.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// SetAvatar calls twitterlike.user.v1.UserService.SetAvatar.
+func (c *userServiceClient) SetAvatar(ctx context.Context, req *v1.SetAvatarRequest) (*v1.SetAvatarResponse, error) {
+	response, err := c.setAvatar.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// RemoveAvatar calls twitterlike.user.v1.UserService.RemoveAvatar.
+func (c *userServiceClient) RemoveAvatar(ctx context.Context, req *v1.RemoveAvatarRequest) (*v1.RemoveAvatarResponse, error) {
+	response, err := c.removeAvatar.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -237,6 +279,11 @@ type UserServiceHandler interface {
 	UpdateProfile(context.Context, *v1.UpdateProfileRequest) (*v1.UpdateProfileResponse, error)
 	// 變更 @handle（需登入且 email 已驗證）。已被使用：ALREADY_EXISTS；格式不符或保留字：INVALID_ARGUMENT。
 	ChangeHandle(context.Context, *v1.ChangeHandleRequest) (*v1.ChangeHandleResponse, error)
+	// 以處理完成的頭像媒體（MediaService.CompleteUpload，用途 AVATAR）設定頭像（需登入且 email 已驗證）。
+	// 媒體不存在或不是自己的：NOT_FOUND；用途不是頭像或尚未處理完成：FAILED_PRECONDITION。
+	SetAvatar(context.Context, *v1.SetAvatarRequest) (*v1.SetAvatarResponse, error)
+	// 移除頭像（需登入且 email 已驗證）。
+	RemoveAvatar(context.Context, *v1.RemoveAvatarRequest) (*v1.RemoveAvatarResponse, error)
 	// 檢查 handle 是否可用。
 	CheckHandleAvailability(context.Context, *v1.CheckHandleAvailabilityRequest) (*v1.CheckHandleAvailabilityResponse, error)
 	// 以使用者 ID 取得個人檔案。
@@ -273,6 +320,18 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		UserServiceChangeHandleProcedure,
 		svc.ChangeHandle,
 		connect.WithSchema(userServiceMethods.ByName("ChangeHandle")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceSetAvatarHandler := connect.NewUnaryHandlerSimple(
+		UserServiceSetAvatarProcedure,
+		svc.SetAvatar,
+		connect.WithSchema(userServiceMethods.ByName("SetAvatar")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceRemoveAvatarHandler := connect.NewUnaryHandlerSimple(
+		UserServiceRemoveAvatarProcedure,
+		svc.RemoveAvatar,
+		connect.WithSchema(userServiceMethods.ByName("RemoveAvatar")),
 		connect.WithHandlerOptions(opts...),
 	)
 	userServiceCheckHandleAvailabilityHandler := connect.NewUnaryHandlerSimple(
@@ -318,6 +377,10 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 			userServiceUpdateProfileHandler.ServeHTTP(w, r)
 		case UserServiceChangeHandleProcedure:
 			userServiceChangeHandleHandler.ServeHTTP(w, r)
+		case UserServiceSetAvatarProcedure:
+			userServiceSetAvatarHandler.ServeHTTP(w, r)
+		case UserServiceRemoveAvatarProcedure:
+			userServiceRemoveAvatarHandler.ServeHTTP(w, r)
 		case UserServiceCheckHandleAvailabilityProcedure:
 			userServiceCheckHandleAvailabilityHandler.ServeHTTP(w, r)
 		case UserServiceGetProfileProcedure:
@@ -347,6 +410,14 @@ func (UnimplementedUserServiceHandler) UpdateProfile(context.Context, *v1.Update
 
 func (UnimplementedUserServiceHandler) ChangeHandle(context.Context, *v1.ChangeHandleRequest) (*v1.ChangeHandleResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.user.v1.UserService.ChangeHandle is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) SetAvatar(context.Context, *v1.SetAvatarRequest) (*v1.SetAvatarResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.user.v1.UserService.SetAvatar is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) RemoveAvatar(context.Context, *v1.RemoveAvatarRequest) (*v1.RemoveAvatarResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.user.v1.UserService.RemoveAvatar is not implemented"))
 }
 
 func (UnimplementedUserServiceHandler) CheckHandleAvailability(context.Context, *v1.CheckHandleAvailabilityRequest) (*v1.CheckHandleAvailabilityResponse, error) {

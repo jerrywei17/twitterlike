@@ -1,0 +1,86 @@
+syntax = "proto3";
+
+package twitterlike.media.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// MediaService 處理使用者上傳的媒體（目前只有頭像）。
+//
+// 上傳流程（檔案不經過 gateway，直接傳到物件儲存）：
+//  1. CreateUpload 取得上傳位址與表單欄位。
+//  2. 以 multipart/form-data POST 到 upload_url：先放 form_fields 的每個欄位，最後放名為 "file" 的檔案。
+//     成功時回 204；檔案超過 max_size_bytes 或位址過期時物件儲存回 4xx。
+//  3. CompleteUpload：服務檢查並處理檔案（解碼、依 EXIF 轉正、置中裁切、縮放、重新編碼並去除 metadata）。
+//  4. 以 media_id 使用媒體，例如 UserService.SetAvatar。
+//
+// 支援 JPEG、PNG、WebP、GIF（只取第一格）。iOS 的 HEIC 請先在客戶端轉成 JPEG。
+service MediaService {
+  // 建立上傳（需登入且 email 已驗證）。
+  rpc CreateUpload(CreateUploadRequest) returns (CreateUploadResponse);
+  // 上傳完成後呼叫（需登入且 email 已驗證）。重複呼叫回傳同樣的結果。
+  // 不是自己的或不存在：NOT_FOUND；檔案還沒上傳或已過期：FAILED_PRECONDITION；
+  // 不是支援的圖片格式或尺寸太大：INVALID_ARGUMENT。
+  rpc CompleteUpload(CompleteUploadRequest) returns (CompleteUploadResponse);
+  // 取得媒體資訊（內部服務用，不對外開放）。不存在：NOT_FOUND。
+  rpc GetMedia(GetMediaRequest) returns (GetMediaResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+enum MediaPurpose {
+  MEDIA_PURPOSE_UNSPECIFIED = 0;
+  // 頭像：裁成正方形，輸出 400×400 JPEG。
+  MEDIA_PURPOSE_AVATAR = 1;
+}
+
+enum MediaState {
+  MEDIA_STATE_UNSPECIFIED = 0;
+  // 已建立上傳，尚未完成處理。
+  MEDIA_STATE_PENDING = 1;
+  // 已處理完成，url 可用。
+  MEDIA_STATE_READY = 2;
+}
+
+message Media {
+  int64 media_id = 1;
+  int64 owner_id = 2;
+  MediaPurpose purpose = 3;
+  MediaState state = 4;
+  // 公開網址；state 為 READY 時才有值。
+  string url = 5;
+  int32 width = 6;
+  int32 height = 7;
+  google.protobuf.Timestamp create_time = 8;
+}
+
+message CreateUploadRequest {
+  MediaPurpose purpose = 1;
+}
+
+message CreateUploadResponse {
+  int64 media_id = 1;
+  // multipart/form-data POST 的目標。
+  string upload_url = 2;
+  // 須原樣放進表單（在 file 之前）。
+  map<string, string> form_fields = 3;
+  // 檔案大小上限（位元組）。
+  int64 max_size_bytes = 4;
+  // 上傳位址的有效期限；之後需重新 CreateUpload。
+  google.protobuf.Timestamp expire_time = 5;
+}
+
+message CompleteUploadRequest {
+  int64 media_id = 1;
+}
+
+message CompleteUploadResponse {
+  Media media = 1;
+}
+
+message GetMediaRequest {
+  int64 media_id = 1;
+}
+
+message GetMediaResponse {
+  Media media = 1;
+}
