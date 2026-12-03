@@ -17,6 +17,7 @@ func TestInternalOnlyNotExposed(t *testing.T) {
 		graphv1connect.GraphServiceFilterHiddenUsersProcedure,
 		userv1connect.UserServiceBatchGetProfilesByHandleProcedure,
 		mediav1connect.MediaServiceGetMediaProcedure,
+		mediav1connect.MediaServiceBatchGetMediaProcedure,
 	} {
 		if _, ok := Routes()[p]; ok {
 			t.Errorf("%s must not be exposed through the gateway", p)

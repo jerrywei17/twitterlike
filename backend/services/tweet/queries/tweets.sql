@@ -158,3 +158,11 @@ SELECT b.blocker_id FROM blocks b WHERE b.blocked_id = @user_id AND b.blocker_id
 
 -- name: DeleteBlocksOfUser :exec
 DELETE FROM blocks WHERE blocker_id = @user_id OR blocked_id = @user_id;
+
+-- 同一張圖片已用在別的貼文時違反主鍵（23505）。
+-- name: InsertTweetMedia :exec
+INSERT INTO tweet_media (media_id, tweet_id, position, url, width, height, alt_text)
+VALUES (@media_id, @tweet_id, @position, @url, @width, @height, @alt_text);
+
+-- name: MediaOfTweets :many
+SELECT * FROM tweet_media WHERE tweet_id = ANY(@tweet_ids::BIGINT[]) ORDER BY tweet_id, position;

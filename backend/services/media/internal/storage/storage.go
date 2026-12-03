@@ -4,6 +4,7 @@ package storage
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -140,9 +141,9 @@ func (s *Storage) Ping(ctx context.Context) error {
 	return nil
 }
 
-// EnsureBucket 建立 bucket（已存在則略過），設定 publicPrefix 底下可公開讀取、tempPrefix 底下的物件 1 天後自動刪除。
+// EnsureBucket 建立 bucket（已存在則略過），設定 publicPrefixes 底下可公開讀取、tempPrefix 底下的物件 1 天後自動刪除。
 // 給本機開發與測試用；正式環境的 bucket、權限與 CDN 由基礎設施設定。
-func (s *Storage) EnsureBucket(ctx context.Context, publicPrefix, tempPrefix string) error {
+func (s *Storage) EnsureBucket(ctx context.Context, tempPrefix string, publicPrefixes ...string) error {
 	ok, err := s.c.BucketExists(ctx, s.bucket)
 	if err != nil {
 		return fmt.Errorf("bucket exists: %w", err)
@@ -152,7 +153,15 @@ func (s *Storage) EnsureBucket(ctx context.Context, publicPrefix, tempPrefix str
 			return fmt.Errorf("make bucket: %w", err)
 		}
 	}
-	policy := fmt.Sprintf(`{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::%s/%s*"]}]}`, s.bucket, publicPrefix)
+	resources := make([]string, len(publicPrefixes))
+	for i, p := range publicPrefixes {
+		resources[i] = fmt.Sprintf("arn:aws:s3:::%s/%s*", s.bucket, p)
+	}
+	res, err := json.Marshal(resources)
+	if err != nil {
+		return err
+	}
+	policy := fmt.Sprintf(`{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":%s}]}`, res)
 	if err := s.c.SetBucketPolicy(ctx, s.bucket, policy); err != nil {
 		return fmt.Errorf("set bucket policy: %w", err)
 	}

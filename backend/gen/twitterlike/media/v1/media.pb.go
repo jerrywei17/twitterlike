@@ -28,6 +28,8 @@ const (
 	MediaPurpose_MEDIA_PURPOSE_UNSPECIFIED MediaPurpose = 0
 	// 頭像：裁成正方形，輸出 400×400 JPEG。
 	MediaPurpose_MEDIA_PURPOSE_AVATAR MediaPurpose = 1
+	// 貼文圖片：保持比例，長邊超過 2048 時縮小，輸出 JPEG。
+	MediaPurpose_MEDIA_PURPOSE_TWEET_IMAGE MediaPurpose = 2
 )
 
 // Enum value maps for MediaPurpose.
@@ -35,10 +37,12 @@ var (
 	MediaPurpose_name = map[int32]string{
 		0: "MEDIA_PURPOSE_UNSPECIFIED",
 		1: "MEDIA_PURPOSE_AVATAR",
+		2: "MEDIA_PURPOSE_TWEET_IMAGE",
 	}
 	MediaPurpose_value = map[string]int32{
 		"MEDIA_PURPOSE_UNSPECIFIED": 0,
 		"MEDIA_PURPOSE_AVATAR":      1,
+		"MEDIA_PURPOSE_TWEET_IMAGE": 2,
 	}
 )
 
@@ -521,6 +525,95 @@ func (x *GetMediaResponse) GetMedia() *Media {
 	return nil
 }
 
+type BatchGetMediaRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MediaIds      []int64                `protobuf:"varint,1,rep,packed,name=media_ids,json=mediaIds,proto3" json:"media_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BatchGetMediaRequest) Reset() {
+	*x = BatchGetMediaRequest{}
+	mi := &file_twitterlike_media_v1_media_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchGetMediaRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchGetMediaRequest) ProtoMessage() {}
+
+func (x *BatchGetMediaRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_media_v1_media_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchGetMediaRequest.ProtoReflect.Descriptor instead.
+func (*BatchGetMediaRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_media_v1_media_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *BatchGetMediaRequest) GetMediaIds() []int64 {
+	if x != nil {
+		return x.MediaIds
+	}
+	return nil
+}
+
+type BatchGetMediaResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 依 request 的順序；不存在的略過。
+	Media         []*Media `protobuf:"bytes,1,rep,name=media,proto3" json:"media,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BatchGetMediaResponse) Reset() {
+	*x = BatchGetMediaResponse{}
+	mi := &file_twitterlike_media_v1_media_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchGetMediaResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchGetMediaResponse) ProtoMessage() {}
+
+func (x *BatchGetMediaResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_media_v1_media_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchGetMediaResponse.ProtoReflect.Descriptor instead.
+func (*BatchGetMediaResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_media_v1_media_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *BatchGetMediaResponse) GetMedia() []*Media {
+	if x != nil {
+		return x.Media
+	}
+	return nil
+}
+
 var File_twitterlike_media_v1_media_proto protoreflect.FileDescriptor
 
 const file_twitterlike_media_v1_media_proto_rawDesc = "" +
@@ -557,19 +650,25 @@ const file_twitterlike_media_v1_media_proto_rawDesc = "" +
 	"\x0fGetMediaRequest\x12\x19\n" +
 	"\bmedia_id\x18\x01 \x01(\x03R\amediaId\"E\n" +
 	"\x10GetMediaResponse\x121\n" +
-	"\x05media\x18\x01 \x01(\v2\x1b.twitterlike.media.v1.MediaR\x05media*G\n" +
+	"\x05media\x18\x01 \x01(\v2\x1b.twitterlike.media.v1.MediaR\x05media\"3\n" +
+	"\x14BatchGetMediaRequest\x12\x1b\n" +
+	"\tmedia_ids\x18\x01 \x03(\x03R\bmediaIds\"J\n" +
+	"\x15BatchGetMediaResponse\x121\n" +
+	"\x05media\x18\x01 \x03(\v2\x1b.twitterlike.media.v1.MediaR\x05media*f\n" +
 	"\fMediaPurpose\x12\x1d\n" +
 	"\x19MEDIA_PURPOSE_UNSPECIFIED\x10\x00\x12\x18\n" +
-	"\x14MEDIA_PURPOSE_AVATAR\x10\x01*Y\n" +
+	"\x14MEDIA_PURPOSE_AVATAR\x10\x01\x12\x1d\n" +
+	"\x19MEDIA_PURPOSE_TWEET_IMAGE\x10\x02*Y\n" +
 	"\n" +
 	"MediaState\x12\x1b\n" +
 	"\x17MEDIA_STATE_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13MEDIA_STATE_PENDING\x10\x01\x12\x15\n" +
-	"\x11MEDIA_STATE_READY\x10\x022\xc2\x02\n" +
+	"\x11MEDIA_STATE_READY\x10\x022\xb1\x03\n" +
 	"\fMediaService\x12e\n" +
 	"\fCreateUpload\x12).twitterlike.media.v1.CreateUploadRequest\x1a*.twitterlike.media.v1.CreateUploadResponse\x12k\n" +
 	"\x0eCompleteUpload\x12+.twitterlike.media.v1.CompleteUploadRequest\x1a,.twitterlike.media.v1.CompleteUploadResponse\x12^\n" +
-	"\bGetMedia\x12%.twitterlike.media.v1.GetMediaRequest\x1a&.twitterlike.media.v1.GetMediaResponse\"\x03\x90\x02\x01B\xd9\x01\n" +
+	"\bGetMedia\x12%.twitterlike.media.v1.GetMediaRequest\x1a&.twitterlike.media.v1.GetMediaResponse\"\x03\x90\x02\x01\x12m\n" +
+	"\rBatchGetMedia\x12*.twitterlike.media.v1.BatchGetMediaRequest\x1a+.twitterlike.media.v1.BatchGetMediaResponse\"\x03\x90\x02\x01B\xd9\x01\n" +
 	"\x18com.twitterlike.media.v1B\n" +
 	"MediaProtoP\x01Z?github.com/twitterlike/backend/gen/twitterlike/media/v1;mediav1\xa2\x02\x03TMX\xaa\x02\x14Twitterlike.Media.V1\xca\x02\x14Twitterlike\\Media\\V1\xe2\x02 Twitterlike\\Media\\V1\\GPBMetadata\xea\x02\x16Twitterlike::Media::V1b\x06proto3"
 
@@ -586,7 +685,7 @@ func file_twitterlike_media_v1_media_proto_rawDescGZIP() []byte {
 }
 
 var file_twitterlike_media_v1_media_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_twitterlike_media_v1_media_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_twitterlike_media_v1_media_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_twitterlike_media_v1_media_proto_goTypes = []any{
 	(MediaPurpose)(0),              // 0: twitterlike.media.v1.MediaPurpose
 	(MediaState)(0),                // 1: twitterlike.media.v1.MediaState
@@ -597,29 +696,34 @@ var file_twitterlike_media_v1_media_proto_goTypes = []any{
 	(*CompleteUploadResponse)(nil), // 6: twitterlike.media.v1.CompleteUploadResponse
 	(*GetMediaRequest)(nil),        // 7: twitterlike.media.v1.GetMediaRequest
 	(*GetMediaResponse)(nil),       // 8: twitterlike.media.v1.GetMediaResponse
-	nil,                            // 9: twitterlike.media.v1.CreateUploadResponse.FormFieldsEntry
-	(*timestamppb.Timestamp)(nil),  // 10: google.protobuf.Timestamp
+	(*BatchGetMediaRequest)(nil),   // 9: twitterlike.media.v1.BatchGetMediaRequest
+	(*BatchGetMediaResponse)(nil),  // 10: twitterlike.media.v1.BatchGetMediaResponse
+	nil,                            // 11: twitterlike.media.v1.CreateUploadResponse.FormFieldsEntry
+	(*timestamppb.Timestamp)(nil),  // 12: google.protobuf.Timestamp
 }
 var file_twitterlike_media_v1_media_proto_depIdxs = []int32{
 	0,  // 0: twitterlike.media.v1.Media.purpose:type_name -> twitterlike.media.v1.MediaPurpose
 	1,  // 1: twitterlike.media.v1.Media.state:type_name -> twitterlike.media.v1.MediaState
-	10, // 2: twitterlike.media.v1.Media.create_time:type_name -> google.protobuf.Timestamp
+	12, // 2: twitterlike.media.v1.Media.create_time:type_name -> google.protobuf.Timestamp
 	0,  // 3: twitterlike.media.v1.CreateUploadRequest.purpose:type_name -> twitterlike.media.v1.MediaPurpose
-	9,  // 4: twitterlike.media.v1.CreateUploadResponse.form_fields:type_name -> twitterlike.media.v1.CreateUploadResponse.FormFieldsEntry
-	10, // 5: twitterlike.media.v1.CreateUploadResponse.expire_time:type_name -> google.protobuf.Timestamp
+	11, // 4: twitterlike.media.v1.CreateUploadResponse.form_fields:type_name -> twitterlike.media.v1.CreateUploadResponse.FormFieldsEntry
+	12, // 5: twitterlike.media.v1.CreateUploadResponse.expire_time:type_name -> google.protobuf.Timestamp
 	2,  // 6: twitterlike.media.v1.CompleteUploadResponse.media:type_name -> twitterlike.media.v1.Media
 	2,  // 7: twitterlike.media.v1.GetMediaResponse.media:type_name -> twitterlike.media.v1.Media
-	3,  // 8: twitterlike.media.v1.MediaService.CreateUpload:input_type -> twitterlike.media.v1.CreateUploadRequest
-	5,  // 9: twitterlike.media.v1.MediaService.CompleteUpload:input_type -> twitterlike.media.v1.CompleteUploadRequest
-	7,  // 10: twitterlike.media.v1.MediaService.GetMedia:input_type -> twitterlike.media.v1.GetMediaRequest
-	4,  // 11: twitterlike.media.v1.MediaService.CreateUpload:output_type -> twitterlike.media.v1.CreateUploadResponse
-	6,  // 12: twitterlike.media.v1.MediaService.CompleteUpload:output_type -> twitterlike.media.v1.CompleteUploadResponse
-	8,  // 13: twitterlike.media.v1.MediaService.GetMedia:output_type -> twitterlike.media.v1.GetMediaResponse
-	11, // [11:14] is the sub-list for method output_type
-	8,  // [8:11] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	2,  // 8: twitterlike.media.v1.BatchGetMediaResponse.media:type_name -> twitterlike.media.v1.Media
+	3,  // 9: twitterlike.media.v1.MediaService.CreateUpload:input_type -> twitterlike.media.v1.CreateUploadRequest
+	5,  // 10: twitterlike.media.v1.MediaService.CompleteUpload:input_type -> twitterlike.media.v1.CompleteUploadRequest
+	7,  // 11: twitterlike.media.v1.MediaService.GetMedia:input_type -> twitterlike.media.v1.GetMediaRequest
+	9,  // 12: twitterlike.media.v1.MediaService.BatchGetMedia:input_type -> twitterlike.media.v1.BatchGetMediaRequest
+	4,  // 13: twitterlike.media.v1.MediaService.CreateUpload:output_type -> twitterlike.media.v1.CreateUploadResponse
+	6,  // 14: twitterlike.media.v1.MediaService.CompleteUpload:output_type -> twitterlike.media.v1.CompleteUploadResponse
+	8,  // 15: twitterlike.media.v1.MediaService.GetMedia:output_type -> twitterlike.media.v1.GetMediaResponse
+	10, // 16: twitterlike.media.v1.MediaService.BatchGetMedia:output_type -> twitterlike.media.v1.BatchGetMediaResponse
+	13, // [13:17] is the sub-list for method output_type
+	9,  // [9:13] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_media_v1_media_proto_init() }
@@ -633,7 +737,7 @@ func file_twitterlike_media_v1_media_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_media_v1_media_proto_rawDesc), len(file_twitterlike_media_v1_media_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   8,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

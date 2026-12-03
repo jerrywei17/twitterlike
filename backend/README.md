@@ -10,16 +10,16 @@
 | 帳號 | email + 密碼註冊登入、Google 登入（含帳號合併／綁定）、access token + 可撤銷的 refresh token、登出、刪除帳號（再次確認身分，各服務清除資料） |
 | Email | 6 位數驗證碼驗證 email；未驗證帳號只能讀、7 天未驗證自動刪除；忘記密碼（重設連結） |
 | 個人檔案 | handle（可改，不分大小寫唯一、保留字）、顯示名稱、自我介紹、頭像（上傳或來自 Google）；以 ID 或 handle 查詢、批次查詢 |
-| 媒體 | 頭像上傳：客戶端以 presigned POST 直傳物件儲存，服務解碼、依 EXIF 轉正、裁成正方形、縮成 400×400 JPEG（去除 metadata） |
+| 媒體 | 頭像與貼文圖片上傳：客戶端以 presigned POST 直傳物件儲存，服務解碼、依 EXIF 轉正、重新編碼為 JPEG（去除 metadata）；頭像裁成 400×400，貼文圖片保持比例、長邊 ≤ 2048 |
 | 追蹤 | 追蹤／取消追蹤、追蹤者與追蹤中清單（分頁）、追蹤數、與多位使用者的關係（追蹤按鈕狀態）；每人最多追蹤 5,000 人 |
-| 貼文 | 發文（280 字）、回覆（多層討論串、回覆數）、@提及、刪除、個人頁面貼文列表（貼文／含回覆）、某則貼文的回覆列表 |
+| 貼文 | 發文（280 字、最多 4 張圖片與替代文字）、回覆（多層討論串、回覆數）、@提及、刪除、個人頁面貼文列表（貼文／含回覆）、某則貼文的回覆列表 |
 | 互動 | 按讚／取消、轉推／取消（按讚數、轉推數、「我是否已按讚／轉推」）、個人頁面「喜歡」分頁、按讚者與轉推者列表 |
 | 通知 | 追蹤、按讚、轉推、回覆、@提及通知；取消行為或刪除貼文時撤回；未讀數、標示已讀 |
 | 封鎖／靜音 | 封鎖（解除雙方追蹤，雙方不能互相追蹤與互動、互相看不到貼文與通知）、靜音（對方不知道；首頁與通知不再出現他）、封鎖與靜音清單 |
 | 首頁 timeline | 追蹤對象與自己的貼文，最新在前、游標分頁；混合式 fan-out（一般帳號推送、大帳號讀取時合併）；Redis 遺失資料時自動重建 |
 | 平台 | 單一對外入口 gateway：JWT 驗證、per-RPC 開放清單、Redis 限流、CORS；服務間以 Kafka 事件同步資料 |
 
-尚未實作：引用轉推、#標籤、推播（APNs／FCM）、貼文附圖／影片、搜尋、Apple 登入、mobile-bff。
+尚未實作：引用轉推、#標籤、推播（APNs／FCM）、影片與 GIF 動畫、搜尋、Apple 登入、mobile-bff。
 
 ## 技術棧
 
@@ -60,9 +60,9 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
 | `auth` | 帳號、密碼、Google 登入、token、email 驗證、忘記密碼 | Postgres `auth` | `UserRegistered`、`UserDeleted` | — |
 | `user` | 公開個人檔案與 handle | Postgres `user` | — | auth |
 | `graph` | 追蹤關係與追蹤數、封鎖、靜音 | Postgres `graph` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted` | auth |
-| `tweet` | 貼文、回覆、@提及、轉推、按讚、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料）、graph（封鎖） |
+| `tweet` | 貼文、回覆、@提及、圖片、轉推、按讚、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料）、graph（封鎖） |
 | `notification` | 通知產生、列表、已讀狀態 | Postgres `notification` | — | auth、graph、tweet |
-| `media` | 上傳（presigned POST）、圖片處理、公開網址 | Postgres `media`、S3 | — | auth |
+| `media` | 上傳（presigned POST）、圖片處理、公開網址 | Postgres `media`、S3 | — | auth、tweet（貼文圖片的使用與刪除） |
 | `timeline` | 首頁 timeline 讀取（合併、重建、hydrate） | Redis | — | — |
 | `fanout` | 把貼文推入追蹤者的首頁（與 timeline 同目錄，獨立部署） | Redis | — | tweet、graph、auth |
 
@@ -111,7 +111,7 @@ make run-tweet      # :8081
 make run-timeline   # :8085
 make run-fanout     # 健康檢查 :8086
 make run-notification # :8087
-make run-media      # :8088（需要 MinIO；啟動時建立 bucket `media`，`avatars/` 可公開讀取）
+make run-media      # :8088（需要 MinIO；啟動時建立 bucket `media`，`avatars/`、`images/` 可公開讀取）
 make run-gateway    # :8080（對外入口；需先啟動上面的服務）
 
 make generate       # 改了 .proto 或 queries/*.sql 後重新產生
@@ -183,14 +183,17 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - handle 4–15 字元英數與底線、不分大小寫唯一；顯示名稱 ≤ 50 字、自我介紹 ≤ 160 字。頭像：註冊時可來自 Google；`SetAvatar(media_id)` 以自己上傳並處理完成的頭像設定（向 media 的 `GetMedia` 確認擁有者、用途、狀態），`RemoveAvatar` 移除。
 
 ### Media
-- 流程：`CreateUpload(purpose)` → 客戶端以 multipart POST 直傳物件儲存（先放 `form_fields`，最後放 `file`）→ `CompleteUpload(media_id)` → 以 `media_id` 使用（如 `SetAvatar`）。
+- 流程：`CreateUpload(purpose)` → 客戶端以 multipart POST 直傳物件儲存（先放 `form_fields`，最後放 `file`）→ `CompleteUpload(media_id)` → 以 `media_id` 使用（`SetAvatar`、`CreateTweet` 的 `media`）。
   檔案不經過 gateway。簽好的 policy 限定 key 與大小（`MEDIA_MAX_UPLOAD_BYTES`，預設 5 MiB），`MEDIA_UPLOAD_TTL`（預設 15 分鐘）後失效。
 - 處理：支援 JPEG、PNG、WebP、GIF（第一格）；解碼前檢查尺寸（≤ 5,000 萬像素，防解壓縮炸彈），同時最多處理 2 張。
-  依 EXIF orientation 轉正、置中裁成正方形、縮成 400×400、透明處補白，重新編碼為 JPEG（因此不含 GPS 等 metadata）。
-- 物件：`uploads/<id>`（原檔，私有，處理後刪除；bucket lifecycle 1 天後也會刪）、`avatars/<id>.jpg`（公開，`Cache-Control: immutable`）。
-  公開網址為 `MEDIA_PUBLIC_BASE_URL/avatars/<id>.jpg`；正式環境前面接 CDN，bucket 權限與 lifecycle 由基礎設施設定（本機由 `S3_ENSURE_BUCKET=true` 建立）。
+  依 EXIF orientation 轉正、透明處補白，重新編碼為 JPEG（因此不含 GPS 等 metadata）。
+  頭像（`AVATAR`）置中裁成正方形、縮成 400×400；貼文圖片（`TWEET_IMAGE`）保持比例，長邊超過 2048 才縮小。
+- 物件：`uploads/<id>`（原檔，私有，處理後刪除；bucket lifecycle 1 天後也會刪）、`avatars/<id>.jpg`、`images/<id>.jpg`（公開，`Cache-Control: immutable`）。
+  公開網址為 `MEDIA_PUBLIC_BASE_URL/<avatars|images>/<id>.jpg`；正式環境前面接 CDN，bucket 權限與 lifecycle 由基礎設施設定（本機由 `S3_ENSURE_BUCKET=true` 建立）。
 - 物件儲存位址：服務用 `S3_ENDPOINT`；簽給客戶端的上傳位址用 `S3_PUBLIC_ENDPOINT`（未設定時相同）。
-- 超過 `MEDIA_PENDING_RETENTION`（預設 24 小時）未完成的上傳會被清除。
+- 超過 `MEDIA_PENDING_RETENTION`（預設 24 小時）未完成的上傳，以及沒有用在貼文上的貼文圖片，會被清除。
+- 貼文圖片的使用由 `TweetCreated.media_ids` 記錄（之後不會被清除）；`TweetDeleted` 時刪除該貼文的圖片。
+  tweet 只接受 6 小時內上傳的圖片，與 24 小時的清除之間留有事件延遲的餘裕。
 - 尚未處理：換掉或移除的舊頭像檔不會刪除（目前只有帳號刪除時清除）。
 
 ### Graph
@@ -204,6 +207,8 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - 每人最多封鎖、靜音各 10,000 人。`FilterHiddenUsers` 只給內部服務（timeline 過濾首頁）。
 
 ### Tweet
+- 圖片：`CreateTweet` 帶最多 4 個 `media`（`media_id` + 替代文字 ≤ 1000 字）；有圖片時 text 可為空。tweet 以 media 的 `BatchGetMedia`
+  確認擁有者、用途（`TWEET_IMAGE`）、狀態與上傳時間，並把網址、寬高存進自己的 `tweet_media`（`media_id` 為主鍵：一張圖只能用在一則貼文）。
 - 回覆：`CreateTweet` 帶 `in_reply_to_tweet_id`；貼文含 `in_reply_to_user_id`、`conversation_id`（討論串第一則）、`reply_count`（直接回覆數，與回覆同交易維護）。
 - 刪除：只有作者能刪，實際刪除；回覆保留並仍指向已刪除的貼文（客戶端顯示「此貼文已刪除」），不能再回覆已刪除的貼文。
 - 帳號刪除（`UserDeleted`）時刪除該使用者所有貼文：每 1,000 則一個交易，並修正他人貼文的回覆數。

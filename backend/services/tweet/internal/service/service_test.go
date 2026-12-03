@@ -49,7 +49,7 @@ func TestServiceIntegration(t *testing.T) {
 	svc := New(pool, ids)
 	ctx := context.Background()
 
-	created, err := svc.Create(ctx, 42, "第一則貼文", 0)
+	created, err := svc.Create(ctx, 42, "第一則貼文", 0, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestServiceIntegration(t *testing.T) {
 	})
 
 	t.Run("batch get keeps request order and drops missing/duplicates", func(t *testing.T) {
-		second, err := svc.Create(ctx, 7, "second", 0)
+		second, err := svc.Create(ctx, 7, "second", 0, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -111,7 +111,7 @@ func TestServiceIntegration(t *testing.T) {
 	})
 
 	t.Run("invalid text writes nothing", func(t *testing.T) {
-		if _, err := svc.Create(ctx, 42, "", 0); !errors.Is(err, ErrInvalidArgument) {
+		if _, err := svc.Create(ctx, 42, "", 0, nil); !errors.Is(err, ErrInvalidArgument) {
 			t.Fatalf("err = %v", err)
 		}
 		var n int
@@ -131,7 +131,7 @@ func TestRepliesDeleteAndLists(t *testing.T) {
 	ctx := context.Background()
 	mustCreate := func(author int64, text string, replyTo int64) View {
 		t.Helper()
-		tw, err := svc.Create(ctx, author, text, replyTo)
+		tw, err := svc.Create(ctx, author, text, replyTo, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -168,7 +168,7 @@ func TestRepliesDeleteAndLists(t *testing.T) {
 		if c := get(root.ID).ReplyCount; c != 2 {
 			t.Errorf("root reply_count = %d, want 2 (direct replies only)", c)
 		}
-		if _, err := svc.Create(ctx, 1, "x", 999); !errors.Is(err, ErrNotFound) {
+		if _, err := svc.Create(ctx, 1, "x", 999, nil); !errors.Is(err, ErrNotFound) {
 			t.Errorf("reply to missing: err = %v", err)
 		}
 		var ev eventsv1.TweetCreated
@@ -235,7 +235,7 @@ func TestRepliesDeleteAndLists(t *testing.T) {
 		if err := svc.Delete(ctx, 1, r2.ID); err != nil {
 			t.Fatalf("delete orphan reply: %v", err)
 		}
-		if _, err := svc.Create(ctx, 1, "x", root.ID); !errors.Is(err, ErrNotFound) {
+		if _, err := svc.Create(ctx, 1, "x", root.ID, nil); !errors.Is(err, ErrNotFound) {
 			t.Errorf("reply to deleted: err = %v", err)
 		}
 		var n int
@@ -252,9 +252,9 @@ func TestConcurrentDelete(t *testing.T) {
 	ids, _ := idgen.New(1)
 	svc := New(pool, ids)
 	ctx := context.Background()
-	root, _ := svc.Create(ctx, 1, "root", 0)
-	_, _ = svc.Create(ctx, 2, "keep", root.ID)
-	reply, _ := svc.Create(ctx, 2, "reply", root.ID)
+	root, _ := svc.Create(ctx, 1, "root", 0, nil)
+	_, _ = svc.Create(ctx, 2, "keep", root.ID, nil)
+	reply, _ := svc.Create(ctx, 2, "reply", root.ID, nil)
 
 	var wg sync.WaitGroup
 	var ok atomic.Int32
@@ -281,7 +281,7 @@ func TestRecentIDsAndPurge(t *testing.T) {
 	ctx := context.Background()
 	mk := func(author int64, replyTo int64) View {
 		t.Helper()
-		tw, err := svc.Create(ctx, author, "x", replyTo)
+		tw, err := svc.Create(ctx, author, "x", replyTo, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

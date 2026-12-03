@@ -60,6 +60,7 @@ type Service struct {
 	ids   IDGenerator
 	now   func() time.Time
 	users Users
+	media MediaClient
 }
 
 func New(pool *pgxpool.Pool, ids IDGenerator) *Service {
@@ -67,13 +68,22 @@ func New(pool *pgxpool.Pool, ids IDGenerator) *Service {
 }
 
 // Create 建立貼文（inReplyTo 非 0 時為回覆），並在同一交易寫入 TweetCreated 事件到 outbox。
-// 回覆的對象是轉推時，改為回覆原文。
-func (s *Service) Create(ctx context.Context, authorID int64, text string, inReplyTo int64) (View, error) {
-	if err := validateText(text); err != nil {
+// 回覆的對象是轉推時，改為回覆原文。附加圖片時 text 可以是空白（存成空字串）。
+func (s *Service) Create(ctx context.Context, authorID int64, text string, inReplyTo int64, mediaIn []MediaInput) (View, error) {
+	if err := validateMediaInputs(mediaIn); err != nil {
+		return View{}, err
+	}
+	if len(mediaIn) > 0 && strings.TrimSpace(text) == "" {
+		text = ""
+	} else if err := validateText(text); err != nil {
 		return View{}, err
 	}
 	if inReplyTo < 0 {
 		return View{}, fmt.Errorf("%w: invalid in_reply_to_tweet_id", ErrInvalidArgument)
+	}
+	media, err := s.resolveMedia(ctx, authorID, mediaIn)
+	if err != nil {
+		return View{}, err
 	}
 	mentionIDs, mentionRanges, mentioned, err := s.resolveMentions(ctx, text)
 	if err != nil {
@@ -126,6 +136,14 @@ func (s *Service) Create(ctx context.Context, authorID int64, text string, inRep
 		}); err != nil {
 			return fmt.Errorf("insert tweet: %w", err)
 		}
+		if err := insertMedia(ctx, tx, t.ID, media); err != nil {
+			return err
+		}
+		mediaIDs := make([]int64, len(media))
+		for i, m := range media {
+			mediaIDs[i] = m.MediaID
+			media[i].TweetID = t.ID
+		}
 		return s.enqueue(ctx, tx, eventID, authorID, &eventsv1.TweetCreated{
 			EventId:          eventID,
 			TweetId:          t.ID,
@@ -135,12 +153,13 @@ func (s *Service) Create(ctx context.Context, authorID int64, text string, inRep
 			InReplyToUserId:  t.InReplyToUserID,
 			ConversationId:   t.ConversationID,
 			MentionedUserIds: mentioned,
+			MediaIds:         mediaIDs,
 		})
 	})
 	if err != nil {
 		return View{}, err
 	}
-	return View{Tweet: t}, nil
+	return View{Tweet: t, Media: media}, nil
 }
 
 // Delete 刪除 callerID 自己的貼文，並發出 TweetDeleted。

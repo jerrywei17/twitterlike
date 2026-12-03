@@ -61,7 +61,7 @@ func TestCreateWithMentions(t *testing.T) {
 	users := &fakeUsers{byHandle: map[string]int64{"alice_1": 11, "bob_b": 12}}
 	svc.WithUsers(users)
 
-	v, err := svc.Create(ctx, 1, "@alice_1 hi @nobody_x and @ALICE_1 again, @bob_b", 0)
+	v, err := svc.Create(ctx, 1, "@alice_1 hi @nobody_x and @ALICE_1 again, @bob_b", 0, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestCreateWithMentions(t *testing.T) {
 
 	// 沒有 @ 時不呼叫 user 服務
 	before := users.calls
-	if _, err := svc.Create(ctx, 1, "no mentions here", 0); err != nil || users.calls != before {
+	if _, err := svc.Create(ctx, 1, "no mentions here", 0, nil); err != nil || users.calls != before {
 		t.Errorf("calls = %d, err = %v", users.calls-before, err)
 	}
 
@@ -95,22 +95,22 @@ func TestCreateWithMentions(t *testing.T) {
 	for i := range 12 {
 		text += "@user" + string(rune('a'+i)) + "xx "
 	}
-	v, _ = svc.Create(ctx, 1, text, 0)
+	v, _ = svc.Create(ctx, 1, text, 0, nil)
 	if n := len(v.Mentions()); n != MaxMentions {
 		t.Errorf("mentions = %d, want %d", n, MaxMentions)
 	}
 
 	// user 服務無法使用：發文失敗（由客戶端重試），不會默默略過提及
 	users.err = errors.New("down")
-	if _, err := svc.Create(ctx, 1, "hi @alice_1", 0); !errors.Is(err, ErrUpstream) {
+	if _, err := svc.Create(ctx, 1, "hi @alice_1", 0, nil); !errors.Is(err, ErrUpstream) {
 		t.Errorf("err = %v, want ErrUpstream", err)
 	}
 }
 
 func TestBlocks(t *testing.T) {
 	svc, ctx := newSvc(t)
-	a, _ := svc.Create(ctx, 1, "by 1", 0)
-	b, _ := svc.Create(ctx, 2, "by 2", 0)
+	a, _ := svc.Create(ctx, 1, "by 1", 0, nil)
+	b, _ := svc.Create(ctx, 2, "by 2", 0, nil)
 	rt, _ := svc.Retweet(ctx, 3, a.ID) // 3 轉推 1 的貼文
 	if err := svc.Block(ctx, 1, 2); err != nil {
 		t.Fatal(err)
@@ -122,8 +122,8 @@ func TestBlocks(t *testing.T) {
 		name string
 		fn   func() error
 	}{
-		{"2 replies to 1", func() error { _, err := svc.Create(ctx, 2, "x", a.ID); return err }},
-		{"1 replies to 2", func() error { _, err := svc.Create(ctx, 1, "x", b.ID); return err }},
+		{"2 replies to 1", func() error { _, err := svc.Create(ctx, 2, "x", a.ID, nil); return err }},
+		{"1 replies to 2", func() error { _, err := svc.Create(ctx, 1, "x", b.ID, nil); return err }},
 		{"2 likes 1", func() error { return svc.Like(ctx, 2, a.ID) }},
 		{"2 likes 1 via retweet", func() error { return svc.Like(ctx, 2, rt.ID) }},
 		{"1 likes 2", func() error { return svc.Like(ctx, 1, b.ID) }},
@@ -150,9 +150,9 @@ func TestBlocks(t *testing.T) {
 		t.Errorf("1 lists 2's tweets: %v", err)
 	}
 	// 第三人貼文下的回覆：封鎖對象的回覆對 1 隱藏，其他人照常
-	c, _ := svc.Create(ctx, 3, "by 3", 0)
-	_, _ = svc.Create(ctx, 2, "reply by 2", c.ID)
-	_, _ = svc.Create(ctx, 4, "reply by 4", c.ID)
+	c, _ := svc.Create(ctx, 3, "by 3", 0, nil)
+	_, _ = svc.Create(ctx, 2, "reply by 2", c.ID, nil)
+	_, _ = svc.Create(ctx, 4, "reply by 4", c.ID, nil)
 	if p, _ := svc.ListReplies(ctx, 1, c.ID, 0, ""); len(p.Tweets) != 1 || p.Tweets[0].AuthorID != 4 {
 		t.Errorf("replies for 1 = %v", p.Tweets)
 	}

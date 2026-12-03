@@ -38,8 +38,10 @@ type TweetCreated struct {
 	RetweetOfUserId  int64 `protobuf:"varint,9,opt,name=retweet_of_user_id,json=retweetOfUserId,proto3" json:"retweet_of_user_id,omitempty"`
 	// 貼文中 @提及的使用者（不重複，最多 10 個）。
 	MentionedUserIds []int64 `protobuf:"varint,10,rep,packed,name=mentioned_user_ids,json=mentionedUserIds,proto3" json:"mentioned_user_ids,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// 附加的圖片（media 服務的 media_id），依順序。
+	MediaIds      []int64 `protobuf:"varint,11,rep,packed,name=media_ids,json=mediaIds,proto3" json:"media_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TweetCreated) Reset() {
@@ -142,7 +144,14 @@ func (x *TweetCreated) GetMentionedUserIds() []int64 {
 	return nil
 }
 
-// 貼文已刪除。消費端應移除其副本（timeline、搜尋索引、通知等）。
+func (x *TweetCreated) GetMediaIds() []int64 {
+	if x != nil {
+		return x.MediaIds
+	}
+	return nil
+}
+
+// 貼文已刪除。消費端應移除其副本（timeline、搜尋索引、通知等）；media 服務刪除其圖片。
 type TweetDeleted struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	EventId       int64                  `protobuf:"varint,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
@@ -370,7 +379,7 @@ var File_twitterlike_events_v1_tweet_events_proto protoreflect.FileDescriptor
 
 const file_twitterlike_events_v1_tweet_events_proto_rawDesc = "" +
 	"\n" +
-	"(twitterlike/events/v1/tweet_events.proto\x12\x15twitterlike.events.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xaf\x03\n" +
+	"(twitterlike/events/v1/tweet_events.proto\x12\x15twitterlike.events.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xcc\x03\n" +
 	"\fTweetCreated\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x19\n" +
 	"\btweet_id\x18\x02 \x01(\x03R\atweetId\x12\x1b\n" +
@@ -383,7 +392,8 @@ const file_twitterlike_events_v1_tweet_events_proto_rawDesc = "" +
 	"\x13retweet_of_tweet_id\x18\b \x01(\x03R\x10retweetOfTweetId\x12+\n" +
 	"\x12retweet_of_user_id\x18\t \x01(\x03R\x0fretweetOfUserId\x12,\n" +
 	"\x12mentioned_user_ids\x18\n" +
-	" \x03(\x03R\x10mentionedUserIds\"\x9e\x01\n" +
+	" \x03(\x03R\x10mentionedUserIds\x12\x1b\n" +
+	"\tmedia_ids\x18\v \x03(\x03R\bmediaIds\"\x9e\x01\n" +
 	"\fTweetDeleted\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x19\n" +
 	"\btweet_id\x18\x02 \x01(\x03R\atweetId\x12\x1b\n" +

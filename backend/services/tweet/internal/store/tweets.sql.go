@@ -494,6 +494,35 @@ func (q *Queries) InsertRetweet(ctx context.Context, arg InsertRetweetParams) (i
 	return result.RowsAffected(), nil
 }
 
+const insertTweetMedia = `-- name: InsertTweetMedia :exec
+INSERT INTO tweet_media (media_id, tweet_id, position, url, width, height, alt_text)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+`
+
+type InsertTweetMediaParams struct {
+	MediaID  int64
+	TweetID  int64
+	Position int16
+	Url      string
+	Width    int32
+	Height   int32
+	AltText  string
+}
+
+// 同一張圖片已用在別的貼文時違反主鍵（23505）。
+func (q *Queries) InsertTweetMedia(ctx context.Context, arg InsertTweetMediaParams) error {
+	_, err := q.db.Exec(ctx, insertTweetMedia,
+		arg.MediaID,
+		arg.TweetID,
+		arg.Position,
+		arg.Url,
+		arg.Width,
+		arg.Height,
+		arg.AltText,
+	)
+	return err
+}
+
 const likedAmong = `-- name: LikedAmong :many
 SELECT tweet_id FROM likes WHERE user_id = $1 AND tweet_id = ANY($2::BIGINT[])
 `
@@ -787,6 +816,38 @@ func (q *Queries) ListUserTweets(ctx context.Context, arg ListUserTweetsParams) 
 			&i.RetweetCount,
 			&i.MentionUserIds,
 			&i.MentionRanges,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const mediaOfTweets = `-- name: MediaOfTweets :many
+SELECT media_id, tweet_id, position, url, width, height, alt_text FROM tweet_media WHERE tweet_id = ANY($1::BIGINT[]) ORDER BY tweet_id, position
+`
+
+func (q *Queries) MediaOfTweets(ctx context.Context, tweetIds []int64) ([]TweetMedia, error) {
+	rows, err := q.db.Query(ctx, mediaOfTweets, tweetIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TweetMedia
+	for rows.Next() {
+		var i TweetMedia
+		if err := rows.Scan(
+			&i.MediaID,
+			&i.TweetID,
+			&i.Position,
+			&i.Url,
+			&i.Width,
+			&i.Height,
+			&i.AltText,
 		); err != nil {
 			return nil, err
 		}

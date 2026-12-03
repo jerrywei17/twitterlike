@@ -114,7 +114,7 @@ func Routes() map[string]Route {
 		// timeline
 		timelinev1connect.TimelineServiceGetHomeTimelineProcedure: {UpstreamTimeline, Required, RateRead},
 
-		// media（檔案本身由客戶端直傳物件儲存，不經過 gateway；GetMedia 只給內部服務）
+		// media（檔案本身由客戶端直傳物件儲存，不經過 gateway；GetMedia、BatchGetMedia 只給內部服務）
 		mediav1connect.MediaServiceCreateUploadProcedure:   {UpstreamMedia, Verified, RateWrite},
 		mediav1connect.MediaServiceCompleteUploadProcedure: {UpstreamMedia, Verified, RateWrite},
 

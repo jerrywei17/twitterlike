@@ -23,9 +23,11 @@ message TweetCreated {
   int64 retweet_of_user_id = 9;
   // 貼文中 @提及的使用者（不重複，最多 10 個）。
   repeated int64 mentioned_user_ids = 10;
+  // 附加的圖片（media 服務的 media_id），依順序。
+  repeated int64 media_ids = 11;
 }
 
-// 貼文已刪除。消費端應移除其副本（timeline、搜尋索引、通知等）。
+// 貼文已刪除。消費端應移除其副本（timeline、搜尋索引、通知等）；media 服務刪除其圖片。
 message TweetDeleted {
   int64 event_id = 1;
   int64 tweet_id = 2;

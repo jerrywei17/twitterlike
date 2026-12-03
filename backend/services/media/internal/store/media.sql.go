@@ -12,6 +12,60 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const attachToTweet = `-- name: AttachToTweet :execrows
+UPDATE media SET tweet_id = $1
+WHERE id = ANY($2::BIGINT[]) AND owner_id = $3 AND purpose = 2 AND state = 2 AND tweet_id IS NULL
+`
+
+type AttachToTweetParams struct {
+	TweetID pgtype.Int8
+	Ids     []int64
+	OwnerID int64
+}
+
+// 只附加自己已完成、尚未使用的貼文圖片；重複處理同一事件時不會更新任何列。
+func (q *Queries) AttachToTweet(ctx context.Context, arg AttachToTweetParams) (int64, error) {
+	result, err := q.db.Exec(ctx, attachToTweet, arg.TweetID, arg.Ids, arg.OwnerID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const batchGetMedia = `-- name: BatchGetMedia :many
+SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id FROM media WHERE id = ANY($1::BIGINT[])
+`
+
+func (q *Queries) BatchGetMedia(ctx context.Context, ids []int64) ([]Media, error) {
+	rows, err := q.db.Query(ctx, batchGetMedia, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Media
+	for rows.Next() {
+		var i Media
+		if err := rows.Scan(
+			&i.ID,
+			&i.OwnerID,
+			&i.Purpose,
+			&i.State,
+			&i.Width,
+			&i.Height,
+			&i.CreatedAt,
+			&i.ReadyAt,
+			&i.TweetID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createMedia = `-- name: CreateMedia :exec
 INSERT INTO media (id, owner_id, purpose, state, created_at)
 VALUES ($1, $2, $3, 1, $4)
@@ -34,6 +88,38 @@ func (q *Queries) CreateMedia(ctx context.Context, arg CreateMediaParams) error 
 	return err
 }
 
+const deleteExpired = `-- name: DeleteExpired :many
+DELETE FROM media
+WHERE id = ANY($1::BIGINT[]) AND (state = 1 OR (purpose = 2 AND tweet_id IS NULL))
+RETURNING id, purpose
+`
+
+type DeleteExpiredRow struct {
+	ID      int64
+	Purpose int16
+}
+
+// 再檢查一次條件：列出後才完成的頭像、才附加到貼文的圖片不刪。
+func (q *Queries) DeleteExpired(ctx context.Context, ids []int64) ([]DeleteExpiredRow, error) {
+	rows, err := q.db.Query(ctx, deleteExpired, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []DeleteExpiredRow
+	for rows.Next() {
+		var i DeleteExpiredRow
+		if err := rows.Scan(&i.ID, &i.Purpose); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const deleteMedia = `-- name: DeleteMedia :exec
 DELETE FROM media WHERE id = ANY($1::BIGINT[])
 `
@@ -43,33 +129,8 @@ func (q *Queries) DeleteMedia(ctx context.Context, ids []int64) error {
 	return err
 }
 
-const deletePendingMedia = `-- name: DeletePendingMedia :many
-DELETE FROM media WHERE id = ANY($1::BIGINT[]) AND state = 1 RETURNING id
-`
-
-// 只刪仍在 PENDING 的（列出後才完成的不刪）。
-func (q *Queries) DeletePendingMedia(ctx context.Context, ids []int64) ([]int64, error) {
-	rows, err := q.db.Query(ctx, deletePendingMedia, ids)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		items = append(items, id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getMedia = `-- name: GetMedia :one
-SELECT id, owner_id, purpose, state, width, height, created_at, ready_at FROM media WHERE id = $1
+SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id FROM media WHERE id = $1
 `
 
 func (q *Queries) GetMedia(ctx context.Context, id int64) (Media, error) {
@@ -84,21 +145,26 @@ func (q *Queries) GetMedia(ctx context.Context, id int64) (Media, error) {
 		&i.Height,
 		&i.CreatedAt,
 		&i.ReadyAt,
+		&i.TweetID,
 	)
 	return i, err
 }
 
-const listExpiredPending = `-- name: ListExpiredPending :many
-SELECT id FROM media WHERE state = 1 AND created_at < $1 ORDER BY created_at LIMIT $2
+const listExpired = `-- name: ListExpired :many
+SELECT id FROM media
+WHERE created_at < $1 AND (state = 1 OR (purpose = 2 AND tweet_id IS NULL))
+ORDER BY created_at
+LIMIT $2
 `
 
-type ListExpiredPendingParams struct {
+type ListExpiredParams struct {
 	Before  time.Time
 	MaxRows int32
 }
 
-func (q *Queries) ListExpiredPending(ctx context.Context, arg ListExpiredPendingParams) ([]int64, error) {
-	rows, err := q.db.Query(ctx, listExpiredPending, arg.Before, arg.MaxRows)
+// 逾期未完成的上傳，以及沒有用在貼文上的貼文圖片。
+func (q *Queries) ListExpired(ctx context.Context, arg ListExpiredParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, listExpired, arg.Before, arg.MaxRows)
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +184,7 @@ func (q *Queries) ListExpiredPending(ctx context.Context, arg ListExpiredPending
 }
 
 const listMediaOfOwner = `-- name: ListMediaOfOwner :many
-SELECT id, state FROM media WHERE owner_id = $1 ORDER BY id LIMIT $2
+SELECT id, purpose FROM media WHERE owner_id = $1 ORDER BY id LIMIT $2
 `
 
 type ListMediaOfOwnerParams struct {
@@ -127,8 +193,8 @@ type ListMediaOfOwnerParams struct {
 }
 
 type ListMediaOfOwnerRow struct {
-	ID    int64
-	State int16
+	ID      int64
+	Purpose int16
 }
 
 func (q *Queries) ListMediaOfOwner(ctx context.Context, arg ListMediaOfOwnerParams) ([]ListMediaOfOwnerRow, error) {
@@ -140,7 +206,41 @@ func (q *Queries) ListMediaOfOwner(ctx context.Context, arg ListMediaOfOwnerPara
 	var items []ListMediaOfOwnerRow
 	for rows.Next() {
 		var i ListMediaOfOwnerRow
-		if err := rows.Scan(&i.ID, &i.State); err != nil {
+		if err := rows.Scan(&i.ID, &i.Purpose); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMediaOfTweet = `-- name: ListMediaOfTweet :many
+SELECT id, purpose FROM media WHERE tweet_id = $1 AND owner_id = $2
+`
+
+type ListMediaOfTweetParams struct {
+	TweetID pgtype.Int8
+	OwnerID int64
+}
+
+type ListMediaOfTweetRow struct {
+	ID      int64
+	Purpose int16
+}
+
+func (q *Queries) ListMediaOfTweet(ctx context.Context, arg ListMediaOfTweetParams) ([]ListMediaOfTweetRow, error) {
+	rows, err := q.db.Query(ctx, listMediaOfTweet, arg.TweetID, arg.OwnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMediaOfTweetRow
+	for rows.Next() {
+		var i ListMediaOfTweetRow
+		if err := rows.Scan(&i.ID, &i.Purpose); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -155,7 +255,7 @@ const markReady = `-- name: MarkReady :one
 UPDATE media
 SET state = 2, width = $1, height = $2, ready_at = $3
 WHERE id = $4 AND state = 1
-RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at
+RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id
 `
 
 type MarkReadyParams struct {
@@ -183,6 +283,7 @@ func (q *Queries) MarkReady(ctx context.Context, arg MarkReadyParams) (Media, er
 		&i.Height,
 		&i.CreatedAt,
 		&i.ReadyAt,
+		&i.TweetID,
 	)
 	return i, err
 }

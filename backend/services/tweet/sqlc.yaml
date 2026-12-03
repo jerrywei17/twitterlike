@@ -8,6 +8,8 @@ sql:
         package: store
         out: internal/store
         sql_package: pgx/v5
+        rename:
+          tweet_medium: TweetMedia
         emit_methods_with_db_argument: false
         overrides:
           - db_type: timestamptz

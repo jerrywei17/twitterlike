@@ -37,7 +37,7 @@ func eventTypes(t *testing.T, svc *Service) map[string]int {
 
 func TestLikes(t *testing.T) {
 	svc, ctx := newSvc(t)
-	tw, _ := svc.Create(ctx, 1, "hello", 0)
+	tw, _ := svc.Create(ctx, 1, "hello", 0, nil)
 	rt, _ := svc.Retweet(ctx, 3, tw.ID)
 
 	for range 2 { // 冪等
@@ -94,7 +94,7 @@ func TestLikes(t *testing.T) {
 
 func TestRetweets(t *testing.T) {
 	svc, ctx := newSvc(t)
-	orig, _ := svc.Create(ctx, 1, "original", 0)
+	orig, _ := svc.Create(ctx, 1, "original", 0, nil)
 
 	rt, err := svc.Retweet(ctx, 2, orig.ID)
 	if err != nil {
@@ -124,7 +124,7 @@ func TestRetweets(t *testing.T) {
 	if len(posts.Tweets) != 1 || posts.Tweets[0].Original == nil {
 		t.Errorf("profile of 2 = %+v", posts.Tweets)
 	}
-	reply, err := svc.Create(ctx, 4, "reply", rt.ID)
+	reply, err := svc.Create(ctx, 4, "reply", rt.ID, nil)
 	if err != nil || reply.InReplyToTweetID != orig.ID {
 		t.Errorf("reply to retweet = %+v, %v", reply, err)
 	}
@@ -162,7 +162,7 @@ func TestRetweets(t *testing.T) {
 
 func TestBatchGetDropsOrphanRetweets(t *testing.T) {
 	svc, ctx := newSvc(t)
-	orig, _ := svc.Create(ctx, 1, "o", 0)
+	orig, _ := svc.Create(ctx, 1, "o", 0, nil)
 	rt, _ := svc.Retweet(ctx, 2, orig.ID)
 	_ = svc.Like(ctx, 9, orig.ID)
 	vs, err := svc.BatchGet(ctx, 9, []int64{rt.ID, orig.ID})
@@ -180,13 +180,13 @@ func TestBatchGetDropsOrphanRetweets(t *testing.T) {
 
 func TestPurgeDeletedUser(t *testing.T) {
 	svc, ctx := newSvc(t)
-	other, _ := svc.Create(ctx, 2, "other", 0)
-	own, _ := svc.Create(ctx, 1, "own", 0)
+	other, _ := svc.Create(ctx, 2, "other", 0, nil)
+	own, _ := svc.Create(ctx, 1, "own", 0, nil)
 	_, _ = svc.Retweet(ctx, 1, other.ID)     // 1 轉推 2
 	_, _ = svc.Retweet(ctx, 3, own.ID)       // 3 轉推 1
 	_ = svc.Like(ctx, 1, other.ID)           // 1 按讚 2
 	_ = svc.Like(ctx, 3, own.ID)             // 3 按讚 1（隨貼文刪除）
-	_, _ = svc.Create(ctx, 1, "r", other.ID) // 1 回覆 2
+	_, _ = svc.Create(ctx, 1, "r", other.ID, nil) // 1 回覆 2
 
 	res, err := svc.DeleteAllByAuthor(ctx, 1)
 	if err != nil {
@@ -207,7 +207,7 @@ func TestPurgeDeletedUser(t *testing.T) {
 
 	// 墓碑：刪除後（舊 token）的所有寫入都被拒絕
 	for name, call := range map[string]func() error{
-		"create":    func() error { _, err := svc.Create(ctx, 1, "zombie", 0); return err },
+		"create":    func() error { _, err := svc.Create(ctx, 1, "zombie", 0, nil); return err },
 		"like":      func() error { return svc.Like(ctx, 1, other.ID) },
 		"retweet":   func() error { _, err := svc.Retweet(ctx, 1, other.ID); return err },
 		"unlike":    func() error { return svc.Unlike(ctx, 1, other.ID) },
@@ -222,10 +222,10 @@ func TestPurgeDeletedUser(t *testing.T) {
 // 帳號清除與同一使用者的寫入同時進行：清除完成後不得殘留任何資料。
 func TestPurgeRacesWithWrites(t *testing.T) {
 	svc, ctx := newSvc(t)
-	target, _ := svc.Create(ctx, 2, "target", 0)
+	target, _ := svc.Create(ctx, 2, "target", 0, nil)
 	var wg sync.WaitGroup
 	for range 20 {
-		wg.Go(func() { _, _ = svc.Create(ctx, 1, "x", 0) })
+		wg.Go(func() { _, _ = svc.Create(ctx, 1, "x", 0, nil) })
 		wg.Go(func() { _ = svc.Like(ctx, 1, target.ID) })
 	}
 	wg.Go(func() {
@@ -246,7 +246,7 @@ func TestPurgeRacesWithWrites(t *testing.T) {
 // 多人同時對同一則貼文按讚與取消：計數與實際一致、沒有死結。
 func TestConcurrentLikes(t *testing.T) {
 	svc, ctx := newSvc(t)
-	tw, _ := svc.Create(ctx, 1, "hot", 0)
+	tw, _ := svc.Create(ctx, 1, "hot", 0, nil)
 	var wg sync.WaitGroup
 	for u := range int64(30) {
 		wg.Go(func() {

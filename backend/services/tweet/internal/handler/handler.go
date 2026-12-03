@@ -34,7 +34,11 @@ func (h *Handler) CreateTweet(ctx context.Context, req *tweetv1.CreateTweetReque
 	if err != nil {
 		return nil, err
 	}
-	t, err := h.svc.Create(ctx, userID, req.GetText(), req.GetInReplyToTweetId())
+	media := make([]service.MediaInput, len(req.GetMedia()))
+	for i, m := range req.GetMedia() {
+		media[i] = service.MediaInput{MediaID: m.GetMediaId(), AltText: m.GetAltText()}
+	}
+	t, err := h.svc.Create(ctx, userID, req.GetText(), req.GetInReplyToTweetId(), media)
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
@@ -196,6 +200,11 @@ func toProto(v service.View) *tweetv1.Tweet {
 	for _, m := range v.Mentions() {
 		t.Mentions = append(t.Mentions, &tweetv1.Mention{UserId: m.UserID, Start: m.Start, End: m.End})
 	}
+	for _, m := range v.Media {
+		t.Media = append(t.Media, &tweetv1.MediaAttachment{
+			MediaId: m.MediaID, Url: m.Url, Width: m.Width, Height: m.Height, AltText: m.AltText,
+		})
+	}
 	if v.Original != nil {
 		t.RetweetedTweet = toProto(*v.Original)
 	}
@@ -204,8 +213,10 @@ func toProto(v service.View) *tweetv1.Tweet {
 
 func toConnectError(ctx context.Context, err error) error {
 	switch {
-	case errors.Is(err, service.ErrNotFound):
+	case errors.Is(err, service.ErrNotFound), errors.Is(err, service.ErrMediaNotFound):
 		return connect.NewError(connect.CodeNotFound, err)
+	case errors.Is(err, service.ErrMediaNotUsable):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, service.ErrInvalidArgument):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, service.ErrPermissionDenied):

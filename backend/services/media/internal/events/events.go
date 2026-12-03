@@ -13,9 +13,12 @@ import (
 	"github.com/twitterlike/backend/services/media/internal/service"
 )
 
-const TopicAuthEvents = "auth.events.v1"
+const (
+	TopicAuthEvents  = "auth.events.v1"
+	TopicTweetEvents = "tweet.events.v1"
+)
 
-// Handlers 回傳事件類型 → 處理函式。清除使用者資料本身可重複執行，不需另外去重。
+// Handlers 回傳事件類型 → 處理函式。每個處理都可重複執行，不需另外去重。
 func Handlers(svc *service.Service) map[string]consumer.Handler {
 	return map[string]consumer.Handler{
 		string(proto.MessageName(&eventsv1.UserDeleted{})): func(ctx context.Context, e consumer.Event) error {
@@ -29,6 +32,21 @@ func Handlers(svc *service.Service) map[string]consumer.Handler {
 			}
 			slog.InfoContext(ctx, "purged deleted user", "user_id", ev.GetUserId(), "media", n)
 			return nil
+		},
+		string(proto.MessageName(&eventsv1.TweetCreated{})): func(ctx context.Context, e consumer.Event) error {
+			var ev eventsv1.TweetCreated
+			if err := proto.Unmarshal(e.Payload, &ev); err != nil {
+				return consumer.Permanent(fmt.Errorf("decode TweetCreated: %w", err))
+			}
+			return svc.AttachToTweet(ctx, ev.GetAuthorId(), ev.GetTweetId(), ev.GetMediaIds())
+		},
+		string(proto.MessageName(&eventsv1.TweetDeleted{})): func(ctx context.Context, e consumer.Event) error {
+			var ev eventsv1.TweetDeleted
+			if err := proto.Unmarshal(e.Payload, &ev); err != nil {
+				return consumer.Permanent(fmt.Errorf("decode TweetDeleted: %w", err))
+			}
+			_, err := svc.DeleteTweetMedia(ctx, ev.GetAuthorId(), ev.GetTweetId())
+			return err
 		},
 	}
 }

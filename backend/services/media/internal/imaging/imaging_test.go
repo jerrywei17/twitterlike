@@ -21,17 +21,19 @@ var (
 )
 
 // quadrants 回傳 n×n、左上紅、右上綠、左下藍、右下黃的圖。
-func quadrants(n int) *image.RGBA {
-	img := image.NewRGBA(image.Rect(0, 0, n, n))
-	for y := range n {
-		for x := range n {
+func quadrants(n int) *image.RGBA { return quadrantsRect(n, n) }
+
+func quadrantsRect(w, h int) *image.RGBA {
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	for y := range h {
+		for x := range w {
 			c := red
 			switch {
-			case x >= n/2 && y < n/2:
+			case x >= w/2 && y < h/2:
 				c = green
-			case x < n/2 && y >= n/2:
+			case x < w/2 && y >= h/2:
 				c = blue
-			case x >= n/2 && y >= n/2:
+			case x >= w/2 && y >= h/2:
 				c = yellow
 			}
 			img.SetRGBA(x, y, c)
@@ -91,23 +93,24 @@ func near(c color.Color, want color.RGBA) bool {
 	return d(r, want.R) && d(g, want.G) && d(b, want.B)
 }
 
+var orientationCases = []struct {
+	o              uint16
+	tl, tr, bl, br color.RGBA
+}{
+	{1, red, green, blue, yellow},
+	{2, green, red, yellow, blue},
+	{3, yellow, blue, green, red},
+	{4, blue, yellow, red, green},
+	{5, red, blue, green, yellow},
+	{6, blue, red, yellow, green},
+	{7, yellow, green, blue, red},
+	{8, green, yellow, red, blue},
+}
+
 func TestSquareOrientation(t *testing.T) {
-	cases := []struct {
-		o              uint16
-		tl, tr, bl, br color.RGBA
-	}{
-		{1, red, green, blue, yellow},
-		{2, green, red, yellow, blue},
-		{3, yellow, blue, green, red},
-		{4, blue, yellow, red, green},
-		{5, red, blue, green, yellow},
-		{6, blue, red, yellow, green},
-		{7, yellow, green, blue, red},
-		{8, green, yellow, red, blue},
-	}
 	src := encodeJPEG(t, quadrants(200))
 	for _, bo := range []binary.ByteOrder{binary.LittleEndian, binary.BigEndian} {
-		for _, c := range cases {
+		for _, c := range orientationCases {
 			out, err := Square(withOrientation(src, c.o, bo), 100)
 			if err != nil {
 				t.Fatal(err)
@@ -200,5 +203,61 @@ func TestJPEGOrientationMalformed(t *testing.T) {
 		if got := jpegOrientation(data); got != 1 {
 			t.Errorf("jpegOrientation(%x...) = %d, want 1", data[:min(len(data), 8)], got)
 		}
+	}
+}
+
+func TestFitOrientation(t *testing.T) {
+	// 寬 300、高 120 的圖；5–8 轉正後變成直的
+	src := encodeJPEG(t, quadrantsRect(300, 120))
+	for _, c := range orientationCases {
+		res, err := Fit(withOrientation(src, c.o, binary.BigEndian), 2048)
+		if err != nil {
+			t.Fatal(err)
+		}
+		img := decode(t, res.Data)
+		w, h := 300, 120
+		if c.o >= 5 {
+			w, h = 120, 300
+		}
+		if img.Bounds().Dx() != w || img.Bounds().Dy() != h || res.Width != w || res.Height != h {
+			t.Fatalf("orientation %d: size = %v (reported %dx%d), want %dx%d", c.o, img.Bounds(), res.Width, res.Height, w, h)
+		}
+		for _, p := range []struct {
+			x, y int
+			want color.RGBA
+		}{{w / 4, h / 4, c.tl}, {3 * w / 4, h / 4, c.tr}, {w / 4, 3 * h / 4, c.bl}, {3 * w / 4, 3 * h / 4, c.br}} {
+			if got := img.At(p.x, p.y); !near(got, p.want) {
+				t.Errorf("orientation %d at (%d,%d) = %v, want %v", c.o, p.x, p.y, got, p.want)
+			}
+		}
+	}
+}
+
+func TestFitSize(t *testing.T) {
+	cases := []struct{ w, h, max, wantW, wantH int }{
+		{4000, 1000, 2048, 2048, 512}, // 縮小、保持比例
+		{1000, 4000, 2048, 512, 2048},
+		{640, 480, 2048, 640, 480}, // 不放大
+		{5000, 1, 2048, 2048, 1},   // 短邊至少 1
+		{2048, 2048, 2048, 2048, 2048},
+	}
+	for _, c := range cases {
+		res, err := Fit(encodeJPEG(t, image.NewRGBA(image.Rect(0, 0, c.w, c.h))), c.max)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg, err := jpeg.DecodeConfig(bytes.NewReader(res.Data))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.Width != c.wantW || cfg.Height != c.wantH || res.Width != c.wantW || res.Height != c.wantH {
+			t.Errorf("%dx%d max %d → %dx%d (reported %dx%d), want %dx%d", c.w, c.h, c.max, cfg.Width, cfg.Height, res.Width, res.Height, c.wantW, c.wantH)
+		}
+	}
+}
+
+func TestFitRejects(t *testing.T) {
+	if _, err := Fit([]byte("not an image"), 2048); !errors.Is(err, ErrUnsupported) {
+		t.Errorf("garbage: err = %v, want ErrUnsupported", err)
 	}
 }

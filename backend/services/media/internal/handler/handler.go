@@ -62,6 +62,18 @@ func (h *Handler) GetMedia(ctx context.Context, req *mediav1.GetMediaRequest) (*
 	return &mediav1.GetMediaResponse{Media: h.toProto(m)}, nil
 }
 
+func (h *Handler) BatchGetMedia(ctx context.Context, req *mediav1.BatchGetMediaRequest) (*mediav1.BatchGetMediaResponse, error) {
+	ms, err := h.svc.BatchGet(ctx, req.GetMediaIds())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	out := make([]*mediav1.Media, len(ms))
+	for i, m := range ms {
+		out[i] = h.toProto(m)
+	}
+	return &mediav1.BatchGetMediaResponse{Media: out}, nil
+}
+
 func (h *Handler) toProto(m store.Media) *mediav1.Media {
 	return &mediav1.Media{
 		MediaId:    m.ID,

@@ -41,6 +41,9 @@ const (
 	MediaServiceCompleteUploadProcedure = "/twitterlike.media.v1.MediaService/CompleteUpload"
 	// MediaServiceGetMediaProcedure is the fully-qualified name of the MediaService's GetMedia RPC.
 	MediaServiceGetMediaProcedure = "/twitterlike.media.v1.MediaService/GetMedia"
+	// MediaServiceBatchGetMediaProcedure is the fully-qualified name of the MediaService's
+	// BatchGetMedia RPC.
+	MediaServiceBatchGetMediaProcedure = "/twitterlike.media.v1.MediaService/BatchGetMedia"
 )
 
 // MediaServiceClient is a client for the twitterlike.media.v1.MediaService service.
@@ -53,6 +56,8 @@ type MediaServiceClient interface {
 	CompleteUpload(context.Context, *v1.CompleteUploadRequest) (*v1.CompleteUploadResponse, error)
 	// 取得媒體資訊（內部服務用，不對外開放）。不存在：NOT_FOUND。
 	GetMedia(context.Context, *v1.GetMediaRequest) (*v1.GetMediaResponse, error)
+	// 批次取得媒體資訊（內部服務用，不對外開放）。最多 100 個；不存在的略過。
+	BatchGetMedia(context.Context, *v1.BatchGetMediaRequest) (*v1.BatchGetMediaResponse, error)
 }
 
 // NewMediaServiceClient constructs a client for the twitterlike.media.v1.MediaService service. By
@@ -85,6 +90,13 @@ func NewMediaServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		batchGetMedia: connect.NewClient[v1.BatchGetMediaRequest, v1.BatchGetMediaResponse](
+			httpClient,
+			baseURL+MediaServiceBatchGetMediaProcedure,
+			connect.WithSchema(mediaServiceMethods.ByName("BatchGetMedia")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -93,6 +105,7 @@ type mediaServiceClient struct {
 	createUpload   *connect.Client[v1.CreateUploadRequest, v1.CreateUploadResponse]
 	completeUpload *connect.Client[v1.CompleteUploadRequest, v1.CompleteUploadResponse]
 	getMedia       *connect.Client[v1.GetMediaRequest, v1.GetMediaResponse]
+	batchGetMedia  *connect.Client[v1.BatchGetMediaRequest, v1.BatchGetMediaResponse]
 }
 
 // CreateUpload calls twitterlike.media.v1.MediaService.CreateUpload.
@@ -122,6 +135,15 @@ func (c *mediaServiceClient) GetMedia(ctx context.Context, req *v1.GetMediaReque
 	return nil, err
 }
 
+// BatchGetMedia calls twitterlike.media.v1.MediaService.BatchGetMedia.
+func (c *mediaServiceClient) BatchGetMedia(ctx context.Context, req *v1.BatchGetMediaRequest) (*v1.BatchGetMediaResponse, error) {
+	response, err := c.batchGetMedia.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // MediaServiceHandler is an implementation of the twitterlike.media.v1.MediaService service.
 type MediaServiceHandler interface {
 	// 建立上傳（需登入且 email 已驗證）。
@@ -132,6 +154,8 @@ type MediaServiceHandler interface {
 	CompleteUpload(context.Context, *v1.CompleteUploadRequest) (*v1.CompleteUploadResponse, error)
 	// 取得媒體資訊（內部服務用，不對外開放）。不存在：NOT_FOUND。
 	GetMedia(context.Context, *v1.GetMediaRequest) (*v1.GetMediaResponse, error)
+	// 批次取得媒體資訊（內部服務用，不對外開放）。最多 100 個；不存在的略過。
+	BatchGetMedia(context.Context, *v1.BatchGetMediaRequest) (*v1.BatchGetMediaResponse, error)
 }
 
 // NewMediaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -160,6 +184,13 @@ func NewMediaServiceHandler(svc MediaServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	mediaServiceBatchGetMediaHandler := connect.NewUnaryHandlerSimple(
+		MediaServiceBatchGetMediaProcedure,
+		svc.BatchGetMedia,
+		connect.WithSchema(mediaServiceMethods.ByName("BatchGetMedia")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.media.v1.MediaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case MediaServiceCreateUploadProcedure:
@@ -168,6 +199,8 @@ func NewMediaServiceHandler(svc MediaServiceHandler, opts ...connect.HandlerOpti
 			mediaServiceCompleteUploadHandler.ServeHTTP(w, r)
 		case MediaServiceGetMediaProcedure:
 			mediaServiceGetMediaHandler.ServeHTTP(w, r)
+		case MediaServiceBatchGetMediaProcedure:
+			mediaServiceBatchGetMediaHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -187,4 +220,8 @@ func (UnimplementedMediaServiceHandler) CompleteUpload(context.Context, *v1.Comp
 
 func (UnimplementedMediaServiceHandler) GetMedia(context.Context, *v1.GetMediaRequest) (*v1.GetMediaResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.media.v1.MediaService.GetMedia is not implemented"))
+}
+
+func (UnimplementedMediaServiceHandler) BatchGetMedia(context.Context, *v1.BatchGetMediaRequest) (*v1.BatchGetMediaResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.media.v1.MediaService.BatchGetMedia is not implemented"))
 }

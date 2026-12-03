@@ -81,6 +81,26 @@ message Tweet {
   bool retweeted = 15;
   // text 中連結到使用者的 @提及，依出現順序（最多 10 個不同的使用者；找不到的 handle 不列出）。
   repeated Mention mentions = 16;
+  // 附加的圖片，依發文時的順序（最多 4 張）。轉推列本身為空，請看 retweeted_tweet。
+  repeated MediaAttachment media = 17;
+}
+
+// 貼文附加的圖片。
+message MediaAttachment {
+  int64 media_id = 1;
+  string url = 2;
+  int32 width = 3;
+  int32 height = 4;
+  // 替代文字（給螢幕閱讀器）；可為空。
+  string alt_text = 5;
+}
+
+// 發文時要附加的圖片。
+message MediaInput {
+  // MediaService.CreateUpload（purpose = TWEET_IMAGE）並 CompleteUpload 完成的媒體。
+  int64 media_id = 1;
+  // 最多 1000 個字元。
+  string alt_text = 2;
 }
 
 // text 中的一個 @提及。start、end 以 Unicode code point 計算，[start, end) 含開頭的 @。
@@ -92,10 +112,13 @@ message Mention {
 }
 
 message CreateTweetRequest {
-  // 1–280 個字元（Unicode code point）。
+  // 最多 280 個字元（Unicode code point）；沒有附加圖片時不可為空白。
   string text = 1;
   // 要回覆的貼文；0 表示一般發文。對象不存在：NOT_FOUND。
   int64 in_reply_to_tweet_id = 2;
+  // 附加的圖片，最多 4 張、不可重複。媒體不存在或不是自己的：NOT_FOUND；
+  // 不是已完成的貼文圖片、已用在別的貼文、或上傳超過 6 小時：FAILED_PRECONDITION。
+  repeated MediaInput media = 3;
 }
 
 message CreateTweetResponse {

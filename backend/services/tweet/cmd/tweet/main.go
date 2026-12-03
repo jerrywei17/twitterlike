@@ -14,6 +14,7 @@ import (
 	"connectrpc.com/connect"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/twitterlike/backend/gen/twitterlike/media/v1/mediav1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
 	"github.com/twitterlike/backend/libs/authctx"
@@ -43,7 +44,9 @@ type Config struct {
 	// 消費 auth 事件（帳號刪除時刪除其貼文）與 graph 事件（封鎖關係）。
 	ConsumerGroup string `env:"KAFKA_CONSUMER_GROUP" envDefault:"tweet"`
 	// user 服務（解析 @提及）。
-	UserURL         string        `env:"USER_URL,required"`
+	UserURL string `env:"USER_URL,required"`
+	// media 服務（確認貼文附加的圖片）。
+	MediaURL        string        `env:"MEDIA_URL,required"`
 	UpstreamTimeout time.Duration `env:"UPSTREAM_TIMEOUT" envDefault:"2s"`
 }
 
@@ -85,7 +88,8 @@ func run() error {
 	}
 
 	users := userv1connect.NewUserServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.UserURL, connect.WithGRPC())
-	svc := service.New(pool, ids).WithUsers(users)
+	media := mediav1connect.NewMediaServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.MediaURL, connect.WithGRPC())
+	svc := service.New(pool, ids).WithUsers(users).WithMedia(media)
 	mux := http.NewServeMux()
 	mux.Handle(tweetv1connect.NewTweetServiceHandler(
 		handler.New(svc),

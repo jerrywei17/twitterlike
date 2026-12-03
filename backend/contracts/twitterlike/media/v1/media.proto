@@ -4,14 +4,15 @@ package twitterlike.media.v1;
 
 import "google/protobuf/timestamp.proto";
 
-// MediaService 處理使用者上傳的媒體（目前只有頭像）。
+// MediaService 處理使用者上傳的媒體（頭像、貼文圖片）。
 //
 // 上傳流程（檔案不經過 gateway，直接傳到物件儲存）：
 //  1. CreateUpload 取得上傳位址與表單欄位。
 //  2. 以 multipart/form-data POST 到 upload_url：先放 form_fields 的每個欄位，最後放名為 "file" 的檔案。
 //     成功時回 204；檔案超過 max_size_bytes 或位址過期時物件儲存回 4xx。
 //  3. CompleteUpload：服務檢查並處理檔案（解碼、依 EXIF 轉正、置中裁切、縮放、重新編碼並去除 metadata）。
-//  4. 以 media_id 使用媒體，例如 UserService.SetAvatar。
+//  4. 以 media_id 使用媒體：頭像用 UserService.SetAvatar，貼文圖片放進 TweetService.CreateTweet。
+//     貼文圖片完成後若 24 小時內沒有用在貼文上，會被刪除。
 //
 // 支援 JPEG、PNG、WebP、GIF（只取第一格）。iOS 的 HEIC 請先在客戶端轉成 JPEG。
 service MediaService {
@@ -25,12 +26,18 @@ service MediaService {
   rpc GetMedia(GetMediaRequest) returns (GetMediaResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 批次取得媒體資訊（內部服務用，不對外開放）。最多 100 個；不存在的略過。
+  rpc BatchGetMedia(BatchGetMediaRequest) returns (BatchGetMediaResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 enum MediaPurpose {
   MEDIA_PURPOSE_UNSPECIFIED = 0;
   // 頭像：裁成正方形，輸出 400×400 JPEG。
   MEDIA_PURPOSE_AVATAR = 1;
+  // 貼文圖片：保持比例，長邊超過 2048 時縮小，輸出 JPEG。
+  MEDIA_PURPOSE_TWEET_IMAGE = 2;
 }
 
 enum MediaState {
@@ -83,4 +90,13 @@ message GetMediaRequest {
 
 message GetMediaResponse {
   Media media = 1;
+}
+
+message BatchGetMediaRequest {
+  repeated int64 media_ids = 1;
+}
+
+message BatchGetMediaResponse {
+  // 依 request 的順序；不存在的略過。
+  repeated Media media = 1;
 }

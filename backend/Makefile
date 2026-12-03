@@ -42,7 +42,7 @@ db-create:
 
 run-tweet:
 	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/tweet?sslmode=disable \
-	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8081 KAFKA_AUTO_CREATE_TOPICS=true USER_URL=http://localhost:8083 \
+	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8081 KAFKA_AUTO_CREATE_TOPICS=true USER_URL=http://localhost:8083 MEDIA_URL=http://localhost:8088 \
 	go run ./services/tweet/cmd/tweet
 
 # 僅供本機開發的 JWT 簽章金鑰；正式環境的金鑰放在 Secret Manager，不可使用這把。

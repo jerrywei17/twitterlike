@@ -1,4 +1,4 @@
-// Package service 是 media 服務的業務邏輯：建立上傳、處理上傳完成的檔案、清除資料。
+// Package service 是 media 服務的業務邏輯：建立上傳、處理上傳完成的檔案、附加到貼文、清除資料。
 package service
 
 import (
@@ -23,7 +23,8 @@ import (
 
 // 對應 media.v1.MediaPurpose 與 MediaState。
 const (
-	PurposeAvatar int16 = 1
+	PurposeAvatar     int16 = 1
+	PurposeTweetImage int16 = 2
 
 	StatePending int16 = 1
 	StateReady   int16 = 2
@@ -31,15 +32,24 @@ const (
 
 const (
 	AvatarSize = 400
+	// 貼文圖片的長邊上限。
+	TweetImageMaxSide = 2048
 
-	// 物件 key 的前綴：uploads/ 是客戶端上傳的原檔（私有，1 天後由 lifecycle 刪除），avatars/ 是處理後的公開檔。
+	MaxBatchSize = 100
+
+	// 物件 key 的前綴：uploads/ 是客戶端上傳的原檔（私有，1 天後由 lifecycle 刪除），
+	// avatars/、images/ 是處理後的公開檔（頭像、貼文圖片）。
 	UploadPrefix = "uploads/"
 	AvatarPrefix = "avatars/"
+	ImagePrefix  = "images/"
 
 	purgeBatchSize = 500
 	// 同時處理的圖片數；每張最多解碼 imaging.MaxPixels 像素，用來限制記憶體用量。
 	maxConcurrentProcessing = 2
 )
+
+// PublicPrefixes 是可公開讀取的物件前綴。
+var PublicPrefixes = []string{AvatarPrefix, ImagePrefix}
 
 var (
 	ErrNotFound        = errors.New("media not found")
@@ -84,7 +94,7 @@ type Upload struct {
 
 // CreateUpload 建立一筆 PENDING 的媒體，並簽出客戶端直傳用的表單。
 func (s *Service) CreateUpload(ctx context.Context, ownerID int64, purpose int16) (Upload, error) {
-	if purpose != PurposeAvatar {
+	if purpose != PurposeAvatar && purpose != PurposeTweetImage {
 		return Upload{}, fmt.Errorf("%w: unsupported purpose", ErrInvalidArgument)
 	}
 	id, err := s.ids.Next()
@@ -133,12 +143,12 @@ func (s *Service) CompleteUpload(ctx context.Context, ownerID, id int64) (store.
 		return store.Media{}, fmt.Errorf("get upload: %w", err)
 	}
 
-	out, err := s.process(ctx, data)
+	out, err := s.process(ctx, m.Purpose, data)
 	if err != nil {
 		return store.Media{}, err
 	}
-	key := publicKey(m)
-	if err := s.store.Put(ctx, key, out, "image/jpeg", "public, max-age=31536000, immutable"); err != nil {
+	key := publicKey(m.ID, m.Purpose)
+	if err := s.store.Put(ctx, key, out.Data, "image/jpeg", "public, max-age=31536000, immutable"); err != nil {
 		return store.Media{}, err
 	}
 
@@ -148,7 +158,7 @@ func (s *Service) CompleteUpload(ctx context.Context, ownerID, id int64) (store.
 			return err
 		}
 		ready, err = store.New(tx).MarkReady(ctx, store.MarkReadyParams{
-			ID: id, Width: AvatarSize, Height: AvatarSize,
+			ID: id, Width: int32(out.Width), Height: int32(out.Height),
 			ReadyAt: timestamptz(s.now()),
 		})
 		return err
@@ -171,21 +181,29 @@ func (s *Service) CompleteUpload(ctx context.Context, ownerID, id int64) (store.
 	return ready, nil
 }
 
-func (s *Service) process(ctx context.Context, data []byte) ([]byte, error) {
+// process 依用途處理圖片：頭像裁成正方形，貼文圖片保持比例縮小。
+func (s *Service) process(ctx context.Context, purpose int16, data []byte) (imaging.Image, error) {
 	select {
 	case s.sem <- struct{}{}:
 		defer func() { <-s.sem }()
 	case <-ctx.Done():
-		return nil, ctx.Err()
+		return imaging.Image{}, ctx.Err()
 	}
-	out, err := imaging.Square(data, AvatarSize)
+	var out imaging.Image
+	var err error
+	if purpose == PurposeAvatar {
+		out.Data, err = imaging.Square(data, AvatarSize)
+		out.Width, out.Height = AvatarSize, AvatarSize
+	} else {
+		out, err = imaging.Fit(data, TweetImageMaxSide)
+	}
 	switch {
 	case errors.Is(err, imaging.ErrUnsupported):
-		return nil, fmt.Errorf("%w: not a supported image (JPEG, PNG, WebP, GIF)", ErrInvalidArgument)
+		return imaging.Image{}, fmt.Errorf("%w: not a supported image (JPEG, PNG, WebP, GIF)", ErrInvalidArgument)
 	case errors.Is(err, imaging.ErrTooLarge):
-		return nil, fmt.Errorf("%w: image is larger than %d pixels", ErrInvalidArgument, imaging.MaxPixels)
+		return imaging.Image{}, fmt.Errorf("%w: image is larger than %d pixels", ErrInvalidArgument, imaging.MaxPixels)
 	case err != nil:
-		return nil, err
+		return imaging.Image{}, err
 	}
 	return out, nil
 }
@@ -201,12 +219,79 @@ func (s *Service) Get(ctx context.Context, id int64) (store.Media, error) {
 	return m, nil
 }
 
+// BatchGet 依 ids 順序回傳找得到的媒體；重複的 ID 只回傳一次。
+func (s *Service) BatchGet(ctx context.Context, ids []int64) ([]store.Media, error) {
+	if len(ids) > MaxBatchSize {
+		return nil, fmt.Errorf("%w: at most %d ids", ErrInvalidArgument, MaxBatchSize)
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	rows, err := store.New(s.pool).BatchGetMedia(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("batch get media: %w", err)
+	}
+	byID := make(map[int64]store.Media, len(rows))
+	for _, r := range rows {
+		byID[r.ID] = r
+	}
+	out := make([]store.Media, 0, len(rows))
+	for _, id := range ids {
+		if m, ok := byID[id]; ok {
+			out = append(out, m)
+			delete(byID, id)
+		}
+	}
+	return out, nil
+}
+
 // URL 回傳 READY 媒體的公開網址；其他狀態回傳空字串。
 func (s *Service) URL(m store.Media) string {
 	if m.State != StateReady {
 		return ""
 	}
-	return s.cfg.PublicBaseURL + "/" + publicKey(m)
+	return s.cfg.PublicBaseURL + "/" + publicKey(m.ID, m.Purpose)
+}
+
+// AttachToTweet 記錄貼文圖片已用在 tweetID（TweetCreated 事件），之後不會被當成未使用而清除。可重複執行。
+func (s *Service) AttachToTweet(ctx context.Context, ownerID, tweetID int64, mediaIDs []int64) error {
+	if len(mediaIDs) == 0 {
+		return nil
+	}
+	n, err := store.New(s.pool).AttachToTweet(ctx, store.AttachToTweetParams{
+		TweetID: pgtype.Int8{Int64: tweetID, Valid: true}, Ids: mediaIDs, OwnerID: ownerID,
+	})
+	if err != nil {
+		return fmt.Errorf("attach media: %w", err)
+	}
+	if n < int64(len(mediaIDs)) {
+		// 重複處理同一事件，或圖片已被清除（tweet 服務只接受 6 小時內的上傳，正常不會發生）。
+		slog.InfoContext(ctx, "some media not attached", "tweet_id", tweetID, "media", len(mediaIDs), "attached", n)
+	}
+	return nil
+}
+
+// DeleteTweetMedia 刪除貼文的圖片（TweetDeleted 事件）：先刪物件再刪資料列，失敗時可重試。
+func (s *Service) DeleteTweetMedia(ctx context.Context, ownerID, tweetID int64) (int, error) {
+	rows, err := store.New(s.pool).ListMediaOfTweet(ctx, store.ListMediaOfTweetParams{
+		TweetID: pgtype.Int8{Int64: tweetID, Valid: true}, OwnerID: ownerID,
+	})
+	if err != nil || len(rows) == 0 {
+		return 0, err
+	}
+	ids := make([]int64, len(rows))
+	keys := make([]string, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ID
+		keys[i] = publicKey(r.ID, r.Purpose)
+	}
+	if err := s.store.Remove(ctx, keys...); err != nil {
+		return 0, err
+	}
+	if err := store.New(s.pool).DeleteMedia(ctx, ids); err != nil {
+		return 0, fmt.Errorf("delete media: %w", err)
+	}
+	return len(ids), nil
 }
 
 // PurgeUser 在帳號刪除時清除該使用者的所有媒體（物件與資料列）。先寫入墓碑，之後他的寫入一律被拒；可重複執行。
@@ -228,7 +313,7 @@ func (s *Service) PurgeUser(ctx context.Context, ownerID int64) (int, error) {
 		for i, r := range rows {
 			ids[i] = r.ID
 			// PENDING 的也可能已寫出公開檔（處理到一半），兩個都刪。
-			keys = append(keys, uploadKey(r.ID), publicKey(store.Media{ID: r.ID, Purpose: PurposeAvatar}))
+			keys = append(keys, uploadKey(r.ID), publicKey(r.ID, r.Purpose))
 		}
 		if err := s.store.Remove(ctx, keys...); err != nil {
 			return total, err
@@ -240,23 +325,23 @@ func (s *Service) PurgeUser(ctx context.Context, ownerID int64) (int, error) {
 	}
 }
 
-// SweepExpired 刪除建立超過 maxAge 仍未完成的上傳，回傳刪除筆數。
+// SweepExpired 刪除建立超過 maxAge 仍未完成的上傳、以及沒有用在貼文上的貼文圖片，回傳刪除筆數。
 func (s *Service) SweepExpired(ctx context.Context, maxAge time.Duration) (int, error) {
-	ids, err := store.New(s.pool).ListExpiredPending(ctx, store.ListExpiredPendingParams{
+	ids, err := store.New(s.pool).ListExpired(ctx, store.ListExpiredParams{
 		Before: s.now().Add(-maxAge), MaxRows: purgeBatchSize,
 	})
 	if err != nil || len(ids) == 0 {
 		return 0, err
 	}
-	deleted, err := store.New(s.pool).DeletePendingMedia(ctx, ids)
+	deleted, err := store.New(s.pool).DeleteExpired(ctx, ids)
 	if err != nil {
 		return 0, fmt.Errorf("delete media: %w", err)
 	}
-	keys := make([]string, len(deleted))
-	for i, id := range deleted {
-		keys[i] = uploadKey(id)
+	keys := make([]string, 0, 2*len(deleted))
+	for _, d := range deleted {
+		keys = append(keys, uploadKey(d.ID), publicKey(d.ID, d.Purpose))
 	}
-	// 原檔也會由 bucket 的 lifecycle 刪除，這裡失敗不影響結果。
+	// 原檔也會由 bucket 的 lifecycle 刪除；公開檔刪除失敗只會留下沒有被引用的檔案。
 	s.removeBestEffort(ctx, keys...)
 	return len(deleted), nil
 }
@@ -273,6 +358,10 @@ func timestamptz(t time.Time) pgtype.Timestamptz {
 
 func uploadKey(id int64) string { return UploadPrefix + strconv.FormatInt(id, 10) }
 
-func publicKey(m store.Media) string {
-	return AvatarPrefix + strconv.FormatInt(m.ID, 10) + ".jpg"
+func publicKey(id int64, purpose int16) string {
+	prefix := ImagePrefix
+	if purpose == PurposeAvatar {
+		prefix = AvatarPrefix
+	}
+	return prefix + strconv.FormatInt(id, 10) + ".jpg"
 }

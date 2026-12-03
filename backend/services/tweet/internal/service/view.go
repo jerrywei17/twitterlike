@@ -14,6 +14,8 @@ type View struct {
 	Retweeted bool
 	// 轉推時為原文（只有一層）。
 	Original *View
+	// 附加的圖片，依順序。
+	Media []store.TweetMedia
 }
 
 // hydrate 依 rows 順序組出 View。原文已刪除的轉推、與讀者之間有封鎖關係的作者（含被轉推的原文作者）會被略過；
@@ -87,20 +89,35 @@ func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, r
 		}
 	}
 
+	// 圖片：一般貼文與被轉推的原文（轉推列本身沒有圖片）。
+	withMedia := make([]int64, 0, len(rows)+len(origs))
+	for _, r := range rows {
+		if r.RetweetOfTweetID == 0 {
+			withMedia = append(withMedia, r.ID)
+		}
+	}
+	for id := range origs {
+		withMedia = append(withMedia, id)
+	}
+	media, err := mediaOf(ctx, q, withMedia)
+	if err != nil {
+		return nil, err
+	}
+
 	out := make([]View, 0, len(rows))
 	for _, r := range rows {
 		if hidden[r.AuthorID] {
 			continue
 		}
 		if r.RetweetOfTweetID == 0 {
-			out = append(out, View{Tweet: r, Liked: liked[r.ID], Retweeted: retweeted[r.ID]})
+			out = append(out, View{Tweet: r, Liked: liked[r.ID], Retweeted: retweeted[r.ID], Media: media[r.ID]})
 			continue
 		}
 		o, ok := origs[r.RetweetOfTweetID]
 		if !ok || hidden[o.AuthorID] {
 			continue
 		}
-		out = append(out, View{Tweet: r, Original: &View{Tweet: o, Liked: liked[o.ID], Retweeted: retweeted[o.ID]}})
+		out = append(out, View{Tweet: r, Original: &View{Tweet: o, Liked: liked[o.ID], Retweeted: retweeted[o.ID], Media: media[o.ID]}})
 	}
 	return out, nil
 }

@@ -13,14 +13,31 @@ WHERE id = @id AND state = 1
 RETURNING *;
 
 -- name: ListMediaOfOwner :many
-SELECT id, state FROM media WHERE owner_id = @owner_id ORDER BY id LIMIT @max_rows;
+SELECT id, purpose FROM media WHERE owner_id = @owner_id ORDER BY id LIMIT @max_rows;
+
+-- name: BatchGetMedia :many
+SELECT * FROM media WHERE id = ANY(@ids::BIGINT[]);
+
+-- 只附加自己已完成、尚未使用的貼文圖片；重複處理同一事件時不會更新任何列。
+-- name: AttachToTweet :execrows
+UPDATE media SET tweet_id = @tweet_id
+WHERE id = ANY(@ids::BIGINT[]) AND owner_id = @owner_id AND purpose = 2 AND state = 2 AND tweet_id IS NULL;
+
+-- name: ListMediaOfTweet :many
+SELECT id, purpose FROM media WHERE tweet_id = @tweet_id AND owner_id = @owner_id;
 
 -- name: DeleteMedia :exec
 DELETE FROM media WHERE id = ANY(@ids::BIGINT[]);
 
--- name: ListExpiredPending :many
-SELECT id FROM media WHERE state = 1 AND created_at < @before ORDER BY created_at LIMIT @max_rows;
+-- 逾期未完成的上傳，以及沒有用在貼文上的貼文圖片。
+-- name: ListExpired :many
+SELECT id FROM media
+WHERE created_at < @before AND (state = 1 OR (purpose = 2 AND tweet_id IS NULL))
+ORDER BY created_at
+LIMIT @max_rows;
 
--- 只刪仍在 PENDING 的（列出後才完成的不刪）。
--- name: DeletePendingMedia :many
-DELETE FROM media WHERE id = ANY(@ids::BIGINT[]) AND state = 1 RETURNING id;
+-- 再檢查一次條件：列出後才完成的頭像、才附加到貼文的圖片不刪。
+-- name: DeleteExpired :many
+DELETE FROM media
+WHERE id = ANY(@ids::BIGINT[]) AND (state = 1 OR (purpose = 2 AND tweet_id IS NULL))
+RETURNING id, purpose;

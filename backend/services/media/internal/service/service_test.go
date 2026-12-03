@@ -11,6 +11,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/twitterlike/backend/libs/testutil/pgtest"
 	"github.com/twitterlike/backend/libs/testutil/s3test"
 	"github.com/twitterlike/backend/services/media/internal/storage"
+	"github.com/twitterlike/backend/services/media/internal/store"
 	"github.com/twitterlike/backend/services/media/migrations"
 )
 
@@ -35,7 +37,7 @@ func setup(t *testing.T) (*Service, context.Context, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := st.EnsureBucket(ctx, AvatarPrefix, UploadPrefix); err != nil {
+	if err := st.EnsureBucket(ctx, UploadPrefix, PublicPrefixes...); err != nil {
 		t.Fatal(err)
 	}
 	ids, err := idgen.New(1)
@@ -238,7 +240,7 @@ func TestPurgeUser(t *testing.T) {
 			t.Errorf("media %d after purge: err = %v", id, err)
 		}
 	}
-	if _, err := svc.store.Get(ctx, publicKey(ready), maxUpload); !errors.Is(err, storage.ErrNotFound) {
+	if _, err := svc.store.Get(ctx, publicKey(ready.ID, ready.Purpose), maxUpload); !errors.Is(err, storage.ErrNotFound) {
 		t.Errorf("avatar object after purge: %v", err)
 	}
 	if _, err := svc.store.Get(ctx, uploadKey(pending.Media.ID), maxUpload); !errors.Is(err, storage.ErrNotFound) {
@@ -294,5 +296,145 @@ func TestSweepExpired(t *testing.T) {
 	// 被清掉的上傳不能再完成
 	if _, err := svc.CompleteUpload(ctx, 1, old.Media.ID); !errors.Is(err, ErrNotFound) {
 		t.Errorf("complete swept upload: err = %v, want ErrNotFound", err)
+	}
+}
+
+// readyImage 建立、上傳並完成一張 w×h 的貼文圖片。
+func readyImage(t *testing.T, svc *Service, ctx context.Context, owner int64, w, h int) store.Media {
+	t.Helper()
+	up, err := svc.CreateUpload(ctx, owner, PurposeTweetImage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 單色圖壓縮後很小，可以在測試的大小上限內測大尺寸
+	img := image.NewGray(image.Rect(0, 0, w, h))
+	var b bytes.Buffer
+	if err := jpeg.Encode(&b, img, nil); err != nil {
+		t.Fatal(err)
+	}
+	if code := post(t, up, b.Bytes()); code != http.StatusNoContent {
+		t.Fatalf("upload status = %d (%d bytes)", code, b.Len())
+	}
+	m, err := svc.CompleteUpload(ctx, owner, up.Media.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
+func publicStatus(t *testing.T, url string) int {
+	t.Helper()
+	res, err := http.Get(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	return res.StatusCode
+}
+
+func TestTweetImageFlow(t *testing.T) {
+	svc, ctx, _ := setup(t)
+
+	m := readyImage(t, svc, ctx, 1, 3000, 1000)
+	if m.Purpose != PurposeTweetImage || m.State != StateReady || m.Width != 2048 || m.Height != 683 {
+		t.Fatalf("media = %+v, want 2048x683 tweet image", m)
+	}
+	url := svc.URL(m)
+	if !strings.Contains(url, "/"+ImagePrefix) {
+		t.Errorf("url = %s, want under %s", url, ImagePrefix)
+	}
+	res, err := http.Get(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(body))
+	if res.StatusCode != http.StatusOK || err != nil || format != "jpeg" || cfg.Width != 2048 || cfg.Height != 683 {
+		t.Fatalf("GET %s = %d, %s %dx%d (%v)", url, res.StatusCode, format, cfg.Width, cfg.Height, err)
+	}
+
+	small := readyImage(t, svc, ctx, 1, 300, 200)
+	if small.Width != 300 || small.Height != 200 {
+		t.Errorf("small image = %dx%d, want unchanged 300x200", small.Width, small.Height)
+	}
+
+	got, err := svc.BatchGet(ctx, []int64{small.ID, 999, m.ID, small.ID})
+	if err != nil || len(got) != 2 || got[0].ID != small.ID || got[1].ID != m.ID {
+		t.Fatalf("BatchGet = %+v, %v", got, err)
+	}
+	if _, err := svc.BatchGet(ctx, make([]int64, MaxBatchSize+1)); !errors.Is(err, ErrInvalidArgument) {
+		t.Errorf("oversized batch: err = %v", err)
+	}
+}
+
+func TestTweetImageLifecycle(t *testing.T) {
+	svc, ctx, _ := setup(t)
+	const tweetID = 777
+
+	attached := readyImage(t, svc, ctx, 1, 50, 50)
+	unused := readyImage(t, svc, ctx, 1, 50, 50)
+	others := readyImage(t, svc, ctx, 2, 50, 50)
+	avatarUp, err := svc.CreateUpload(ctx, 1, PurposeAvatar)
+	if err != nil {
+		t.Fatal(err)
+	}
+	post(t, avatarUp, photo(t, 50, 50))
+	avatar, err := svc.CompleteUpload(ctx, 1, avatarUp.Media.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 別人的圖片不會被附加；重複處理同一事件沒有影響
+	for range 2 {
+		if err := svc.AttachToTweet(ctx, 1, tweetID, []int64{attached.ID, others.ID}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if m, _ := svc.Get(ctx, others.ID); m.TweetID.Valid {
+		t.Errorf("other user's media attached: %+v", m)
+	}
+	// 已附加的不能再附加到別的貼文
+	if err := svc.AttachToTweet(ctx, 1, tweetID+1, []int64{attached.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if m, _ := svc.Get(ctx, attached.ID); m.TweetID.Int64 != tweetID {
+		t.Errorf("attached media tweet_id = %+v, want %d", m.TweetID, tweetID)
+	}
+
+	// 24 小時（這裡 1 小時）沒有用在貼文上的貼文圖片會被清除；頭像與已附加的保留
+	svc.now = func() time.Time { return time.Now().Add(2 * time.Hour) }
+	n, err := svc.SweepExpired(ctx, time.Hour)
+	if err != nil || n != 2 {
+		t.Fatalf("SweepExpired = %d, %v; want 2 (unused, others)", n, err)
+	}
+	for _, m := range []store.Media{unused, others} {
+		if _, err := svc.Get(ctx, m.ID); !errors.Is(err, ErrNotFound) {
+			t.Errorf("unused media %d: err = %v", m.ID, err)
+		}
+		if code := publicStatus(t, svc.URL(m)); code == http.StatusOK {
+			t.Errorf("unused media %d still served", m.ID)
+		}
+	}
+	for _, m := range []store.Media{attached, avatar} {
+		if _, err := svc.Get(ctx, m.ID); err != nil {
+			t.Errorf("media %d should be kept: %v", m.ID, err)
+		}
+	}
+
+	// 刪除貼文：只有作者本人的事件會刪除，且可重複執行
+	if n, err := svc.DeleteTweetMedia(ctx, 2, tweetID); err != nil || n != 0 {
+		t.Errorf("delete by other owner = %d, %v", n, err)
+	}
+	for i, want := range []int{1, 0} {
+		if n, err := svc.DeleteTweetMedia(ctx, 1, tweetID); err != nil || n != want {
+			t.Errorf("delete #%d = %d, %v; want %d", i, n, err, want)
+		}
+	}
+	if code := publicStatus(t, svc.URL(attached)); code == http.StatusOK {
+		t.Errorf("deleted tweet's image still served")
+	}
+	if code := publicStatus(t, svc.URL(avatar)); code != http.StatusOK {
+		t.Errorf("avatar GET = %d, want 200", code)
 	}
 }

@@ -24,4 +24,5 @@ type Media struct {
 	Height    int32
 	CreatedAt time.Time
 	ReadyAt   pgtype.Timestamptz
+	TweetID   pgtype.Int8
 }
