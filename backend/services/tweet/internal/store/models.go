@@ -52,6 +52,7 @@ type Tweet struct {
 	RetweetCount     int64
 	MentionUserIds   []int64
 	MentionRanges    []int32
+	Hashtags         []string
 }
 
 type TweetMedia struct {

@@ -1,8 +1,8 @@
 -- name: CreateTweet :exec
 INSERT INTO tweets (id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id,
-                    mention_user_ids, mention_ranges)
+                    mention_user_ids, mention_ranges, hashtags)
 VALUES (@id, @author_id, @text, @created_at, @in_reply_to_tweet_id, @in_reply_to_user_id, @conversation_id,
-        @mention_user_ids::BIGINT[], @mention_ranges::INT[]);
+        @mention_user_ids::BIGINT[], @mention_ranges::INT[], @hashtags::TEXT[]);
 
 -- name: GetTweet :one
 SELECT * FROM tweets WHERE id = $1;
@@ -172,5 +172,13 @@ SELECT * FROM tweet_media WHERE tweet_id = ANY(@tweet_ids::BIGINT[]) ORDER BY tw
 SELECT * FROM tweets
 WHERE retweet_of_tweet_id = 0 AND id < @before_id
   AND text ILIKE @first::TEXT AND text ILIKE ALL(@patterns::TEXT[])
+ORDER BY id DESC
+LIMIT @max_rows;
+
+-- 有 #標籤的搜尋：以標籤索引為主，@patterns（可為空）再過濾 text。
+-- name: SearchTweetsByHashtags :many
+SELECT * FROM tweets
+WHERE retweet_of_tweet_id = 0 AND id < @before_id
+  AND hashtags @> @tags::TEXT[] AND text ILIKE ALL(@patterns::TEXT[])
 ORDER BY id DESC
 LIMIT @max_rows;

@@ -17,6 +17,7 @@ const (
 )
 
 // Search 搜尋 text 包含 query 中每個詞的貼文（不分大小寫，含回覆、不含轉推），最新在前。
+// 以 # 開頭的詞只比對 #標籤（完全相符）。
 // 與讀者之間有封鎖關係的作者由 hydrate 略過。
 func (s *Service) Search(ctx context.Context, viewer int64, query string, pageSize int32, pageToken string) (Page, error) {
 	terms, err := searchTerms(query)
@@ -27,17 +28,39 @@ func (s *Service) Search(ctx context.Context, viewer int64, query string, pageSi
 	if err != nil {
 		return Page{}, err
 	}
-	patterns := make([]string, len(terms))
-	for i, t := range terms {
-		patterns[i] = "%" + escapeLike(t) + "%"
+	tags := []string{}
+	patterns := []string{}
+	for _, t := range terms {
+		if tag, ok := asHashtag(t); ok {
+			tags = append(tags, tag)
+		} else {
+			patterns = append(patterns, "%"+escapeLike(t)+"%")
+		}
 	}
-	rows, err := store.New(s.pool).SearchTweets(ctx, store.SearchTweetsParams{
-		BeforeID: cursor, First: patterns[0], Patterns: patterns[1:], MaxRows: limit + 1,
-	})
+	q := store.New(s.pool)
+	var rows []store.Tweet
+	if len(tags) > 0 {
+		rows, err = q.SearchTweetsByHashtags(ctx, store.SearchTweetsByHashtagsParams{
+			BeforeID: cursor, Tags: tags, Patterns: patterns, MaxRows: limit + 1,
+		})
+	} else {
+		rows, err = q.SearchTweets(ctx, store.SearchTweetsParams{
+			BeforeID: cursor, First: patterns[0], Patterns: patterns[1:], MaxRows: limit + 1,
+		})
+	}
 	if err != nil {
 		return Page{}, fmt.Errorf("search tweets: %w", err)
 	}
 	return s.tweetPage(ctx, viewer, rows, limit, func(t store.Tweet) int64 { return t.ID })
+}
+
+// asHashtag 回傳整個詞是一個 #標籤時的小寫標籤（#123、# 這類不是標籤的詞當一般文字比對）。
+func asHashtag(term string) (string, bool) {
+	hs := FindHashtags(term)
+	if len(hs) != 1 || hs[0].Start != 0 || int(hs[0].End) != utf8.RuneCountInString(term) {
+		return "", false
+	}
+	return strings.ToLower(hs[0].Tag), true
 }
 
 // searchTerms 以空白切出不重複的詞（不分大小寫），最長的在前：最長的詞最有鑑別力，交給索引。

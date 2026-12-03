@@ -200,6 +200,9 @@ func toProto(v service.View) *tweetv1.Tweet {
 	for _, m := range v.Mentions() {
 		t.Mentions = append(t.Mentions, &tweetv1.Mention{UserId: m.UserID, Start: m.Start, End: m.End})
 	}
+	for _, h := range v.Hashtags() {
+		t.Hashtags = append(t.Hashtags, &tweetv1.Hashtag{Tag: h.Tag, Start: h.Start, End: h.End})
+	}
 	for _, m := range v.Media {
 		t.Media = append(t.Media, &tweetv1.MediaAttachment{
 			MediaId: m.MediaID, Url: m.Url, Width: m.Width, Height: m.Height, AltText: m.AltText,

@@ -182,10 +182,10 @@ func TestPurgeDeletedUser(t *testing.T) {
 	svc, ctx := newSvc(t)
 	other, _ := svc.Create(ctx, 2, "other", 0, nil)
 	own, _ := svc.Create(ctx, 1, "own", 0, nil)
-	_, _ = svc.Retweet(ctx, 1, other.ID)     // 1 轉推 2
-	_, _ = svc.Retweet(ctx, 3, own.ID)       // 3 轉推 1
-	_ = svc.Like(ctx, 1, other.ID)           // 1 按讚 2
-	_ = svc.Like(ctx, 3, own.ID)             // 3 按讚 1（隨貼文刪除）
+	_, _ = svc.Retweet(ctx, 1, other.ID)          // 1 轉推 2
+	_, _ = svc.Retweet(ctx, 3, own.ID)            // 3 轉推 1
+	_ = svc.Like(ctx, 1, other.ID)                // 1 按讚 2
+	_ = svc.Like(ctx, 3, own.ID)                  // 3 按讚 1（隨貼文刪除）
 	_, _ = svc.Create(ctx, 1, "r", other.ID, nil) // 1 回覆 2
 
 	res, err := svc.DeleteAllByAuthor(ctx, 1)

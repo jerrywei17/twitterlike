@@ -107,6 +107,7 @@ func (s *Service) Create(ctx context.Context, authorID int64, text string, inRep
 		ConversationID: tweetID,
 		MentionUserIds: mentionIDs,
 		MentionRanges:  mentionRanges,
+		Hashtags:       hashtagKeys(text),
 	}
 	if t.MentionUserIds == nil {
 		t.MentionUserIds, t.MentionRanges = []int64{}, []int32{}
@@ -132,7 +133,7 @@ func (s *Service) Create(ctx context.Context, authorID int64, text string, inRep
 		if err := q.CreateTweet(ctx, store.CreateTweetParams{
 			ID: t.ID, AuthorID: t.AuthorID, Text: t.Text, CreatedAt: t.CreatedAt,
 			InReplyToTweetID: t.InReplyToTweetID, InReplyToUserID: t.InReplyToUserID, ConversationID: t.ConversationID,
-			MentionUserIds: t.MentionUserIds, MentionRanges: t.MentionRanges,
+			MentionUserIds: t.MentionUserIds, MentionRanges: t.MentionRanges, Hashtags: t.Hashtags,
 		}); err != nil {
 			return fmt.Errorf("insert tweet: %w", err)
 		}

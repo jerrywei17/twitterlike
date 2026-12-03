@@ -53,6 +53,7 @@ service TweetService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // 搜尋貼文（含回覆，不含轉推），最新在前：text 包含 query 中每一個以空白分隔的詞（不分大小寫）。
+  // 以 # 開頭的詞（例如 #Go）只比對 #標籤，須完全相符（不分大小寫，#go 不會找到 #golang）。
   // 與讀者之間有封鎖關係的作者不會出現。
   rpc SearchTweets(SearchTweetsRequest) returns (SearchTweetsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -88,6 +89,17 @@ message Tweet {
   repeated Mention mentions = 16;
   // 附加的圖片，依發文時的順序（最多 4 張）。轉推列本身為空，請看 retweeted_tweet。
   repeated MediaAttachment media = 17;
+  // text 中的 #標籤，依出現順序。
+  repeated Hashtag hashtags = 18;
+}
+
+// text 中的一個 #標籤（# 或全形 ＃）。start、end 以 Unicode code point 計算，[start, end) 含開頭的 #。
+// # 前面不能緊接字母、數字、底線、& 或 #；標籤由字母、數字、底線組成，不能全是數字與底線，最多 100 個字元。
+message Hashtag {
+  // 不含 #，保留原文大小寫。搜尋時不分大小寫。
+  string tag = 1;
+  int32 start = 2;
+  int32 end = 3;
 }
 
 // 貼文附加的圖片。

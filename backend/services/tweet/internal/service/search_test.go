@@ -89,6 +89,53 @@ func TestSearch(t *testing.T) {
 	}
 }
 
+func TestSearchHashtags(t *testing.T) {
+	svc, ctx := newSvc(t)
+	post := func(text string) int64 {
+		t.Helper()
+		v, err := svc.Create(ctx, 1, text, 0, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v.ID
+	}
+	a := post("學 #Go 好開心")
+	b := post("#golang 天氣好")
+	c := post("今天 #go #天氣")
+	d := post("沒有標籤的 go 天氣 #123")
+
+	tests := []struct {
+		q    string
+		want []int64
+	}{
+		{"#go", []int64{c, a}},  // 完全相符、不分大小寫；#golang 不算
+		{"＃GO", []int64{c, a}},  // 全形 ＃
+		{"#go 天氣", []int64{c}},  // 標籤 + 文字
+		{"#go #天氣", []int64{c}}, // 多個標籤
+		{"#golang", []int64{b}},
+		{"#123", []int64{d}}, // 不是標籤，當文字比對
+		{"#不存在", nil},
+	}
+	for _, tt := range tests {
+		p, err := svc.Search(ctx, 0, tt.q, 0, "")
+		if err != nil {
+			t.Fatalf("Search(%q): %v", tt.q, err)
+		}
+		if got := ids(p.Tweets); !slices.Equal(got, tt.want) {
+			t.Errorf("Search(%q) = %v, want %v", tt.q, got, tt.want)
+		}
+	}
+
+	// 讀取時附上標籤位置
+	v, err := svc.Get(ctx, 0, a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := v.Hashtags(); !slices.Equal(got, []Hashtag{{"Go", 2, 5}}) {
+		t.Errorf("Hashtags = %v", got)
+	}
+}
+
 func ids(vs []View) []int64 {
 	var out []int64
 	for _, v := range vs {

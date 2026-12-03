@@ -108,6 +108,7 @@ type TweetServiceClient interface {
 	// 某則貼文的直接回覆，最早在前。
 	ListReplies(context.Context, *v1.ListRepliesRequest) (*v1.ListRepliesResponse, error)
 	// 搜尋貼文（含回覆，不含轉推），最新在前：text 包含 query 中每一個以空白分隔的詞（不分大小寫）。
+	// 以 # 開頭的詞（例如 #Go）只比對 #標籤，須完全相符（不分大小寫，#go 不會找到 #golang）。
 	// 與讀者之間有封鎖關係的作者不會出現。
 	SearchTweets(context.Context, *v1.SearchTweetsRequest) (*v1.SearchTweetsResponse, error)
 }
@@ -411,6 +412,7 @@ type TweetServiceHandler interface {
 	// 某則貼文的直接回覆，最早在前。
 	ListReplies(context.Context, *v1.ListRepliesRequest) (*v1.ListRepliesResponse, error)
 	// 搜尋貼文（含回覆，不含轉推），最新在前：text 包含 query 中每一個以空白分隔的詞（不分大小寫）。
+	// 以 # 開頭的詞（例如 #Go）只比對 #標籤，須完全相符（不分大小寫，#go 不會找到 #golang）。
 	// 與讀者之間有封鎖關係的作者不會出現。
 	SearchTweets(context.Context, *v1.SearchTweetsRequest) (*v1.SearchTweetsResponse, error)
 }
