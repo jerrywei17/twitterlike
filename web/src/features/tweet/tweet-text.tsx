@@ -9,6 +9,7 @@ import type { Mention } from "@/gen/twitterlike/tweet/v1/tweet_pb";
  * mentions 的 start／end 是 Unicode code point 位置（不是 JS 字串的 UTF-16 索引），所以先轉成 code point 陣列再切。
  */
 export function TweetText({ text, mentions, className }: { text: string; mentions: Mention[]; className?: string }) {
+  if (!text) return null; // 只有圖片的貼文
   const cps = Array.from(text);
   const parts: ReactNode[] = [];
   let pos = 0;

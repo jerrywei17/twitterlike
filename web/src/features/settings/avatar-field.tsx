@@ -1,22 +1,18 @@
 "use client";
 
-import { Code, ConnectError } from "@connectrpc/connect";
 import { useMutation } from "@connectrpc/connect-query";
 import { useEffect, useRef, useState } from "react";
 
-import { MediaPurpose, MediaService } from "@/gen/twitterlike/media/v1/media_pb";
+import { MediaPurpose } from "@/gen/twitterlike/media/v1/media_pb";
 import { UserService } from "@/gen/twitterlike/user/v1/user_pb";
 import { errorMessage } from "@/lib/api/errors";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/input";
-import { DEFAULT_MAX_BYTES, IMAGE_TYPES, postToStorage, UploadRejectedError } from "@/features/media/upload";
+import { IMAGE_TYPES } from "@/features/media/upload";
+import { checkImageFile, MAX_MB, uploadErrorMessage, useImageUpload } from "@/features/media/use-image-upload";
 import { useCurrentUser } from "@/features/session/current-user";
 import { useSetMyProfile } from "@/features/settings/me-cache";
-
-const MAX_MB = DEFAULT_MAX_BYTES / 1024 / 1024;
-const UNSUPPORTED = "不支援這個檔案，請選擇 JPEG、PNG、WebP 或 GIF 圖片。";
-const TOO_LARGE = `檔案太大，請選擇 ${MAX_MB} MB 以內的圖片。`;
 
 /**
  * 頭像：選檔 → CreateUpload → 直傳物件儲存 → CompleteUpload（服務端裁成正方形並縮圖）→ SetAvatar。
@@ -31,8 +27,7 @@ export function AvatarField({ disabled }: { disabled: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
 
-  const createUpload = useMutation(MediaService.method.createUpload);
-  const completeUpload = useMutation(MediaService.method.completeUpload);
+  const uploadImage = useImageUpload();
   const setAvatar = useMutation(UserService.method.setAvatar);
   const removeAvatar = useMutation(UserService.method.removeAvatar);
 
@@ -41,18 +36,14 @@ export function AvatarField({ disabled }: { disabled: boolean }) {
   const upload = async (file: File) => {
     setError(null);
     setStatus(null);
-    // 檔案類型未知（部分瀏覽器）時交給服務端判斷
-    if (file.type && !IMAGE_TYPES.includes(file.type)) return setError(UNSUPPORTED);
-    if (file.size > DEFAULT_MAX_BYTES) return setError(TOO_LARGE);
+    const invalid = checkImageFile(file);
+    if (invalid) return setError(invalid);
 
     setBusy(true);
     setPreview(URL.createObjectURL(file));
     try {
-      const up = await createUpload.mutateAsync({ purpose: MediaPurpose.AVATAR });
-      if (file.size > Number(up.maxSizeBytes)) throw new UploadRejectedError(413);
-      await postToStorage(up, file);
-      await completeUpload.mutateAsync({ mediaId: up.mediaId });
-      const res = await setAvatar.mutateAsync({ mediaId: up.mediaId });
+      const media = await uploadImage(file, MediaPurpose.AVATAR);
+      const res = await setAvatar.mutateAsync({ mediaId: media.mediaId });
       if (res.profile) setMe(res.profile);
       setStatus("已更新頭像");
     } catch (err) {
@@ -120,13 +111,4 @@ export function AvatarField({ disabled }: { disabled: boolean }) {
       />
     </div>
   );
-}
-
-function uploadErrorMessage(err: unknown): string {
-  if (err instanceof UploadRejectedError) return err.status === 413 ? TOO_LARGE : `上傳失敗，請確認檔案在 ${MAX_MB} MB 以內後再試一次。`;
-  if (err instanceof TypeError) return "無法連線到上傳伺服器，請稍後再試。"; // fetch 網路錯誤
-  const e = ConnectError.from(err);
-  if (e.code === Code.InvalidArgument) return UNSUPPORTED;
-  if (e.code === Code.FailedPrecondition) return "上傳逾時，請再試一次。";
-  return errorMessage(e);
 }

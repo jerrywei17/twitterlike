@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "@bufbuild/protobuf";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { useMutation } from "@connectrpc/connect-query";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import Link from "next/link";
@@ -15,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/input";
 import { useCurrentUser } from "@/features/session/current-user";
 import { MAX_TWEET_LENGTH, tweetLength } from "@/features/tweet/format";
+import { AddImagesButton, AttachmentList, useAttachments } from "@/features/tweet/attachments";
 
 /** 首頁的發文框：發文後直接把新貼文放到首頁最上方。 */
 export function HomeComposer() {
@@ -54,16 +56,19 @@ export function Composer({
 }) {
   const { profile, account } = useCurrentUser();
   const [text, setText] = useState("");
+  const attachments = useAttachments();
   const create_ = useMutation(TweetService.method.createTweet, {
     onSuccess: (res) => {
       setText("");
+      attachments.reset();
       if (res.tweet) onPosted?.(res.tweet);
     },
   });
 
   const len = tweetLength(text);
   const over = len > MAX_TWEET_LENGTH;
-  const canPost = text.trim() !== "" && !over && !create_.isPending;
+  const hasContent = text.trim() !== "" || attachments.items.length > 0;
+  const canPost = hasContent && !over && !attachments.uploading && !attachments.failed && !create_.isPending;
 
   if (!account.emailVerified) {
     return (
@@ -81,7 +86,9 @@ export function Composer({
       className="flex gap-3 border-b px-4 py-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (canPost) create_.mutate({ text, inReplyToTweetId });
+        if (!canPost) return;
+        const media = attachments.items.map((a) => ({ mediaId: a.mediaId!, altText: a.alt }));
+        create_.mutate({ text, inReplyToTweetId, media });
       }}
     >
       <Avatar src={profile.avatarUrl} name={profile.displayName || profile.handle} />
@@ -95,8 +102,13 @@ export function Composer({
           onChange={(e) => setText(e.target.value)}
           className="field-sizing-content min-h-12 w-full resize-none bg-transparent py-2 text-body-lg placeholder:text-muted-foreground focus-visible:outline-none"
         />
-        {create_.isError && !isEmailNotVerified(create_.error) && <FormError>{errorMessage(create_.error)}</FormError>}
-        <div className="flex items-center justify-end gap-3 border-t pt-2">
+        <AttachmentList attachments={attachments} disabled={create_.isPending} />
+        {attachments.notice && <FormError>{attachments.notice}</FormError>}
+        {attachments.failed && <FormError>有圖片上傳失敗，請移除後再試一次。</FormError>}
+        {create_.isError && !isEmailNotVerified(create_.error) && <FormError>{createErrorMessage(create_.error)}</FormError>}
+        <div className="flex items-center gap-3 border-t pt-2">
+          <AddImagesButton attachments={attachments} disabled={create_.isPending} />
+          <span className="flex-1" />
           {len > 0 && (
             <span className={cn("text-caption tabular-nums", over ? "text-destructive" : "text-muted-foreground")}>
               {MAX_TWEET_LENGTH - len}
@@ -109,6 +121,13 @@ export function Composer({
       </div>
     </form>
   );
+}
+
+function createErrorMessage(err: unknown): string {
+  const e = ConnectError.from(err);
+  // 圖片已用在別的貼文、上傳太久或已被清除
+  if (e.code === Code.FailedPrecondition || e.code === Code.NotFound) return "有圖片已失效，請移除後重新加入。";
+  return errorMessage(e);
 }
 
 function isHomeTimelineKey(key: readonly unknown[]): boolean {

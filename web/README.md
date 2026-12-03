@@ -33,6 +33,12 @@ pnpm dev                     # http://localhost:3000
 `CompleteUpload`（後端裁成正方形 400×400）→ `UserService.SetAvatar`。web 不需要額外設定；本機物件儲存是 workspace compose 的 MinIO（:9000），
 backend 需啟動 `make run-media`。頭像網址由後端的 `MEDIA_PUBLIC_BASE_URL` 決定，目前以 `<img>` 顯示。
 
+### 貼文圖片
+
+發文框可加入最多 4 張圖片（`TWEET_IMAGE`，流程同頭像，選檔後立即上傳，`src/features/media/use-image-upload.ts`），
+全部上傳完成才能發文；有圖片時文字可留空。每張可加替代文字（`alt`，≤ 1000 字）。
+貼文中 1 張依原比例顯示，2–4 張排成 16:9 格子，點圖片以對話框檢視大圖（左右鍵切換）。單則貼文頁的 OG 圖片用貼文的圖片。
+
 ### Google 登入
 
 `GOOGLE_CLIENT_ID`（Web 的 OAuth client ID）在執行期讀取，未設定時不顯示 Google 登入。auth 服務的 `GOOGLE_CLIENT_IDS` 必須包含同一個 ID。

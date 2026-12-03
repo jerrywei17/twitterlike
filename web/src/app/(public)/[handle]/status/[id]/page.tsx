@@ -17,13 +17,23 @@ export async function generateMetadata({ params }: PageProps<"/[handle]/status/[
   if (data?.kind !== "tweet") return { title: "找不到這則貼文" };
   const author = data.authors.find((p) => p.userId === data.tweet.authorId);
   const name = author ? author.displayName || author.handle : "";
-  const cps = Array.from(data.tweet.text);
-  const excerpt = cps.length > EXCERPT_LENGTH ? cps.slice(0, EXCERPT_LENGTH).join("") + "…" : data.tweet.text;
+  const { text, media } = data.tweet;
+  const body = text || (media.length > 0 ? `${media.length} 張圖片` : "");
+  const cps = Array.from(body);
+  const excerpt = cps.length > EXCERPT_LENGTH ? cps.slice(0, EXCERPT_LENGTH).join("") + "…" : body;
   const title = `${name}：「${excerpt}」`;
+  // 分享預覽：有圖片時用貼文的圖片，否則用作者頭像
+  const images =
+    media.length > 0
+      ? media.map((m) => ({ url: m.url, width: m.width, height: m.height, alt: m.altText }))
+      : author?.avatarUrl
+        ? [author.avatarUrl]
+        : undefined;
   return {
     title,
-    description: data.tweet.text,
-    openGraph: { title, description: data.tweet.text, type: "article", images: author?.avatarUrl ? [author.avatarUrl] : undefined },
+    description: body,
+    openGraph: { title, description: body, type: "article", images },
+    twitter: { card: media.length > 0 ? "summary_large_image" : "summary" },
   };
 }
 

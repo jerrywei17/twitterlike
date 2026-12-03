@@ -12,6 +12,7 @@ import { fullTime, shortTime, tweetHref } from "@/features/tweet/format";
 import { useIsDeleted } from "@/features/tweet/deleted";
 import { TweetActions } from "@/features/tweet/tweet-actions";
 import { TweetMenu } from "@/features/tweet/tweet-menu";
+import { TweetMedia } from "@/features/tweet/tweet-media";
 import { TweetText } from "@/features/tweet/tweet-text";
 
 /**
@@ -92,6 +93,7 @@ export function TweetCard({
             </div>
           </header>
           <TweetText text={shown.text} mentions={shown.mentions} />
+          <TweetMedia media={shown.media} />
           <TweetActions tweet={shown} replyHref={href} />
         </div>
       </div>

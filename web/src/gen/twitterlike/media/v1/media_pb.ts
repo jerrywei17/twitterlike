@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file twitterlike/media/v1/media.proto.
  */
 export const file_twitterlike_media_v1_media: GenFile = /*@__PURE__*/
-  fileDesc("CiB0d2l0dGVybGlrZS9tZWRpYS92MS9tZWRpYS5wcm90bxIUdHdpdHRlcmxpa2UubWVkaWEudjEi7gEKBU1lZGlhEhAKCG1lZGlhX2lkGAEgASgDEhAKCG93bmVyX2lkGAIgASgDEjMKB3B1cnBvc2UYAyABKA4yIi50d2l0dGVybGlrZS5tZWRpYS52MS5NZWRpYVB1cnBvc2USLwoFc3RhdGUYBCABKA4yIC50d2l0dGVybGlrZS5tZWRpYS52MS5NZWRpYVN0YXRlEgsKA3VybBgFIAEoCRINCgV3aWR0aBgGIAEoBRIOCgZoZWlnaHQYByABKAUSLwoLY3JlYXRlX3RpbWUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkoKE0NyZWF0ZVVwbG9hZFJlcXVlc3QSMwoHcHVycG9zZRgBIAEoDjIiLnR3aXR0ZXJsaWtlLm1lZGlhLnYxLk1lZGlhUHVycG9zZSKJAgoUQ3JlYXRlVXBsb2FkUmVzcG9uc2USEAoIbWVkaWFfaWQYASABKAMSEgoKdXBsb2FkX3VybBgCIAEoCRJPCgtmb3JtX2ZpZWxkcxgDIAMoCzI6LnR3aXR0ZXJsaWtlLm1lZGlhLnYxLkNyZWF0ZVVwbG9hZFJlc3BvbnNlLkZvcm1GaWVsZHNFbnRyeRIWCg5tYXhfc2l6ZV9ieXRlcxgEIAEoAxIvCgtleHBpcmVfdGltZRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaMQoPRm9ybUZpZWxkc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiKQoVQ29tcGxldGVVcGxvYWRSZXF1ZXN0EhAKCG1lZGlhX2lkGAEgASgDIkQKFkNvbXBsZXRlVXBsb2FkUmVzcG9uc2USKgoFbWVkaWEYASABKAsyGy50d2l0dGVybGlrZS5tZWRpYS52MS5NZWRpYSIjCg9HZXRNZWRpYVJlcXVlc3QSEAoIbWVkaWFfaWQYASABKAMiPgoQR2V0TWVkaWFSZXNwb25zZRIqCgVtZWRpYRgBIAEoCzIbLnR3aXR0ZXJsaWtlLm1lZGlhLnYxLk1lZGlhKkcKDE1lZGlhUHVycG9zZRIdChlNRURJQV9QVVJQT1NFX1VOU1BFQ0lGSUVEEAASGAoUTUVESUFfUFVSUE9TRV9BVkFUQVIQASpZCgpNZWRpYVN0YXRlEhsKF01FRElBX1NUQVRFX1VOU1BFQ0lGSUVEEAASFwoTTUVESUFfU1RBVEVfUEVORElORxABEhUKEU1FRElBX1NUQVRFX1JFQURZEAIywgIKDE1lZGlhU2VydmljZRJlCgxDcmVhdGVVcGxvYWQSKS50d2l0dGVybGlrZS5tZWRpYS52MS5DcmVhdGVVcGxvYWRSZXF1ZXN0GioudHdpdHRlcmxpa2UubWVkaWEudjEuQ3JlYXRlVXBsb2FkUmVzcG9uc2USawoOQ29tcGxldGVVcGxvYWQSKy50d2l0dGVybGlrZS5tZWRpYS52MS5Db21wbGV0ZVVwbG9hZFJlcXVlc3QaLC50d2l0dGVybGlrZS5tZWRpYS52MS5Db21wbGV0ZVVwbG9hZFJlc3BvbnNlEl4KCEdldE1lZGlhEiUudHdpdHRlcmxpa2UubWVkaWEudjEuR2V0TWVkaWFSZXF1ZXN0GiYudHdpdHRlcmxpa2UubWVkaWEudjEuR2V0TWVkaWFSZXNwb25zZSIDkAIBYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("CiB0d2l0dGVybGlrZS9tZWRpYS92MS9tZWRpYS5wcm90bxIUdHdpdHRlcmxpa2UubWVkaWEudjEi7gEKBU1lZGlhEhAKCG1lZGlhX2lkGAEgASgDEhAKCG93bmVyX2lkGAIgASgDEjMKB3B1cnBvc2UYAyABKA4yIi50d2l0dGVybGlrZS5tZWRpYS52MS5NZWRpYVB1cnBvc2USLwoFc3RhdGUYBCABKA4yIC50d2l0dGVybGlrZS5tZWRpYS52MS5NZWRpYVN0YXRlEgsKA3VybBgFIAEoCRINCgV3aWR0aBgGIAEoBRIOCgZoZWlnaHQYByABKAUSLwoLY3JlYXRlX3RpbWUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkoKE0NyZWF0ZVVwbG9hZFJlcXVlc3QSMwoHcHVycG9zZRgBIAEoDjIiLnR3aXR0ZXJsaWtlLm1lZGlhLnYxLk1lZGlhUHVycG9zZSKJAgoUQ3JlYXRlVXBsb2FkUmVzcG9uc2USEAoIbWVkaWFfaWQYASABKAMSEgoKdXBsb2FkX3VybBgCIAEoCRJPCgtmb3JtX2ZpZWxkcxgDIAMoCzI6LnR3aXR0ZXJsaWtlLm1lZGlhLnYxLkNyZWF0ZVVwbG9hZFJlc3BvbnNlLkZvcm1GaWVsZHNFbnRyeRIWCg5tYXhfc2l6ZV9ieXRlcxgEIAEoAxIvCgtleHBpcmVfdGltZRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaMQoPRm9ybUZpZWxkc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiKQoVQ29tcGxldGVVcGxvYWRSZXF1ZXN0EhAKCG1lZGlhX2lkGAEgASgDIkQKFkNvbXBsZXRlVXBsb2FkUmVzcG9uc2USKgoFbWVkaWEYASABKAsyGy50d2l0dGVybGlrZS5tZWRpYS52MS5NZWRpYSIjCg9HZXRNZWRpYVJlcXVlc3QSEAoIbWVkaWFfaWQYASABKAMiPgoQR2V0TWVkaWFSZXNwb25zZRIqCgVtZWRpYRgBIAEoCzIbLnR3aXR0ZXJsaWtlLm1lZGlhLnYxLk1lZGlhIikKFEJhdGNoR2V0TWVkaWFSZXF1ZXN0EhEKCW1lZGlhX2lkcxgBIAMoAyJDChVCYXRjaEdldE1lZGlhUmVzcG9uc2USKgoFbWVkaWEYASADKAsyGy50d2l0dGVybGlrZS5tZWRpYS52MS5NZWRpYSpmCgxNZWRpYVB1cnBvc2USHQoZTUVESUFfUFVSUE9TRV9VTlNQRUNJRklFRBAAEhgKFE1FRElBX1BVUlBPU0VfQVZBVEFSEAESHQoZTUVESUFfUFVSUE9TRV9UV0VFVF9JTUFHRRACKlkKCk1lZGlhU3RhdGUSGwoXTUVESUFfU1RBVEVfVU5TUEVDSUZJRUQQABIXChNNRURJQV9TVEFURV9QRU5ESU5HEAESFQoRTUVESUFfU1RBVEVfUkVBRFkQAjKxAwoMTWVkaWFTZXJ2aWNlEmUKDENyZWF0ZVVwbG9hZBIpLnR3aXR0ZXJsaWtlLm1lZGlhLnYxLkNyZWF0ZVVwbG9hZFJlcXVlc3QaKi50d2l0dGVybGlrZS5tZWRpYS52MS5DcmVhdGVVcGxvYWRSZXNwb25zZRJrCg5Db21wbGV0ZVVwbG9hZBIrLnR3aXR0ZXJsaWtlLm1lZGlhLnYxLkNvbXBsZXRlVXBsb2FkUmVxdWVzdBosLnR3aXR0ZXJsaWtlLm1lZGlhLnYxLkNvbXBsZXRlVXBsb2FkUmVzcG9uc2USXgoIR2V0TWVkaWESJS50d2l0dGVybGlrZS5tZWRpYS52MS5HZXRNZWRpYVJlcXVlc3QaJi50d2l0dGVybGlrZS5tZWRpYS52MS5HZXRNZWRpYVJlc3BvbnNlIgOQAgESbQoNQmF0Y2hHZXRNZWRpYRIqLnR3aXR0ZXJsaWtlLm1lZGlhLnYxLkJhdGNoR2V0TWVkaWFSZXF1ZXN0GisudHdpdHRlcmxpa2UubWVkaWEudjEuQmF0Y2hHZXRNZWRpYVJlc3BvbnNlIgOQAgFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message twitterlike.media.v1.Media
@@ -199,6 +199,42 @@ export const GetMediaResponseSchema: GenMessage<GetMediaResponse> = /*@__PURE__*
   messageDesc(file_twitterlike_media_v1_media, 6);
 
 /**
+ * @generated from message twitterlike.media.v1.BatchGetMediaRequest
+ */
+export type BatchGetMediaRequest = Message<"twitterlike.media.v1.BatchGetMediaRequest"> & {
+  /**
+   * @generated from field: repeated int64 media_ids = 1;
+   */
+  mediaIds: bigint[];
+};
+
+/**
+ * Describes the message twitterlike.media.v1.BatchGetMediaRequest.
+ * Use `create(BatchGetMediaRequestSchema)` to create a new message.
+ */
+export const BatchGetMediaRequestSchema: GenMessage<BatchGetMediaRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_media_v1_media, 7);
+
+/**
+ * @generated from message twitterlike.media.v1.BatchGetMediaResponse
+ */
+export type BatchGetMediaResponse = Message<"twitterlike.media.v1.BatchGetMediaResponse"> & {
+  /**
+   * 依 request 的順序；不存在的略過。
+   *
+   * @generated from field: repeated twitterlike.media.v1.Media media = 1;
+   */
+  media: Media[];
+};
+
+/**
+ * Describes the message twitterlike.media.v1.BatchGetMediaResponse.
+ * Use `create(BatchGetMediaResponseSchema)` to create a new message.
+ */
+export const BatchGetMediaResponseSchema: GenMessage<BatchGetMediaResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_media_v1_media, 8);
+
+/**
  * @generated from enum twitterlike.media.v1.MediaPurpose
  */
 export enum MediaPurpose {
@@ -213,6 +249,13 @@ export enum MediaPurpose {
    * @generated from enum value: MEDIA_PURPOSE_AVATAR = 1;
    */
   AVATAR = 1,
+
+  /**
+   * 貼文圖片：保持比例，長邊超過 2048 時縮小，輸出 JPEG。
+   *
+   * @generated from enum value: MEDIA_PURPOSE_TWEET_IMAGE = 2;
+   */
+  TWEET_IMAGE = 2,
 }
 
 /**
@@ -252,14 +295,15 @@ export const MediaStateSchema: GenEnum<MediaState> = /*@__PURE__*/
   enumDesc(file_twitterlike_media_v1_media, 1);
 
 /**
- * MediaService 處理使用者上傳的媒體（目前只有頭像）。
+ * MediaService 處理使用者上傳的媒體（頭像、貼文圖片）。
  *
  * 上傳流程（檔案不經過 gateway，直接傳到物件儲存）：
  *  1. CreateUpload 取得上傳位址與表單欄位。
  *  2. 以 multipart/form-data POST 到 upload_url：先放 form_fields 的每個欄位，最後放名為 "file" 的檔案。
  *     成功時回 204；檔案超過 max_size_bytes 或位址過期時物件儲存回 4xx。
  *  3. CompleteUpload：服務檢查並處理檔案（解碼、依 EXIF 轉正、置中裁切、縮放、重新編碼並去除 metadata）。
- *  4. 以 media_id 使用媒體，例如 UserService.SetAvatar。
+ *  4. 以 media_id 使用媒體：頭像用 UserService.SetAvatar，貼文圖片放進 TweetService.CreateTweet。
+ *     貼文圖片完成後若 24 小時內沒有用在貼文上，會被刪除。
  *
  * 支援 JPEG、PNG、WebP、GIF（只取第一格）。iOS 的 HEIC 請先在客戶端轉成 JPEG。
  *
@@ -297,6 +341,16 @@ export const MediaService: GenService<{
     methodKind: "unary";
     input: typeof GetMediaRequestSchema;
     output: typeof GetMediaResponseSchema;
+  },
+  /**
+   * 批次取得媒體資訊（內部服務用，不對外開放）。最多 100 個；不存在的略過。
+   *
+   * @generated from rpc twitterlike.media.v1.MediaService.BatchGetMedia
+   */
+  batchGetMedia: {
+    methodKind: "unary";
+    input: typeof BatchGetMediaRequestSchema;
+    output: typeof BatchGetMediaResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_twitterlike_media_v1_media, 0);
