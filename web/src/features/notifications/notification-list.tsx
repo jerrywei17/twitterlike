@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery, useMutation } from "@connectrpc/connect-query";
 import { useQueryClient } from "@tanstack/react-query";
-import { AtSign, Heart, MessageCircle, Repeat2, UserPlus, type LucideIcon } from "lucide-react";
+import { AtSign, Heart, type LucideIcon, MessageCircle, PenLine, Repeat2, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 
@@ -92,6 +92,7 @@ const kinds: Partial<Record<NotificationType, { icon: LucideIcon; color: string;
   [NotificationType.RETWEET]: { icon: Repeat2, color: "text-retweet", text: "轉推了你的貼文" },
   [NotificationType.REPLY]: { icon: MessageCircle, color: "text-primary", text: "回覆了你" },
   [NotificationType.MENTION]: { icon: AtSign, color: "text-primary", text: "提及了你" },
+  [NotificationType.QUOTE]: { icon: PenLine, color: "text-retweet", text: "引用了你的貼文" },
 };
 
 function NotificationItem({ n }: { n: Notification }) {
@@ -100,15 +101,15 @@ function NotificationItem({ n }: { n: Notification }) {
   const kind = kinds[n.type];
   if (!actor || !kind) return null;
 
-  // 回覆與提及：對方的貼文本身就是內容，直接顯示整則貼文。
-  if ((n.type === NotificationType.REPLY || n.type === NotificationType.MENTION) && n.tweet) {
+  // 回覆、提及與引用：對方的貼文本身就是內容，直接顯示整則貼文（引用時含你被引用的貼文）。
+  if ((n.type === NotificationType.REPLY || n.type === NotificationType.MENTION || n.type === NotificationType.QUOTE) && n.tweet) {
     return (
       <div className={cn(!n.read && "bg-muted/40")}>
         <p className="flex items-center gap-1 px-4 pt-3 text-caption text-muted-foreground">
           <kind.icon className={cn("size-icon-sm", kind.color)} aria-hidden />
           {kind.text}
         </p>
-        <TweetCard tweet={n.tweet} author={actor} />
+        <TweetCard tweet={n.tweet} author={actor} quotedAuthor={n.type === NotificationType.QUOTE ? me : undefined} />
       </div>
     );
   }

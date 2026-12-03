@@ -9,6 +9,7 @@ import { useState } from "react";
 
 import { GetHomeTimelineResponseSchema, TimelineItemSchema, type GetHomeTimelineResponse } from "@/gen/twitterlike/timeline/v1/timeline_pb";
 import { TweetService, type Tweet } from "@/gen/twitterlike/tweet/v1/tweet_pb";
+import type { Profile } from "@/gen/twitterlike/user/v1/user_pb";
 import { errorMessage, isEmailNotVerified } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/ui/avatar";
@@ -17,42 +18,53 @@ import { FormError } from "@/components/ui/input";
 import { useCurrentUser } from "@/features/session/current-user";
 import { MAX_TWEET_LENGTH, tweetLength } from "@/features/tweet/format";
 import { AddImagesButton, AttachmentList, useAttachments } from "@/features/tweet/attachments";
+import { QuotedTweet } from "@/features/tweet/quoted-tweet";
 
 /** 首頁的發文框：發文後直接把新貼文放到首頁最上方。 */
 export function HomeComposer() {
-  const { profile } = useCurrentUser();
-  const queryClient = useQueryClient();
-  return (
-    <Composer
-      onPosted={(tweet) => {
-        // 自己的貼文經 fan-out 非同步寫入首頁，先直接放到首頁最上方。
-        queryClient.setQueriesData<InfiniteData<GetHomeTimelineResponse>>({ predicate: (q) => isHomeTimelineKey(q.queryKey) }, (data) => {
-          if (!data?.pages[0]) return data;
-          const item = create(TimelineItemSchema, { tweet, author: profile });
-          const first = create(GetHomeTimelineResponseSchema, { ...data.pages[0], items: [item, ...data.pages[0].items] });
-          return { ...data, pages: [first, ...data.pages.slice(1)] };
-        });
-      }}
-    />
-  );
+  return <Composer onPosted={useAddToHome()} />;
 }
 
 /**
- * 發文框。給 inReplyToTweetId 時是回覆。
+ * 自己的貼文經 fan-out 非同步寫入首頁；發文後先直接放到（已載入的）首頁最上方。
+ * @param quotedAuthor 引用時被引用貼文的作者
+ */
+export function useAddToHome() {
+  const { profile } = useCurrentUser();
+  const queryClient = useQueryClient();
+  return (tweet: Tweet, quotedAuthor?: Profile) =>
+    queryClient.setQueriesData<InfiniteData<GetHomeTimelineResponse>>({ predicate: (q) => isHomeTimelineKey(q.queryKey) }, (data) => {
+      if (!data?.pages[0]) return data;
+      const item = create(TimelineItemSchema, { tweet, author: profile, quotedTweetAuthor: quotedAuthor });
+      const first = create(GetHomeTimelineResponseSchema, { ...data.pages[0], items: [item, ...data.pages[0].items] });
+      return { ...data, pages: [first, ...data.pages.slice(1)] };
+    });
+}
+
+/**
+ * 發文框。給 inReplyToTweetId 時是回覆，給 quoteTweet 時是引用（下方顯示被引用的貼文）。
  * 需在 <CurrentUserProvider> 內且已登入。
  */
 export function Composer({
   inReplyToTweetId = 0n,
+  quoteTweet,
+  quoteAuthor,
   placeholder = "有什麼新鮮事？",
   submitLabel = "發佈",
   onPosted,
   textareaId,
+  autoFocus,
+  className,
 }: {
   textareaId?: string;
   inReplyToTweetId?: bigint;
+  quoteTweet?: Tweet;
+  quoteAuthor?: Profile;
   placeholder?: string;
   submitLabel?: string;
   onPosted?: (tweet: Tweet) => void;
+  autoFocus?: boolean;
+  className?: string;
 }) {
   const { profile, account } = useCurrentUser();
   const [text, setText] = useState("");
@@ -73,7 +85,7 @@ export function Composer({
   if (!account.emailVerified) {
     return (
       <div className="border-b px-4 py-3 text-body-sm text-muted-foreground">
-        驗證 email 後就可以{inReplyToTweetId ? "回覆" : "發文"}。
+        驗證 email 後就可以{inReplyToTweetId ? "回覆" : quoteTweet ? "引用" : "發文"}。
         <Link href="/verify-email" className="ml-1 text-link hover:underline">
           前往驗證
         </Link>
@@ -83,29 +95,35 @@ export function Composer({
 
   return (
     <form
-      className="flex gap-3 border-b px-4 py-3"
+      className={cn("flex gap-3 border-b px-4 py-3", className)}
       onSubmit={(e) => {
         e.preventDefault();
         if (!canPost) return;
         const media = attachments.items.map((a) => ({ mediaId: a.mediaId!, altText: a.alt }));
-        create_.mutate({ text, inReplyToTweetId, media });
+        create_.mutate({ text, inReplyToTweetId, media, quoteTweetId: quoteTweet?.id ?? 0n });
       }}
     >
       <Avatar src={profile.avatarUrl} name={profile.displayName || profile.handle} />
       <div className="flex flex-1 flex-col gap-2">
         <textarea
           id={textareaId}
-          aria-label={inReplyToTweetId ? "回覆內容" : "貼文內容"}
+          aria-label={inReplyToTweetId ? "回覆內容" : quoteTweet ? "引用內容" : "貼文內容"}
           placeholder={placeholder}
+          autoFocus={autoFocus}
           rows={2}
           value={text}
           onChange={(e) => setText(e.target.value)}
           className="field-sizing-content min-h-12 w-full resize-none bg-transparent py-2 text-body-lg placeholder:text-muted-foreground focus-visible:outline-none"
         />
         <AttachmentList attachments={attachments} disabled={create_.isPending} />
+        {quoteTweet && <QuotedTweet tweet={quoteTweet} author={quoteAuthor} static className="mt-0" />}
         {attachments.notice && <FormError>{attachments.notice}</FormError>}
         {attachments.failed && <FormError>有圖片上傳失敗，請移除後再試一次。</FormError>}
-        {create_.isError && !isEmailNotVerified(create_.error) && <FormError>{createErrorMessage(create_.error)}</FormError>}
+        {create_.isError && !isEmailNotVerified(create_.error) && (
+          <FormError>
+            {createErrorMessage(create_.error, { target: inReplyToTweetId !== 0n || !!quoteTweet, hasMedia: attachments.items.length > 0 })}
+          </FormError>
+        )}
         <div className="flex items-center gap-3 border-t pt-2">
           <AddImagesButton attachments={attachments} disabled={create_.isPending} />
           <span className="flex-1" />
@@ -123,10 +141,16 @@ export function Composer({
   );
 }
 
-function createErrorMessage(err: unknown): string {
+/** @param ctx target：正在回覆或引用貼文；hasMedia：有附加圖片 */
+function createErrorMessage(err: unknown, ctx: { target: boolean; hasMedia: boolean }): string {
   const e = ConnectError.from(err);
+  if (e.code === Code.PermissionDenied) return "你無法回覆或引用這則貼文。";
   // 圖片已用在別的貼文、上傳太久或已被清除
-  if (e.code === Code.FailedPrecondition || e.code === Code.NotFound) return "有圖片已失效，請移除後重新加入。";
+  if (e.code === Code.FailedPrecondition) return "有圖片已失效，請移除後重新加入。";
+  if (e.code === Code.NotFound) {
+    if (!ctx.target) return "有圖片已失效，請移除後重新加入。";
+    return ctx.hasMedia ? "有圖片已失效，或這則貼文已刪除。" : "這則貼文已刪除。";
+  }
   return errorMessage(e);
 }
 

@@ -13,6 +13,7 @@ import { useIsDeleted } from "@/features/tweet/deleted";
 import { TweetActions } from "@/features/tweet/tweet-actions";
 import { TweetMenu } from "@/features/tweet/tweet-menu";
 import { TweetMedia } from "@/features/tweet/tweet-media";
+import { QuotedTweet } from "@/features/tweet/quoted-tweet";
 import { TweetText } from "@/features/tweet/tweet-text";
 
 /**
@@ -20,17 +21,20 @@ import { TweetText } from "@/features/tweet/tweet-text";
  * 點空白處進入單則貼文頁；時間是同一個連結（給鍵盤與螢幕閱讀器用）。
  * @param author tweet 本身的作者（轉推時為轉推者）
  * @param originalAuthor 轉推時原文的作者
+ * @param quotedAuthor 呈現的貼文引用了別則貼文時，被引用貼文的作者（不給時自行查詢）
  * @param thread 討論串中還有下一則：頭像下方畫一條連接線，且不畫分隔線
  */
 export function TweetCard({
   tweet,
   author,
   originalAuthor,
+  quotedAuthor,
   thread = false,
 }: {
   tweet: Tweet;
   author?: Profile;
   originalAuthor?: Profile;
+  quotedAuthor?: Profile;
   thread?: boolean;
 }) {
   const router = useRouter();
@@ -94,7 +98,8 @@ export function TweetCard({
           </header>
           <TweetText text={shown.text} mentions={shown.mentions} hashtags={shown.hashtags} />
           <TweetMedia media={shown.media} />
-          <TweetActions tweet={shown} replyHref={href} />
+          {shown.quotedTweetId !== 0n && <QuotedTweet tweet={shown.quotedTweet} author={quotedAuthor} />}
+          <TweetActions tweet={shown} author={shownAuthor} replyHref={href} />
         </div>
       </div>
     </article>

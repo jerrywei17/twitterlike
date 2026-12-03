@@ -1,7 +1,7 @@
 "use client";
 
 import { MoreHorizontal, type LucideIcon } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 
@@ -14,19 +14,24 @@ export type MenuItem = {
 };
 
 /**
- * 「更多」（⋯）下拉選單。點選項目、點外面或按 Esc 會關閉。
+ * 下拉選單，預設是「更多」（⋯）按鈕；children 可換掉按鈕內容。點選項目、點外面或按 Esc 會關閉。
  * 點擊不往外傳，避免觸發外層（例如貼文卡片）的點擊。items 在打開時才計算（例如需要查詢關係狀態時）。
+ * @param align 選單與按鈕的哪一側對齊
  */
 export function MoreMenu({
   label = "更多",
   items,
   onOpenChange,
   className,
+  align = "end",
+  children,
 }: {
   label?: string;
   items: MenuItem[] | null;
   onOpenChange?: (open: boolean) => void;
   className?: string;
+  align?: "start" | "end";
+  children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const toggle = (v: boolean) => {
@@ -52,14 +57,17 @@ export function MoreMenu({
         onClick={() => toggle(!open)}
         className={cn("rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-primary", className)}
       >
-        <MoreHorizontal className="size-icon-md" aria-hidden />
+        {children ?? <MoreHorizontal className="size-icon-md" aria-hidden />}
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-20" onClick={() => toggle(false)} aria-hidden />
           <div
             role="menu"
-            className="absolute top-full right-0 z-30 mt-1 w-max min-w-48 max-w-[min(20rem,calc(100vw-2rem))] rounded-lg border bg-background p-1 shadow-popover"
+            className={cn(
+              "absolute top-full z-30 mt-1 w-max min-w-48 max-w-[min(20rem,calc(100vw-2rem))] rounded-lg border bg-background p-1 shadow-popover",
+              align === "end" ? "right-0" : "left-0",
+            )}
           >
             {items === null ? (
               <p className="px-3 py-2 text-body-sm text-muted-foreground" aria-busy>

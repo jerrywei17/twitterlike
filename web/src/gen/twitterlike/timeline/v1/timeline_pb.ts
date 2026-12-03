@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file twitterlike/timeline/v1/timeline.proto.
  */
 export const file_twitterlike_timeline_v1_timeline: GenFile = /*@__PURE__*/
-  fileDesc("CiZ0d2l0dGVybGlrZS90aW1lbGluZS92MS90aW1lbGluZS5wcm90bxIXdHdpdHRlcmxpa2UudGltZWxpbmUudjEiPwoWR2V0SG9tZVRpbWVsaW5lUmVxdWVzdBIRCglwYWdlX3NpemUYASABKAUSEgoKcGFnZV90b2tlbhgCIAEoCSJoChdHZXRIb21lVGltZWxpbmVSZXNwb25zZRI0CgVpdGVtcxgBIAMoCzIlLnR3aXR0ZXJsaWtlLnRpbWVsaW5lLnYxLlRpbWVsaW5lSXRlbRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkipgEKDFRpbWVsaW5lSXRlbRIqCgV0d2VldBgBIAEoCzIbLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlR3ZWV0EiwKBmF1dGhvchgCIAEoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZRI8ChZyZXR3ZWV0ZWRfdHdlZXRfYXV0aG9yGAMgASgLMhwudHdpdHRlcmxpa2UudXNlci52MS5Qcm9maWxlMowBCg9UaW1lbGluZVNlcnZpY2USeQoPR2V0SG9tZVRpbWVsaW5lEi8udHdpdHRlcmxpa2UudGltZWxpbmUudjEuR2V0SG9tZVRpbWVsaW5lUmVxdWVzdBowLnR3aXR0ZXJsaWtlLnRpbWVsaW5lLnYxLkdldEhvbWVUaW1lbGluZVJlc3BvbnNlIgOQAgFiBnByb3RvMw", [file_twitterlike_tweet_v1_tweet, file_twitterlike_user_v1_user]);
+  fileDesc("CiZ0d2l0dGVybGlrZS90aW1lbGluZS92MS90aW1lbGluZS5wcm90bxIXdHdpdHRlcmxpa2UudGltZWxpbmUudjEiPwoWR2V0SG9tZVRpbWVsaW5lUmVxdWVzdBIRCglwYWdlX3NpemUYASABKAUSEgoKcGFnZV90b2tlbhgCIAEoCSJoChdHZXRIb21lVGltZWxpbmVSZXNwb25zZRI0CgVpdGVtcxgBIAMoCzIlLnR3aXR0ZXJsaWtlLnRpbWVsaW5lLnYxLlRpbWVsaW5lSXRlbRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAki4QEKDFRpbWVsaW5lSXRlbRIqCgV0d2VldBgBIAEoCzIbLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlR3ZWV0EiwKBmF1dGhvchgCIAEoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZRI8ChZyZXR3ZWV0ZWRfdHdlZXRfYXV0aG9yGAMgASgLMhwudHdpdHRlcmxpa2UudXNlci52MS5Qcm9maWxlEjkKE3F1b3RlZF90d2VldF9hdXRob3IYBCABKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUyjAEKD1RpbWVsaW5lU2VydmljZRJ5Cg9HZXRIb21lVGltZWxpbmUSLy50d2l0dGVybGlrZS50aW1lbGluZS52MS5HZXRIb21lVGltZWxpbmVSZXF1ZXN0GjAudHdpdHRlcmxpa2UudGltZWxpbmUudjEuR2V0SG9tZVRpbWVsaW5lUmVzcG9uc2UiA5ACAWIGcHJvdG8z", [file_twitterlike_tweet_v1_tweet, file_twitterlike_user_v1_user]);
 
 /**
  * @generated from message twitterlike.timeline.v1.GetHomeTimelineRequest
@@ -90,6 +90,13 @@ export type TimelineItem = Message<"twitterlike.timeline.v1.TimelineItem"> & {
    * @generated from field: twitterlike.user.v1.Profile retweeted_tweet_author = 3;
    */
   retweetedTweetAuthor?: Profile | undefined;
+
+  /**
+   * 呈現的貼文（轉推時為原文）引用了別的貼文時，被引用貼文的作者；quoted_tweet 為空時也為空。
+   *
+   * @generated from field: twitterlike.user.v1.Profile quoted_tweet_author = 4;
+   */
+  quotedTweetAuthor?: Profile | undefined;
 };
 
 /**

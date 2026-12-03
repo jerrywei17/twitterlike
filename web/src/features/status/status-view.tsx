@@ -23,6 +23,7 @@ import { TweetActions } from "@/features/tweet/tweet-actions";
 import { TweetMenu } from "@/features/tweet/tweet-menu";
 import { TweetCard, TweetSkeleton } from "@/features/tweet/tweet-card";
 import { TweetMedia } from "@/features/tweet/tweet-media";
+import { QuotedTweet } from "@/features/tweet/quoted-tweet";
 import { TweetText } from "@/features/tweet/tweet-text";
 import { useAuthors } from "@/features/tweet/use-authors";
 
@@ -116,6 +117,7 @@ function TweetDetail({ tweet, author, onReply }: { tweet: Tweet; author: Profile
   const base = tweetHref(author.handle, tweet.id);
   const stats = [
     { n: tweet.retweetCount, label: "轉推", href: `${base}/retweets` },
+    { n: tweet.quoteCount, label: "引用", href: `${base}/quotes` },
     { n: tweet.likeCount, label: "喜歡", href: `${base}/likes` },
   ].filter((s) => s.n > 0n);
   return (
@@ -136,6 +138,7 @@ function TweetDetail({ tweet, author, onReply }: { tweet: Tweet; author: Profile
       </div>
       <TweetText text={tweet.text} mentions={tweet.mentions} hashtags={tweet.hashtags} className="mt-3 text-body-lg" />
       <TweetMedia media={tweet.media} />
+      {tweet.quotedTweetId !== 0n && <QuotedTweet tweet={tweet.quotedTweet} />}
       <p className="mt-3 text-body text-muted-foreground">
         <time>{fullTime(tweet.createTime)}</time>
       </p>
@@ -149,7 +152,7 @@ function TweetDetail({ tweet, author, onReply }: { tweet: Tweet; author: Profile
         </p>
       )}
       <div className="border-t py-1">
-        <TweetActions tweet={tweet} onReply={onReply} />
+        <TweetActions tweet={tweet} author={author} onReply={onReply} />
       </div>
     </article>
   );

@@ -40,7 +40,13 @@ export function HomeTimeline() {
   return (
     <div>
       {items.map((it) => (
-        <TweetCard key={String(it.tweet?.id)} tweet={it.tweet!} author={it.author} originalAuthor={it.retweetedTweetAuthor} />
+        <TweetCard
+          key={String(it.tweet?.id)}
+          tweet={it.tweet!}
+          author={it.author}
+          originalAuthor={it.retweetedTweetAuthor}
+          quotedAuthor={it.quotedTweetAuthor}
+        />
       ))}
       {q.isFetchingNextPage && <Skeletons count={2} />}
       <LoadMore onVisible={() => void q.fetchNextPage()} disabled={!q.hasNextPage || q.isFetchingNextPage} />

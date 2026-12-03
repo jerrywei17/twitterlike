@@ -47,6 +47,12 @@ backend 需啟動 `make run-media`。頭像網址由後端的 `MEDIA_PUBLIC_BASE
 還沒輸入時顯示最近 24 小時的熱門標籤（`TweetService.ListTrendingHashtags`，後端快取約 1 分鐘）。
 貼文中的 #標籤（`Tweet.hashtags`）連到 `/search?q=%23標籤`，後端以標籤完全相符搜尋（不分大小寫）。
 
+### 引用轉推
+
+轉推按鈕是選單：「轉推／取消轉推」與「引用」。引用在對話框中的發文框撰寫（`CreateTweet` 帶 `quote_tweet_id`），
+發佈後在對話框中提供「查看」連結，在首頁時也直接放到最上方。貼文中嵌入被引用的貼文（`src/features/tweet/quoted-tweet.tsx`），
+原文已刪除或有封鎖關係時顯示「無法顯示這則貼文」。單則貼文頁顯示引用數，連到 `/…/status/[id]/quotes`（與喜歡、轉推同一組分頁）。
+
 ### Google 登入
 
 `GOOGLE_CLIENT_ID`（Web 的 OAuth client ID）在執行期讀取，未設定時不顯示 Google 登入。auth 服務的 `GOOGLE_CLIENT_IDS` 必須包含同一個 ID。
