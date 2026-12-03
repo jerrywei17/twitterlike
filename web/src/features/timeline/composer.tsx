@@ -154,7 +154,7 @@ function createErrorMessage(err: unknown, ctx: { target: boolean; hasMedia: bool
   return errorMessage(e);
 }
 
-function isHomeTimelineKey(key: readonly unknown[]): boolean {
+export function isHomeTimelineKey(key: readonly unknown[]): boolean {
   const k = key[1] as { serviceName?: string; methodName?: string; cardinality?: string } | undefined;
   return key[0] === "connect-query" && k?.methodName === "GetHomeTimeline" && k.cardinality === "infinite";
 }

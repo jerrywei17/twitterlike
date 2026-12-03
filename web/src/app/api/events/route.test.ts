@@ -1,0 +1,118 @@
+import { Code, ConnectError } from "@connectrpc/connect";
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { fakeJwt } from "../../../../test/jwt";
+
+const refreshTokens = vi.fn();
+vi.mock("@/lib/session/refresh", () => ({ refreshTokens: (...a: unknown[]) => refreshTokens(...a) }));
+
+type Stream = (input: unknown, opts: { signal: AbortSignal }) => AsyncIterable<unknown>;
+const streams: { unread: Stream; home: Stream } = { unread: () => (async function* () {})(), home: () => (async function* () {})() };
+const calls: { method: string; input: unknown; token?: string }[] = [];
+vi.mock("@/lib/api/server", () => ({
+  serverClient: (_svc: unknown, opts: { accessToken?: string }) => ({
+    watchUnreadNotificationCount: (input: unknown, o: { signal: AbortSignal }) => {
+      calls.push({ method: "unread", input, token: opts.accessToken });
+      return streams.unread(input, o);
+    },
+    watchHomeTimeline: (input: unknown, o: { signal: AbortSignal }) => {
+      calls.push({ method: "home", input, token: opts.accessToken });
+      return streams.home(input, o);
+    },
+  }),
+}));
+
+const { GET } = await import("@/app/api/events/route");
+
+const TOKEN = fakeJwt(10 * 60_000);
+
+function get(query = "", init: { site?: string | null; cookie?: string | null } = {}) {
+  const headers = new Headers({ host: "localhost:3000" });
+  if (init.site !== null) headers.set("sec-fetch-site", init.site ?? "same-origin");
+  if (init.cookie !== null) headers.set("cookie", init.cookie ?? `at=${TOKEN}; rt=refresh`);
+  return GET(new NextRequest(`http://localhost:3000/api/events${query}`, { headers }));
+}
+
+async function readAll(res: Response) {
+  return await new Response(res.body).text();
+}
+
+beforeEach(() => {
+  calls.length = 0;
+  refreshTokens.mockReset();
+  streams.unread = () =>
+    (async function* () {
+      yield { count: 3n };
+      yield { count: 4n };
+    })();
+  streams.home = () =>
+    (async function* () {
+      yield { newItemCount: 2 };
+    })();
+});
+
+describe("請求檢查", () => {
+  it("跨站：403", async () => {
+    expect((await get("", { site: "cross-site" })).status).toBe(403);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("沒有 Sec-Fetch-Site 也沒有同源 Origin：403", async () => {
+    expect((await get("", { site: null })).status).toBe(403);
+  });
+
+  it("home_since 不是數字：400", async () => {
+    expect((await get("?home_since=abc")).status).toBe(400);
+  });
+
+  it("未登入：401，不呼叫後端", async () => {
+    expect((await get("", { cookie: null })).status).toBe(401);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("後端回 unauthenticated：401", async () => {
+    streams.unread = () =>
+      (async function* () {
+        yield* [];
+        throw new ConnectError("expired", Code.Unauthenticated);
+      })();
+    expect((await get()).status).toBe(401);
+  });
+
+  it("後端無法使用：503", async () => {
+    streams.unread = () =>
+      (async function* () {
+        yield* [];
+        throw new ConnectError("down", Code.Unavailable);
+      })();
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    expect((await get()).status).toBe(503);
+  });
+});
+
+describe("串流", () => {
+  it("轉成 SSE：未讀數；上游結束時結束回應", async () => {
+    const res = await get();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toMatch(/^text\/event-stream/);
+    const text = await readAll(res);
+    expect(text).toContain("retry: 1000\n\n");
+    expect(text).toContain('event: unread\ndata: {"count":3}\n\n');
+    expect(text).toContain('event: unread\ndata: {"count":4}\n\n');
+    expect(text).not.toContain("event: home");
+    expect(calls).toEqual([{ method: "unread", input: {}, token: TOKEN }]);
+  });
+
+  it("有 home_since 時也轉發首頁新貼文數", async () => {
+    // 未讀串流保持開啟，首頁串流結束時整個回應結束
+    streams.unread = (_i, o) =>
+      (async function* () {
+        yield { count: 0n };
+        await new Promise((resolve) => o.signal.addEventListener("abort", resolve));
+      })();
+    const text = await readAll(await get("?home_since=123456789012345678"));
+    expect(text).toContain('event: home\ndata: {"newItemCount":2}\n\n');
+    expect(calls[1]).toEqual({ method: "home", input: { sinceTweetId: 123456789012345678n }, token: TOKEN });
+  });
+});

@@ -2,8 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { AuthService } from "@/gen/twitterlike/auth/v1/auth_pb";
 import { gatewayUrl } from "@/lib/env";
-import { ACCESS_COOKIE, REFRESH_COOKIE, clearTokens, needsRefresh, writeTokens } from "@/lib/session/cookies";
-import { refreshTokens } from "@/lib/session/refresh";
+import { forwardSession, isSameOrigin } from "@/lib/session/request";
 
 // 瀏覽器的 Connect 請求經由這裡轉發到 gateway：cookie 中的 access token 轉成 Authorization，必要時先續期。
 // 哪些 RPC 可以對外、需要什麼權限由 gateway 的 policy 決定；這裡只額外擋下會收發 token 的 auth RPC。
@@ -48,28 +47,9 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/connect/[..
   const body = await req.arrayBuffer();
   if (body.byteLength > MAX_BODY_BYTES) return connectError(413, "resource_exhausted", "request too large");
 
-  const forwardedFor = forwardedChain(req);
-  let accessToken = req.cookies.get(ACCESS_COOKIE)?.value;
-  const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value;
-  let cookieUpdate: ((res: NextResponse) => void) | undefined;
-
-  if (refreshToken && needsRefresh(accessToken)) {
-    try {
-      const tokens = await refreshTokens(refreshToken, forwardedFor);
-      if (tokens) {
-        accessToken = tokens.accessToken;
-        cookieUpdate = (res) => writeTokens(res.cookies, tokens);
-      } else {
-        // refresh token 已失效：視為登出，以匿名身分繼續（公開資料照常可讀，需登入的 RPC 會回 unauthenticated）。
-        accessToken = undefined;
-        cookieUpdate = (res) => clearTokens(res.cookies);
-      }
-    } catch {
-      return connectError(503, "unavailable", "session refresh failed");
-    }
-  } else if (!refreshToken && accessToken && needsRefresh(accessToken)) {
-    accessToken = undefined;
-  }
+  const session = await forwardSession(req);
+  if (!session) return connectError(503, "unavailable", "session refresh failed");
+  const { accessToken, forwardedFor } = session;
 
   const headers = new Headers();
   for (const h of REQUEST_HEADERS) {
@@ -100,31 +80,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/connect/[..
     if (v) resHeaders.set(h, v);
   }
   const res = new NextResponse(upstream.body, { status: upstream.status, headers: resHeaders });
-  cookieUpdate?.(res);
+  session.applyCookies?.(res);
   return res;
-}
-
-/**
- * 請求的 Origin 是否就是瀏覽器連到的這個網站。
- * 不能用 req.nextUrl.origin：容器中（standalone、HOSTNAME=0.0.0.0）它是監聽位址 http://0.0.0.0:3000，不是使用者看到的網址。
- * 改以 Host（經 ingress 時為 X-Forwarded-Host）比對。跨站頁面無法在請求中自訂這些 header（需要 CORS preflight，這裡不允許）。
- */
-function isSameOrigin(req: NextRequest): boolean {
-  const origin = req.headers.get("origin");
-  if (!origin) return false;
-  let originHost: string;
-  try {
-    originHost = new URL(origin).host;
-  } catch {
-    return false;
-  }
-  const host = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || req.headers.get("host");
-  return !!host && originHost === host;
-}
-
-/** 使用者的來源 IP 鏈：沿用前面代理（LB / ingress）給的 X-Forwarded-For。gateway 依 TrustedProxyHops 取出使用者 IP。 */
-function forwardedChain(req: NextRequest): string | null {
-  return req.headers.get("x-forwarded-for");
 }
 
 function connectError(status: number, code: string, message: string) {

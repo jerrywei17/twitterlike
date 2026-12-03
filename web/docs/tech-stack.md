@@ -50,6 +50,7 @@
 瀏覽器 ──(same-origin, httpOnly cookie)──► Next.js (web BFF) ──(Bearer, cluster 內部位址)──► gateway ──► 各服務
   │  Client Component                       │ RSC：只有公開頁 SSR（以匿名身分呼叫，不帶使用者 token）
   │  connect-web transport                  │ /api/connect/*：Connect 轉發（cookie → Authorization）、token 續期
+  │  EventSource → /api/events               │ /api/events：後端串流 RPC → Server-Sent Events（即時更新）
   │  → /api/connect/*                        │ Server Action：登入、登出、註冊等會收發 token 的操作
   └──────────────────────────────────────────┘ proxy.ts（原 middleware）：需登入頁面沒有 session cookie 時導向登入
 ```
@@ -66,6 +67,13 @@
   - **拒絕會收發 token 的 auth RPC**（`Register`、`Login`、`RefreshToken`、`Logout`、`SignInWithGoogle`、`LinkGoogle`、`VerifyEmail`、`DeleteAccount`），
     否則 token 會出現在瀏覽器 JS 拿得到的回應裡；這些只能走 Server Action。
   - 除此之外**不在 web 維護 RPC 開放清單**：哪些 RPC 能對外、需什麼權限，一律由 gateway 的 policy 決定（單一事實來源）。
+- **即時更新（SSE）**：`app/api/events/route.ts`（`GET`）以使用者身分呼叫後端的串流 RPC（`WatchUnreadNotificationCount`；
+  帶 `home_since` 時加上 `WatchHomeTimeline`），轉成 `text/event-stream`（`event: unread`、`event: home`），每 20 秒送註解心跳。
+  - CSRF：EventSource 的同源 GET 不一定帶 `Origin`，以 `Sec-Fetch-Site: same-origin` 判斷。未登入回 401；第一則訊息前上游失敗時回 401／503（瀏覽器不會快速重連）。
+  - 後端約 4 分鐘後正常結束串流，回應隨之結束，EventSource 自動重連（`retry: 1000`），重連時順便續期 access token。
+  - 瀏覽器端 `features/realtime/realtime.ts`：每個分頁一條 EventSource，由需要的元件共用；連不上時（401／503）退回輪詢，並以 5–60 秒退避重試。
+  - 未讀數：連線中用串流的值，否則每分鐘輪詢。首頁：「顯示 N 則新貼文」按鈕，點了回到頂端並從第一頁重新載入；目前最新一則改變時以新的 `home_since` 重新連線。
+  - 限制：開發環境（HTTP/1.1）每個網域最多 6 條連線，每個分頁佔一條；開很多分頁時會卡住其他請求。正式環境經 HTTP/2 不受此限。
 - 三條路徑都用同一份 codegen 產物。
 
 ### 3.2 Session 與 token
@@ -187,7 +195,6 @@ web/
 - **後端尚未打任何 `contracts/vX.Y.Z` tag**：web 開工前需先發 `contracts/v0.1.0` 與對應 Release asset；在那之前可暫時指向 backend 的 commit。
 - Refresh token 並行續期：是否請後端加入數秒的寬限期（短時間內重用剛輪替的舊 token 回傳同一組新 token），徹底避免多副本下的誤登出。
 - 前端錯誤回報（Sentry 或自架）與 Web Vitals 收集。
-- 通知是否改為推送（SSE / WebSocket）：需後端提供串流 RPC，目前先輪詢。
 - 搜尋：後端尚未實作，介面待 contract 確定後再設計。貼文附圖待後端 media 支援（目前只有頭像，見 README「頭像上傳」）。
 - 頭像改用 `next/image`：待正式環境的媒體 CDN 網域確定後設定 `remotePatterns`（目前頭像來源有 Google 與本機 MinIO，先用 `<img>`）。
 - 無障礙標準（目標 WCAG 2.2 AA）的驗收方式（色彩對比已由 design-tokens build 檢查，其餘如鍵盤操作、螢幕閱讀器待定）。

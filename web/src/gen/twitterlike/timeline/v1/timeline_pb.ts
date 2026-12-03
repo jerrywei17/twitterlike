@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file twitterlike/timeline/v1/timeline.proto.
  */
 export const file_twitterlike_timeline_v1_timeline: GenFile = /*@__PURE__*/
-  fileDesc("CiZ0d2l0dGVybGlrZS90aW1lbGluZS92MS90aW1lbGluZS5wcm90bxIXdHdpdHRlcmxpa2UudGltZWxpbmUudjEiPwoWR2V0SG9tZVRpbWVsaW5lUmVxdWVzdBIRCglwYWdlX3NpemUYASABKAUSEgoKcGFnZV90b2tlbhgCIAEoCSJoChdHZXRIb21lVGltZWxpbmVSZXNwb25zZRI0CgVpdGVtcxgBIAMoCzIlLnR3aXR0ZXJsaWtlLnRpbWVsaW5lLnYxLlRpbWVsaW5lSXRlbRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAki4QEKDFRpbWVsaW5lSXRlbRIqCgV0d2VldBgBIAEoCzIbLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlR3ZWV0EiwKBmF1dGhvchgCIAEoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZRI8ChZyZXR3ZWV0ZWRfdHdlZXRfYXV0aG9yGAMgASgLMhwudHdpdHRlcmxpa2UudXNlci52MS5Qcm9maWxlEjkKE3F1b3RlZF90d2VldF9hdXRob3IYBCABKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUyjAEKD1RpbWVsaW5lU2VydmljZRJ5Cg9HZXRIb21lVGltZWxpbmUSLy50d2l0dGVybGlrZS50aW1lbGluZS52MS5HZXRIb21lVGltZWxpbmVSZXF1ZXN0GjAudHdpdHRlcmxpa2UudGltZWxpbmUudjEuR2V0SG9tZVRpbWVsaW5lUmVzcG9uc2UiA5ACAWIGcHJvdG8z", [file_twitterlike_tweet_v1_tweet, file_twitterlike_user_v1_user]);
+  fileDesc("CiZ0d2l0dGVybGlrZS90aW1lbGluZS92MS90aW1lbGluZS5wcm90bxIXdHdpdHRlcmxpa2UudGltZWxpbmUudjEiPwoWR2V0SG9tZVRpbWVsaW5lUmVxdWVzdBIRCglwYWdlX3NpemUYASABKAUSEgoKcGFnZV90b2tlbhgCIAEoCSJoChdHZXRIb21lVGltZWxpbmVSZXNwb25zZRI0CgVpdGVtcxgBIAMoCzIlLnR3aXR0ZXJsaWtlLnRpbWVsaW5lLnYxLlRpbWVsaW5lSXRlbRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAki4QEKDFRpbWVsaW5lSXRlbRIqCgV0d2VldBgBIAEoCzIbLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlR3ZWV0EiwKBmF1dGhvchgCIAEoCzIcLnR3aXR0ZXJsaWtlLnVzZXIudjEuUHJvZmlsZRI8ChZyZXR3ZWV0ZWRfdHdlZXRfYXV0aG9yGAMgASgLMhwudHdpdHRlcmxpa2UudXNlci52MS5Qcm9maWxlEjkKE3F1b3RlZF90d2VldF9hdXRob3IYBCABKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUiMgoYV2F0Y2hIb21lVGltZWxpbmVSZXF1ZXN0EhYKDnNpbmNlX3R3ZWV0X2lkGAEgASgDIjMKGVdhdGNoSG9tZVRpbWVsaW5lUmVzcG9uc2USFgoObmV3X2l0ZW1fY291bnQYASABKAUykAIKD1RpbWVsaW5lU2VydmljZRJ5Cg9HZXRIb21lVGltZWxpbmUSLy50d2l0dGVybGlrZS50aW1lbGluZS52MS5HZXRIb21lVGltZWxpbmVSZXF1ZXN0GjAudHdpdHRlcmxpa2UudGltZWxpbmUudjEuR2V0SG9tZVRpbWVsaW5lUmVzcG9uc2UiA5ACARKBAQoRV2F0Y2hIb21lVGltZWxpbmUSMS50d2l0dGVybGlrZS50aW1lbGluZS52MS5XYXRjaEhvbWVUaW1lbGluZVJlcXVlc3QaMi50d2l0dGVybGlrZS50aW1lbGluZS52MS5XYXRjaEhvbWVUaW1lbGluZVJlc3BvbnNlIgOQAgEwAWIGcHJvdG8z", [file_twitterlike_tweet_v1_tweet, file_twitterlike_user_v1_user]);
 
 /**
  * @generated from message twitterlike.timeline.v1.GetHomeTimelineRequest
@@ -107,6 +107,44 @@ export const TimelineItemSchema: GenMessage<TimelineItem> = /*@__PURE__*/
   messageDesc(file_twitterlike_timeline_v1_timeline, 2);
 
 /**
+ * @generated from message twitterlike.timeline.v1.WatchHomeTimelineRequest
+ */
+export type WatchHomeTimelineRequest = Message<"twitterlike.timeline.v1.WatchHomeTimelineRequest"> & {
+  /**
+   * 客戶端目前顯示的最新一則（GetHomeTimeline 第一個 item 的 tweet.id）；0 表示目前沒有任何貼文。
+   *
+   * @generated from field: int64 since_tweet_id = 1;
+   */
+  sinceTweetId: bigint;
+};
+
+/**
+ * Describes the message twitterlike.timeline.v1.WatchHomeTimelineRequest.
+ * Use `create(WatchHomeTimelineRequestSchema)` to create a new message.
+ */
+export const WatchHomeTimelineRequestSchema: GenMessage<WatchHomeTimelineRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_timeline_v1_timeline, 3);
+
+/**
+ * @generated from message twitterlike.timeline.v1.WatchHomeTimelineResponse
+ */
+export type WatchHomeTimelineResponse = Message<"twitterlike.timeline.v1.WatchHomeTimelineResponse"> & {
+  /**
+   * 比 since_tweet_id 新、會出現在 GetHomeTimeline 中的項目數（不含自己的貼文），最多 20：20 表示 20 則以上。
+   *
+   * @generated from field: int32 new_item_count = 1;
+   */
+  newItemCount: number;
+};
+
+/**
+ * Describes the message twitterlike.timeline.v1.WatchHomeTimelineResponse.
+ * Use `create(WatchHomeTimelineResponseSchema)` to create a new message.
+ */
+export const WatchHomeTimelineResponseSchema: GenMessage<WatchHomeTimelineResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_timeline_v1_timeline, 4);
+
+/**
  * TimelineService 提供首頁 timeline（追蹤對象與自己的貼文，最新在前）。
  *
  * @generated from service twitterlike.timeline.v1.TimelineService
@@ -122,6 +160,18 @@ export const TimelineService: GenService<{
     methodKind: "unary";
     input: typeof GetHomeTimelineRequestSchema;
     output: typeof GetHomeTimelineResponseSchema;
+  },
+  /**
+   * 首頁出現新貼文時通知（需登入）：先送出目前的數量，之後數量改變時再送。
+   * 伺服器會在數分鐘後正常結束串流（讓客戶端以新的 access token 重新連線）；客戶端應在結束或斷線後重新呼叫。
+   * 數量是近似值：已刪除的貼文可能要到下一次變動或重新連線才扣除。
+   *
+   * @generated from rpc twitterlike.timeline.v1.TimelineService.WatchHomeTimeline
+   */
+  watchHomeTimeline: {
+    methodKind: "server_streaming";
+    input: typeof WatchHomeTimelineRequestSchema;
+    output: typeof WatchHomeTimelineResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_twitterlike_timeline_v1_timeline, 0);

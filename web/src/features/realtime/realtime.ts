@@ -1,0 +1,126 @@
+"use client";
+
+import { useEffect, useSyncExternalStore } from "react";
+
+/**
+ * 即時更新：每個分頁一條 EventSource（/api/events），由需要它的元件共用（參照計數）。
+ * - 未讀通知數：useRealtime().unread
+ * - 首頁新貼文數：useHomeNewCount(sinceId)，在首頁時才訂閱（連線網址帶 home_since，改變時重新連線）
+ * 連不上（未登入、後端故障、瀏覽器不支援）時 connected 為 false，呼叫端改用輪詢。
+ */
+export type RealtimeState = {
+  connected: boolean;
+  /** 尚未收到時為 null。 */
+  unread: number | null;
+  /** 首頁比 sinceId 新的項目數；20 表示 20 以上。 */
+  homeNew: number;
+};
+
+const INITIAL: RealtimeState = { connected: false, unread: null, homeNew: 0 };
+const MIN_BACKOFF_MS = 5_000;
+const MAX_BACKOFF_MS = 60_000;
+
+let state = INITIAL;
+const listeners = new Set<() => void>();
+let users = 0;
+let homeSince: bigint | null = null;
+let homeWatchers = 0;
+let es: EventSource | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let backoff = MIN_BACKOFF_MS;
+
+function set(patch: Partial<RealtimeState>) {
+  state = { ...state, ...patch };
+  listeners.forEach((l) => l());
+}
+
+function url() {
+  return homeSince === null ? "/api/events" : `/api/events?home_since=${homeSince}`;
+}
+
+let connectQueued = false;
+
+/** 在同一輪中多次要求（例如首頁掛載時兩個 effect）只建立一次連線。 */
+function scheduleConnect() {
+  if (connectQueued) return;
+  connectQueued = true;
+  queueMicrotask(() => {
+    connectQueued = false;
+    connect();
+  });
+}
+
+function connect() {
+  disconnect();
+  if (users === 0 || typeof EventSource === "undefined") return;
+  const source = new EventSource(url());
+  es = source;
+  source.onopen = () => {
+    backoff = MIN_BACKOFF_MS;
+    set({ connected: true });
+  };
+  source.addEventListener("unread", (e) => set({ unread: (JSON.parse(e.data) as { count: number }).count }));
+  source.addEventListener("home", (e) => set({ homeNew: (JSON.parse(e.data) as { newItemCount: number }).newItemCount }));
+  source.onerror = () => {
+    // CONNECTING：串流正常結束或斷線，瀏覽器自動重連（保持 connected，避免輪詢來回切換）。
+    // CLOSED：伺服器回了錯誤狀態碼（未登入、後端故障），瀏覽器不再重連：改用輪詢，稍後自行重試。
+    if (source.readyState !== EventSource.CLOSED) return;
+    set({ connected: false });
+    es = null;
+    retryTimer = setTimeout(connect, backoff);
+    backoff = Math.min(backoff * 2, MAX_BACKOFF_MS);
+  };
+}
+
+function disconnect() {
+  clearTimeout(retryTimer);
+  es?.close();
+  es = null;
+}
+
+function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+const getSnapshot = () => state;
+const getServerSnapshot = () => INITIAL;
+
+/** 讀取即時狀態；enabled 時（已登入）確保連線存在。 */
+export function useRealtime(enabled: boolean): RealtimeState {
+  useEffect(() => {
+    if (!enabled) return;
+    if (users++ === 0) scheduleConnect();
+    return () => {
+      if (--users === 0) {
+        disconnect();
+        state = INITIAL;
+        listeners.forEach((l) => l());
+      }
+    };
+  }, [enabled]);
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
+
+/**
+ * 首頁新貼文數。sinceId 是目前顯示的最新一則（沒有貼文時為 0n）；undefined 表示還沒載入，不訂閱。
+ * sinceId 改變（例如載入了新貼文）時重新連線，數量歸零。
+ */
+export function useHomeNewCount(sinceId: bigint | undefined): number {
+  const { homeNew } = useRealtime(sinceId !== undefined);
+  useEffect(() => {
+    if (sinceId === undefined) return;
+    homeWatchers++;
+    homeSince = sinceId;
+    set({ homeNew: 0 });
+    scheduleConnect();
+    return () => {
+      if (--homeWatchers === 0) {
+        homeSince = null;
+        set({ homeNew: 0 });
+        if (users > 0) scheduleConnect();
+      }
+    };
+  }, [sinceId]);
+  return sinceId === undefined ? 0 : homeNew;
+}
