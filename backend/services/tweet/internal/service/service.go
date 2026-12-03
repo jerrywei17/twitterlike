@@ -330,7 +330,9 @@ func (s *Service) ListByAuthorFiltered(ctx context.Context, viewer, authorID int
 			return Page{}, ErrBlocked
 		}
 	}
-	if err := s.checkCanSee(ctx, q, viewer, authorID); err != nil {
+	if err := s.checkCanSee(ctx, q, viewer, authorID); errors.Is(err, errSuspended) {
+		return Page{}, nil
+	} else if err != nil {
 		return Page{}, err
 	}
 	var rows []store.Tweet

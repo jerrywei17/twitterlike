@@ -23,6 +23,9 @@ func TestSuspendedHidden(t *testing.T) {
 	if vs, _ := svc.BatchGet(ctx, 3, []int64{tw.ID, rt.ID}); len(vs) != 0 {
 		t.Errorf("batch get = %d views, want 0 (retweet of suspended author hidden too)", len(vs))
 	}
+	if p, err := svc.ListByAuthor(ctx, 3, 1, false, 20, ""); err != nil || len(p.Tweets) != 0 {
+		t.Errorf("list by suspended author: %+v, %v (want empty page)", p, err)
+	}
 	if err := svc.Like(ctx, 3, tw.ID); !errors.Is(err, ErrNotFound) {
 		t.Errorf("like: err = %v, want ErrNotFound", err)
 	}

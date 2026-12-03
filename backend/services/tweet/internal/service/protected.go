@@ -14,6 +14,9 @@ import (
 // ErrProtected：受保護帳號的貼文，讀者不是作者本人也不是追蹤者；或是不能轉推、引用受保護帳號的貼文。
 var ErrProtected = errors.New("protected account")
 
+// errSuspended：作者已被停權。對單則貼文而言等同不存在（errors.Is ErrNotFound）；作者的列表則回傳空頁。
+var errSuspended = fmt.Errorf("author suspended: %w", ErrNotFound)
+
 // Graph 是 graph 服務中 tweet 用到的部分：確認讀者是否追蹤受保護的作者。
 type Graph interface {
 	GetRelationships(context.Context, *graphv1.GetRelationshipsRequest) (*graphv1.GetRelationshipsResponse, error)
@@ -72,12 +75,12 @@ func (s *Service) hiddenProtected(ctx context.Context, q *store.Queries, viewer 
 // maxRelationshipsReq 是 graph GetRelationships 一次最多的 ID 數。
 const maxRelationshipsReq = 100
 
-// checkCanSee：author 被停權時回傳 ErrNotFound；是受保護的帳號且 viewer 看不到時回傳 ErrProtected。
+// checkCanSee：author 被停權時回傳 errSuspended；是受保護的帳號且 viewer 看不到時回傳 ErrProtected。
 func (s *Service) checkCanSee(ctx context.Context, q *store.Queries, viewer, author int64) error {
 	if sus, err := q.SuspendedAmong(ctx, []int64{author}); err != nil {
 		return fmt.Errorf("suspended among: %w", err)
 	} else if len(sus) > 0 {
-		return ErrNotFound
+		return errSuspended
 	}
 	hidden, err := s.hiddenProtected(ctx, q, viewer, []int64{author})
 	if err != nil {

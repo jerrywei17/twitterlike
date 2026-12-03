@@ -198,7 +198,9 @@ func (s *Service) ListLiked(ctx context.Context, viewer, userID int64, pageSize 
 		return Page{}, err
 	}
 	// 受保護帳號的「喜歡」也只有追蹤者看得到
-	if err := s.checkCanSee(ctx, store.New(s.pool), viewer, userID); err != nil {
+	if err := s.checkCanSee(ctx, store.New(s.pool), viewer, userID); errors.Is(err, errSuspended) {
+		return Page{}, nil
+	} else if err != nil {
 		return Page{}, err
 	}
 	rows, err := store.New(s.pool).ListLikedTweets(ctx, store.ListLikedTweetsParams{UserID: userID, BeforeID: cursor, MaxRows: limit + 1})
