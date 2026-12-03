@@ -7,6 +7,7 @@ import (
 	"log/slog"
 
 	"connectrpc.com/connect"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
 	graphv1 "github.com/twitterlike/backend/gen/twitterlike/graph/v1"
 	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
@@ -27,10 +28,11 @@ func (h *Handler) Follow(ctx context.Context, req *graphv1.FollowRequest) (*grap
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.Follow(ctx, uid, req.GetUserId()); err != nil {
+	requested, err := h.svc.FollowOrRequest(ctx, uid, req.GetUserId())
+	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
-	return &graphv1.FollowResponse{}, nil
+	return &graphv1.FollowResponse{Requested: requested}, nil
 }
 
 func (h *Handler) Unfollow(ctx context.Context, req *graphv1.UnfollowRequest) (*graphv1.UnfollowResponse, error) {
@@ -45,7 +47,8 @@ func (h *Handler) Unfollow(ctx context.Context, req *graphv1.UnfollowRequest) (*
 }
 
 func (h *Handler) ListFollowers(ctx context.Context, req *graphv1.ListFollowersRequest) (*graphv1.ListFollowersResponse, error) {
-	p, err := h.svc.ListFollowers(ctx, req.GetUserId(), req.GetPageSize(), req.GetPageToken())
+	viewer, _ := authctx.UserID(ctx)
+	p, err := h.svc.ListFollowers(ctx, viewer, req.GetUserId(), req.GetPageSize(), req.GetPageToken())
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
@@ -53,7 +56,8 @@ func (h *Handler) ListFollowers(ctx context.Context, req *graphv1.ListFollowersR
 }
 
 func (h *Handler) ListFollowing(ctx context.Context, req *graphv1.ListFollowingRequest) (*graphv1.ListFollowingResponse, error) {
-	p, err := h.svc.ListFollowing(ctx, req.GetUserId(), req.GetPageSize(), req.GetPageToken())
+	viewer, _ := authctx.UserID(ctx)
+	p, err := h.svc.ListFollowing(ctx, viewer, req.GetUserId(), req.GetPageSize(), req.GetPageToken())
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
@@ -80,6 +84,7 @@ func (h *Handler) GetRelationships(ctx context.Context, req *graphv1.GetRelation
 	out := make([]*graphv1.Relationship, len(rs))
 	for i, r := range rs {
 		out[i] = &graphv1.Relationship{
+			FollowRequested: r.Requested, FollowRequestedBy: r.RequestedBy, Protected: r.Protected,
 			UserId: r.UserID, Following: r.Following, FollowedBy: r.FollowedBy,
 			Blocking: r.Blocking, BlockedBy: r.BlockedBy, Muting: r.Muting,
 		}
@@ -174,6 +179,63 @@ func (h *Handler) FilterHiddenUsers(ctx context.Context, req *graphv1.FilterHidd
 	return &graphv1.FilterHiddenUsersResponse{HiddenUserIds: ids}, nil
 }
 
+func (h *Handler) GetPrivacySettings(ctx context.Context, _ *graphv1.GetPrivacySettingsRequest) (*graphv1.GetPrivacySettingsResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p, err := h.svc.IsProtected(ctx, uid)
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &graphv1.GetPrivacySettingsResponse{Protected: p}, nil
+}
+
+func (h *Handler) UpdatePrivacySettings(ctx context.Context, req *graphv1.UpdatePrivacySettingsRequest) (*graphv1.UpdatePrivacySettingsResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.UpdatePrivacy(ctx, uid, req.GetProtected()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &graphv1.UpdatePrivacySettingsResponse{Protected: req.GetProtected()}, nil
+}
+
+func (h *Handler) ListFollowRequests(ctx context.Context, req *graphv1.ListFollowRequestsRequest) (*graphv1.ListFollowRequestsResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p, err := h.svc.ListFollowRequests(ctx, uid, req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &graphv1.ListFollowRequestsResponse{UserIds: p.UserIDs, NextPageToken: p.NextPageToken}, nil
+}
+
+func (h *Handler) AcceptFollowRequest(ctx context.Context, req *graphv1.AcceptFollowRequestRequest) (*graphv1.AcceptFollowRequestResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.AcceptFollowRequest(ctx, uid, req.GetUserId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &graphv1.AcceptFollowRequestResponse{}, nil
+}
+
+func (h *Handler) DeclineFollowRequest(ctx context.Context, req *graphv1.DeclineFollowRequestRequest) (*graphv1.DeclineFollowRequestResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.DeclineFollowRequest(ctx, uid, req.GetUserId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &graphv1.DeclineFollowRequestResponse{}, nil
+}
+
 func toConnectError(ctx context.Context, err error) error {
 	switch {
 	case errors.Is(err, service.ErrNotFound):
@@ -182,6 +244,12 @@ func toConnectError(ctx context.Context, err error) error {
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, service.ErrUserDeleted):
 		return connect.NewError(connect.CodeUnauthenticated, errors.New("account has been deleted"))
+	case errors.Is(err, service.ErrProtected):
+		cerr := connect.NewError(connect.CodePermissionDenied, err)
+		if d, derr := connect.NewErrorDetail(&errdetails.ErrorInfo{Reason: "PROTECTED", Domain: "twitterlike"}); derr == nil {
+			cerr.AddDetail(d)
+		}
+		return cerr
 	case errors.Is(err, service.ErrBlocked):
 		return connect.NewError(connect.CodePermissionDenied, err)
 	case errors.Is(err, service.ErrFollowLimit), errors.Is(err, service.ErrBlockLimit), errors.Is(err, service.ErrMuteLimit):

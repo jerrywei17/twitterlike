@@ -32,7 +32,7 @@ func (s *Service) Bookmark(ctx context.Context, userID, tweetID int64) error {
 		if err != nil {
 			return err
 		}
-		if err := checkNotBlocked(ctx, q, userID, t.AuthorID); err != nil {
+		if err := s.checkAccess(ctx, q, userID, t.AuthorID); err != nil {
 			return err
 		}
 		_, err = q.InsertBookmark(ctx, store.InsertBookmarkParams{TweetID: t.ID, UserID: userID, ID: id, CreatedAt: now})

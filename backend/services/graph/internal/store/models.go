@@ -29,6 +29,13 @@ type Follow struct {
 	CreatedAt  time.Time
 }
 
+type FollowRequest struct {
+	RequesterID int64
+	TargetID    int64
+	ID          int64
+	CreatedAt   time.Time
+}
+
 type KnownUser struct {
 	UserID int64
 }
@@ -54,6 +61,11 @@ type ProcessedEvent struct {
 	Consumer    string
 	EventID     int64
 	ProcessedAt time.Time
+}
+
+type ProtectedUser struct {
+	UserID    int64
+	CreatedAt time.Time
 }
 
 type UserCount struct {

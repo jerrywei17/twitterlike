@@ -16,6 +16,7 @@
 | 互動 | 按讚／取消、轉推／取消、引用轉推（按讚數、轉推數、引用數、「我是否已按讚／轉推」）、個人頁面「喜歡」分頁、按讚者與轉推者列表、引用這則貼文的貼文列表 |
 | 通知 | 追蹤、按讚、轉推、引用、回覆、@提及通知；取消行為或刪除貼文時撤回；未讀數（含即時更新串流）、標示已讀 |
 | 私訊 | 一對一對話（追蹤你的人、或曾傳訊息給你的人才能傳給你；有封鎖關係時不行）、對話列表與未讀對話數、已讀狀態（含對方已讀）、收件匣即時更新串流 |
+| 私人帳號 | 保護貼文（追蹤需要核准；只有本人與追蹤者看得到貼文、喜歡、追蹤者與追蹤中清單；不能被轉推或引用）、追蹤請求（核准／拒絕／取消；改回公開時全部核准） |
 | 封鎖／靜音 | 封鎖（解除雙方追蹤，雙方不能互相追蹤與互動、互相看不到貼文與通知）、靜音（對方不知道；首頁與通知不再出現他）、封鎖與靜音清單 |
 | 搜尋 | 搜尋使用者（handle、顯示名稱，相符程度排序）、搜尋貼文（包含所有關鍵字，最新在前；中文可用；`#標籤` 完全相符）、最近 24 小時的熱門標籤 |
 | 首頁 timeline | 追蹤對象與自己的貼文，最新在前、游標分頁；混合式 fan-out（一般帳號推送、大帳號讀取時合併）；Redis 遺失資料時自動重建；新貼文數的即時更新串流 |
@@ -61,8 +62,8 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
 |---|---|---|---|---|
 | `gateway` | 對外唯一入口：驗證 JWT、轉發開放的 RPC、限流、CORS | Redis（限流） | — | — |
 | `auth` | 帳號、密碼、Google 登入、token、email 驗證、忘記密碼 | Postgres `auth` | `UserRegistered`、`UserDeleted` | — |
-| `user` | 公開個人檔案與 handle | Postgres `user` | — | auth |
-| `graph` | 追蹤關係與追蹤數、封鎖、靜音 | Postgres `graph` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted` | auth |
+| `user` | 公開個人檔案與 handle | Postgres `user` | — | auth、graph（受保護的標記） |
+| `graph` | 追蹤關係與追蹤數、封鎖、靜音、私人帳號與追蹤請求 | Postgres `graph` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted`、`UserProtectionChanged` | auth |
 | `tweet` | 貼文、回覆、@提及、圖片、轉推、按讚、書籤、釘選、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料）、graph（封鎖） |
 | `notification` | 通知產生、列表、已讀狀態 | Postgres `notification` | — | auth、graph、tweet |
 | `dm` | 一對一私訊：對話、訊息、已讀狀態 | Postgres `dm` | — | auth（刪除帳號） |
@@ -291,6 +292,17 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   `NOTIFY notification_unread, '<user_id>'`（涵蓋產生、撤回、已讀、封鎖、靜音所有路徑）。每個行程以一條連線 `LISTEN`，
   分送給該使用者的串流，重新計算未讀數，改變時才送出；LISTEN 斷線重連後所有串流都重新計算。
 
+### 私人帳號（受保護的帳號）
+- graph 是唯一來源：`protected_users` 與 `follow_requests`。追蹤受保護的帳號改為送出請求（`FollowResponse.requested`），
+  核准時建立追蹤並發出一般的 `UserFollowed`（fanout 據此補進首頁）。`Unfollow` 也取消請求；封鎖與刪除帳號移除雙方的請求。
+- 改為公開時在同一交易核准所有請求（追蹤數已達上限的略過）。`Follow` 以 `FOR SHARE` 鎖住受保護的標記，改為公開時
+  刪除標記會等進行中的請求寫入完成，不會漏掉請求；鎖順序一律是「受保護的標記 → 這對使用者」。
+- `UserProtectionChanged` 讓 user 更新 `Profile.protected`（顯示鎖頭）、tweet 更新副本。tweet 在 `hydrate`（所有讀取路徑：
+  單則、列表、搜尋、首頁、通知）中，對副本中的受保護作者以讀者身分呼叫 graph `GetRelationships` 確認是否追蹤；
+  未登入或 graph 無法使用時當作沒有追蹤（寧可少顯示）。公開帳號不會呼叫 graph。
+- 直接要求看不到的資源回 `PERMISSION_DENIED`，`ErrorInfo.reason` 為 `PROTECTED`（tweet：單則、個人頁貼文、喜歡、回覆、引用、
+  按讚者、轉推者；graph：追蹤者與追蹤中清單）。受保護的貼文不計入熱門標籤，不能被轉推或引用（作者本人除外）。
+
 ### DM（私訊）
 - 每對使用者一個對話，以 `(user_low, user_high)` 識別；`participants` 每位參與者一列（收件匣排序、最新訊息、已讀位置）。
   傳送在同一交易寫入訊息並更新兩列（固定順序，互傳不死結）；傳送者自己的訊息視為已讀。
@@ -314,7 +326,7 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 | Topic | 事件 |
 |---|---|
 | `auth.events.v1` | `UserRegistered`、`UserDeleted` |
-| `graph.events.v1` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted` |
+| `graph.events.v1` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted`、`UserProtectionChanged` |
 | `tweet.events.v1` | `TweetCreated`（含回覆、轉推、提及的使用者）、`TweetDeleted`、`TweetLiked`、`TweetUnliked` |
 
 ## 已知限制
@@ -331,5 +343,7 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - @提及只在發文時解析；之後才註冊或改成該 handle 的使用者不會被連結。
 - 即時更新：首頁新貼文數在刪除貼文後要到下一次變動或重新連線才扣除；串流期間新追蹤的大帳號在重新連線後才納入。
   每個串流在每次訊號時都會向 tweet、user、graph 取資料（有最短間隔）；同時在線的人很多時，大帳號發文會讓所有追蹤者的串流同時重新計算。
+- 私人帳號：成為受保護之前的轉推與引用保留（讀取時對非追蹤者略過）；追蹤請求不會產生通知（在追蹤請求頁查看），
+  核准後對方也不會收到通知。改為受保護後約 1 秒內（Kafka 延遲）tweet 仍以公開處理。
 - 私訊：只有文字（沒有圖片、表情回應、刪除或收回）、沒有群組、沒有訊息請求（不能傳的人就是不能傳）、沒有檢舉；靜音不影響私訊。
   訊息以明文存放（沒有端對端加密）。對話列表每頁對每個對話計算未讀數。

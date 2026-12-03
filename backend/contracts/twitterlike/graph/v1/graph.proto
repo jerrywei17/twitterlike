@@ -4,17 +4,20 @@ package twitterlike.graph.v1;
 
 // GraphService 管理使用者之間的追蹤關係。
 // 清單只回傳使用者 ID；個人檔案請以 UserService.BatchGetProfiles 取得。
+//
+// 受保護的帳號（私人帳號）：追蹤需要對方核准（Follow 改為送出追蹤請求），只有本人與已核准的追蹤者
+// 看得到他的貼文、追蹤者與追蹤中清單。看不到時回 PERMISSION_DENIED，ErrorInfo.reason 為 "PROTECTED"（domain "twitterlike"）。
 service GraphService {
-  // 追蹤 user_id（需登入且 email 已驗證）。已追蹤時視為成功。
+  // 追蹤 user_id（需登入且 email 已驗證）。已追蹤時視為成功。對象是受保護的帳號時改為送出追蹤請求（requested 為 true；已送出時視為成功）。
   // 追蹤自己：INVALID_ARGUMENT；對象不存在：NOT_FOUND；追蹤數達上限：FAILED_PRECONDITION。
   rpc Follow(FollowRequest) returns (FollowResponse);
-  // 取消追蹤（需登入且 email 已驗證）。未追蹤時視為成功。
+  // 取消追蹤（需登入且 email 已驗證）；也取消尚未核准的追蹤請求。未追蹤時視為成功。
   rpc Unfollow(UnfollowRequest) returns (UnfollowResponse);
-  // 追蹤 user_id 的人，最新的在前。
+  // 追蹤 user_id 的人，最新的在前。受保護的帳號只有本人與追蹤者可以查看（需登入）。
   rpc ListFollowers(ListFollowersRequest) returns (ListFollowersResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // user_id 追蹤的人，最新的在前。
+  // user_id 追蹤的人，最新的在前。受保護的帳號只有本人與追蹤者可以查看（需登入）。
   rpc ListFollowing(ListFollowingRequest) returns (ListFollowingResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -57,13 +60,34 @@ service GraphService {
   rpc ListSuggestedUsers(ListSuggestedUsersRequest) returns (ListSuggestedUsersResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 目前使用者的隱私設定（需登入）。
+  rpc GetPrivacySettings(GetPrivacySettingsRequest) returns (GetPrivacySettingsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 設定是否保護貼文（需登入且 email 已驗證）。改為公開時，所有尚未處理的追蹤請求自動核准。
+  // 既有的追蹤者不受影響。發出 UserProtectionChanged（user 服務據此更新 Profile.protected）。
+  rpc UpdatePrivacySettings(UpdatePrivacySettingsRequest) returns (UpdatePrivacySettingsResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 別人送給目前使用者的追蹤請求，最新的在前（需登入）。
+  rpc ListFollowRequests(ListFollowRequestsRequest) returns (ListFollowRequestsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 核准 user_id 的追蹤請求（需登入且 email 已驗證）：建立追蹤關係。沒有這個請求：NOT_FOUND；
+  // 對方的追蹤數已達上限：FAILED_PRECONDITION（請求一併移除）。
+  rpc AcceptFollowRequest(AcceptFollowRequestRequest) returns (AcceptFollowRequestResponse);
+  // 拒絕 user_id 的追蹤請求（需登入）。沒有這個請求時視為成功；對方不會收到通知。
+  rpc DeclineFollowRequest(DeclineFollowRequestRequest) returns (DeclineFollowRequestResponse);
 }
 
 message FollowRequest {
   int64 user_id = 1;
 }
 
-message FollowResponse {}
+message FollowResponse {
+  // 對象是受保護的帳號：送出的是追蹤請求，尚未追蹤。
+  bool requested = 1;
+}
 
 message UnfollowRequest {
   int64 user_id = 1;
@@ -127,6 +151,12 @@ message Relationship {
   bool blocked_by = 5;
   // 目前使用者是否靜音 user_id。
   bool muting = 6;
+  // 目前使用者已送出追蹤請求、user_id 還沒處理。
+  bool follow_requested = 7;
+  // user_id 向目前使用者送出了追蹤請求、還沒處理。
+  bool follow_requested_by = 8;
+  // user_id 是否為受保護的帳號。
+  bool protected = 9;
 }
 
 message ListPopularFollowingRequest {
@@ -224,3 +254,40 @@ enum SuggestionReason {
   // 熱門帳號（追蹤者多）。
   SUGGESTION_REASON_POPULAR = 3;
 }
+
+message GetPrivacySettingsRequest {}
+
+message GetPrivacySettingsResponse {
+  bool protected = 1;
+}
+
+message UpdatePrivacySettingsRequest {
+  bool protected = 1;
+}
+
+message UpdatePrivacySettingsResponse {
+  bool protected = 1;
+}
+
+message ListFollowRequestsRequest {
+  // 1–200，預設 50。
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListFollowRequestsResponse {
+  repeated int64 user_ids = 1;
+  string next_page_token = 2;
+}
+
+message AcceptFollowRequestRequest {
+  int64 user_id = 1;
+}
+
+message AcceptFollowRequestResponse {}
+
+message DeclineFollowRequestRequest {
+  int64 user_id = 1;
+}
+
+message DeclineFollowRequestResponse {}

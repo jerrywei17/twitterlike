@@ -198,7 +198,7 @@ WHERE retweet_of_tweet_id = 0 AND id < @before_id
 ORDER BY id DESC
 LIMIT @max_rows;
 
--- 熱門標籤：@min_id 之後（以 Snowflake ID 表示時間）的貼文，依使用人數、貼文數排序。latest_id 用來取標籤的顯示寫法。
+-- 熱門標籤：@min_id 之後（不含受保護帳號的貼文）（以 Snowflake ID 表示時間）的貼文，依使用人數、貼文數排序。latest_id 用來取標籤的顯示寫法。
 -- name: TrendingHashtags :many
 SELECT tag::TEXT AS tag,
        count(DISTINCT tweets.author_id)::BIGINT AS user_count,
@@ -206,6 +206,7 @@ SELECT tag::TEXT AS tag,
        max(tweets.id)::BIGINT AS latest_id
 FROM tweets, unnest(tweets.hashtags) AS tag
 WHERE tweets.id >= @min_id AND tweets.retweet_of_tweet_id = 0 AND cardinality(tweets.hashtags) > 0
+  AND NOT EXISTS (SELECT 1 FROM protected_users p WHERE p.user_id = tweets.author_id) -- 受保護的貼文不計入
 GROUP BY tag
 ORDER BY user_count DESC, tweet_count DESC, tag
 LIMIT @max_rows;
@@ -244,3 +245,12 @@ SELECT t.* FROM pinned_tweets p JOIN tweets t ON t.id = p.tweet_id WHERE p.user_
 
 -- name: PinnedAmong :many
 SELECT tweet_id FROM pinned_tweets WHERE tweet_id = ANY(@tweet_ids::BIGINT[]);
+
+-- name: InsertProtected :exec
+INSERT INTO protected_users (user_id) VALUES ($1) ON CONFLICT DO NOTHING;
+
+-- name: DeleteProtected :exec
+DELETE FROM protected_users WHERE user_id = $1;
+
+-- name: ProtectedAmong :many
+SELECT user_id FROM protected_users WHERE user_id = ANY(@user_ids::BIGINT[]);

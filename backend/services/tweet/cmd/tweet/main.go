@@ -14,6 +14,7 @@ import (
 	"connectrpc.com/connect"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/media/v1/mediav1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
@@ -46,7 +47,9 @@ type Config struct {
 	// user 服務（解析 @提及）。
 	UserURL string `env:"USER_URL,required"`
 	// media 服務（確認貼文附加的圖片）。
-	MediaURL        string        `env:"MEDIA_URL,required"`
+	MediaURL string `env:"MEDIA_URL,required"`
+	// 受保護帳號的貼文：確認讀者是否追蹤作者。
+	GraphURL        string        `env:"GRAPH_URL,required"`
 	UpstreamTimeout time.Duration `env:"UPSTREAM_TIMEOUT" envDefault:"2s"`
 }
 
@@ -89,7 +92,10 @@ func run() error {
 
 	users := userv1connect.NewUserServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.UserURL, connect.WithGRPC())
 	media := mediav1connect.NewMediaServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.MediaURL, connect.WithGRPC())
-	svc := service.New(pool, ids).WithUsers(users).WithMedia(media)
+	// GetRelationships 回傳「目前使用者」的關係：以讀者身分呼叫。
+	graph := graphv1connect.NewGraphServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.GraphURL, connect.WithGRPC(),
+		connect.WithInterceptors(authctx.Interceptor()))
+	svc := service.New(pool, ids).WithUsers(users).WithMedia(media).WithGraph(graph)
 	mux := http.NewServeMux()
 	mux.Handle(tweetv1connect.NewTweetServiceHandler(
 		handler.New(svc),

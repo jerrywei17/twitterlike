@@ -58,6 +58,8 @@ message Profile {
   // 可能為空字串。
   string avatar_url = 5;
   google.protobuf.Timestamp create_time = 6;
+  // 受保護的帳號（私人帳號）：只有已核准的追蹤者看得到貼文。由 graph 的 UpdatePrivacySettings 設定，此處為副本（約 1 秒內更新）。
+  bool protected = 7;
 }
 
 message GetMeRequest {}

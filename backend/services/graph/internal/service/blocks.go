@@ -46,6 +46,9 @@ func (s *Service) Block(ctx context.Context, blocker, target int64) error {
 		} else if c > MaxBlocks {
 			return ErrBlockLimit
 		}
+		if err := q.DeleteFollowRequestsBetween(ctx, store.DeleteFollowRequestsBetweenParams{A: blocker, B: target}); err != nil {
+			return fmt.Errorf("delete follow requests: %w", err)
+		}
 		// 依 user_id 順序解除，與 adjustCounts 的鎖順序一致。
 		pairs := [][2]int64{{blocker, target}, {target, blocker}}
 		if target < blocker {

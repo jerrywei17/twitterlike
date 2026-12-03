@@ -312,6 +312,15 @@ func (q *Queries) DeletePinnedTweet(ctx context.Context, arg DeletePinnedTweetPa
 	return err
 }
 
+const deleteProtected = `-- name: DeleteProtected :exec
+DELETE FROM protected_users WHERE user_id = $1
+`
+
+func (q *Queries) DeleteProtected(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteProtected, userID)
+	return err
+}
+
 const deleteRetweet = `-- name: DeleteRetweet :one
 DELETE FROM tweets WHERE author_id = $1 AND retweet_of_tweet_id = $2 RETURNING id
 `
@@ -629,6 +638,15 @@ func (q *Queries) InsertLike(ctx context.Context, arg InsertLikeParams) (int64, 
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const insertProtected = `-- name: InsertProtected :exec
+INSERT INTO protected_users (user_id) VALUES ($1) ON CONFLICT DO NOTHING
+`
+
+func (q *Queries) InsertProtected(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, insertProtected, userID)
+	return err
 }
 
 const insertRetweet = `-- name: InsertRetweet :execrows
@@ -1178,6 +1196,30 @@ func (q *Queries) PinnedAmong(ctx context.Context, tweetIds []int64) ([]int64, e
 	return items, nil
 }
 
+const protectedAmong = `-- name: ProtectedAmong :many
+SELECT user_id FROM protected_users WHERE user_id = ANY($1::BIGINT[])
+`
+
+func (q *Queries) ProtectedAmong(ctx context.Context, userIds []int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, protectedAmong, userIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var user_id int64
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const recentPostIDsByAuthors = `-- name: RecentPostIDsByAuthors :many
 SELECT a.author_id::BIGINT AS author_id, t.id
 FROM unnest($1::BIGINT[]) AS a(author_id)
@@ -1444,6 +1486,7 @@ SELECT tag::TEXT AS tag,
        max(tweets.id)::BIGINT AS latest_id
 FROM tweets, unnest(tweets.hashtags) AS tag
 WHERE tweets.id >= $1 AND tweets.retweet_of_tweet_id = 0 AND cardinality(tweets.hashtags) > 0
+  AND NOT EXISTS (SELECT 1 FROM protected_users p WHERE p.user_id = tweets.author_id) -- 受保護的貼文不計入
 GROUP BY tag
 ORDER BY user_count DESC, tweet_count DESC, tag
 LIMIT $2
@@ -1461,7 +1504,7 @@ type TrendingHashtagsRow struct {
 	LatestID   int64
 }
 
-// 熱門標籤：@min_id 之後（以 Snowflake ID 表示時間）的貼文，依使用人數、貼文數排序。latest_id 用來取標籤的顯示寫法。
+// 熱門標籤：@min_id 之後（不含受保護帳號的貼文）（以 Snowflake ID 表示時間）的貼文，依使用人數、貼文數排序。latest_id 用來取標籤的顯示寫法。
 func (q *Queries) TrendingHashtags(ctx context.Context, arg TrendingHashtagsParams) ([]TrendingHashtagsRow, error) {
 	rows, err := q.db.Query(ctx, trendingHashtags, arg.MinID, arg.MaxRows)
 	if err != nil {

@@ -23,8 +23,8 @@ type View struct {
 	Media []store.TweetMedia
 }
 
-// hydrate 依 rows 順序組出 View（含轉推的原文、引用的貼文）。原文已刪除的轉推、與讀者之間有封鎖關係的作者（含被轉推的原文作者）會被略過；
-// 被引用的貼文已刪除或作者有封鎖關係時，只是不附上 Quoted；
+// hydrate 依 rows 順序組出 View（含轉推的原文、引用的貼文）。原文已刪除的轉推、與讀者之間有封鎖關係的作者（含被轉推的原文作者）、
+// 讀者看不到的受保護作者會被略過；被引用的貼文已刪除、作者有封鎖關係或受保護時，只是不附上 Quoted；
 // viewer 為 0 表示未登入。
 func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, rows []store.Tweet) ([]View, error) {
 	if len(rows) == 0 {
@@ -147,6 +147,27 @@ func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, r
 			return nil, fmt.Errorf("blocks: %w", err)
 		}
 		for _, id := range ids {
+			hidden[id] = true
+		}
+	}
+
+	// 受保護的作者：只有本人與追蹤者看得到（含被轉推的原文、被引用的貼文）。
+	{
+		var authors []int64
+		for _, r := range rows {
+			authors = append(authors, r.AuthorID)
+		}
+		for _, o := range origs {
+			authors = append(authors, o.AuthorID)
+		}
+		for _, t := range quoted {
+			authors = append(authors, t.AuthorID)
+		}
+		prot, err := s.hiddenProtected(ctx, q, viewer, authors)
+		if err != nil {
+			return nil, err
+		}
+		for id := range prot {
 			hidden[id] = true
 		}
 	}

@@ -17,8 +17,9 @@ import (
 )
 
 const (
-	ConsumerName    = "user"
-	TopicAuthEvents = "auth.events.v1"
+	ConsumerName     = "user"
+	TopicAuthEvents  = "auth.events.v1"
+	TopicGraphEvents = "graph.events.v1"
 )
 
 // Handlers 回傳事件類型 → 處理函式。每個事件都以 inbox 去重，並與資料變更在同一個交易。
@@ -35,6 +36,17 @@ func Handlers(pool *pgxpool.Pool, svc *service.Service) map[string]consumer.Hand
 					created = ev.GetCreateTime().AsTime()
 				}
 				return svc.CreateFromRegistration(ctx, tx, ev.GetUserId(), ev.GetDisplayName(), ev.GetAvatarUrl(), created)
+			})
+			return err
+		},
+		// 個人檔案一定在帳號設定隱私之前建立（註冊事件先處理）；帳號已刪除時不動作。
+		name(&eventsv1.UserProtectionChanged{}): func(ctx context.Context, e consumer.Event) error {
+			var ev eventsv1.UserProtectionChanged
+			if err := proto.Unmarshal(e.Payload, &ev); err != nil {
+				return consumer.Permanent(fmt.Errorf("decode UserProtectionChanged: %w", err))
+			}
+			_, err := inbox.Process(ctx, pool, ConsumerName, e.ID, func(tx pgx.Tx) error {
+				return svc.SetProtected(ctx, tx, ev.GetUserId(), ev.GetProtected())
 			})
 			return err
 		},

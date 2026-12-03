@@ -42,6 +42,13 @@ func Handlers(svc *service.Service) map[string]consumer.Handler {
 			}
 			return svc.Block(ctx, ev.GetBlockerId(), ev.GetBlockedId())
 		},
+		string(proto.MessageName(&eventsv1.UserProtectionChanged{})): func(ctx context.Context, e consumer.Event) error {
+			var ev eventsv1.UserProtectionChanged
+			if err := proto.Unmarshal(e.Payload, &ev); err != nil {
+				return consumer.Permanent(fmt.Errorf("decode UserProtectionChanged: %w", err))
+			}
+			return svc.SetProtected(ctx, ev.GetUserId(), ev.GetProtected())
+		},
 		string(proto.MessageName(&eventsv1.UserUnblocked{})): func(ctx context.Context, e consumer.Event) error {
 			var ev eventsv1.UserUnblocked
 			if err := proto.Unmarshal(e.Payload, &ev); err != nil {

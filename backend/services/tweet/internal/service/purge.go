@@ -96,6 +96,9 @@ func (s *Service) DeleteAllByAuthor(ctx context.Context, userID int64) (PurgeRes
 		{new(int), func(q *store.Queries) (int, error) {
 			return 0, q.DeleteBlocksOfUser(ctx, userID)
 		}},
+		{new(int), func(q *store.Queries) (int, error) {
+			return 0, q.DeleteProtected(ctx, userID)
+		}},
 	}
 	for _, step := range steps {
 		for {

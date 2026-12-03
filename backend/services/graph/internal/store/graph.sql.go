@@ -58,6 +58,31 @@ func (q *Queries) AddKnownUser(ctx context.Context, userID int64) error {
 	return err
 }
 
+const allFollowRequestsTo = `-- name: AllFollowRequestsTo :many
+SELECT requester_id FROM follow_requests WHERE target_id = $1 ORDER BY id
+`
+
+// 改為公開時核准：所有請求，舊的在前。
+func (q *Queries) AllFollowRequestsTo(ctx context.Context, userID int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, allFollowRequestsTo, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var requester_id int64
+		if err := rows.Scan(&requester_id); err != nil {
+			return nil, err
+		}
+		items = append(items, requester_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const blockedByAmong = `-- name: BlockedByAmong :many
 SELECT blocker_id FROM blocks WHERE blocked_id = $1 AND blocker_id = ANY($2::BIGINT[])
 `
@@ -224,6 +249,56 @@ func (q *Queries) DeleteFollow(ctx context.Context, arg DeleteFollowParams) (int
 	return result.RowsAffected(), nil
 }
 
+const deleteFollowRequest = `-- name: DeleteFollowRequest :execrows
+DELETE FROM follow_requests WHERE requester_id = $1 AND target_id = $2
+`
+
+type DeleteFollowRequestParams struct {
+	RequesterID int64
+	TargetID    int64
+}
+
+func (q *Queries) DeleteFollowRequest(ctx context.Context, arg DeleteFollowRequestParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteFollowRequest, arg.RequesterID, arg.TargetID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteFollowRequestsBetween = `-- name: DeleteFollowRequestsBetween :exec
+DELETE FROM follow_requests
+WHERE (requester_id = $1 AND target_id = $2) OR (requester_id = $2 AND target_id = $1)
+`
+
+type DeleteFollowRequestsBetweenParams struct {
+	A int64
+	B int64
+}
+
+func (q *Queries) DeleteFollowRequestsBetween(ctx context.Context, arg DeleteFollowRequestsBetweenParams) error {
+	_, err := q.db.Exec(ctx, deleteFollowRequestsBetween, arg.A, arg.B)
+	return err
+}
+
+const deleteFollowRequestsOfUser = `-- name: DeleteFollowRequestsOfUser :exec
+DELETE FROM follow_requests WHERE requester_id = $1 OR target_id = $1
+`
+
+func (q *Queries) DeleteFollowRequestsOfUser(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteFollowRequestsOfUser, userID)
+	return err
+}
+
+const deleteFollowRequestsTo = `-- name: DeleteFollowRequestsTo :exec
+DELETE FROM follow_requests WHERE target_id = $1
+`
+
+func (q *Queries) DeleteFollowRequestsTo(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteFollowRequestsTo, userID)
+	return err
+}
+
 const deleteFollowsOfUser = `-- name: DeleteFollowsOfUser :exec
 DELETE FROM follows WHERE follower_id = $1 OR followee_id = $1
 `
@@ -265,6 +340,27 @@ DELETE FROM mutes WHERE muter_id = $1 OR muted_id = $1
 
 func (q *Queries) DeleteMutesOfUser(ctx context.Context, userID int64) error {
 	_, err := q.db.Exec(ctx, deleteMutesOfUser, userID)
+	return err
+}
+
+const deleteProtected = `-- name: DeleteProtected :execrows
+DELETE FROM protected_users WHERE user_id = $1
+`
+
+func (q *Queries) DeleteProtected(ctx context.Context, userID int64) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteProtected, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteProtectedOfUser = `-- name: DeleteProtectedOfUser :exec
+DELETE FROM protected_users WHERE user_id = $1
+`
+
+func (q *Queries) DeleteProtectedOfUser(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteProtectedOfUser, userID)
 	return err
 }
 
@@ -404,6 +500,31 @@ func (q *Queries) InsertFollow(ctx context.Context, arg InsertFollowParams) (int
 	return result.RowsAffected(), nil
 }
 
+const insertFollowRequest = `-- name: InsertFollowRequest :execrows
+INSERT INTO follow_requests (requester_id, target_id, id, created_at) VALUES ($1, $2, $3, $4)
+ON CONFLICT DO NOTHING
+`
+
+type InsertFollowRequestParams struct {
+	RequesterID int64
+	TargetID    int64
+	ID          int64
+	CreatedAt   time.Time
+}
+
+func (q *Queries) InsertFollowRequest(ctx context.Context, arg InsertFollowRequestParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertFollowRequest,
+		arg.RequesterID,
+		arg.TargetID,
+		arg.ID,
+		arg.CreatedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const insertMute = `-- name: InsertMute :execrows
 INSERT INTO mutes (muter_id, muted_id, id, created_at) VALUES ($1, $2, $3, $4)
 ON CONFLICT DO NOTHING
@@ -429,12 +550,51 @@ func (q *Queries) InsertMute(ctx context.Context, arg InsertMuteParams) (int64, 
 	return result.RowsAffected(), nil
 }
 
+const insertProtected = `-- name: InsertProtected :execrows
+INSERT INTO protected_users (user_id) VALUES ($1) ON CONFLICT DO NOTHING
+`
+
+func (q *Queries) InsertProtected(ctx context.Context, userID int64) (int64, error) {
+	result, err := q.db.Exec(ctx, insertProtected, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const isFollowing = `-- name: IsFollowing :one
+SELECT EXISTS (SELECT 1 FROM follows WHERE follower_id = $1 AND followee_id = $2)
+`
+
+type IsFollowingParams struct {
+	FollowerID int64
+	FolloweeID int64
+}
+
+func (q *Queries) IsFollowing(ctx context.Context, arg IsFollowingParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isFollowing, arg.FollowerID, arg.FolloweeID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const isKnownUser = `-- name: IsKnownUser :one
 SELECT EXISTS (SELECT 1 FROM known_users WHERE user_id = $1)
 `
 
 func (q *Queries) IsKnownUser(ctx context.Context, userID int64) (bool, error) {
 	row := q.db.QueryRow(ctx, isKnownUser, userID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const isProtected = `-- name: IsProtected :one
+SELECT EXISTS (SELECT 1 FROM protected_users WHERE user_id = $1)
+`
+
+func (q *Queries) IsProtected(ctx context.Context, userID int64) (bool, error) {
+	row := q.db.QueryRow(ctx, isProtected, userID)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
@@ -467,6 +627,44 @@ func (q *Queries) ListBlocked(ctx context.Context, arg ListBlockedParams) ([]Lis
 	var items []ListBlockedRow
 	for rows.Next() {
 		var i ListBlockedRow
+		if err := rows.Scan(&i.UserID, &i.ID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFollowRequests = `-- name: ListFollowRequests :many
+SELECT requester_id AS user_id, id FROM follow_requests
+WHERE target_id = $1 AND id < $2
+ORDER BY id DESC
+LIMIT $3
+`
+
+type ListFollowRequestsParams struct {
+	UserID   int64
+	BeforeID int64
+	MaxRows  int32
+}
+
+type ListFollowRequestsRow struct {
+	UserID int64
+	ID     int64
+}
+
+func (q *Queries) ListFollowRequests(ctx context.Context, arg ListFollowRequestsParams) ([]ListFollowRequestsRow, error) {
+	rows, err := q.db.Query(ctx, listFollowRequests, arg.UserID, arg.BeforeID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListFollowRequestsRow
+	for rows.Next() {
+		var i ListFollowRequestsRow
 		if err := rows.Scan(&i.UserID, &i.ID); err != nil {
 			return nil, err
 		}
@@ -639,6 +837,20 @@ func (q *Queries) LockPair(ctx context.Context, arg LockPairParams) error {
 	return err
 }
 
+const lockProtected = `-- name: LockProtected :one
+
+SELECT EXISTS (SELECT 1 FROM protected_users WHERE user_id = $1 FOR SHARE)
+`
+
+// 受保護的帳號與追蹤請求。
+// Follow 以 FOR SHARE 鎖住受保護的標記：改為公開（刪除標記並核准所有請求）會等進行中的請求寫入完成，不會漏掉請求。
+func (q *Queries) LockProtected(ctx context.Context, userID int64) (bool, error) {
+	row := q.db.QueryRow(ctx, lockProtected, userID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const mutingAmong = `-- name: MutingAmong :many
 SELECT muted_id FROM mutes WHERE muter_id = $1 AND muted_id = ANY($2::BIGINT[])
 `
@@ -668,6 +880,88 @@ func (q *Queries) MutingAmong(ctx context.Context, arg MutingAmongParams) ([]int
 	return items, nil
 }
 
+const protectedAmong = `-- name: ProtectedAmong :many
+SELECT user_id FROM protected_users WHERE user_id = ANY($1::BIGINT[])
+`
+
+func (q *Queries) ProtectedAmong(ctx context.Context, userIds []int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, protectedAmong, userIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var user_id int64
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const requestedAmong = `-- name: RequestedAmong :many
+SELECT target_id FROM follow_requests WHERE requester_id = $1 AND target_id = ANY($2::BIGINT[])
+`
+
+type RequestedAmongParams struct {
+	UserID  int64
+	UserIds []int64
+}
+
+func (q *Queries) RequestedAmong(ctx context.Context, arg RequestedAmongParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, requestedAmong, arg.UserID, arg.UserIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var target_id int64
+		if err := rows.Scan(&target_id); err != nil {
+			return nil, err
+		}
+		items = append(items, target_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const requestedByAmong = `-- name: RequestedByAmong :many
+SELECT requester_id FROM follow_requests WHERE target_id = $1 AND requester_id = ANY($2::BIGINT[])
+`
+
+type RequestedByAmongParams struct {
+	UserID  int64
+	UserIds []int64
+}
+
+func (q *Queries) RequestedByAmong(ctx context.Context, arg RequestedByAmongParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, requestedByAmong, arg.UserID, arg.UserIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var requester_id int64
+		if err := rows.Scan(&requester_id); err != nil {
+			return nil, err
+		}
+		items = append(items, requester_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const suggestFollowedByFollowing = `-- name: SuggestFollowedByFollowing :many
 WITH mine AS (
     SELECT followee_id, id FROM follows WHERE follower_id = $1 ORDER BY id DESC LIMIT 200
@@ -683,6 +977,7 @@ CROSS JOIN LATERAL (
       AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = f.followee_id)
                                                OR (b.blocker_id = f.followee_id AND b.blocked_id = $1))
       AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = $1 AND m.muted_id = f.followee_id)
+      AND NOT EXISTS (SELECT 1 FROM follow_requests r WHERE r.requester_id = $1 AND r.target_id = f.followee_id)
     ORDER BY f.id DESC
     LIMIT 200
 ) f2
@@ -703,7 +998,7 @@ type SuggestFollowedByFollowingRow struct {
 	FollowedBy      []int64
 }
 
-// 推薦追蹤共同的排除條件：自己、已追蹤、任一方向封鎖、自己靜音的人。
+// 推薦追蹤共同的排除條件：自己、已追蹤、任一方向封鎖、自己靜音的人、已送出追蹤請求的人。
 // 你最近追蹤的 200 人、各自最近追蹤的人當中（每人最多 200 個符合條件的），依你追蹤的人中有幾位在追蹤他排序（同數時追蹤者多的在前）。
 func (q *Queries) SuggestFollowedByFollowing(ctx context.Context, arg SuggestFollowedByFollowingParams) ([]SuggestFollowedByFollowingRow, error) {
 	rows, err := q.db.Query(ctx, suggestFollowedByFollowing, arg.UserID, arg.MaxRows)
@@ -732,6 +1027,7 @@ WHERE f.followee_id = $1
   AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = f.follower_id)
                                            OR (b.blocker_id = f.follower_id AND b.blocked_id = $1))
   AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = $1 AND m.muted_id = f.follower_id)
+  AND NOT EXISTS (SELECT 1 FROM follow_requests r WHERE r.requester_id = $1 AND r.target_id = f.follower_id)
 ORDER BY f.id DESC
 LIMIT $2
 `
@@ -770,6 +1066,7 @@ WHERE c.followers_count > 0 AND c.user_id <> $1
   AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = c.user_id)
                                            OR (b.blocker_id = c.user_id AND b.blocked_id = $1))
   AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = $1 AND m.muted_id = c.user_id)
+  AND NOT EXISTS (SELECT 1 FROM follow_requests r WHERE r.requester_id = $1 AND r.target_id = c.user_id)
 ORDER BY c.followers_count DESC, c.user_id
 LIMIT $2
 `

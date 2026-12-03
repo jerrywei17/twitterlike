@@ -4,7 +4,7 @@ package twitterlike.events.v1;
 
 import "google/protobuf/timestamp.proto";
 
-// Kafka topic：graph.events.v1，key = 行為者（追蹤者、封鎖者、靜音者），同一行為者的事件保序。
+// Kafka topic：graph.events.v1，key = 行為者（追蹤者、封鎖者、靜音者、變更隱私設定的人），同一行為者的事件保序。
 // 封鎖時解除的追蹤關係會個別發出 UserUnfollowed。
 // 消費端須以 Kafka header event-id 去重（at-least-once 投遞）。
 // 帳號刪除時解除的追蹤關係不會個別發出 UserUnfollowed，消費端請另行處理 UserDeleted。
@@ -48,5 +48,13 @@ message UserUnmuted {
   int64 event_id = 1;
   int64 muter_id = 2;
   int64 muted_id = 3;
+  google.protobuf.Timestamp create_time = 4;
+}
+
+// 帳號改為受保護或公開（key = user_id）。核准追蹤請求時發出一般的 UserFollowed（key = 追蹤者）。
+message UserProtectionChanged {
+  int64 event_id = 1;
+  int64 user_id = 2;
+  bool protected = 3;
   google.protobuf.Timestamp create_time = 4;
 }

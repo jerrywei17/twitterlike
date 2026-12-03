@@ -141,6 +141,7 @@ func toProto(p store.Profile) *userv1.Profile {
 		Bio:         p.Bio,
 		AvatarUrl:   p.AvatarUrl,
 		CreateTime:  timestamppb.New(p.CreatedAt),
+		Protected:   p.Protected,
 	}
 }
 

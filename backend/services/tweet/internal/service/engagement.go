@@ -38,7 +38,7 @@ func (s *Service) Like(ctx context.Context, userID, tweetID int64) error {
 		if err != nil {
 			return err
 		}
-		if err := checkNotBlocked(ctx, q, userID, t.AuthorID); err != nil {
+		if err := s.checkAccess(ctx, q, userID, t.AuthorID); err != nil {
 			return err
 		}
 		n, err := q.InsertLike(ctx, store.InsertLikeParams{TweetID: t.ID, UserID: userID, ID: likeID, CreatedAt: now})
@@ -119,7 +119,7 @@ func (s *Service) Retweet(ctx context.Context, userID, tweetID int64) (View, err
 		if err != nil {
 			return err
 		}
-		if err := checkNotBlocked(ctx, q, userID, o.AuthorID); err != nil {
+		if err := s.checkShareable(ctx, q, userID, o.AuthorID); err != nil {
 			return err
 		}
 		n, err := q.InsertRetweet(ctx, store.InsertRetweetParams{
@@ -197,6 +197,10 @@ func (s *Service) ListLiked(ctx context.Context, viewer, userID int64, pageSize 
 	if err != nil {
 		return Page{}, err
 	}
+	// 受保護帳號的「喜歡」也只有追蹤者看得到
+	if err := s.checkCanSee(ctx, store.New(s.pool), viewer, userID); err != nil {
+		return Page{}, err
+	}
 	rows, err := store.New(s.pool).ListLikedTweets(ctx, store.ListLikedTweetsParams{UserID: userID, BeforeID: cursor, MaxRows: limit + 1})
 	if err != nil {
 		return Page{}, fmt.Errorf("list liked: %w", err)
@@ -224,9 +228,12 @@ type UserPage struct {
 }
 
 // ListLikingUsers 回傳對 tweetID 按讚的使用者，最近的在前。
-func (s *Service) ListLikingUsers(ctx context.Context, tweetID int64, pageSize int32, pageToken string) (UserPage, error) {
+func (s *Service) ListLikingUsers(ctx context.Context, viewer, tweetID int64, pageSize int32, pageToken string) (UserPage, error) {
 	limit, cursor, err := pageArgs(pageSize, pageToken, math.MaxInt64)
 	if err != nil {
+		return UserPage{}, err
+	}
+	if err := s.checkTweetVisible(ctx, store.New(s.pool), viewer, tweetID); err != nil {
 		return UserPage{}, err
 	}
 	rows, err := store.New(s.pool).ListLikingUsers(ctx, store.ListLikingUsersParams{TweetID: tweetID, BeforeID: cursor, MaxRows: limit + 1})
@@ -241,9 +248,12 @@ func (s *Service) ListLikingUsers(ctx context.Context, tweetID int64, pageSize i
 }
 
 // ListRetweetingUsers 回傳轉推 tweetID 的使用者，最近的在前。
-func (s *Service) ListRetweetingUsers(ctx context.Context, tweetID int64, pageSize int32, pageToken string) (UserPage, error) {
+func (s *Service) ListRetweetingUsers(ctx context.Context, viewer, tweetID int64, pageSize int32, pageToken string) (UserPage, error) {
 	limit, cursor, err := pageArgs(pageSize, pageToken, math.MaxInt64)
 	if err != nil {
+		return UserPage{}, err
+	}
+	if err := s.checkTweetVisible(ctx, store.New(s.pool), viewer, tweetID); err != nil {
 		return UserPage{}, err
 	}
 	rows, err := store.New(s.pool).ListRetweetingUsers(ctx, store.ListRetweetingUsersParams{TweetID: tweetID, BeforeID: cursor, MaxRows: limit + 1})

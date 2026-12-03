@@ -7,6 +7,7 @@ import (
 	"log/slog"
 
 	"connectrpc.com/connect"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
@@ -163,7 +164,7 @@ func (h *Handler) ListLikedTweets(ctx context.Context, req *tweetv1.ListLikedTwe
 }
 
 func (h *Handler) ListLikingUsers(ctx context.Context, req *tweetv1.ListLikingUsersRequest) (*tweetv1.ListLikingUsersResponse, error) {
-	p, err := h.svc.ListLikingUsers(ctx, req.GetTweetId(), req.GetPageSize(), req.GetPageToken())
+	p, err := h.svc.ListLikingUsers(ctx, viewer(ctx), req.GetTweetId(), req.GetPageSize(), req.GetPageToken())
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
@@ -171,7 +172,7 @@ func (h *Handler) ListLikingUsers(ctx context.Context, req *tweetv1.ListLikingUs
 }
 
 func (h *Handler) ListRetweetingUsers(ctx context.Context, req *tweetv1.ListRetweetingUsersRequest) (*tweetv1.ListRetweetingUsersResponse, error) {
-	p, err := h.svc.ListRetweetingUsers(ctx, req.GetTweetId(), req.GetPageSize(), req.GetPageToken())
+	p, err := h.svc.ListRetweetingUsers(ctx, viewer(ctx), req.GetTweetId(), req.GetPageSize(), req.GetPageToken())
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
@@ -240,6 +241,12 @@ func toConnectError(ctx context.Context, err error) error {
 		return connect.NewError(connect.CodePermissionDenied, err)
 	case errors.Is(err, service.ErrBlocked):
 		return connect.NewError(connect.CodePermissionDenied, err)
+	case errors.Is(err, service.ErrProtected):
+		cerr := connect.NewError(connect.CodePermissionDenied, err)
+		if d, derr := connect.NewErrorDetail(&errdetails.ErrorInfo{Reason: "PROTECTED", Domain: "twitterlike"}); derr == nil {
+			cerr.AddDetail(d)
+		}
+		return cerr
 	case errors.Is(err, service.ErrUpstream):
 		slog.WarnContext(ctx, "upstream error", "err", err)
 		return connect.NewError(connect.CodeUnavailable, errors.New("temporarily unavailable, please retry"))

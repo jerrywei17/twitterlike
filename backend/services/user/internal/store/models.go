@@ -22,4 +22,5 @@ type Profile struct {
 	AvatarUrl   string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	Protected   bool
 }

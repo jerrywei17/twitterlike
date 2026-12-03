@@ -65,6 +65,14 @@ func (s *Service) CreateFromRegistration(ctx context.Context, tx pgx.Tx, userID 
 	return nil
 }
 
+// SetProtected 更新受保護的標記（graph 的 UserProtectionChanged）；個人檔案不存在（已刪除）時不動作。
+func (s *Service) SetProtected(ctx context.Context, tx pgx.Tx, userID int64, protected bool) error {
+	if _, err := store.New(tx).SetProtected(ctx, store.SetProtectedParams{UserID: userID, Protected: protected}); err != nil {
+		return fmt.Errorf("set protected: %w", err)
+	}
+	return nil
+}
+
 // DeleteUser 刪除個人檔案（冪等）。
 func (s *Service) DeleteUser(ctx context.Context, tx pgx.Tx, userID int64) error {
 	return store.New(tx).DeleteProfile(ctx, userID)

@@ -72,18 +72,33 @@ const (
 	// GraphServiceListSuggestedUsersProcedure is the fully-qualified name of the GraphService's
 	// ListSuggestedUsers RPC.
 	GraphServiceListSuggestedUsersProcedure = "/twitterlike.graph.v1.GraphService/ListSuggestedUsers"
+	// GraphServiceGetPrivacySettingsProcedure is the fully-qualified name of the GraphService's
+	// GetPrivacySettings RPC.
+	GraphServiceGetPrivacySettingsProcedure = "/twitterlike.graph.v1.GraphService/GetPrivacySettings"
+	// GraphServiceUpdatePrivacySettingsProcedure is the fully-qualified name of the GraphService's
+	// UpdatePrivacySettings RPC.
+	GraphServiceUpdatePrivacySettingsProcedure = "/twitterlike.graph.v1.GraphService/UpdatePrivacySettings"
+	// GraphServiceListFollowRequestsProcedure is the fully-qualified name of the GraphService's
+	// ListFollowRequests RPC.
+	GraphServiceListFollowRequestsProcedure = "/twitterlike.graph.v1.GraphService/ListFollowRequests"
+	// GraphServiceAcceptFollowRequestProcedure is the fully-qualified name of the GraphService's
+	// AcceptFollowRequest RPC.
+	GraphServiceAcceptFollowRequestProcedure = "/twitterlike.graph.v1.GraphService/AcceptFollowRequest"
+	// GraphServiceDeclineFollowRequestProcedure is the fully-qualified name of the GraphService's
+	// DeclineFollowRequest RPC.
+	GraphServiceDeclineFollowRequestProcedure = "/twitterlike.graph.v1.GraphService/DeclineFollowRequest"
 )
 
 // GraphServiceClient is a client for the twitterlike.graph.v1.GraphService service.
 type GraphServiceClient interface {
-	// 追蹤 user_id（需登入且 email 已驗證）。已追蹤時視為成功。
+	// 追蹤 user_id（需登入且 email 已驗證）。已追蹤時視為成功。對象是受保護的帳號時改為送出追蹤請求（requested 為 true；已送出時視為成功）。
 	// 追蹤自己：INVALID_ARGUMENT；對象不存在：NOT_FOUND；追蹤數達上限：FAILED_PRECONDITION。
 	Follow(context.Context, *v1.FollowRequest) (*v1.FollowResponse, error)
-	// 取消追蹤（需登入且 email 已驗證）。未追蹤時視為成功。
+	// 取消追蹤（需登入且 email 已驗證）；也取消尚未核准的追蹤請求。未追蹤時視為成功。
 	Unfollow(context.Context, *v1.UnfollowRequest) (*v1.UnfollowResponse, error)
-	// 追蹤 user_id 的人，最新的在前。
+	// 追蹤 user_id 的人，最新的在前。受保護的帳號只有本人與追蹤者可以查看（需登入）。
 	ListFollowers(context.Context, *v1.ListFollowersRequest) (*v1.ListFollowersResponse, error)
-	// user_id 追蹤的人，最新的在前。
+	// user_id 追蹤的人，最新的在前。受保護的帳號只有本人與追蹤者可以查看（需登入）。
 	ListFollowing(context.Context, *v1.ListFollowingRequest) (*v1.ListFollowingResponse, error)
 	// 追蹤數與被追蹤數。
 	GetFollowCounts(context.Context, *v1.GetFollowCountsRequest) (*v1.GetFollowCountsResponse, error)
@@ -110,6 +125,18 @@ type GraphServiceClient interface {
 	// 推薦目前使用者追蹤的人（需登入），依序：你追蹤的人也在追蹤的（人數多的在前）、追蹤你但你還沒回追的、追蹤者最多的帳號。
 	// 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的人。結果隨追蹤關係改變，不分頁。
 	ListSuggestedUsers(context.Context, *v1.ListSuggestedUsersRequest) (*v1.ListSuggestedUsersResponse, error)
+	// 目前使用者的隱私設定（需登入）。
+	GetPrivacySettings(context.Context, *v1.GetPrivacySettingsRequest) (*v1.GetPrivacySettingsResponse, error)
+	// 設定是否保護貼文（需登入且 email 已驗證）。改為公開時，所有尚未處理的追蹤請求自動核准。
+	// 既有的追蹤者不受影響。發出 UserProtectionChanged（user 服務據此更新 Profile.protected）。
+	UpdatePrivacySettings(context.Context, *v1.UpdatePrivacySettingsRequest) (*v1.UpdatePrivacySettingsResponse, error)
+	// 別人送給目前使用者的追蹤請求，最新的在前（需登入）。
+	ListFollowRequests(context.Context, *v1.ListFollowRequestsRequest) (*v1.ListFollowRequestsResponse, error)
+	// 核准 user_id 的追蹤請求（需登入且 email 已驗證）：建立追蹤關係。沒有這個請求：NOT_FOUND；
+	// 對方的追蹤數已達上限：FAILED_PRECONDITION（請求一併移除）。
+	AcceptFollowRequest(context.Context, *v1.AcceptFollowRequestRequest) (*v1.AcceptFollowRequestResponse, error)
+	// 拒絕 user_id 的追蹤請求（需登入）。沒有這個請求時視為成功；對方不會收到通知。
+	DeclineFollowRequest(context.Context, *v1.DeclineFollowRequestRequest) (*v1.DeclineFollowRequestResponse, error)
 }
 
 // NewGraphServiceClient constructs a client for the twitterlike.graph.v1.GraphService service. By
@@ -222,26 +249,64 @@ func NewGraphServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		getPrivacySettings: connect.NewClient[v1.GetPrivacySettingsRequest, v1.GetPrivacySettingsResponse](
+			httpClient,
+			baseURL+GraphServiceGetPrivacySettingsProcedure,
+			connect.WithSchema(graphServiceMethods.ByName("GetPrivacySettings")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		updatePrivacySettings: connect.NewClient[v1.UpdatePrivacySettingsRequest, v1.UpdatePrivacySettingsResponse](
+			httpClient,
+			baseURL+GraphServiceUpdatePrivacySettingsProcedure,
+			connect.WithSchema(graphServiceMethods.ByName("UpdatePrivacySettings")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
+		listFollowRequests: connect.NewClient[v1.ListFollowRequestsRequest, v1.ListFollowRequestsResponse](
+			httpClient,
+			baseURL+GraphServiceListFollowRequestsProcedure,
+			connect.WithSchema(graphServiceMethods.ByName("ListFollowRequests")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		acceptFollowRequest: connect.NewClient[v1.AcceptFollowRequestRequest, v1.AcceptFollowRequestResponse](
+			httpClient,
+			baseURL+GraphServiceAcceptFollowRequestProcedure,
+			connect.WithSchema(graphServiceMethods.ByName("AcceptFollowRequest")),
+			connect.WithClientOptions(opts...),
+		),
+		declineFollowRequest: connect.NewClient[v1.DeclineFollowRequestRequest, v1.DeclineFollowRequestResponse](
+			httpClient,
+			baseURL+GraphServiceDeclineFollowRequestProcedure,
+			connect.WithSchema(graphServiceMethods.ByName("DeclineFollowRequest")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // graphServiceClient implements GraphServiceClient.
 type graphServiceClient struct {
-	follow               *connect.Client[v1.FollowRequest, v1.FollowResponse]
-	unfollow             *connect.Client[v1.UnfollowRequest, v1.UnfollowResponse]
-	listFollowers        *connect.Client[v1.ListFollowersRequest, v1.ListFollowersResponse]
-	listFollowing        *connect.Client[v1.ListFollowingRequest, v1.ListFollowingResponse]
-	getFollowCounts      *connect.Client[v1.GetFollowCountsRequest, v1.GetFollowCountsResponse]
-	getRelationships     *connect.Client[v1.GetRelationshipsRequest, v1.GetRelationshipsResponse]
-	listPopularFollowing *connect.Client[v1.ListPopularFollowingRequest, v1.ListPopularFollowingResponse]
-	block                *connect.Client[v1.BlockRequest, v1.BlockResponse]
-	unblock              *connect.Client[v1.UnblockRequest, v1.UnblockResponse]
-	mute                 *connect.Client[v1.MuteRequest, v1.MuteResponse]
-	unmute               *connect.Client[v1.UnmuteRequest, v1.UnmuteResponse]
-	listBlockedUsers     *connect.Client[v1.ListBlockedUsersRequest, v1.ListBlockedUsersResponse]
-	listMutedUsers       *connect.Client[v1.ListMutedUsersRequest, v1.ListMutedUsersResponse]
-	filterHiddenUsers    *connect.Client[v1.FilterHiddenUsersRequest, v1.FilterHiddenUsersResponse]
-	listSuggestedUsers   *connect.Client[v1.ListSuggestedUsersRequest, v1.ListSuggestedUsersResponse]
+	follow                *connect.Client[v1.FollowRequest, v1.FollowResponse]
+	unfollow              *connect.Client[v1.UnfollowRequest, v1.UnfollowResponse]
+	listFollowers         *connect.Client[v1.ListFollowersRequest, v1.ListFollowersResponse]
+	listFollowing         *connect.Client[v1.ListFollowingRequest, v1.ListFollowingResponse]
+	getFollowCounts       *connect.Client[v1.GetFollowCountsRequest, v1.GetFollowCountsResponse]
+	getRelationships      *connect.Client[v1.GetRelationshipsRequest, v1.GetRelationshipsResponse]
+	listPopularFollowing  *connect.Client[v1.ListPopularFollowingRequest, v1.ListPopularFollowingResponse]
+	block                 *connect.Client[v1.BlockRequest, v1.BlockResponse]
+	unblock               *connect.Client[v1.UnblockRequest, v1.UnblockResponse]
+	mute                  *connect.Client[v1.MuteRequest, v1.MuteResponse]
+	unmute                *connect.Client[v1.UnmuteRequest, v1.UnmuteResponse]
+	listBlockedUsers      *connect.Client[v1.ListBlockedUsersRequest, v1.ListBlockedUsersResponse]
+	listMutedUsers        *connect.Client[v1.ListMutedUsersRequest, v1.ListMutedUsersResponse]
+	filterHiddenUsers     *connect.Client[v1.FilterHiddenUsersRequest, v1.FilterHiddenUsersResponse]
+	listSuggestedUsers    *connect.Client[v1.ListSuggestedUsersRequest, v1.ListSuggestedUsersResponse]
+	getPrivacySettings    *connect.Client[v1.GetPrivacySettingsRequest, v1.GetPrivacySettingsResponse]
+	updatePrivacySettings *connect.Client[v1.UpdatePrivacySettingsRequest, v1.UpdatePrivacySettingsResponse]
+	listFollowRequests    *connect.Client[v1.ListFollowRequestsRequest, v1.ListFollowRequestsResponse]
+	acceptFollowRequest   *connect.Client[v1.AcceptFollowRequestRequest, v1.AcceptFollowRequestResponse]
+	declineFollowRequest  *connect.Client[v1.DeclineFollowRequestRequest, v1.DeclineFollowRequestResponse]
 }
 
 // Follow calls twitterlike.graph.v1.GraphService.Follow.
@@ -379,16 +444,61 @@ func (c *graphServiceClient) ListSuggestedUsers(ctx context.Context, req *v1.Lis
 	return nil, err
 }
 
+// GetPrivacySettings calls twitterlike.graph.v1.GraphService.GetPrivacySettings.
+func (c *graphServiceClient) GetPrivacySettings(ctx context.Context, req *v1.GetPrivacySettingsRequest) (*v1.GetPrivacySettingsResponse, error) {
+	response, err := c.getPrivacySettings.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UpdatePrivacySettings calls twitterlike.graph.v1.GraphService.UpdatePrivacySettings.
+func (c *graphServiceClient) UpdatePrivacySettings(ctx context.Context, req *v1.UpdatePrivacySettingsRequest) (*v1.UpdatePrivacySettingsResponse, error) {
+	response, err := c.updatePrivacySettings.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListFollowRequests calls twitterlike.graph.v1.GraphService.ListFollowRequests.
+func (c *graphServiceClient) ListFollowRequests(ctx context.Context, req *v1.ListFollowRequestsRequest) (*v1.ListFollowRequestsResponse, error) {
+	response, err := c.listFollowRequests.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// AcceptFollowRequest calls twitterlike.graph.v1.GraphService.AcceptFollowRequest.
+func (c *graphServiceClient) AcceptFollowRequest(ctx context.Context, req *v1.AcceptFollowRequestRequest) (*v1.AcceptFollowRequestResponse, error) {
+	response, err := c.acceptFollowRequest.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// DeclineFollowRequest calls twitterlike.graph.v1.GraphService.DeclineFollowRequest.
+func (c *graphServiceClient) DeclineFollowRequest(ctx context.Context, req *v1.DeclineFollowRequestRequest) (*v1.DeclineFollowRequestResponse, error) {
+	response, err := c.declineFollowRequest.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // GraphServiceHandler is an implementation of the twitterlike.graph.v1.GraphService service.
 type GraphServiceHandler interface {
-	// 追蹤 user_id（需登入且 email 已驗證）。已追蹤時視為成功。
+	// 追蹤 user_id（需登入且 email 已驗證）。已追蹤時視為成功。對象是受保護的帳號時改為送出追蹤請求（requested 為 true；已送出時視為成功）。
 	// 追蹤自己：INVALID_ARGUMENT；對象不存在：NOT_FOUND；追蹤數達上限：FAILED_PRECONDITION。
 	Follow(context.Context, *v1.FollowRequest) (*v1.FollowResponse, error)
-	// 取消追蹤（需登入且 email 已驗證）。未追蹤時視為成功。
+	// 取消追蹤（需登入且 email 已驗證）；也取消尚未核准的追蹤請求。未追蹤時視為成功。
 	Unfollow(context.Context, *v1.UnfollowRequest) (*v1.UnfollowResponse, error)
-	// 追蹤 user_id 的人，最新的在前。
+	// 追蹤 user_id 的人，最新的在前。受保護的帳號只有本人與追蹤者可以查看（需登入）。
 	ListFollowers(context.Context, *v1.ListFollowersRequest) (*v1.ListFollowersResponse, error)
-	// user_id 追蹤的人，最新的在前。
+	// user_id 追蹤的人，最新的在前。受保護的帳號只有本人與追蹤者可以查看（需登入）。
 	ListFollowing(context.Context, *v1.ListFollowingRequest) (*v1.ListFollowingResponse, error)
 	// 追蹤數與被追蹤數。
 	GetFollowCounts(context.Context, *v1.GetFollowCountsRequest) (*v1.GetFollowCountsResponse, error)
@@ -415,6 +525,18 @@ type GraphServiceHandler interface {
 	// 推薦目前使用者追蹤的人（需登入），依序：你追蹤的人也在追蹤的（人數多的在前）、追蹤你但你還沒回追的、追蹤者最多的帳號。
 	// 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的人。結果隨追蹤關係改變，不分頁。
 	ListSuggestedUsers(context.Context, *v1.ListSuggestedUsersRequest) (*v1.ListSuggestedUsersResponse, error)
+	// 目前使用者的隱私設定（需登入）。
+	GetPrivacySettings(context.Context, *v1.GetPrivacySettingsRequest) (*v1.GetPrivacySettingsResponse, error)
+	// 設定是否保護貼文（需登入且 email 已驗證）。改為公開時，所有尚未處理的追蹤請求自動核准。
+	// 既有的追蹤者不受影響。發出 UserProtectionChanged（user 服務據此更新 Profile.protected）。
+	UpdatePrivacySettings(context.Context, *v1.UpdatePrivacySettingsRequest) (*v1.UpdatePrivacySettingsResponse, error)
+	// 別人送給目前使用者的追蹤請求，最新的在前（需登入）。
+	ListFollowRequests(context.Context, *v1.ListFollowRequestsRequest) (*v1.ListFollowRequestsResponse, error)
+	// 核准 user_id 的追蹤請求（需登入且 email 已驗證）：建立追蹤關係。沒有這個請求：NOT_FOUND；
+	// 對方的追蹤數已達上限：FAILED_PRECONDITION（請求一併移除）。
+	AcceptFollowRequest(context.Context, *v1.AcceptFollowRequestRequest) (*v1.AcceptFollowRequestResponse, error)
+	// 拒絕 user_id 的追蹤請求（需登入）。沒有這個請求時視為成功；對方不會收到通知。
+	DeclineFollowRequest(context.Context, *v1.DeclineFollowRequestRequest) (*v1.DeclineFollowRequestResponse, error)
 }
 
 // NewGraphServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -523,6 +645,39 @@ func NewGraphServiceHandler(svc GraphServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	graphServiceGetPrivacySettingsHandler := connect.NewUnaryHandlerSimple(
+		GraphServiceGetPrivacySettingsProcedure,
+		svc.GetPrivacySettings,
+		connect.WithSchema(graphServiceMethods.ByName("GetPrivacySettings")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	graphServiceUpdatePrivacySettingsHandler := connect.NewUnaryHandlerSimple(
+		GraphServiceUpdatePrivacySettingsProcedure,
+		svc.UpdatePrivacySettings,
+		connect.WithSchema(graphServiceMethods.ByName("UpdatePrivacySettings")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
+	graphServiceListFollowRequestsHandler := connect.NewUnaryHandlerSimple(
+		GraphServiceListFollowRequestsProcedure,
+		svc.ListFollowRequests,
+		connect.WithSchema(graphServiceMethods.ByName("ListFollowRequests")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	graphServiceAcceptFollowRequestHandler := connect.NewUnaryHandlerSimple(
+		GraphServiceAcceptFollowRequestProcedure,
+		svc.AcceptFollowRequest,
+		connect.WithSchema(graphServiceMethods.ByName("AcceptFollowRequest")),
+		connect.WithHandlerOptions(opts...),
+	)
+	graphServiceDeclineFollowRequestHandler := connect.NewUnaryHandlerSimple(
+		GraphServiceDeclineFollowRequestProcedure,
+		svc.DeclineFollowRequest,
+		connect.WithSchema(graphServiceMethods.ByName("DeclineFollowRequest")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.graph.v1.GraphService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case GraphServiceFollowProcedure:
@@ -555,6 +710,16 @@ func NewGraphServiceHandler(svc GraphServiceHandler, opts ...connect.HandlerOpti
 			graphServiceFilterHiddenUsersHandler.ServeHTTP(w, r)
 		case GraphServiceListSuggestedUsersProcedure:
 			graphServiceListSuggestedUsersHandler.ServeHTTP(w, r)
+		case GraphServiceGetPrivacySettingsProcedure:
+			graphServiceGetPrivacySettingsHandler.ServeHTTP(w, r)
+		case GraphServiceUpdatePrivacySettingsProcedure:
+			graphServiceUpdatePrivacySettingsHandler.ServeHTTP(w, r)
+		case GraphServiceListFollowRequestsProcedure:
+			graphServiceListFollowRequestsHandler.ServeHTTP(w, r)
+		case GraphServiceAcceptFollowRequestProcedure:
+			graphServiceAcceptFollowRequestHandler.ServeHTTP(w, r)
+		case GraphServiceDeclineFollowRequestProcedure:
+			graphServiceDeclineFollowRequestHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -622,4 +787,24 @@ func (UnimplementedGraphServiceHandler) FilterHiddenUsers(context.Context, *v1.F
 
 func (UnimplementedGraphServiceHandler) ListSuggestedUsers(context.Context, *v1.ListSuggestedUsersRequest) (*v1.ListSuggestedUsersResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.ListSuggestedUsers is not implemented"))
+}
+
+func (UnimplementedGraphServiceHandler) GetPrivacySettings(context.Context, *v1.GetPrivacySettingsRequest) (*v1.GetPrivacySettingsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.GetPrivacySettings is not implemented"))
+}
+
+func (UnimplementedGraphServiceHandler) UpdatePrivacySettings(context.Context, *v1.UpdatePrivacySettingsRequest) (*v1.UpdatePrivacySettingsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.UpdatePrivacySettings is not implemented"))
+}
+
+func (UnimplementedGraphServiceHandler) ListFollowRequests(context.Context, *v1.ListFollowRequestsRequest) (*v1.ListFollowRequestsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.ListFollowRequests is not implemented"))
+}
+
+func (UnimplementedGraphServiceHandler) AcceptFollowRequest(context.Context, *v1.AcceptFollowRequestRequest) (*v1.AcceptFollowRequestResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.AcceptFollowRequest is not implemented"))
+}
+
+func (UnimplementedGraphServiceHandler) DeclineFollowRequest(context.Context, *v1.DeclineFollowRequestRequest) (*v1.DeclineFollowRequestResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.DeclineFollowRequest is not implemented"))
 }

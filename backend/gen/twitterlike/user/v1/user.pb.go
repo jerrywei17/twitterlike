@@ -31,8 +31,10 @@ type Profile struct {
 	DisplayName string `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	Bio         string `protobuf:"bytes,4,opt,name=bio,proto3" json:"bio,omitempty"`
 	// 可能為空字串。
-	AvatarUrl     string                 `protobuf:"bytes,5,opt,name=avatar_url,json=avatarUrl,proto3" json:"avatar_url,omitempty"`
-	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	AvatarUrl  string                 `protobuf:"bytes,5,opt,name=avatar_url,json=avatarUrl,proto3" json:"avatar_url,omitempty"`
+	CreateTime *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	// 受保護的帳號（私人帳號）：只有已核准的追蹤者看得到貼文。由 graph 的 UpdatePrivacySettings 設定，此處為副本（約 1 秒內更新）。
+	Protected     bool `protobuf:"varint,7,opt,name=protected,proto3" json:"protected,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -107,6 +109,13 @@ func (x *Profile) GetCreateTime() *timestamppb.Timestamp {
 		return x.CreateTime
 	}
 	return nil
+}
+
+func (x *Profile) GetProtected() bool {
+	if x != nil {
+		return x.Protected
+	}
+	return false
 }
 
 type GetMeRequest struct {
@@ -1117,7 +1126,7 @@ var File_twitterlike_user_v1_user_proto protoreflect.FileDescriptor
 
 const file_twitterlike_user_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x1etwitterlike/user/v1/user.proto\x12\x13twitterlike.user.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xcb\x01\n" +
+	"\x1etwitterlike/user/v1/user.proto\x12\x13twitterlike.user.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe9\x01\n" +
 	"\aProfile\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x16\n" +
 	"\x06handle\x18\x02 \x01(\tR\x06handle\x12!\n" +
@@ -1126,7 +1135,8 @@ const file_twitterlike_user_v1_user_proto_rawDesc = "" +
 	"\n" +
 	"avatar_url\x18\x05 \x01(\tR\tavatarUrl\x12;\n" +
 	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"createTime\"\x0e\n" +
+	"createTime\x12\x1c\n" +
+	"\tprotected\x18\a \x01(\bR\tprotected\"\x0e\n" +
 	"\fGetMeRequest\"G\n" +
 	"\rGetMeResponse\x126\n" +
 	"\aprofile\x18\x01 \x01(\v2\x1c.twitterlike.user.v1.ProfileR\aprofile\"n\n" +

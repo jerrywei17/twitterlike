@@ -123,6 +123,12 @@ func Routes() map[string]Route {
 		graphv1connect.GraphServiceListBlockedUsersProcedure:   {UpstreamGraph, Required, RateRead},
 		graphv1connect.GraphServiceListMutedUsersProcedure:     {UpstreamGraph, Required, RateRead},
 		graphv1connect.GraphServiceListSuggestedUsersProcedure: {UpstreamGraph, Required, RateRead},
+		// 隱私設定與追蹤請求（拒絕請求同標示已讀：只移除別人對自己的請求，未驗證帳號也可以）
+		graphv1connect.GraphServiceGetPrivacySettingsProcedure:    {UpstreamGraph, Required, RateRead},
+		graphv1connect.GraphServiceUpdatePrivacySettingsProcedure: {UpstreamGraph, Verified, RateWrite},
+		graphv1connect.GraphServiceListFollowRequestsProcedure:    {UpstreamGraph, Required, RateRead},
+		graphv1connect.GraphServiceAcceptFollowRequestProcedure:   {UpstreamGraph, Verified, RateWrite},
+		graphv1connect.GraphServiceDeclineFollowRequestProcedure:  {UpstreamGraph, Required, RateRead},
 
 		// timeline
 		timelinev1connect.TimelineServiceGetHomeTimelineProcedure:   {UpstreamTimeline, Required, RateRead},

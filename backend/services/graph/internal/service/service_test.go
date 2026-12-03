@@ -98,14 +98,14 @@ func TestListsAndPagination(t *testing.T) {
 		}
 	}
 
-	p1, err := svc.ListFollowers(ctx, 1, 2, "")
+	p1, err := svc.ListFollowers(ctx, 0, 1, 2, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(p1.UserIDs) != 2 || p1.UserIDs[0] != 4 || p1.UserIDs[1] != 3 || p1.NextPageToken == "" {
 		t.Fatalf("page 1 = %+v, want [4 3] + token", p1)
 	}
-	p2, err := svc.ListFollowers(ctx, 1, 2, p1.NextPageToken)
+	p2, err := svc.ListFollowers(ctx, 0, 1, 2, p1.NextPageToken)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,28 +113,28 @@ func TestListsAndPagination(t *testing.T) {
 		t.Fatalf("page 2 = %+v, want [2] and no token", p2)
 	}
 	// 剛好整頁時不應有多餘的下一頁
-	if p, _ := svc.ListFollowers(ctx, 1, 3, ""); len(p.UserIDs) != 3 || p.NextPageToken != "" {
+	if p, _ := svc.ListFollowers(ctx, 0, 1, 3, ""); len(p.UserIDs) != 3 || p.NextPageToken != "" {
 		t.Errorf("exact page = %+v", p)
 	}
 
-	fl, err := svc.ListFollowing(ctx, 2, 0, "")
+	fl, err := svc.ListFollowing(ctx, 0, 2, 0, "")
 	if err != nil || len(fl.UserIDs) != 1 || fl.UserIDs[0] != 1 {
 		t.Errorf("following(2) = %+v, %v", fl, err)
 	}
-	if p, err := svc.ListFollowing(ctx, 1, 0, ""); err != nil || len(p.UserIDs) != 0 {
+	if p, err := svc.ListFollowing(ctx, 0, 1, 0, ""); err != nil || len(p.UserIDs) != 0 {
 		t.Errorf("following(1) = %+v, %v", p, err)
 	}
 
 	for name, call := range map[string]func() error{
-		"bad token":      func() error { _, err := svc.ListFollowers(ctx, 1, 10, "garbage"); return err },
-		"page too large": func() error { _, err := svc.ListFollowers(ctx, 1, MaxPageSize+1, ""); return err },
-		"negative page":  func() error { _, err := svc.ListFollowing(ctx, 1, -1, ""); return err },
+		"bad token":      func() error { _, err := svc.ListFollowers(ctx, 0, 1, 10, "garbage"); return err },
+		"page too large": func() error { _, err := svc.ListFollowers(ctx, 0, 1, MaxPageSize+1, ""); return err },
+		"negative page":  func() error { _, err := svc.ListFollowing(ctx, 0, 1, -1, ""); return err },
 	} {
 		if err := call(); !errors.Is(err, ErrInvalidArgument) {
 			t.Errorf("%s: err = %v", name, err)
 		}
 	}
-	if _, err := svc.ListFollowers(ctx, 999, 10, ""); !errors.Is(err, ErrNotFound) {
+	if _, err := svc.ListFollowers(ctx, 0, 999, 10, ""); !errors.Is(err, ErrNotFound) {
 		t.Errorf("unknown user: err = %v", err)
 	}
 }
@@ -243,7 +243,7 @@ func TestDeleteUser(t *testing.T) {
 	if c := counts(t, svc, 3); c != (Counts{Following: 1}) {
 		t.Errorf("counts(3) = %+v, want following 1 (2)", c)
 	}
-	if _, err := svc.ListFollowers(ctx, 1, 0, ""); !errors.Is(err, ErrNotFound) {
+	if _, err := svc.ListFollowers(ctx, 0, 1, 0, ""); !errors.Is(err, ErrNotFound) {
 		t.Errorf("deleted user list: err = %v", err)
 	}
 	if err := svc.Follow(ctx, 2, 1); !errors.Is(err, ErrNotFound) {

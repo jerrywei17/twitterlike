@@ -61,6 +61,7 @@ type Service struct {
 	now   func() time.Time
 	users Users
 	media MediaClient
+	graph Graph
 	trend *trendCache
 }
 
@@ -141,7 +142,7 @@ func (s *Service) Post(ctx context.Context, authorID int64, d Draft) (View, erro
 			if err != nil {
 				return fmt.Errorf("in_reply_to_tweet_id %d: %w", inReplyTo, err)
 			}
-			if err := checkNotBlocked(ctx, q, authorID, parent.AuthorID); err != nil {
+			if err := s.checkAccess(ctx, q, authorID, parent.AuthorID); err != nil {
 				return err
 			}
 			t.InReplyToTweetID, t.InReplyToUserID, t.ConversationID = parent.ID, parent.AuthorID, parent.ConversationID
@@ -154,7 +155,7 @@ func (s *Service) Post(ctx context.Context, authorID int64, d Draft) (View, erro
 			if err != nil {
 				return fmt.Errorf("quote_tweet_id %d: %w", d.QuoteOf, err)
 			}
-			if err := checkNotBlocked(ctx, q, authorID, quoted.AuthorID); err != nil {
+			if err := s.checkShareable(ctx, q, authorID, quoted.AuthorID); err != nil {
 				return err
 			}
 			// 原文在這之間被刪除時更新不到列
@@ -281,6 +282,9 @@ func (s *Service) ListByAuthor(ctx context.Context, viewer, authorID int64, incl
 			return Page{}, ErrBlocked
 		}
 	}
+	if err := s.checkCanSee(ctx, q, viewer, authorID); err != nil {
+		return Page{}, err
+	}
 	var rows []store.Tweet
 	if includeReplies {
 		rows, err = q.ListUserTweets(ctx, store.ListUserTweetsParams{AuthorID: authorID, BeforeID: cursor, MaxRows: limit + 1})
@@ -304,6 +308,9 @@ func (s *Service) ListQuotes(ctx context.Context, viewer, tweetID int64, pageSiz
 	if err != nil {
 		return Page{}, err
 	}
+	if err := s.checkTweetVisible(ctx, store.New(s.pool), viewer, tweetID); err != nil {
+		return Page{}, err
+	}
 	rows, err := store.New(s.pool).ListQuotes(ctx, store.ListQuotesParams{TweetID: tweetID, BeforeID: cursor, MaxRows: limit + 1})
 	if err != nil {
 		return Page{}, fmt.Errorf("list quotes: %w", err)
@@ -315,6 +322,9 @@ func (s *Service) ListQuotes(ctx context.Context, viewer, tweetID int64, pageSiz
 func (s *Service) ListReplies(ctx context.Context, viewer, tweetID int64, pageSize int32, pageToken string) (Page, error) {
 	limit, cursor, err := pageArgs(pageSize, pageToken, 0)
 	if err != nil {
+		return Page{}, err
+	}
+	if err := s.checkTweetVisible(ctx, store.New(s.pool), viewer, tweetID); err != nil {
 		return Page{}, err
 	}
 	rows, err := store.New(s.pool).ListReplies(ctx, store.ListRepliesParams{TweetID: tweetID, AfterID: cursor, MaxRows: limit + 1})
@@ -376,6 +386,10 @@ func (s *Service) Get(ctx context.Context, viewer, id int64) (View, error) {
 		return View{}, err
 	}
 	if len(vs) == 0 {
+		// 看不到的受保護貼文要與不存在區分（客戶端顯示「這則貼文受到保護」）
+		if err := s.checkTweetVisible(ctx, q, viewer, id); err != nil {
+			return View{}, err
+		}
 		return View{}, ErrNotFound
 	}
 	return vs[0], nil

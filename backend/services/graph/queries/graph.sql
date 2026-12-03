@@ -132,7 +132,7 @@ DELETE FROM blocks WHERE blocker_id = @user_id OR blocked_id = @user_id;
 -- name: DeleteMutesOfUser :exec
 DELETE FROM mutes WHERE muter_id = @user_id OR muted_id = @user_id;
 
--- 推薦追蹤共同的排除條件：自己、已追蹤、任一方向封鎖、自己靜音的人。
+-- 推薦追蹤共同的排除條件：自己、已追蹤、任一方向封鎖、自己靜音的人、已送出追蹤請求的人。
 -- 你最近追蹤的 200 人、各自最近追蹤的人當中（每人最多 200 個符合條件的），依你追蹤的人中有幾位在追蹤他排序（同數時追蹤者多的在前）。
 -- name: SuggestFollowedByFollowing :many
 WITH mine AS (
@@ -149,6 +149,7 @@ CROSS JOIN LATERAL (
       AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = @user_id AND b.blocked_id = f.followee_id)
                                                OR (b.blocker_id = f.followee_id AND b.blocked_id = @user_id))
       AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = @user_id AND m.muted_id = f.followee_id)
+      AND NOT EXISTS (SELECT 1 FROM follow_requests r WHERE r.requester_id = @user_id AND r.target_id = f.followee_id)
     ORDER BY f.id DESC
     LIMIT 200
 ) f2
@@ -165,6 +166,7 @@ WHERE f.followee_id = @user_id
   AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = @user_id AND b.blocked_id = f.follower_id)
                                            OR (b.blocker_id = f.follower_id AND b.blocked_id = @user_id))
   AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = @user_id AND m.muted_id = f.follower_id)
+  AND NOT EXISTS (SELECT 1 FROM follow_requests r WHERE r.requester_id = @user_id AND r.target_id = f.follower_id)
 ORDER BY f.id DESC
 LIMIT @max_rows;
 
@@ -177,5 +179,63 @@ WHERE c.followers_count > 0 AND c.user_id <> @user_id
   AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = @user_id AND b.blocked_id = c.user_id)
                                            OR (b.blocker_id = c.user_id AND b.blocked_id = @user_id))
   AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = @user_id AND m.muted_id = c.user_id)
+  AND NOT EXISTS (SELECT 1 FROM follow_requests r WHERE r.requester_id = @user_id AND r.target_id = c.user_id)
 ORDER BY c.followers_count DESC, c.user_id
 LIMIT @max_rows;
+
+-- 受保護的帳號與追蹤請求。
+-- Follow 以 FOR SHARE 鎖住受保護的標記：改為公開（刪除標記並核准所有請求）會等進行中的請求寫入完成，不會漏掉請求。
+
+-- name: LockProtected :one
+SELECT EXISTS (SELECT 1 FROM protected_users WHERE user_id = @user_id FOR SHARE);
+
+-- name: IsProtected :one
+SELECT EXISTS (SELECT 1 FROM protected_users WHERE user_id = @user_id);
+
+-- name: InsertProtected :execrows
+INSERT INTO protected_users (user_id) VALUES (@user_id) ON CONFLICT DO NOTHING;
+
+-- name: DeleteProtected :execrows
+DELETE FROM protected_users WHERE user_id = @user_id;
+
+-- name: ProtectedAmong :many
+SELECT user_id FROM protected_users WHERE user_id = ANY(@user_ids::BIGINT[]);
+
+-- name: IsFollowing :one
+SELECT EXISTS (SELECT 1 FROM follows WHERE follower_id = @follower_id AND followee_id = @followee_id);
+
+-- name: InsertFollowRequest :execrows
+INSERT INTO follow_requests (requester_id, target_id, id, created_at) VALUES (@requester_id, @target_id, @id, @created_at)
+ON CONFLICT DO NOTHING;
+
+-- name: DeleteFollowRequest :execrows
+DELETE FROM follow_requests WHERE requester_id = @requester_id AND target_id = @target_id;
+
+-- name: DeleteFollowRequestsBetween :exec
+DELETE FROM follow_requests
+WHERE (requester_id = @a AND target_id = @b) OR (requester_id = @b AND target_id = @a);
+
+-- name: ListFollowRequests :many
+SELECT requester_id AS user_id, id FROM follow_requests
+WHERE target_id = @user_id AND id < @before_id
+ORDER BY id DESC
+LIMIT @max_rows;
+
+-- 改為公開時核准：所有請求，舊的在前。
+-- name: AllFollowRequestsTo :many
+SELECT requester_id FROM follow_requests WHERE target_id = @user_id ORDER BY id;
+
+-- name: DeleteFollowRequestsTo :exec
+DELETE FROM follow_requests WHERE target_id = @user_id;
+
+-- name: RequestedAmong :many
+SELECT target_id FROM follow_requests WHERE requester_id = @user_id AND target_id = ANY(@user_ids::BIGINT[]);
+
+-- name: RequestedByAmong :many
+SELECT requester_id FROM follow_requests WHERE target_id = @user_id AND requester_id = ANY(@user_ids::BIGINT[]);
+
+-- name: DeleteFollowRequestsOfUser :exec
+DELETE FROM follow_requests WHERE requester_id = @user_id OR target_id = @user_id;
+
+-- name: DeleteProtectedOfUser :exec
+DELETE FROM protected_users WHERE user_id = @user_id;

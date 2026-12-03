@@ -41,6 +41,8 @@ var (
 	ErrMuteLimit       = fmt.Errorf("mute limit of %d reached", MaxMutes)
 	// ErrBlocked：雙方之間有封鎖關係。
 	ErrBlocked = errors.New("blocked")
+	// ErrProtected：受保護的帳號，呼叫者不是本人也不是追蹤者。
+	ErrProtected = errors.New("account is protected")
 	// ErrUserDeleted：呼叫者的帳號已刪除（尚未過期的 access token）。
 	ErrUserDeleted = tombstone.ErrUserDeleted
 )
@@ -59,13 +61,20 @@ func New(pool *pgxpool.Pool, ids IDGenerator) *Service {
 	return &Service{pool: pool, ids: ids, now: time.Now}
 }
 
-// Follow 建立 follower → followee 的追蹤關係。已追蹤時不動作（冪等）。
+// Follow 同 FollowOrRequest，不回傳是否只是送出請求。
 func (s *Service) Follow(ctx context.Context, follower, followee int64) error {
+	_, err := s.FollowOrRequest(ctx, follower, followee)
+	return err
+}
+
+// FollowOrRequest 建立 follower → followee 的追蹤關係。已追蹤時不動作（冪等）。
+// followee 是受保護的帳號時改為送出追蹤請求（已送出時不動作），requested 為 true。
+func (s *Service) FollowOrRequest(ctx context.Context, follower, followee int64) (requested bool, err error) {
 	if follower == followee {
-		return fmt.Errorf("%w: cannot follow yourself", ErrInvalidArgument)
+		return false, fmt.Errorf("%w: cannot follow yourself", ErrInvalidArgument)
 	}
 	now := s.now().UTC().Truncate(time.Microsecond)
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := tombstone.Guard(ctx, tx, follower); err != nil {
 			return err
 		}
@@ -83,6 +92,11 @@ func (s *Service) Follow(ctx context.Context, follower, followee int64) error {
 		if !known {
 			return ErrNotFound
 		}
+		// 鎖順序：受保護的標記 → 這對使用者（與 UpdatePrivacy 一致）
+		protected, err := q.LockProtected(ctx, followee)
+		if err != nil {
+			return fmt.Errorf("check protected: %w", err)
+		}
 		if err := q.LockPair(ctx, store.LockPairParams{A: follower, B: followee}); err != nil {
 			return err
 		}
@@ -95,28 +109,50 @@ func (s *Service) Follow(ctx context.Context, follower, followee int64) error {
 		if err != nil {
 			return err
 		}
-		n, err := q.InsertFollow(ctx, store.InsertFollowParams{FollowerID: follower, FolloweeID: followee, ID: id, CreatedAt: now})
-		if err != nil {
-			return fmt.Errorf("insert follow: %w", err)
+		if protected {
+			if following, err := q.IsFollowing(ctx, store.IsFollowingParams{FollowerID: follower, FolloweeID: followee}); err != nil {
+				return fmt.Errorf("check following: %w", err)
+			} else if following {
+				return nil
+			}
+			requested = true
+			if _, err := q.InsertFollowRequest(ctx, store.InsertFollowRequestParams{RequesterID: follower, TargetID: followee, ID: id, CreatedAt: now}); err != nil {
+				return fmt.Errorf("insert follow request: %w", err)
+			}
+			return nil
 		}
-		if n == 0 {
-			return nil // 已追蹤
-		}
-		if err := adjustCounts(ctx, q, follower, followee, +1); err != nil {
-			return err
-		}
-		return s.enqueue(ctx, tx, follower, func(eventID int64) proto.Message {
-			return &eventsv1.UserFollowed{EventId: eventID, FollowerId: follower, FolloweeId: followee, CreateTime: timestamppb.New(now)}
-		})
+		return s.follow(ctx, tx, follower, followee, id, now)
+	})
+	return requested, err
+}
+
+// follow 在 tx 中建立追蹤關係、更新計數並發出 UserFollowed；已追蹤時不動作。呼叫者須已檢查封鎖並持有這對使用者的鎖。
+func (s *Service) follow(ctx context.Context, tx pgx.Tx, follower, followee, id int64, now time.Time) error {
+	q := store.New(tx)
+	n, err := q.InsertFollow(ctx, store.InsertFollowParams{FollowerID: follower, FolloweeID: followee, ID: id, CreatedAt: now})
+	if err != nil {
+		return fmt.Errorf("insert follow: %w", err)
+	}
+	if n == 0 {
+		return nil // 已追蹤
+	}
+	if err := adjustCounts(ctx, q, follower, followee, +1); err != nil {
+		return err
+	}
+	return s.enqueue(ctx, tx, follower, func(eventID int64) proto.Message {
+		return &eventsv1.UserFollowed{EventId: eventID, FollowerId: follower, FolloweeId: followee, CreateTime: timestamppb.New(now)}
 	})
 }
 
-// Unfollow 解除追蹤。未追蹤時不動作（冪等）。
+// Unfollow 解除追蹤，並取消尚未核准的追蹤請求。未追蹤時不動作（冪等）。
 func (s *Service) Unfollow(ctx context.Context, follower, followee int64) error {
 	now := s.now().UTC()
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := tombstone.Guard(ctx, tx, follower); err != nil {
 			return err
+		}
+		if _, err := store.New(tx).DeleteFollowRequest(ctx, store.DeleteFollowRequestParams{RequesterID: follower, TargetID: followee}); err != nil {
+			return fmt.Errorf("delete follow request: %w", err)
 		}
 		return s.unfollow(ctx, tx, follower, followee, now)
 	})
@@ -189,7 +225,11 @@ type Page struct {
 	NextPageToken string
 }
 
-func (s *Service) ListFollowers(ctx context.Context, userID int64, pageSize int32, pageToken string) (Page, error) {
+// ListFollowers 列出追蹤 userID 的人；受保護的帳號只有本人與追蹤者可以查看（viewer 為 0 表示未登入）。
+func (s *Service) ListFollowers(ctx context.Context, viewer, userID int64, pageSize int32, pageToken string) (Page, error) {
+	if err := s.checkVisible(ctx, viewer, userID); err != nil {
+		return Page{}, err
+	}
 	return s.list(ctx, userID, true, pageSize, pageToken, func(q *store.Queries, before int64, limit int32) ([]int64, []int64, error) {
 		rows, err := q.ListFollowers(ctx, store.ListFollowersParams{UserID: userID, BeforeID: before, MaxRows: limit})
 		ids, cursors := make([]int64, len(rows)), make([]int64, len(rows))
@@ -200,7 +240,11 @@ func (s *Service) ListFollowers(ctx context.Context, userID int64, pageSize int3
 	})
 }
 
-func (s *Service) ListFollowing(ctx context.Context, userID int64, pageSize int32, pageToken string) (Page, error) {
+// ListFollowing 列出 userID 追蹤的人；受保護的帳號只有本人與追蹤者可以查看。
+func (s *Service) ListFollowing(ctx context.Context, viewer, userID int64, pageSize int32, pageToken string) (Page, error) {
+	if err := s.checkVisible(ctx, viewer, userID); err != nil {
+		return Page{}, err
+	}
 	return s.list(ctx, userID, true, pageSize, pageToken, func(q *store.Queries, before int64, limit int32) ([]int64, []int64, error) {
 		rows, err := q.ListFollowing(ctx, store.ListFollowingParams{UserID: userID, BeforeID: before, MaxRows: limit})
 		ids, cursors := make([]int64, len(rows)), make([]int64, len(rows))
@@ -272,6 +316,11 @@ type Relationship struct {
 	Blocking   bool // caller 封鎖 UserID
 	BlockedBy  bool // UserID 封鎖 caller
 	Muting     bool // caller 靜音 UserID
+	// caller 已送出追蹤請求、UserID 還沒處理
+	Requested bool
+	// UserID 向 caller 送出了追蹤請求
+	RequestedBy bool
+	Protected   bool
 }
 
 func (s *Service) GetRelationships(ctx context.Context, caller int64, ids []int64) ([]Relationship, error) {
@@ -302,6 +351,19 @@ func (s *Service) GetRelationships(ctx context.Context, caller int64, ids []int6
 	if err != nil {
 		return nil, fmt.Errorf("muting: %w", err)
 	}
+	requested, err := q.RequestedAmong(ctx, store.RequestedAmongParams{UserID: caller, UserIds: ids})
+	if err != nil {
+		return nil, fmt.Errorf("requested: %w", err)
+	}
+	requestedBy, err := q.RequestedByAmong(ctx, store.RequestedByAmongParams{UserID: caller, UserIds: ids})
+	if err != nil {
+		return nil, fmt.Errorf("requested by: %w", err)
+	}
+	protected, err := q.ProtectedAmong(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("protected: %w", err)
+	}
+	req, reqBy, prot := toSet(requested), toSet(requestedBy), toSet(protected)
 	fing, fby := toSet(following), toSet(followers)
 	bing, bby, ming := toSet(blocking), toSet(blockedBy), toSet(muting)
 	seen := make(map[int64]bool, len(ids))
@@ -311,7 +373,10 @@ func (s *Service) GetRelationships(ctx context.Context, caller int64, ids []int6
 			continue
 		}
 		seen[id] = true
-		out = append(out, Relationship{UserID: id, Following: fing[id], FollowedBy: fby[id], Blocking: bing[id], BlockedBy: bby[id], Muting: ming[id]})
+		out = append(out, Relationship{
+			UserID: id, Following: fing[id], FollowedBy: fby[id], Blocking: bing[id], BlockedBy: bby[id], Muting: ming[id],
+			Requested: req[id], RequestedBy: reqBy[id], Protected: prot[id],
+		})
 	}
 	return out, nil
 }
@@ -348,6 +413,8 @@ func (s *Service) DeleteUser(ctx context.Context, tx pgx.Tx, userID int64) error
 		q.DeleteFollowsOfUser,
 		q.DeleteBlocksOfUser,
 		q.DeleteMutesOfUser,
+		q.DeleteFollowRequestsOfUser,
+		q.DeleteProtectedOfUser,
 		q.DeleteUserCounts,
 		q.DeleteKnownUser,
 	} {

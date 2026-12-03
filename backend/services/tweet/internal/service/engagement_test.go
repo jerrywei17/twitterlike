@@ -59,7 +59,7 @@ func TestLikes(t *testing.T) {
 	if v, _ := svc.Get(ctx, 0, tw.ID); v.Liked {
 		t.Error("anonymous viewer sees liked")
 	}
-	users, _ := svc.ListLikingUsers(ctx, tw.ID, 0, "")
+	users, _ := svc.ListLikingUsers(ctx, 0, tw.ID, 0, "")
 	if len(users.UserIDs) != 2 || users.UserIDs[0] != 3 {
 		t.Errorf("liking users = %v, want [3 2]", users.UserIDs)
 	}
@@ -115,7 +115,7 @@ func TestRetweets(t *testing.T) {
 	if v, _ := svc.Get(ctx, 2, orig.ID); v.RetweetCount != 2 || !v.Retweeted {
 		t.Errorf("original = %+v", v)
 	}
-	users, _ := svc.ListRetweetingUsers(ctx, orig.ID, 0, "")
+	users, _ := svc.ListRetweetingUsers(ctx, 0, orig.ID, 0, "")
 	if len(users.UserIDs) != 2 || users.UserIDs[0] != 3 {
 		t.Errorf("retweeting users = %v", users.UserIDs)
 	}

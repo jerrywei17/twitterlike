@@ -55,3 +55,6 @@ ORDER BY
     END,
     lower(handle)
 LIMIT @max_rows OFFSET @skip;
+
+-- name: SetProtected :execrows
+UPDATE profiles SET protected = @protected WHERE user_id = @user_id;
