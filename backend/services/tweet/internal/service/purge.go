@@ -94,6 +94,10 @@ func (s *Service) DeleteAllByAuthor(ctx context.Context, userID int64) (PurgeRes
 			return int(n), nil
 		}},
 		{new(int), func(q *store.Queries) (int, error) {
+			n, err := q.DeletePollVotesOfUser(ctx, store.DeletePollVotesOfUserParams{UserID: userID, MaxRows: purgeBatchSize})
+			return int(n), err
+		}},
+		{new(int), func(q *store.Queries) (int, error) {
 			return 0, q.DeleteBlocksOfUser(ctx, userID)
 		}},
 		{new(int), func(q *store.Queries) (int, error) {

@@ -98,6 +98,8 @@ const (
 	TweetServicePinTweetProcedure = "/twitterlike.tweet.v1.TweetService/PinTweet"
 	// TweetServiceUnpinTweetProcedure is the fully-qualified name of the TweetService's UnpinTweet RPC.
 	TweetServiceUnpinTweetProcedure = "/twitterlike.tweet.v1.TweetService/UnpinTweet"
+	// TweetServiceVotePollProcedure is the fully-qualified name of the TweetService's VotePoll RPC.
+	TweetServiceVotePollProcedure = "/twitterlike.tweet.v1.TweetService/VotePoll"
 )
 
 // TweetServiceClient is a client for the twitterlike.tweet.v1.TweetService service.
@@ -157,6 +159,10 @@ type TweetServiceClient interface {
 	PinTweet(context.Context, *v1.PinTweetRequest) (*v1.PinTweetResponse, error)
 	// 取消釘選。目前釘選的不是這則（或沒有釘選）時視為成功。
 	UnpinTweet(context.Context, *v1.UnpinTweetRequest) (*v1.UnpinTweetResponse, error)
+	// 在貼文的投票中投票（需登入且 email 已驗證）：每人一票、不能更改，作者不能投自己的投票。
+	// 沒有投票的貼文：NOT_FOUND；作者本人：PERMISSION_DENIED；看不到貼文：同 GetTweet；
+	// 已結束或已投過：FAILED_PRECONDITION，ErrorInfo reason 為 POLL_CLOSED 或 ALREADY_VOTED；選項不存在：INVALID_ARGUMENT。
+	VotePoll(context.Context, *v1.VotePollRequest) (*v1.VotePollResponse, error)
 }
 
 // NewTweetServiceClient constructs a client for the twitterlike.tweet.v1.TweetService service. By
@@ -327,6 +333,12 @@ func NewTweetServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(tweetServiceMethods.ByName("UnpinTweet")),
 			connect.WithClientOptions(opts...),
 		),
+		votePoll: connect.NewClient[v1.VotePollRequest, v1.VotePollResponse](
+			httpClient,
+			baseURL+TweetServiceVotePollProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("VotePoll")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -356,6 +368,7 @@ type tweetServiceClient struct {
 	listBookmarkedTweets    *connect.Client[v1.ListBookmarkedTweetsRequest, v1.ListBookmarkedTweetsResponse]
 	pinTweet                *connect.Client[v1.PinTweetRequest, v1.PinTweetResponse]
 	unpinTweet              *connect.Client[v1.UnpinTweetRequest, v1.UnpinTweetResponse]
+	votePoll                *connect.Client[v1.VotePollRequest, v1.VotePollResponse]
 }
 
 // CreateTweet calls twitterlike.tweet.v1.TweetService.CreateTweet.
@@ -574,6 +587,15 @@ func (c *tweetServiceClient) UnpinTweet(ctx context.Context, req *v1.UnpinTweetR
 	return nil, err
 }
 
+// VotePoll calls twitterlike.tweet.v1.TweetService.VotePoll.
+func (c *tweetServiceClient) VotePoll(ctx context.Context, req *v1.VotePollRequest) (*v1.VotePollResponse, error) {
+	response, err := c.votePoll.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // TweetServiceHandler is an implementation of the twitterlike.tweet.v1.TweetService service.
 type TweetServiceHandler interface {
 	// 以目前使用者身分發文。
@@ -631,6 +653,10 @@ type TweetServiceHandler interface {
 	PinTweet(context.Context, *v1.PinTweetRequest) (*v1.PinTweetResponse, error)
 	// 取消釘選。目前釘選的不是這則（或沒有釘選）時視為成功。
 	UnpinTweet(context.Context, *v1.UnpinTweetRequest) (*v1.UnpinTweetResponse, error)
+	// 在貼文的投票中投票（需登入且 email 已驗證）：每人一票、不能更改，作者不能投自己的投票。
+	// 沒有投票的貼文：NOT_FOUND；作者本人：PERMISSION_DENIED；看不到貼文：同 GetTweet；
+	// 已結束或已投過：FAILED_PRECONDITION，ErrorInfo reason 為 POLL_CLOSED 或 ALREADY_VOTED；選項不存在：INVALID_ARGUMENT。
+	VotePoll(context.Context, *v1.VotePollRequest) (*v1.VotePollResponse, error)
 }
 
 // NewTweetServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -797,6 +823,12 @@ func NewTweetServiceHandler(svc TweetServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(tweetServiceMethods.ByName("UnpinTweet")),
 		connect.WithHandlerOptions(opts...),
 	)
+	tweetServiceVotePollHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceVotePollProcedure,
+		svc.VotePoll,
+		connect.WithSchema(tweetServiceMethods.ByName("VotePoll")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.tweet.v1.TweetService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case TweetServiceCreateTweetProcedure:
@@ -847,6 +879,8 @@ func NewTweetServiceHandler(svc TweetServiceHandler, opts ...connect.HandlerOpti
 			tweetServicePinTweetHandler.ServeHTTP(w, r)
 		case TweetServiceUnpinTweetProcedure:
 			tweetServiceUnpinTweetHandler.ServeHTTP(w, r)
+		case TweetServiceVotePollProcedure:
+			tweetServiceVotePollHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -950,4 +984,8 @@ func (UnimplementedTweetServiceHandler) PinTweet(context.Context, *v1.PinTweetRe
 
 func (UnimplementedTweetServiceHandler) UnpinTweet(context.Context, *v1.UnpinTweetRequest) (*v1.UnpinTweetResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.UnpinTweet is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) VotePoll(context.Context, *v1.VotePollRequest) (*v1.VotePollResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.VotePoll is not implemented"))
 }

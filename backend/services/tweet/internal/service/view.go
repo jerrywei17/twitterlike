@@ -21,6 +21,8 @@ type View struct {
 	Quoted *View
 	// 附加的圖片，依順序。
 	Media []store.TweetMedia
+	// 附加的投票（依讀者決定是否隱藏結果）；沒有時為 nil。
+	Poll *Poll
 }
 
 // hydrate 依 rows 順序組出 View（含轉推的原文、引用的貼文）。原文已刪除的轉推、與讀者之間有封鎖關係的作者（含被轉推的原文作者）、
@@ -189,6 +191,12 @@ func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, r
 	if err != nil {
 		return nil, err
 	}
+	polls, err := pollsOf(ctx, q, viewer, withMedia)
+	if err != nil {
+		return nil, err
+	}
+	now := s.now()
+	pollFor := func(t store.Tweet) *Poll { return pollView(polls[t.ID], t.AuthorID, viewer, now) }
 
 	quotedView := func(t store.Tweet) *View {
 		if t.QuotedTweetID == 0 {
@@ -198,7 +206,7 @@ func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, r
 		if !ok || hidden[qt.AuthorID] {
 			return nil
 		}
-		return &View{Tweet: qt, Media: media[qt.ID]}
+		return &View{Tweet: qt, Media: media[qt.ID], Poll: pollFor(qt)}
 	}
 	out := make([]View, 0, len(rows))
 	for _, r := range rows {
@@ -206,7 +214,7 @@ func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, r
 			continue
 		}
 		if r.RetweetOfTweetID == 0 {
-			out = append(out, View{Tweet: r, Liked: liked[r.ID], Retweeted: retweeted[r.ID], Bookmarked: bookmarked[r.ID], Pinned: pinned[r.ID], Media: media[r.ID], Quoted: quotedView(r)})
+			out = append(out, View{Tweet: r, Liked: liked[r.ID], Retweeted: retweeted[r.ID], Bookmarked: bookmarked[r.ID], Pinned: pinned[r.ID], Media: media[r.ID], Poll: pollFor(r), Quoted: quotedView(r)})
 			continue
 		}
 		o, ok := origs[r.RetweetOfTweetID]
@@ -214,7 +222,7 @@ func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, r
 			continue
 		}
 		out = append(out, View{Tweet: r, Original: &View{
-			Tweet: o, Liked: liked[o.ID], Retweeted: retweeted[o.ID], Bookmarked: bookmarked[o.ID], Pinned: pinned[o.ID], Media: media[o.ID], Quoted: quotedView(o),
+			Tweet: o, Liked: liked[o.ID], Retweeted: retweeted[o.ID], Bookmarked: bookmarked[o.ID], Pinned: pinned[o.ID], Media: media[o.ID], Poll: pollFor(o), Quoted: quotedView(o),
 		}})
 	}
 	return out, nil

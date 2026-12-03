@@ -80,6 +80,7 @@ type Draft struct {
 	InReplyTo int64 // 回覆的對象；0 表示不是回覆
 	QuoteOf   int64 // 引用的貼文；0 表示不是引用
 	Media     []MediaInput
+	Poll      *PollInput // 附加的投票；不能和 Media 一起
 }
 
 // Post 建立貼文（可以是回覆、引用），並在同一交易寫入 TweetCreated 事件到 outbox。
@@ -88,6 +89,18 @@ func (s *Service) Post(ctx context.Context, authorID int64, d Draft) (View, erro
 	text, inReplyTo, mediaIn := d.Text, d.InReplyTo, d.Media
 	if err := validateMediaInputs(mediaIn); err != nil {
 		return View{}, err
+	}
+	var pollLabels []string
+	var pollEnds time.Time
+	if d.Poll != nil {
+		if len(mediaIn) > 0 {
+			return View{}, fmt.Errorf("%w: a tweet cannot have both media and a poll", ErrInvalidArgument)
+		}
+		labels, dur, err := validatePoll(d.Poll)
+		if err != nil {
+			return View{}, err
+		}
+		pollLabels, pollEnds = labels, s.now().UTC().Truncate(time.Microsecond).Add(dur)
 	}
 	if len(mediaIn) > 0 && strings.TrimSpace(text) == "" {
 		text = ""
@@ -177,6 +190,11 @@ func (s *Service) Post(ctx context.Context, authorID int64, d Draft) (View, erro
 		if err := insertMedia(ctx, tx, t.ID, media); err != nil {
 			return err
 		}
+		if pollLabels != nil {
+			if err := insertPoll(ctx, q, t.ID, pollLabels, pollEnds); err != nil {
+				return err
+			}
+		}
 		mediaIDs := make([]int64, len(media))
 		for i, m := range media {
 			mediaIDs[i] = m.MediaID
@@ -205,7 +223,15 @@ func (s *Service) Post(ctx context.Context, authorID int64, d Draft) (View, erro
 			return vs[0], nil
 		}
 	}
-	return View{Tweet: t, Media: media}, nil
+	v := View{Tweet: t, Media: media}
+	if pollLabels != nil {
+		p := &Poll{EndsAt: pollEnds}
+		for _, l := range pollLabels {
+			p.Options = append(p.Options, PollOption{Label: l})
+		}
+		v.Poll = p
+	}
+	return v, nil
 }
 
 // Delete 刪除 callerID 自己的貼文，並發出 TweetDeleted。

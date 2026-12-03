@@ -49,6 +49,25 @@ type PinnedTweet struct {
 	TweetID int64
 }
 
+type Poll struct {
+	TweetID int64
+	EndsAt  time.Time
+}
+
+type PollOption struct {
+	TweetID   int64
+	Position  int16
+	Label     string
+	VoteCount int64
+}
+
+type PollVote struct {
+	TweetID   int64
+	UserID    int64
+	Position  int16
+	CreatedAt time.Time
+}
+
 type ProtectedUser struct {
 	UserID int64
 }

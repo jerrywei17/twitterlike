@@ -93,6 +93,10 @@ service TweetService {
   rpc PinTweet(PinTweetRequest) returns (PinTweetResponse);
   // 取消釘選。目前釘選的不是這則（或沒有釘選）時視為成功。
   rpc UnpinTweet(UnpinTweetRequest) returns (UnpinTweetResponse);
+  // 在貼文的投票中投票（需登入且 email 已驗證）：每人一票、不能更改，作者不能投自己的投票。
+  // 沒有投票的貼文：NOT_FOUND；作者本人：PERMISSION_DENIED；看不到貼文：同 GetTweet；
+  // 已結束或已投過：FAILED_PRECONDITION，ErrorInfo reason 為 POLL_CLOSED 或 ALREADY_VOTED；選項不存在：INVALID_ARGUMENT。
+  rpc VotePoll(VotePollRequest) returns (VotePollResponse);
 }
 
 message Tweet {
@@ -143,6 +147,46 @@ message Tweet {
   google.protobuf.Timestamp edit_time = 25;
   // 作者可以編輯到這個時間（與讀者無關，客戶端只對作者顯示「編輯」）；已用完次數或是轉推時為空。
   google.protobuf.Timestamp editable_until = 26;
+  // 附加的投票；沒有時為空。轉推列本身為空，請看 retweeted_tweet。
+  Poll poll = 27;
+}
+
+// 貼文的投票。
+message Poll {
+  // 依建立時的順序。
+  repeated PollOption options = 1;
+  google.protobuf.Timestamp end_time = 2;
+  // 已結束（end_time 已過）。
+  bool closed = 3;
+  // 總票數（一律提供）。
+  int64 total_votes = 4;
+  // 目前使用者投的選項（從 1 開始）；沒投過或未登入時為 0。
+  int32 voted_option = 5;
+  // 為 true 時各選項的 vote_count 不提供（為 0）：讀者還沒投票、不是作者，且投票尚未結束。
+  bool results_hidden = 6;
+}
+
+message PollOption {
+  string label = 1;
+  int64 vote_count = 2;
+}
+
+// 發文時附加的投票：不能和媒體一起。
+message PollInput {
+  // 2–4 個選項，每個 1–25 個字元（去掉頭尾空白後），不可含換行。
+  repeated string options = 1;
+  // 投票期間（分鐘）：5 分鐘到 7 天（10080）。
+  int32 duration_minutes = 2;
+}
+
+message VotePollRequest {
+  int64 tweet_id = 1;
+  // 從 1 開始。
+  int32 option = 2;
+}
+
+message VotePollResponse {
+  Poll poll = 1;
 }
 
 message EditTweetRequest {
@@ -233,6 +277,8 @@ message CreateTweetRequest {
   // 要引用的貼文；0 表示不是引用。對象是轉推時改為原文。不存在：NOT_FOUND；與作者之間有封鎖關係：PERMISSION_DENIED。
   // 引用時 text 仍不可為空白（除非附加圖片）。
   int64 quote_tweet_id = 4;
+  // 附加投票；不能和 media 一起，text 不可為空白。不合規定：INVALID_ARGUMENT。
+  PollInput poll = 5;
 }
 
 message CreateTweetResponse {

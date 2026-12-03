@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
@@ -39,9 +40,11 @@ func (h *Handler) CreateTweet(ctx context.Context, req *tweetv1.CreateTweetReque
 	for i, m := range req.GetMedia() {
 		media[i] = service.MediaInput{MediaID: m.GetMediaId(), AltText: m.GetAltText()}
 	}
-	t, err := h.svc.Post(ctx, userID, service.Draft{
-		Text: req.GetText(), InReplyTo: req.GetInReplyToTweetId(), QuoteOf: req.GetQuoteTweetId(), Media: media,
-	})
+	d := service.Draft{Text: req.GetText(), InReplyTo: req.GetInReplyToTweetId(), QuoteOf: req.GetQuoteTweetId(), Media: media}
+	if p := req.GetPoll(); p != nil {
+		d.Poll = &service.PollInput{Options: p.GetOptions(), DurationMinutes: p.GetDurationMinutes()}
+	}
+	t, err := h.svc.Post(ctx, userID, d)
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
@@ -73,6 +76,37 @@ func (h *Handler) DeleteTweet(ctx context.Context, req *tweetv1.DeleteTweetReque
 		return nil, toConnectError(ctx, err)
 	}
 	return &tweetv1.DeleteTweetResponse{}, nil
+}
+
+func (h *Handler) VotePoll(ctx context.Context, req *tweetv1.VotePollRequest) (*tweetv1.VotePollResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p, err := h.svc.Vote(ctx, userID, req.GetTweetId(), req.GetOption())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.VotePollResponse{Poll: pollProto(p, time.Now())}, nil
+}
+
+// pollProto 轉成 API 的投票；結果隱藏時各選項票數為 0。
+func pollProto(p *service.Poll, now time.Time) *tweetv1.Poll {
+	if p == nil {
+		return nil
+	}
+	out := &tweetv1.Poll{
+		EndTime: timestamppb.New(p.EndsAt), Closed: p.Closed(now), TotalVotes: p.Total(),
+		VotedOption: int32(p.Voted), ResultsHidden: p.ResultsHidden,
+	}
+	for _, o := range p.Options {
+		po := &tweetv1.PollOption{Label: o.Label}
+		if !p.ResultsHidden {
+			po.VoteCount = o.Votes
+		}
+		out.Options = append(out.Options, po)
+	}
+	return out
 }
 
 func (h *Handler) EditTweet(ctx context.Context, req *tweetv1.EditTweetRequest) (*tweetv1.EditTweetResponse, error) {
@@ -236,6 +270,7 @@ func toProto(v service.View) *tweetv1.Tweet {
 	if v.EditedAt.Valid {
 		t.EditTime = timestamppb.New(v.EditedAt.Time)
 	}
+	t.Poll = pollProto(v.Poll, time.Now())
 	if until := service.EditableUntil(v.Tweet); !until.IsZero() {
 		t.EditableUntil = timestamppb.New(until)
 	}
@@ -278,6 +313,10 @@ func toConnectError(ctx context.Context, err error) error {
 		return withReason(connect.CodeFailedPrecondition, err, "EDIT_WINDOW_CLOSED")
 	case errors.Is(err, service.ErrEditLimit):
 		return withReason(connect.CodeFailedPrecondition, err, "EDIT_LIMIT_REACHED")
+	case errors.Is(err, service.ErrPollClosed):
+		return withReason(connect.CodeFailedPrecondition, err, "POLL_CLOSED")
+	case errors.Is(err, service.ErrAlreadyVoted):
+		return withReason(connect.CodeFailedPrecondition, err, "ALREADY_VOTED")
 	case errors.Is(err, service.ErrUpstream):
 		slog.WarnContext(ctx, "upstream error", "err", err)
 		return connect.NewError(connect.CodeUnavailable, errors.New("temporarily unavailable, please retry"))
