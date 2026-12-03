@@ -50,6 +50,20 @@ export function SettingsView({ googleClientId }: { googleClientId?: string }) {
         </dl>
         {googleClientId && <LinkGoogle clientId={googleClientId} linked={account.linkedProviders.includes("google")} />}
       </Section>
+      <Section title="封鎖與靜音">
+        <ul className="flex flex-col gap-2 text-body">
+          <li>
+            <Link href="/settings/blocked" className="text-link hover:underline">
+              封鎖的帳號
+            </Link>
+          </li>
+          <li>
+            <Link href="/settings/muted" className="text-link hover:underline">
+              靜音的帳號
+            </Link>
+          </li>
+        </ul>
+      </Section>
       <Section title="刪除帳號">
         <DeleteAccount googleClientId={googleClientId} />
       </Section>

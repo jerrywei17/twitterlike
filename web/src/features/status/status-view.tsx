@@ -130,7 +130,7 @@ function TweetDetail({ tweet, author, onReply }: { tweet: Tweet; author: Profile
           <p className="truncate text-body text-muted-foreground">@{author.handle}</p>
         </div>
         <div className="ml-auto self-start">
-          <TweetMenu tweet={tweet} />
+          <TweetMenu tweet={tweet} authorHandle={author.handle} />
         </div>
       </div>
       <TweetText text={tweet.text} mentions={tweet.mentions} className="mt-3 text-body-lg" />

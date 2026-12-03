@@ -88,7 +88,7 @@ export function TweetCard({
               </time>
             </Link>
             <div className="ml-auto self-start">
-              <TweetMenu tweet={shown} />
+              <TweetMenu tweet={shown} authorHandle={shownAuthor.handle} />
             </div>
           </header>
           <TweetText text={shown.text} mentions={shown.mentions} />

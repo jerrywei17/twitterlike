@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import type { Profile } from "@/gen/twitterlike/user/v1/user_pb";
 import { Avatar } from "@/components/ui/avatar";
 import { useOptionalCurrentUser } from "@/features/session/current-user";
 import { FollowButton } from "@/features/profile/follow-button";
 
-/** 使用者列表的一列：頭像、名稱、自我介紹；登入時顯示追蹤按鈕（自己除外）。 */
-export function UserRow({ profile }: { profile: Profile }) {
+/** 使用者列表的一列：頭像、名稱、自我介紹；右側預設是追蹤按鈕（登入且不是自己時），可用 action 換掉。 */
+export function UserRow({ profile, action }: { profile: Profile; action?: ReactNode }) {
   const viewer = useOptionalCurrentUser();
   const name = profile.displayName || profile.handle;
   return (
@@ -22,7 +23,7 @@ export function UserRow({ profile }: { profile: Profile }) {
             <p className="truncate text-body-strong hover:underline">{name}</p>
             <p className="truncate text-body text-muted-foreground">@{profile.handle}</p>
           </Link>
-          {viewer && viewer.profile.userId !== profile.userId && <FollowButton userId={profile.userId} />}
+          {action ?? (viewer && viewer.profile.userId !== profile.userId && <FollowButton userId={profile.userId} />)}
         </div>
         {profile.bio && <p className="mt-1 line-clamp-2 text-body">{profile.bio}</p>}
       </div>

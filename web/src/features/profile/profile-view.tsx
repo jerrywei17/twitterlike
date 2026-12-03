@@ -12,6 +12,9 @@ import { Avatar } from "@/components/ui/avatar";
 import { useOptionalCurrentUser } from "@/features/session/current-user";
 import { useViewerRefetch } from "@/features/session/use-viewer-refetch";
 import { FollowButton } from "@/features/profile/follow-button";
+import { blockMuteItems, useBlockMute, useRelationship } from "@/features/profile/relationship";
+import { Button } from "@/components/ui/button";
+import { MoreMenu } from "@/components/ui/menu";
 import type { ProfilePageData } from "@/features/profile/data";
 import { LoadMore } from "@/components/load-more";
 import { TweetCard, TweetSkeleton } from "@/features/tweet/tweet-card";
@@ -44,6 +47,10 @@ export function ProfileView({ initial }: { initial: ProfilePageData }) {
   );
 
   const isSelf = viewer?.profile.userId === profile.userId;
+  const rel = useRelationship(profile.userId, !!viewer && !isSelf);
+  const { run, pending, dialog } = useBlockMute(profile.userId, profile.handle);
+  // SSR 是匿名的：有封鎖關係時不顯示貼文（以觀看者身分查詢會被拒絕）
+  const hidden = !!rel && (rel.blocking || rel.blockedBy);
   const name = profile.displayName || profile.handle;
 
   return (
@@ -51,7 +58,18 @@ export function ProfileView({ initial }: { initial: ProfilePageData }) {
       <section className="border-b px-4 pt-4 pb-3">
         <div className="flex items-start justify-between">
           <Avatar src={profile.avatarUrl} name={name} size="xl" />
-          {viewer && !isSelf && <FollowButton userId={profile.userId} onChange={(d) => setFollowerDelta((x) => x + d)} />}
+          {viewer && !isSelf && (
+            <div className="flex items-center gap-2">
+              <MoreMenu label={`@${profile.handle} 的更多選項`} items={blockMuteItems(rel, profile.handle, run, pending)} />
+              {rel?.blocking ? (
+                <Button variant="destructive" className="w-28" disabled={pending} onClick={() => run("unblock")}>
+                  解除封鎖
+                </Button>
+              ) : (
+                <FollowButton userId={profile.userId} onChange={(d) => setFollowerDelta((x) => x + d)} />
+              )}
+            </div>
+          )}
         </div>
         <h2 className="mt-3 text-headline">{name}</h2>
         <p className="text-body text-muted-foreground">@{profile.handle}</p>
@@ -71,15 +89,32 @@ export function ProfileView({ initial }: { initial: ProfilePageData }) {
             <span className="text-muted-foreground">位跟隨者</span>
           </Link>
         </p>
+        {rel?.muting && !rel.blocking && (
+          <p className="mt-3 rounded-md bg-muted px-3 py-2 text-body-sm">
+            你已將 @{profile.handle} 靜音：首頁不會出現他的貼文，也不會收到他造成的通知。
+          </p>
+        )}
       </section>
+      {dialog}
 
-      {list.length === 0 && !tweets.isFetching && <p className="p-8 text-center text-body text-muted-foreground">還沒有貼文。</p>}
-      {list.map((t) => (
-        <TweetCard key={String(t.id)} tweet={t} author={profile} originalAuthor={authors.get(t.retweetedTweet?.authorId ?? 0n)} />
-      ))}
-      {tweets.isFetchingNextPage && <TweetSkeleton />}
-      {tweets.isError && <p className="p-4 text-center text-body-sm text-destructive">{errorMessage(tweets.error)}</p>}
-      <LoadMore onVisible={() => void tweets.fetchNextPage()} disabled={!tweets.hasNextPage || tweets.isFetchingNextPage} />
+      {hidden ? (
+        <div className="p-8 text-center">
+          <p className="text-title">{rel?.blocking ? `你已封鎖 @${profile.handle}` : `@${profile.handle} 已封鎖你`}</p>
+          <p className="mt-2 text-body text-muted-foreground">
+            {rel?.blocking ? "你們互相看不到對方的貼文。解除封鎖後才能追蹤或查看。" : "你無法追蹤或查看他的貼文。"}
+          </p>
+        </div>
+      ) : (
+        <>
+          {list.length === 0 && !tweets.isFetching && <p className="p-8 text-center text-body text-muted-foreground">還沒有貼文。</p>}
+          {list.map((t) => (
+            <TweetCard key={String(t.id)} tweet={t} author={profile} originalAuthor={authors.get(t.retweetedTweet?.authorId ?? 0n)} />
+          ))}
+          {tweets.isFetchingNextPage && <TweetSkeleton />}
+          {tweets.isError && <p className="p-4 text-center text-body-sm text-destructive">{errorMessage(tweets.error)}</p>}
+          <LoadMore onVisible={() => void tweets.fetchNextPage()} disabled={!tweets.hasNextPage || tweets.isFetchingNextPage} />
+        </>
+      )}
     </>
   );
 }

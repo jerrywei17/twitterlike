@@ -38,9 +38,13 @@ test("單則貼文頁回覆 → 通知", async ({ browser, request }, testInfo) 
 
   await b.goto(statusPath);
   const detail = b.getByRole("article", { name: /的貼文$/ });
-  // 別人的貼文沒有「更多」（刪除）選單
+  // 別人的貼文：「更多」選單沒有刪除，只有靜音／封鎖作者
   await expect(detail).toBeVisible();
-  await expect(detail.getByRole("button", { name: "更多" })).toHaveCount(0);
+  await detail.getByRole("button", { name: "更多" }).click();
+  await expect(b.getByRole("menuitem", { name: `封鎖 @${userA.handle}` })).toBeVisible();
+  await expect(b.getByRole("menuitem", { name: "刪除" })).toHaveCount(0);
+  await b.keyboard.press("Escape");
+  await expect(b.getByRole("menu")).toHaveCount(0);
   await detail.getByRole("button", { name: "喜歡" }).click();
   await expect(detail.getByRole("button", { name: "取消喜歡" })).toBeVisible();
   await detail.getByRole("button", { name: "回覆" }).click();
