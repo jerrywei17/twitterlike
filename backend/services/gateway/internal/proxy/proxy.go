@@ -53,6 +53,9 @@ type Config struct {
 	TrustedProxyHops int
 	MaxRequestBytes  int64
 	RequestTimeout   time.Duration
+	// Streams 中的 RPC（長時間的 server streaming）改用 StreamTimeout；0 表示不限。
+	Streams       map[string]bool
+	StreamTimeout time.Duration
 	// Transport 預設為 h2c（明文 HTTP/2），內部服務都支援；gRPC 需要 HTTP/2 才能傳 trailer。
 	Transport http.RoundTripper
 }
@@ -198,8 +201,12 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, h.cfg.MaxRequestBytes)
 	}
-	if h.cfg.RequestTimeout > 0 {
-		ctx, cancel := context.WithTimeout(r.Context(), h.cfg.RequestTimeout)
+	timeout := h.cfg.RequestTimeout
+	if h.cfg.Streams[r.URL.Path] {
+		timeout = h.cfg.StreamTimeout
+	}
+	if timeout > 0 {
+		ctx, cancel := context.WithTimeout(r.Context(), timeout)
 		defer cancel()
 		r = r.WithContext(ctx)
 	}

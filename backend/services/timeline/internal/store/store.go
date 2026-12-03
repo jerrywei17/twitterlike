@@ -40,6 +40,11 @@ func (s *Store) WithCaps(home, user int64) *Store {
 func HomeKey(userID int64) string { return "tl:home:" + strconv.FormatInt(userID, 10) }
 func UserKey(userID int64) string { return "tl:user:" + strconv.FormatInt(userID, 10) }
 
+// 即時更新的 pub/sub channel（訊息內容為空，只表示「可能有新貼文」，見 WatchHomeTimeline）：
+// HomeChannel 在貼文推入使用者首頁時發布；UserChannel 在作者發文時發布（大帳號不推送，追蹤者訂閱這個）。
+func HomeChannel(userID int64) string { return "tl:ev:home:" + strconv.FormatInt(userID, 10) }
+func UserChannel(userID int64) string { return "tl:ev:user:" + strconv.FormatInt(userID, 10) }
+
 func member(id int64) string { return fmt.Sprintf("%019d", id) }
 
 const complete = "~"
@@ -68,6 +73,7 @@ func (s *Store) AddTweet(ctx context.Context, authorID, tweetID int64) error {
 	p := s.rdb.Pipeline()
 	addTrim(ctx, p, UserKey(authorID), s.userCap, member(tweetID))
 	addTrim(ctx, p, HomeKey(authorID), s.homeCap, member(tweetID))
+	p.Publish(ctx, UserChannel(authorID), "")
 	_, err := p.Exec(ctx)
 	return err
 }
@@ -80,6 +86,7 @@ func (s *Store) PushToHomes(ctx context.Context, userIDs []int64, tweetID int64)
 	p := s.rdb.Pipeline()
 	for _, u := range userIDs {
 		addTrim(ctx, p, HomeKey(u), s.homeCap, member(tweetID))
+		p.Publish(ctx, HomeChannel(u), "")
 	}
 	_, err := p.Exec(ctx)
 	return err
@@ -93,6 +100,7 @@ func (s *Store) Backfill(ctx context.Context, followerID, followeeID int64, n in
 	}
 	p := s.rdb.Pipeline()
 	addTrim(ctx, p, HomeKey(followerID), s.homeCap, ms...)
+	p.Publish(ctx, HomeChannel(followerID), "")
 	_, err = p.Exec(ctx)
 	return err
 }

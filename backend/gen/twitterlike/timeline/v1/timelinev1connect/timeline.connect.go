@@ -36,6 +36,9 @@ const (
 	// TimelineServiceGetHomeTimelineProcedure is the fully-qualified name of the TimelineService's
 	// GetHomeTimeline RPC.
 	TimelineServiceGetHomeTimelineProcedure = "/twitterlike.timeline.v1.TimelineService/GetHomeTimeline"
+	// TimelineServiceWatchHomeTimelineProcedure is the fully-qualified name of the TimelineService's
+	// WatchHomeTimeline RPC.
+	TimelineServiceWatchHomeTimelineProcedure = "/twitterlike.timeline.v1.TimelineService/WatchHomeTimeline"
 )
 
 // TimelineServiceClient is a client for the twitterlike.timeline.v1.TimelineService service.
@@ -43,6 +46,10 @@ type TimelineServiceClient interface {
 	// 目前使用者的首頁 timeline（需登入）。
 	// 一頁可能少於 page_size（例如貼文已刪除）；是否還有下一頁只看 next_page_token。
 	GetHomeTimeline(context.Context, *v1.GetHomeTimelineRequest) (*v1.GetHomeTimelineResponse, error)
+	// 首頁出現新貼文時通知（需登入）：先送出目前的數量，之後數量改變時再送。
+	// 伺服器會在數分鐘後正常結束串流（讓客戶端以新的 access token 重新連線）；客戶端應在結束或斷線後重新呼叫。
+	// 數量是近似值：已刪除的貼文可能要到下一次變動或重新連線才扣除。
+	WatchHomeTimeline(context.Context, *v1.WatchHomeTimelineRequest) (*connect.ServerStreamForClient[v1.WatchHomeTimelineResponse], error)
 }
 
 // NewTimelineServiceClient constructs a client for the twitterlike.timeline.v1.TimelineService
@@ -63,12 +70,20 @@ func NewTimelineServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		watchHomeTimeline: connect.NewClient[v1.WatchHomeTimelineRequest, v1.WatchHomeTimelineResponse](
+			httpClient,
+			baseURL+TimelineServiceWatchHomeTimelineProcedure,
+			connect.WithSchema(timelineServiceMethods.ByName("WatchHomeTimeline")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // timelineServiceClient implements TimelineServiceClient.
 type timelineServiceClient struct {
-	getHomeTimeline *connect.Client[v1.GetHomeTimelineRequest, v1.GetHomeTimelineResponse]
+	getHomeTimeline   *connect.Client[v1.GetHomeTimelineRequest, v1.GetHomeTimelineResponse]
+	watchHomeTimeline *connect.Client[v1.WatchHomeTimelineRequest, v1.WatchHomeTimelineResponse]
 }
 
 // GetHomeTimeline calls twitterlike.timeline.v1.TimelineService.GetHomeTimeline.
@@ -80,12 +95,21 @@ func (c *timelineServiceClient) GetHomeTimeline(ctx context.Context, req *v1.Get
 	return nil, err
 }
 
+// WatchHomeTimeline calls twitterlike.timeline.v1.TimelineService.WatchHomeTimeline.
+func (c *timelineServiceClient) WatchHomeTimeline(ctx context.Context, req *v1.WatchHomeTimelineRequest) (*connect.ServerStreamForClient[v1.WatchHomeTimelineResponse], error) {
+	return c.watchHomeTimeline.CallServerStream(ctx, connect.NewRequest(req))
+}
+
 // TimelineServiceHandler is an implementation of the twitterlike.timeline.v1.TimelineService
 // service.
 type TimelineServiceHandler interface {
 	// 目前使用者的首頁 timeline（需登入）。
 	// 一頁可能少於 page_size（例如貼文已刪除）；是否還有下一頁只看 next_page_token。
 	GetHomeTimeline(context.Context, *v1.GetHomeTimelineRequest) (*v1.GetHomeTimelineResponse, error)
+	// 首頁出現新貼文時通知（需登入）：先送出目前的數量，之後數量改變時再送。
+	// 伺服器會在數分鐘後正常結束串流（讓客戶端以新的 access token 重新連線）；客戶端應在結束或斷線後重新呼叫。
+	// 數量是近似值：已刪除的貼文可能要到下一次變動或重新連線才扣除。
+	WatchHomeTimeline(context.Context, *v1.WatchHomeTimelineRequest, *connect.ServerStream[v1.WatchHomeTimelineResponse]) error
 }
 
 // NewTimelineServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -102,10 +126,19 @@ func NewTimelineServiceHandler(svc TimelineServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	timelineServiceWatchHomeTimelineHandler := connect.NewServerStreamHandlerSimple(
+		TimelineServiceWatchHomeTimelineProcedure,
+		svc.WatchHomeTimeline,
+		connect.WithSchema(timelineServiceMethods.ByName("WatchHomeTimeline")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.timeline.v1.TimelineService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case TimelineServiceGetHomeTimelineProcedure:
 			timelineServiceGetHomeTimelineHandler.ServeHTTP(w, r)
+		case TimelineServiceWatchHomeTimelineProcedure:
+			timelineServiceWatchHomeTimelineHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -117,4 +150,8 @@ type UnimplementedTimelineServiceHandler struct{}
 
 func (UnimplementedTimelineServiceHandler) GetHomeTimeline(context.Context, *v1.GetHomeTimelineRequest) (*v1.GetHomeTimelineResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.timeline.v1.TimelineService.GetHomeTimeline is not implemented"))
+}
+
+func (UnimplementedTimelineServiceHandler) WatchHomeTimeline(context.Context, *v1.WatchHomeTimelineRequest, *connect.ServerStream[v1.WatchHomeTimelineResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.timeline.v1.TimelineService.WatchHomeTimeline is not implemented"))
 }

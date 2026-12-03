@@ -12,6 +12,12 @@ service TimelineService {
   rpc GetHomeTimeline(GetHomeTimelineRequest) returns (GetHomeTimelineResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 首頁出現新貼文時通知（需登入）：先送出目前的數量，之後數量改變時再送。
+  // 伺服器會在數分鐘後正常結束串流（讓客戶端以新的 access token 重新連線）；客戶端應在結束或斷線後重新呼叫。
+  // 數量是近似值：已刪除的貼文可能要到下一次變動或重新連線才扣除。
+  rpc WatchHomeTimeline(WatchHomeTimelineRequest) returns (stream WatchHomeTimelineResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message GetHomeTimelineRequest {
@@ -36,4 +42,14 @@ message TimelineItem {
   twitterlike.user.v1.Profile retweeted_tweet_author = 3;
   // 呈現的貼文（轉推時為原文）引用了別的貼文時，被引用貼文的作者；quoted_tweet 為空時也為空。
   twitterlike.user.v1.Profile quoted_tweet_author = 4;
+}
+
+message WatchHomeTimelineRequest {
+  // 客戶端目前顯示的最新一則（GetHomeTimeline 第一個 item 的 tweet.id）；0 表示目前沒有任何貼文。
+  int64 since_tweet_id = 1;
+}
+
+message WatchHomeTimelineResponse {
+  // 比 since_tweet_id 新、會出現在 GetHomeTimeline 中的項目數（不含自己的貼文），最多 20：20 表示 20 則以上。
+  int32 new_item_count = 1;
 }

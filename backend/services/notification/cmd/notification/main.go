@@ -20,6 +20,7 @@ import (
 	"github.com/twitterlike/backend/libs/config"
 	"github.com/twitterlike/backend/libs/consumer"
 	"github.com/twitterlike/backend/libs/kafkax"
+	"github.com/twitterlike/backend/libs/live"
 	"github.com/twitterlike/backend/libs/observability"
 	"github.com/twitterlike/backend/libs/pgxutil"
 	"github.com/twitterlike/backend/libs/rpcclient"
@@ -39,6 +40,9 @@ type Config struct {
 	TweetURL        string        `env:"TWEET_URL,required"`
 	UserURL         string        `env:"USER_URL,required"`
 	UpstreamTimeout time.Duration `env:"UPSTREAM_TIMEOUT" envDefault:"2s"`
+	// WatchUnreadNotificationCount 串流的最長時間（須小於 gateway 的 STREAM_TIMEOUT）與重新計算的最短間隔。
+	WatchMaxDuration time.Duration `env:"WATCH_MAX_DURATION" envDefault:"4m"`
+	WatchMinInterval time.Duration `env:"WATCH_MIN_INTERVAL" envDefault:"1s"`
 }
 
 func main() {
@@ -91,14 +95,18 @@ func run() error {
 	}
 	defer cons.Close()
 
+	listener := service.NewListener(pool)
+	watch := live.WatchConfig{MaxDuration: cfg.WatchMaxDuration, MinInterval: cfg.WatchMinInterval}
+
 	mux := http.NewServeMux()
 	mux.Handle(notificationv1connect.NewNotificationServiceHandler(
-		handler.New(svc),
+		handler.New(svc, listener, watch),
 		connect.WithInterceptors(authctx.Interceptor()),
 	))
 
 	g, ctx := errgroup.WithContext(ctx)
 	g.Go(func() error { return cons.Run(ctx) })
+	g.Go(func() error { return listener.Run(ctx) })
 	g.Go(func() error {
 		return server.Run(ctx, server.Options{Addr: cfg.HTTPAddr, Handler: mux, Ready: []server.Check{pool.Ping}})
 	})

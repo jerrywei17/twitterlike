@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/timeline/v1/timelinev1connect"
@@ -18,6 +19,7 @@ import (
 	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
 	"github.com/twitterlike/backend/libs/authctx"
 	"github.com/twitterlike/backend/libs/config"
+	"github.com/twitterlike/backend/libs/live"
 	"github.com/twitterlike/backend/libs/observability"
 	"github.com/twitterlike/backend/libs/redisx"
 	"github.com/twitterlike/backend/libs/rpcclient"
@@ -37,6 +39,9 @@ type Config struct {
 	// 追蹤者數 >= 此值的帳號不推送，讀取時合併。須與 fanout 設定相同。
 	CelebrityThreshold int64         `env:"CELEBRITY_FOLLOWER_THRESHOLD" envDefault:"10000"`
 	UpstreamTimeout    time.Duration `env:"UPSTREAM_TIMEOUT" envDefault:"2s"`
+	// WatchHomeTimeline 串流的最長時間（須小於 gateway 的 STREAM_TIMEOUT）與重新計算的最短間隔（大帳號發文時保護 tweet、user）。
+	WatchMaxDuration time.Duration `env:"WATCH_MAX_DURATION" envDefault:"4m"`
+	WatchMinInterval time.Duration `env:"WATCH_MIN_INTERVAL" envDefault:"3s"`
 }
 
 func main() {
@@ -76,14 +81,22 @@ func run() error {
 		cfg.CelebrityThreshold,
 	)
 
+	sub := store.NewSubscriber(ctx, rdb)
+	watch := live.WatchConfig{MaxDuration: cfg.WatchMaxDuration, MinInterval: cfg.WatchMinInterval}
+
 	mux := http.NewServeMux()
 	mux.Handle(timelinev1connect.NewTimelineServiceHandler(
-		handler.New(svc),
+		handler.New(svc, sub, watch),
 		connect.WithInterceptors(authctx.Interceptor()),
 	))
-	return server.Run(ctx, server.Options{
-		Addr:    cfg.HTTPAddr,
-		Handler: mux,
-		Ready:   []server.Check{func(ctx context.Context) error { return rdb.Ping(ctx).Err() }},
+	g, ctx := errgroup.WithContext(ctx)
+	g.Go(func() error { return sub.Run(ctx) })
+	g.Go(func() error {
+		return server.Run(ctx, server.Options{
+			Addr:    cfg.HTTPAddr,
+			Handler: mux,
+			Ready:   []server.Check{func(ctx context.Context) error { return rdb.Ping(ctx).Err() }},
+		})
 	})
+	return g.Wait()
 }

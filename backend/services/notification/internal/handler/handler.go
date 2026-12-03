@@ -11,16 +11,35 @@ import (
 	notificationv1 "github.com/twitterlike/backend/gen/twitterlike/notification/v1"
 	"github.com/twitterlike/backend/gen/twitterlike/notification/v1/notificationv1connect"
 	"github.com/twitterlike/backend/libs/authctx"
+	"github.com/twitterlike/backend/libs/live"
 	"github.com/twitterlike/backend/services/notification/internal/service"
 )
 
 type Handler struct {
-	svc *service.Service
+	svc      *service.Service
+	listener *service.Listener
+	watch    live.WatchConfig
 }
 
 var _ notificationv1connect.NotificationServiceHandler = (*Handler)(nil)
 
-func New(svc *service.Service) *Handler { return &Handler{svc: svc} }
+func New(svc *service.Service, l *service.Listener, watch live.WatchConfig) *Handler {
+	return &Handler{svc: svc, listener: l, watch: watch}
+}
+
+func (h *Handler) WatchUnreadNotificationCount(ctx context.Context, _ *notificationv1.WatchUnreadNotificationCountRequest, stream *connect.ServerStream[notificationv1.WatchUnreadNotificationCountResponse]) error {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return err
+	}
+	err = h.svc.WatchUnread(ctx, h.listener, h.watch, uid, func(n int64) error {
+		return stream.Send(&notificationv1.WatchUnreadNotificationCountResponse{Count: n})
+	})
+	if err != nil {
+		return toConnectError(ctx, err)
+	}
+	return nil
+}
 
 func (h *Handler) ListNotifications(ctx context.Context, req *notificationv1.ListNotificationsRequest) (*notificationv1.ListNotificationsResponse, error) {
 	uid, err := authctx.RequireUserID(ctx)

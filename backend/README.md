@@ -14,10 +14,10 @@
 | 追蹤 | 追蹤／取消追蹤、追蹤者與追蹤中清單（分頁）、追蹤數、與多位使用者的關係（追蹤按鈕狀態）；每人最多追蹤 5,000 人 |
 | 貼文 | 發文（280 字、最多 4 張圖片或 1 支影片／1 個 GIF，含替代文字）、回覆（多層討論串、回覆數）、@提及、#標籤、刪除、個人頁面貼文列表（貼文／含回覆）、某則貼文的回覆列表 |
 | 互動 | 按讚／取消、轉推／取消、引用轉推（按讚數、轉推數、引用數、「我是否已按讚／轉推」）、個人頁面「喜歡」分頁、按讚者與轉推者列表、引用這則貼文的貼文列表 |
-| 通知 | 追蹤、按讚、轉推、引用、回覆、@提及通知；取消行為或刪除貼文時撤回；未讀數、標示已讀 |
+| 通知 | 追蹤、按讚、轉推、引用、回覆、@提及通知；取消行為或刪除貼文時撤回；未讀數（含即時更新串流）、標示已讀 |
 | 封鎖／靜音 | 封鎖（解除雙方追蹤，雙方不能互相追蹤與互動、互相看不到貼文與通知）、靜音（對方不知道；首頁與通知不再出現他）、封鎖與靜音清單 |
 | 搜尋 | 搜尋使用者（handle、顯示名稱，相符程度排序）、搜尋貼文（包含所有關鍵字，最新在前；中文可用；`#標籤` 完全相符）、最近 24 小時的熱門標籤 |
-| 首頁 timeline | 追蹤對象與自己的貼文，最新在前、游標分頁；混合式 fan-out（一般帳號推送、大帳號讀取時合併）；Redis 遺失資料時自動重建 |
+| 首頁 timeline | 追蹤對象與自己的貼文，最新在前、游標分頁；混合式 fan-out（一般帳號推送、大帳號讀取時合併）；Redis 遺失資料時自動重建；新貼文數的即時更新串流 |
 | 平台 | 單一對外入口 gateway：JWT 驗證、per-RPC 開放清單、Redis 限流、CORS；服務間以 Kafka 事件同步資料 |
 
 尚未實作：推播（APNs／FCM）、Apple 登入、mobile-bff。
@@ -153,6 +153,7 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - 只轉發開放清單上的 RPC，其餘回 `not_found`。
 - 驗證 `Authorization: Bearer <access token>`，把使用者 ID 以 `X-Twitterlike-User-Id` 轉給內部服務；外部帶進來的 `X-Twitterlike-*` 一律移除。
 - Redis 限流：登入註冊類以 IP 計 10 次/分；寫入 60 次/分；讀取 600 次/分。Redis 故障時放行。
+- 一般請求逾時 `REQUEST_TIMEOUT`（30s）；`policy.Streams()` 中的串流 RPC 改用 `STREAM_TIMEOUT`（5m），反向代理立即 flush。
 - email 未驗證的帳號呼叫 `Verified` 等級的 RPC 時回 `permission_denied`，錯誤 details 帶 `google.rpc.ErrorInfo{reason: "EMAIL_NOT_VERIFIED"}`，客戶端據此導向驗證頁。
 
 ### Auth
@@ -267,6 +268,10 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - 讀取時向 graph `FilterHiddenUsers` 查詢本頁作者中應隱藏的人（封鎖、被封鎖、靜音），略過其貼文與轉推；graph 故障時不過濾。
   推送不受影響，因此解除靜音後內容立即恢復。
 - `CELEBRITY_FOLLOWER_THRESHOLD`（預設 10000）在 timeline 與 fanout 必須設定相同。
+- **即時更新**（`WatchHomeTimeline`）：fanout 推送時在同一個 pipeline 中 `PUBLISH tl:ev:home:{user}`，作者發文時 `PUBLISH tl:ev:user:{author}`。
+  串流訂閱自己的首頁 channel 與追蹤中大帳號的作者 channel（大帳號不推送），收到訊號後重新計算比 `since_tweet_id` 新的項目數
+  （與讀取同樣的 hydrate 與過濾，不含自己的貼文，最多 20），改變時才送出。訊息只是「可能有變動」的訊號，漏掉或重複都不影響正確性。
+  每個 timeline 行程只用一條 pub/sub 連線（`store.Subscriber`），依 channel 的訂閱數 SUBSCRIBE／UNSUBSCRIBE。
 
 ### Notification
 - 類型：追蹤（`FOLLOW`）、按讚（`LIKE`）、轉推（`RETWEET`）、回覆（`REPLY`，`tweet` 為回覆本身）、
@@ -275,6 +280,15 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - 封鎖：雙方既有通知刪除、之後互不產生。靜音：不產生新的，既有的隱藏（解除靜音後恢復）。
 - 取消追蹤／按讚、取消轉推、刪除貼文時撤回對應通知。列表略過行為者或貼文已不存在的通知。
 - 已讀以「最後已讀 ID」記錄（只會前進）；`GetUnreadNotificationCount` 上限 999。
+- **即時更新**（`WatchUnreadNotificationCount`）：`notifications`、`read_state`、`hidden_actors` 的 trigger 在交易提交時
+  `NOTIFY notification_unread, '<user_id>'`（涵蓋產生、撤回、已讀、封鎖、靜音所有路徑）。每個行程以一條連線 `LISTEN`，
+  分送給該使用者的串流，重新計算未讀數，改變時才送出；LISTEN 斷線重連後所有串流都重新計算。
+
+### 即時更新串流（共通）
+- `libs/live`：`Hub` 依 key 分送訊號（同一訂閱者的連續訊號合併）；`Watch` 先送出目前的值，之後收到訊號時重新計算、只在改變時送出，
+  兩次計算至少間隔 `WATCH_MIN_INTERVAL`（timeline 3s、notification 1s）。重新計算失敗只記錄，保留上次的值。
+- 串流在 `WATCH_MAX_DURATION`（預設 4m，隨機縮短最多 10%）後正常結束，客戶端重新呼叫：以新的 access token 重新驗證，也避免
+  長連線卡在中間代理的閒置逾時（Node fetch 預設 300s 沒有資料就中斷）。gateway 的 `STREAM_TIMEOUT` 須大於此值。
 
 ### 事件
 - 生產端在業務交易中 `outbox.Enqueue`，由 `outbox.Relay` 送進 Kafka（header：`event-id`、`event-type`；key 為使用者 ID 以保證同一人的事件有序）。
@@ -298,3 +312,5 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - 熱門標籤每次重新統計 24 小時內所有帶標籤的貼文；量大時改為事件驅動的計數（例如 Redis 依小時分桶）。不過濾封鎖與靜音的人，也沒有濫用偵測。
 - 搜尋是子字串比對，沒有相關性排序、斷詞、同義詞或錯字容忍；量大時改用專門的搜尋引擎（以事件同步索引）。
 - @提及只在發文時解析；之後才註冊或改成該 handle 的使用者不會被連結。
+- 即時更新：首頁新貼文數在刪除貼文後要到下一次變動或重新連線才扣除；串流期間新追蹤的大帳號在重新連線後才納入。
+  每個串流在每次訊號時都會向 tweet、user、graph 取資料（有最短間隔）；同時在線的人很多時，大帳號發文會讓所有追蹤者的串流同時重新計算。

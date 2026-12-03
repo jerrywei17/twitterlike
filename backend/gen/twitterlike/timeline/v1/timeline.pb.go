@@ -202,6 +202,96 @@ func (x *TimelineItem) GetQuotedTweetAuthor() *v11.Profile {
 	return nil
 }
 
+type WatchHomeTimelineRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 客戶端目前顯示的最新一則（GetHomeTimeline 第一個 item 的 tweet.id）；0 表示目前沒有任何貼文。
+	SinceTweetId  int64 `protobuf:"varint,1,opt,name=since_tweet_id,json=sinceTweetId,proto3" json:"since_tweet_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WatchHomeTimelineRequest) Reset() {
+	*x = WatchHomeTimelineRequest{}
+	mi := &file_twitterlike_timeline_v1_timeline_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WatchHomeTimelineRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WatchHomeTimelineRequest) ProtoMessage() {}
+
+func (x *WatchHomeTimelineRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_timeline_v1_timeline_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WatchHomeTimelineRequest.ProtoReflect.Descriptor instead.
+func (*WatchHomeTimelineRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_timeline_v1_timeline_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *WatchHomeTimelineRequest) GetSinceTweetId() int64 {
+	if x != nil {
+		return x.SinceTweetId
+	}
+	return 0
+}
+
+type WatchHomeTimelineResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 比 since_tweet_id 新、會出現在 GetHomeTimeline 中的項目數（不含自己的貼文），最多 20：20 表示 20 則以上。
+	NewItemCount  int32 `protobuf:"varint,1,opt,name=new_item_count,json=newItemCount,proto3" json:"new_item_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WatchHomeTimelineResponse) Reset() {
+	*x = WatchHomeTimelineResponse{}
+	mi := &file_twitterlike_timeline_v1_timeline_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WatchHomeTimelineResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WatchHomeTimelineResponse) ProtoMessage() {}
+
+func (x *WatchHomeTimelineResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_timeline_v1_timeline_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WatchHomeTimelineResponse.ProtoReflect.Descriptor instead.
+func (*WatchHomeTimelineResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_timeline_v1_timeline_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *WatchHomeTimelineResponse) GetNewItemCount() int32 {
+	if x != nil {
+		return x.NewItemCount
+	}
+	return 0
+}
+
 var File_twitterlike_timeline_v1_timeline_proto protoreflect.FileDescriptor
 
 const file_twitterlike_timeline_v1_timeline_proto_rawDesc = "" +
@@ -218,9 +308,14 @@ const file_twitterlike_timeline_v1_timeline_proto_rawDesc = "" +
 	"\x05tweet\x18\x01 \x01(\v2\x1b.twitterlike.tweet.v1.TweetR\x05tweet\x124\n" +
 	"\x06author\x18\x02 \x01(\v2\x1c.twitterlike.user.v1.ProfileR\x06author\x12R\n" +
 	"\x16retweeted_tweet_author\x18\x03 \x01(\v2\x1c.twitterlike.user.v1.ProfileR\x14retweetedTweetAuthor\x12L\n" +
-	"\x13quoted_tweet_author\x18\x04 \x01(\v2\x1c.twitterlike.user.v1.ProfileR\x11quotedTweetAuthor2\x8c\x01\n" +
+	"\x13quoted_tweet_author\x18\x04 \x01(\v2\x1c.twitterlike.user.v1.ProfileR\x11quotedTweetAuthor\"@\n" +
+	"\x18WatchHomeTimelineRequest\x12$\n" +
+	"\x0esince_tweet_id\x18\x01 \x01(\x03R\fsinceTweetId\"A\n" +
+	"\x19WatchHomeTimelineResponse\x12$\n" +
+	"\x0enew_item_count\x18\x01 \x01(\x05R\fnewItemCount2\x90\x02\n" +
 	"\x0fTimelineService\x12y\n" +
-	"\x0fGetHomeTimeline\x12/.twitterlike.timeline.v1.GetHomeTimelineRequest\x1a0.twitterlike.timeline.v1.GetHomeTimelineResponse\"\x03\x90\x02\x01B\xf1\x01\n" +
+	"\x0fGetHomeTimeline\x12/.twitterlike.timeline.v1.GetHomeTimelineRequest\x1a0.twitterlike.timeline.v1.GetHomeTimelineResponse\"\x03\x90\x02\x01\x12\x81\x01\n" +
+	"\x11WatchHomeTimeline\x121.twitterlike.timeline.v1.WatchHomeTimelineRequest\x1a2.twitterlike.timeline.v1.WatchHomeTimelineResponse\"\x03\x90\x02\x010\x01B\xf1\x01\n" +
 	"\x1bcom.twitterlike.timeline.v1B\rTimelineProtoP\x01ZEgithub.com/twitterlike/backend/gen/twitterlike/timeline/v1;timelinev1\xa2\x02\x03TTX\xaa\x02\x17Twitterlike.Timeline.V1\xca\x02\x17Twitterlike\\Timeline\\V1\xe2\x02#Twitterlike\\Timeline\\V1\\GPBMetadata\xea\x02\x19Twitterlike::Timeline::V1b\x06proto3"
 
 var (
@@ -235,24 +330,28 @@ func file_twitterlike_timeline_v1_timeline_proto_rawDescGZIP() []byte {
 	return file_twitterlike_timeline_v1_timeline_proto_rawDescData
 }
 
-var file_twitterlike_timeline_v1_timeline_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_twitterlike_timeline_v1_timeline_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_twitterlike_timeline_v1_timeline_proto_goTypes = []any{
-	(*GetHomeTimelineRequest)(nil),  // 0: twitterlike.timeline.v1.GetHomeTimelineRequest
-	(*GetHomeTimelineResponse)(nil), // 1: twitterlike.timeline.v1.GetHomeTimelineResponse
-	(*TimelineItem)(nil),            // 2: twitterlike.timeline.v1.TimelineItem
-	(*v1.Tweet)(nil),                // 3: twitterlike.tweet.v1.Tweet
-	(*v11.Profile)(nil),             // 4: twitterlike.user.v1.Profile
+	(*GetHomeTimelineRequest)(nil),    // 0: twitterlike.timeline.v1.GetHomeTimelineRequest
+	(*GetHomeTimelineResponse)(nil),   // 1: twitterlike.timeline.v1.GetHomeTimelineResponse
+	(*TimelineItem)(nil),              // 2: twitterlike.timeline.v1.TimelineItem
+	(*WatchHomeTimelineRequest)(nil),  // 3: twitterlike.timeline.v1.WatchHomeTimelineRequest
+	(*WatchHomeTimelineResponse)(nil), // 4: twitterlike.timeline.v1.WatchHomeTimelineResponse
+	(*v1.Tweet)(nil),                  // 5: twitterlike.tweet.v1.Tweet
+	(*v11.Profile)(nil),               // 6: twitterlike.user.v1.Profile
 }
 var file_twitterlike_timeline_v1_timeline_proto_depIdxs = []int32{
 	2, // 0: twitterlike.timeline.v1.GetHomeTimelineResponse.items:type_name -> twitterlike.timeline.v1.TimelineItem
-	3, // 1: twitterlike.timeline.v1.TimelineItem.tweet:type_name -> twitterlike.tweet.v1.Tweet
-	4, // 2: twitterlike.timeline.v1.TimelineItem.author:type_name -> twitterlike.user.v1.Profile
-	4, // 3: twitterlike.timeline.v1.TimelineItem.retweeted_tweet_author:type_name -> twitterlike.user.v1.Profile
-	4, // 4: twitterlike.timeline.v1.TimelineItem.quoted_tweet_author:type_name -> twitterlike.user.v1.Profile
+	5, // 1: twitterlike.timeline.v1.TimelineItem.tweet:type_name -> twitterlike.tweet.v1.Tweet
+	6, // 2: twitterlike.timeline.v1.TimelineItem.author:type_name -> twitterlike.user.v1.Profile
+	6, // 3: twitterlike.timeline.v1.TimelineItem.retweeted_tweet_author:type_name -> twitterlike.user.v1.Profile
+	6, // 4: twitterlike.timeline.v1.TimelineItem.quoted_tweet_author:type_name -> twitterlike.user.v1.Profile
 	0, // 5: twitterlike.timeline.v1.TimelineService.GetHomeTimeline:input_type -> twitterlike.timeline.v1.GetHomeTimelineRequest
-	1, // 6: twitterlike.timeline.v1.TimelineService.GetHomeTimeline:output_type -> twitterlike.timeline.v1.GetHomeTimelineResponse
-	6, // [6:7] is the sub-list for method output_type
-	5, // [5:6] is the sub-list for method input_type
+	3, // 6: twitterlike.timeline.v1.TimelineService.WatchHomeTimeline:input_type -> twitterlike.timeline.v1.WatchHomeTimelineRequest
+	1, // 7: twitterlike.timeline.v1.TimelineService.GetHomeTimeline:output_type -> twitterlike.timeline.v1.GetHomeTimelineResponse
+	4, // 8: twitterlike.timeline.v1.TimelineService.WatchHomeTimeline:output_type -> twitterlike.timeline.v1.WatchHomeTimelineResponse
+	7, // [7:9] is the sub-list for method output_type
+	5, // [5:7] is the sub-list for method input_type
 	5, // [5:5] is the sub-list for extension type_name
 	5, // [5:5] is the sub-list for extension extendee
 	0, // [0:5] is the sub-list for field type_name
@@ -269,7 +368,7 @@ func file_twitterlike_timeline_v1_timeline_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_timeline_v1_timeline_proto_rawDesc), len(file_twitterlike_timeline_v1_timeline_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

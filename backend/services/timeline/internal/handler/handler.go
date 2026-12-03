@@ -11,16 +11,36 @@ import (
 	timelinev1 "github.com/twitterlike/backend/gen/twitterlike/timeline/v1"
 	"github.com/twitterlike/backend/gen/twitterlike/timeline/v1/timelinev1connect"
 	"github.com/twitterlike/backend/libs/authctx"
+	"github.com/twitterlike/backend/libs/live"
 	"github.com/twitterlike/backend/services/timeline/internal/service"
+	"github.com/twitterlike/backend/services/timeline/internal/store"
 )
 
 type Handler struct {
-	svc *service.Service
+	svc   *service.Service
+	sub   *store.Subscriber
+	watch live.WatchConfig
 }
 
 var _ timelinev1connect.TimelineServiceHandler = (*Handler)(nil)
 
-func New(svc *service.Service) *Handler { return &Handler{svc: svc} }
+func New(svc *service.Service, sub *store.Subscriber, watch live.WatchConfig) *Handler {
+	return &Handler{svc: svc, sub: sub, watch: watch}
+}
+
+func (h *Handler) WatchHomeTimeline(ctx context.Context, req *timelinev1.WatchHomeTimelineRequest, stream *connect.ServerStream[timelinev1.WatchHomeTimelineResponse]) error {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return err
+	}
+	err = h.svc.WatchHome(ctx, h.sub, h.watch, uid, req.GetSinceTweetId(), func(n int32) error {
+		return stream.Send(&timelinev1.WatchHomeTimelineResponse{NewItemCount: n})
+	})
+	if err != nil {
+		return toConnectError(ctx, err)
+	}
+	return nil
+}
 
 func (h *Handler) GetHomeTimeline(ctx context.Context, req *timelinev1.GetHomeTimelineRequest) (*timelinev1.GetHomeTimelineResponse, error) {
 	uid, err := authctx.RequireUserID(ctx)

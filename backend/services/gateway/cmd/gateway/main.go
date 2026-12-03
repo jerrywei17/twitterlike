@@ -54,6 +54,8 @@ type Config struct {
 	CORSAllowedOrigins []string      `env:"CORS_ALLOWED_ORIGINS" envSeparator:","`
 	MaxRequestBytes    int64         `env:"MAX_REQUEST_BYTES" envDefault:"1048576"`
 	RequestTimeout     time.Duration `env:"REQUEST_TIMEOUT" envDefault:"30s"`
+	// 串流 RPC 的逾時：須大於上游服務的 WATCH_MAX_DURATION（預設 4m），讓上游先正常結束。
+	StreamTimeout time.Duration `env:"STREAM_TIMEOUT" envDefault:"5m"`
 }
 
 func main() {
@@ -110,6 +112,8 @@ func run() error {
 		TrustedProxyHops: cfg.TrustedProxyHops,
 		MaxRequestBytes:  cfg.MaxRequestBytes,
 		RequestTimeout:   cfg.RequestTimeout,
+		Streams:          policy.Streams(),
+		StreamTimeout:    cfg.StreamTimeout,
 	}
 	if cfg.RateLimitEnabled {
 		rdb := redis.NewClient(&redis.Options{Addr: cfg.RedisAddr, Password: cfg.RedisPassword, DB: cfg.RedisDB})

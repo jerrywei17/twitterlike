@@ -42,6 +42,9 @@ const (
 	// NotificationServiceMarkNotificationsReadProcedure is the fully-qualified name of the
 	// NotificationService's MarkNotificationsRead RPC.
 	NotificationServiceMarkNotificationsReadProcedure = "/twitterlike.notification.v1.NotificationService/MarkNotificationsRead"
+	// NotificationServiceWatchUnreadNotificationCountProcedure is the fully-qualified name of the
+	// NotificationService's WatchUnreadNotificationCount RPC.
+	NotificationServiceWatchUnreadNotificationCountProcedure = "/twitterlike.notification.v1.NotificationService/WatchUnreadNotificationCount"
 )
 
 // NotificationServiceClient is a client for the twitterlike.notification.v1.NotificationService
@@ -53,6 +56,9 @@ type NotificationServiceClient interface {
 	GetUnreadNotificationCount(context.Context, *v1.GetUnreadNotificationCountRequest) (*v1.GetUnreadNotificationCountResponse, error)
 	// 把 id <= up_to_id 的通知標示為已讀；up_to_id 為 0 時全部標示為已讀。
 	MarkNotificationsRead(context.Context, *v1.MarkNotificationsReadRequest) (*v1.MarkNotificationsReadResponse, error)
+	// 未讀通知數的即時更新：先送出目前的數量，之後數量改變時再送（含在其他裝置標示已讀）。
+	// 伺服器會在數分鐘後正常結束串流（讓客戶端以新的 access token 重新連線）；客戶端應在結束或斷線後重新呼叫。
+	WatchUnreadNotificationCount(context.Context, *v1.WatchUnreadNotificationCountRequest) (*connect.ServerStreamForClient[v1.WatchUnreadNotificationCountResponse], error)
 }
 
 // NewNotificationServiceClient constructs a client for the
@@ -88,14 +94,22 @@ func NewNotificationServiceClient(httpClient connect.HTTPClient, baseURL string,
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
+		watchUnreadNotificationCount: connect.NewClient[v1.WatchUnreadNotificationCountRequest, v1.WatchUnreadNotificationCountResponse](
+			httpClient,
+			baseURL+NotificationServiceWatchUnreadNotificationCountProcedure,
+			connect.WithSchema(notificationServiceMethods.ByName("WatchUnreadNotificationCount")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // notificationServiceClient implements NotificationServiceClient.
 type notificationServiceClient struct {
-	listNotifications          *connect.Client[v1.ListNotificationsRequest, v1.ListNotificationsResponse]
-	getUnreadNotificationCount *connect.Client[v1.GetUnreadNotificationCountRequest, v1.GetUnreadNotificationCountResponse]
-	markNotificationsRead      *connect.Client[v1.MarkNotificationsReadRequest, v1.MarkNotificationsReadResponse]
+	listNotifications            *connect.Client[v1.ListNotificationsRequest, v1.ListNotificationsResponse]
+	getUnreadNotificationCount   *connect.Client[v1.GetUnreadNotificationCountRequest, v1.GetUnreadNotificationCountResponse]
+	markNotificationsRead        *connect.Client[v1.MarkNotificationsReadRequest, v1.MarkNotificationsReadResponse]
+	watchUnreadNotificationCount *connect.Client[v1.WatchUnreadNotificationCountRequest, v1.WatchUnreadNotificationCountResponse]
 }
 
 // ListNotifications calls twitterlike.notification.v1.NotificationService.ListNotifications.
@@ -127,6 +141,12 @@ func (c *notificationServiceClient) MarkNotificationsRead(ctx context.Context, r
 	return nil, err
 }
 
+// WatchUnreadNotificationCount calls
+// twitterlike.notification.v1.NotificationService.WatchUnreadNotificationCount.
+func (c *notificationServiceClient) WatchUnreadNotificationCount(ctx context.Context, req *v1.WatchUnreadNotificationCountRequest) (*connect.ServerStreamForClient[v1.WatchUnreadNotificationCountResponse], error) {
+	return c.watchUnreadNotificationCount.CallServerStream(ctx, connect.NewRequest(req))
+}
+
 // NotificationServiceHandler is an implementation of the
 // twitterlike.notification.v1.NotificationService service.
 type NotificationServiceHandler interface {
@@ -136,6 +156,9 @@ type NotificationServiceHandler interface {
 	GetUnreadNotificationCount(context.Context, *v1.GetUnreadNotificationCountRequest) (*v1.GetUnreadNotificationCountResponse, error)
 	// 把 id <= up_to_id 的通知標示為已讀；up_to_id 為 0 時全部標示為已讀。
 	MarkNotificationsRead(context.Context, *v1.MarkNotificationsReadRequest) (*v1.MarkNotificationsReadResponse, error)
+	// 未讀通知數的即時更新：先送出目前的數量，之後數量改變時再送（含在其他裝置標示已讀）。
+	// 伺服器會在數分鐘後正常結束串流（讓客戶端以新的 access token 重新連線）；客戶端應在結束或斷線後重新呼叫。
+	WatchUnreadNotificationCount(context.Context, *v1.WatchUnreadNotificationCountRequest, *connect.ServerStream[v1.WatchUnreadNotificationCountResponse]) error
 }
 
 // NewNotificationServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -166,6 +189,13 @@ func NewNotificationServiceHandler(svc NotificationServiceHandler, opts ...conne
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
+	notificationServiceWatchUnreadNotificationCountHandler := connect.NewServerStreamHandlerSimple(
+		NotificationServiceWatchUnreadNotificationCountProcedure,
+		svc.WatchUnreadNotificationCount,
+		connect.WithSchema(notificationServiceMethods.ByName("WatchUnreadNotificationCount")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.notification.v1.NotificationService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case NotificationServiceListNotificationsProcedure:
@@ -174,6 +204,8 @@ func NewNotificationServiceHandler(svc NotificationServiceHandler, opts ...conne
 			notificationServiceGetUnreadNotificationCountHandler.ServeHTTP(w, r)
 		case NotificationServiceMarkNotificationsReadProcedure:
 			notificationServiceMarkNotificationsReadHandler.ServeHTTP(w, r)
+		case NotificationServiceWatchUnreadNotificationCountProcedure:
+			notificationServiceWatchUnreadNotificationCountHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -193,4 +225,8 @@ func (UnimplementedNotificationServiceHandler) GetUnreadNotificationCount(contex
 
 func (UnimplementedNotificationServiceHandler) MarkNotificationsRead(context.Context, *v1.MarkNotificationsReadRequest) (*v1.MarkNotificationsReadResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.notification.v1.NotificationService.MarkNotificationsRead is not implemented"))
+}
+
+func (UnimplementedNotificationServiceHandler) WatchUnreadNotificationCount(context.Context, *v1.WatchUnreadNotificationCountRequest, *connect.ServerStream[v1.WatchUnreadNotificationCountResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.notification.v1.NotificationService.WatchUnreadNotificationCount is not implemented"))
 }

@@ -122,15 +122,26 @@ func Routes() map[string]Route {
 		graphv1connect.GraphServiceListMutedUsersProcedure:   {UpstreamGraph, Required, RateRead},
 
 		// timeline
-		timelinev1connect.TimelineServiceGetHomeTimelineProcedure: {UpstreamTimeline, Required, RateRead},
+		timelinev1connect.TimelineServiceGetHomeTimelineProcedure:   {UpstreamTimeline, Required, RateRead},
+		timelinev1connect.TimelineServiceWatchHomeTimelineProcedure: {UpstreamTimeline, Required, RateRead},
 
 		// media（檔案本身由客戶端直傳物件儲存，不經過 gateway；GetMedia、BatchGetMedia 只給內部服務）
 		mediav1connect.MediaServiceCreateUploadProcedure:   {UpstreamMedia, Verified, RateWrite},
 		mediav1connect.MediaServiceCompleteUploadProcedure: {UpstreamMedia, Verified, RateWrite},
 
 		// notification（標示已讀只改自己的狀態，未驗證帳號也可以）
-		notificationv1connect.NotificationServiceListNotificationsProcedure:          {UpstreamNotification, Required, RateRead},
-		notificationv1connect.NotificationServiceGetUnreadNotificationCountProcedure: {UpstreamNotification, Required, RateRead},
-		notificationv1connect.NotificationServiceMarkNotificationsReadProcedure:      {UpstreamNotification, Required, RateRead},
+		notificationv1connect.NotificationServiceListNotificationsProcedure:            {UpstreamNotification, Required, RateRead},
+		notificationv1connect.NotificationServiceGetUnreadNotificationCountProcedure:   {UpstreamNotification, Required, RateRead},
+		notificationv1connect.NotificationServiceMarkNotificationsReadProcedure:        {UpstreamNotification, Required, RateRead},
+		notificationv1connect.NotificationServiceWatchUnreadNotificationCountProcedure: {UpstreamNotification, Required, RateRead},
+	}
+}
+
+// Streams 回傳長時間的 server streaming RPC：不套用一般的請求逾時，改用較長的串流逾時
+// （上游服務會在此之前正常結束串流，見各 Watch RPC 的說明）。
+func Streams() map[string]bool {
+	return map[string]bool{
+		timelinev1connect.TimelineServiceWatchHomeTimelineProcedure:                    true,
+		notificationv1connect.NotificationServiceWatchUnreadNotificationCountProcedure: true,
 	}
 }

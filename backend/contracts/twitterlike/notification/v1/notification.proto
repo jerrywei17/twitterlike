@@ -20,6 +20,11 @@ service NotificationService {
   rpc MarkNotificationsRead(MarkNotificationsReadRequest) returns (MarkNotificationsReadResponse) {
     option idempotency_level = IDEMPOTENT;
   }
+  // 未讀通知數的即時更新：先送出目前的數量，之後數量改變時再送（含在其他裝置標示已讀）。
+  // 伺服器會在數分鐘後正常結束串流（讓客戶端以新的 access token 重新連線）；客戶端應在結束或斷線後重新呼叫。
+  rpc WatchUnreadNotificationCount(WatchUnreadNotificationCountRequest) returns (stream WatchUnreadNotificationCountResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 enum NotificationType {
@@ -70,3 +75,10 @@ message MarkNotificationsReadRequest {
 }
 
 message MarkNotificationsReadResponse {}
+
+message WatchUnreadNotificationCountRequest {}
+
+message WatchUnreadNotificationCountResponse {
+  // 同 GetUnreadNotificationCount（上限 999）。
+  int64 count = 1;
+}

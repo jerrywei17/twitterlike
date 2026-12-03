@@ -25,6 +25,14 @@ func TestInternalOnlyNotExposed(t *testing.T) {
 	}
 }
 
+func TestStreamsAreRoutes(t *testing.T) {
+	for p := range Streams() {
+		if _, ok := Routes()[p]; !ok {
+			t.Errorf("stream %s is not an exposed route", p)
+		}
+	}
+}
+
 func TestRoutesComplete(t *testing.T) {
 	for p, r := range Routes() {
 		if r.Upstream == "" || r.Rate == "" {
