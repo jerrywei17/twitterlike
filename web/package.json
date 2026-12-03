@@ -10,9 +10,11 @@
     "typecheck": "next typegen && tsc --noEmit",
     "codegen": "./scripts/codegen.sh",
     "tokens": "./scripts/tokens.sh",
-    "check": "prettier --check . && pnpm lint && pnpm typecheck",
+    "check": "prettier --check . && pnpm lint && pnpm typecheck && pnpm test",
     "e2e": "playwright test",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2.17.0",
@@ -43,7 +45,8 @@
     "eslint-config-next": "16.5.0",
     "prettier": "^3.10.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@10.34.5",
   "engines": {

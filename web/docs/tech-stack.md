@@ -34,7 +34,7 @@
 | 認證 | **自建 session**：access / refresh token 存 **httpOnly cookie**，由 Next.js server 帶給 gateway | 後端已有完整 auth 服務，不用 NextAuth / Auth.js；token 不暴露給瀏覽器 JS |
 | Google 登入 | **Google Identity Services**（官方 script）取得 ID token → Server Action 呼叫 `SignInWithGoogle` | 與後端約定一致；`nonce` 由 server 產生、存在 httpOnly cookie。client ID 執行期讀取。E2E 用假 Google（`e2e/fake-google/`） |
 | 圖片 | `next/image`（`remotePatterns` 指向頭像來源 / 之後的媒體 CDN） | RWD 尺寸、lazy load |
-| 單元／元件測試 | **Vitest + Testing Library**；API 以 Connect 的 **`createRouterTransport`** 模擬 | 不需 MSW，直接用產生的 service 型別寫假實作 |
+| 單元測試 | **Vitest**（Node 環境）：session／token 續期、`/api/connect` 轉發的安全檢查、錯誤解碼、字數與 @提及位置等純邏輯 | 互動畫面由 E2E 涵蓋；需要元件測試時再加 Testing Library + jsdom，API 以 Connect 的 `createRouterTransport` 模擬（不需 MSW） |
 | E2E | **Playwright**（對本機 docker compose + 後端服務；Mailpit API 取驗證碼） | 跑真的註冊 → 驗證 → 發文流程 |
 | 靜態檢查 | **ESLint**（flat config + `eslint-config-next`）、**Prettier**、`tsc --noEmit` | CI 必跑 |
 | 可觀測性 | Next.js `instrumentation.ts` + **OpenTelemetry**（`@vercel/otel`）→ OTel Collector；向 gateway 傳 `traceparent` | 與後端同一條 trace；前端錯誤回報（Sentry 等）待決 |
@@ -176,7 +176,7 @@ web/
 - 升級 design token：改 `design-tokens.version` → `pnpm tokens` → 檢查畫面。
 - E2E（`pnpm e2e`）對真的後端跑，gateway 以 `RATE_LIMIT_ENABLED=false` 啟動（測試都從同一個 IP 註冊登入，會碰到每分鐘 10 次的限制）。
   驗證碼從 Mailpit API 取得。WSL／Linux 第一次執行前需 `sudo pnpm exec playwright install-deps chromium` 安裝瀏覽器的系統套件。
-- CI 必過：`pnpm install --frozen-lockfile`、`pnpm check`（Prettier、ESLint、tsc）、`pnpm test`（Vitest，尚未建立）、codegen 與 tokens 重新產生後無 diff、`pnpm build`、`pnpm e2e`。
+- CI 必過：`pnpm install --frozen-lockfile`、`pnpm check`（Prettier、ESLint、tsc、Vitest）、codegen 與 tokens 重新產生後無 diff、`pnpm build`、`pnpm e2e`。
 - 合併 main 後建映像推到 registry，更新 `twitterlike/deploy` 的 image tag。
 
 ## 7. 待決事項

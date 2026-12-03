@@ -22,7 +22,8 @@ pnpm dev                     # http://localhost:3000
 |---|---|
 | `pnpm codegen` | 依 `contracts.version` 重新產生 `src/gen/` |
 | `pnpm tokens` | 依 `design-tokens.version` 更新 `src/styles/tokens.css` |
-| `pnpm check` | Prettier、ESLint、型別檢查 |
+| `pnpm test` | Vitest 單元測試（不需後端） |
+| `pnpm check` | Prettier、ESLint、型別檢查、單元測試 |
 | `pnpm build` | production build |
 | `pnpm e2e` | Playwright E2E（需後端在跑，gateway 以 `RATE_LIMIT_ENABLED=false` 啟動；見 docs §6） |
 
