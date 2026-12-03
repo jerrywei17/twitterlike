@@ -15,7 +15,7 @@ test("單則貼文頁回覆 → 通知", async ({ browser, request }, testInfo) 
   const userA = await signUp(a, testInfo, "a");
   await a.getByLabel("貼文內容").fill(text);
   await a.getByRole("button", { name: "發佈" }).click();
-  await a.locator("article").filter({ hasText: text }).getByText(text).click();
+  await a.locator("article").filter({ hasText: text, visible: true }).getByText(text).click();
   await expect(a).toHaveURL(new RegExp(`/${userA.handle}/status/\\d+$`));
   const statusPath = new URL(a.url()).pathname;
   await expect(a.getByRole("article", { name: /的貼文$/ })).toContainText(text);
@@ -38,18 +38,21 @@ test("單則貼文頁回覆 → 通知", async ({ browser, request }, testInfo) 
 
   await b.goto(statusPath);
   const detail = b.getByRole("article", { name: /的貼文$/ });
+  // 別人的貼文沒有「更多」（刪除）選單
+  await expect(detail).toBeVisible();
+  await expect(detail.getByRole("button", { name: "更多" })).toHaveCount(0);
   await detail.getByRole("button", { name: "喜歡" }).click();
   await expect(detail.getByRole("button", { name: "取消喜歡" })).toBeVisible();
   await detail.getByRole("button", { name: "回覆" }).click();
   await expect(b.getByLabel("回覆內容")).toBeFocused();
   await b.getByLabel("回覆內容").fill(replyText);
   await b.getByRole("button", { name: "回覆", exact: true }).last().click();
-  await expect(b.locator("article").filter({ hasText: replyText })).toBeVisible();
+  await expect(b.locator("article").filter({ hasText: replyText, visible: true })).toBeVisible();
   await expect(detail.getByRole("button", { name: "回覆" })).toContainText("1");
 
   // 重新整理後回覆仍在（後端資料）
   await b.reload();
-  await expect(b.locator("article").filter({ hasText: replyText })).toBeVisible();
+  await expect(b.locator("article").filter({ hasText: replyText, visible: true })).toBeVisible();
 
   // A：通知經事件非同步產生，先等後端的未讀數到 3（追蹤、按讚、回覆），再看導覽列的未讀數
   await expect
@@ -73,14 +76,14 @@ test("單則貼文頁回覆 → 通知", async ({ browser, request }, testInfo) 
   await expect(a).toHaveURL(/\/notifications$/);
   await expect(a.getByText("開始跟隨你")).toBeVisible();
   await expect(a.getByText("喜歡你的貼文")).toBeVisible();
-  await expect(a.locator("article").filter({ hasText: replyText })).toBeVisible();
+  await expect(a.locator("article").filter({ hasText: replyText, visible: true })).toBeVisible();
   // 看過之後未讀數歸零
   await expect(a.getByRole("link", { name: "通知", exact: true }).first()).toBeVisible();
 
   // 點回覆進入回覆的單則貼文頁：上方顯示被回覆的原文
-  await a.locator("article").filter({ hasText: replyText }).getByText(replyText).click();
+  await a.locator("article").filter({ hasText: replyText, visible: true }).getByText(replyText).click();
   await expect(a).toHaveURL(/\/status\/\d+$/);
-  await expect(a.locator("article").filter({ hasText: text }).first()).toBeVisible();
+  await expect(a.locator("article").filter({ hasText: text, visible: true }).first()).toBeVisible();
   await expect(a.getByRole("article", { name: /的貼文$/ })).toContainText(replyText);
 
   await ctxA.close();

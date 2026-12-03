@@ -9,7 +9,9 @@ import type { Profile } from "@/gen/twitterlike/user/v1/user_pb";
 import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/ui/avatar";
 import { fullTime, shortTime, tweetHref } from "@/features/tweet/format";
+import { useIsDeleted } from "@/features/tweet/deleted";
 import { TweetActions } from "@/features/tweet/tweet-actions";
+import { TweetMenu } from "@/features/tweet/tweet-menu";
 import { TweetText } from "@/features/tweet/tweet-text";
 
 /**
@@ -34,7 +36,10 @@ export function TweetCard({
   const isRetweet = tweet.retweetOfTweetId !== 0n;
   const shown = isRetweet ? tweet.retweetedTweet : tweet;
   const shownAuthor = isRetweet ? originalAuthor : author;
-  if (!shown || !shownAuthor) return null;
+  // 轉推列本身或原文被刪除時都不顯示
+  const deleted = useIsDeleted(shown?.id);
+  const rowDeleted = useIsDeleted(tweet.id);
+  if (!shown || !shownAuthor || deleted || rowDeleted) return null;
   const href = tweetHref(shownAuthor.handle, shown.id);
 
   const onClick = (e: React.MouseEvent) => {
@@ -82,6 +87,9 @@ export function TweetCard({
                 {shortTime(shown.createTime)}
               </time>
             </Link>
+            <div className="ml-auto self-start">
+              <TweetMenu tweet={shown} />
+            </div>
           </header>
           <TweetText text={shown.text} mentions={shown.mentions} />
           <TweetActions tweet={shown} replyHref={href} />

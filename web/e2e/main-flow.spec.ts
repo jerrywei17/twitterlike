@@ -11,7 +11,7 @@ test("註冊 → 驗證 email → 發文 → 按讚 → 個人頁 SSR → 登出
   // 發文：立即出現在首頁最上方
   await page.getByLabel("貼文內容").fill(text);
   await page.getByRole("button", { name: "發佈" }).click();
-  const tweet = page.locator("article").filter({ hasText: text });
+  const tweet = page.locator("article").filter({ hasText: text, visible: true });
   await expect(tweet).toBeVisible();
 
   // 按讚（樂觀更新），重新整理後仍為已按讚（後端狀態）
@@ -19,7 +19,7 @@ test("註冊 → 驗證 email → 發文 → 按讚 → 個人頁 SSR → 登出
   await expect(tweet.getByRole("button", { name: "取消喜歡" })).toHaveAttribute("aria-pressed", "true");
   await page.waitForLoadState("networkidle");
   await page.reload();
-  await expect(page.locator("article").filter({ hasText: text }).getByRole("button", { name: "取消喜歡" })).toBeVisible();
+  await expect(page.locator("article").filter({ hasText: text, visible: true }).getByRole("button", { name: "取消喜歡" })).toBeVisible();
 
   // 個人頁：SSR 的 HTML（匿名、無 cookie）就包含貼文內容
   await expect
@@ -28,9 +28,9 @@ test("註冊 → 驗證 email → 發文 → 按讚 → 個人頁 SSR → 登出
     })
     .toBe(true);
   await page.goto(`/${handle}`);
-  await expect(page.locator("article").filter({ hasText: text })).toBeVisible();
+  await expect(page.locator("article").filter({ hasText: text, visible: true })).toBeVisible();
   // 登入的使用者看到自己的按讚狀態（瀏覽器以自己的身分重新取得）
-  await expect(page.locator("article").filter({ hasText: text }).getByRole("button", { name: "取消喜歡" })).toBeVisible();
+  await expect(page.locator("article").filter({ hasText: text, visible: true }).getByRole("button", { name: "取消喜歡" })).toBeVisible();
 
   // 登出後，需登入頁導向登入頁
   await logOut(page, testInfo);
@@ -42,7 +42,7 @@ test("註冊 → 驗證 email → 發文 → 按讚 → 個人頁 SSR → 登出
   await page.getByLabel("密碼").fill(PASSWORD);
   await page.getByRole("button", { name: "登入" }).click();
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.locator("article").filter({ hasText: text })).toBeVisible();
+  await expect(page.locator("article").filter({ hasText: text, visible: true })).toBeVisible();
 });
 
 test("未登入可以看公開個人頁，看不到首頁", async ({ page }) => {

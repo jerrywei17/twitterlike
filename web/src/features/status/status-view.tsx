@@ -18,7 +18,9 @@ import { REPLIES_PAGE_SIZE, REPLY_TEXTAREA_ID } from "@/features/status/shared";
 import { Composer } from "@/features/timeline/composer";
 import { LoadMore } from "@/components/load-more";
 import { fullTime } from "@/features/tweet/format";
+import { useIsDeleted } from "@/features/tweet/deleted";
 import { TweetActions } from "@/features/tweet/tweet-actions";
+import { TweetMenu } from "@/features/tweet/tweet-menu";
 import { TweetCard, TweetSkeleton } from "@/features/tweet/tweet-card";
 import { TweetText } from "@/features/tweet/tweet-text";
 import { useAuthors } from "@/features/tweet/use-authors";
@@ -60,6 +62,7 @@ export function StatusView({ initial }: { initial: StatusPageData }) {
     ...(ancestors.data?.tweets ?? []).map((t) => t.authorId),
   ]);
   const author = authors.get(tweet.authorId);
+  const mainDeleted = useIsDeleted(tweet.id);
   if (!author) return null;
 
   return (
@@ -79,6 +82,7 @@ export function StatusView({ initial }: { initial: StatusPageData }) {
       />
 
       <ReplyBox
+        deleted={mainDeleted}
         tweet={tweet}
         author={author}
         onPosted={(t) => {
@@ -105,7 +109,9 @@ export function StatusView({ initial }: { initial: StatusPageData }) {
 const num = new Intl.NumberFormat("zh-Hant");
 
 function TweetDetail({ tweet, author, onReply }: { tweet: Tweet; author: Profile; onReply: () => void }) {
+  const deleted = useIsDeleted(tweet.id);
   const name = author.displayName || author.handle;
+  if (deleted) return <p className="border-b px-4 py-6 text-body text-muted-foreground">這則貼文已刪除。</p>;
   const stats = [
     { n: tweet.retweetCount, label: "轉推" },
     { n: tweet.likeCount, label: "喜歡" },
@@ -121,6 +127,9 @@ function TweetDetail({ tweet, author, onReply }: { tweet: Tweet; author: Profile
             {name}
           </Link>
           <p className="truncate text-body text-muted-foreground">@{author.handle}</p>
+        </div>
+        <div className="ml-auto self-start">
+          <TweetMenu tweet={tweet} />
         </div>
       </div>
       <TweetText text={tweet.text} mentions={tweet.mentions} className="mt-3 text-body-lg" />
@@ -143,9 +152,10 @@ function TweetDetail({ tweet, author, onReply }: { tweet: Tweet; author: Profile
   );
 }
 
-function ReplyBox({ tweet, author, onPosted }: { tweet: Tweet; author: Profile; onPosted: (t: Tweet) => void }) {
+function ReplyBox({ tweet, author, deleted, onPosted }: { tweet: Tweet; author: Profile; deleted: boolean; onPosted: (t: Tweet) => void }) {
   const viewer = useOptionalCurrentUser();
   const pathname = usePathname();
+  if (deleted) return null;
   if (!viewer) {
     return (
       <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
