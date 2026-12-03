@@ -44,6 +44,11 @@ const (
 	// TweetServiceDeleteTweetProcedure is the fully-qualified name of the TweetService's DeleteTweet
 	// RPC.
 	TweetServiceDeleteTweetProcedure = "/twitterlike.tweet.v1.TweetService/DeleteTweet"
+	// TweetServiceEditTweetProcedure is the fully-qualified name of the TweetService's EditTweet RPC.
+	TweetServiceEditTweetProcedure = "/twitterlike.tweet.v1.TweetService/EditTweet"
+	// TweetServiceListTweetEditsProcedure is the fully-qualified name of the TweetService's
+	// ListTweetEdits RPC.
+	TweetServiceListTweetEditsProcedure = "/twitterlike.tweet.v1.TweetService/ListTweetEdits"
 	// TweetServiceListUserTweetsProcedure is the fully-qualified name of the TweetService's
 	// ListUserTweets RPC.
 	TweetServiceListUserTweetsProcedure = "/twitterlike.tweet.v1.TweetService/ListUserTweets"
@@ -106,6 +111,11 @@ type TweetServiceClient interface {
 	// 刪除自己的貼文。不存在：NOT_FOUND；不是作者：PERMISSION_DENIED。
 	// 回覆不會一併刪除，其 in_reply_to_tweet_id 仍指向已刪除的貼文。
 	DeleteTweet(context.Context, *v1.DeleteTweetRequest) (*v1.DeleteTweetResponse, error)
+	// 編輯自己的貼文文字（需登入且 email 已驗證）：發文後 30 分鐘內、最多 5 次；轉推不能編輯，媒體、回覆與引用的對象不變。
+	// 不是作者：PERMISSION_DENIED；超過時限或次數：FAILED_PRECONDITION，ErrorInfo reason 為 EDIT_WINDOW_CLOSED 或 EDIT_LIMIT_REACHED。
+	EditTweet(context.Context, *v1.EditTweetRequest) (*v1.EditTweetResponse, error)
+	// 貼文的所有版本，最新的在前（第一個是目前的內容）。看得到貼文的人都能查看，錯誤同 GetTweet。
+	ListTweetEdits(context.Context, *v1.ListTweetEditsRequest) (*v1.ListTweetEditsResponse, error)
 	// 某使用者的貼文，最新在前（個人頁面）。預設不含回覆。
 	ListUserTweets(context.Context, *v1.ListUserTweetsRequest) (*v1.ListUserTweetsResponse, error)
 	// 多位使用者各自最新的貼文 ID（不含回覆）。內部服務用：重建 timeline 快取。
@@ -184,6 +194,19 @@ func NewTweetServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+TweetServiceDeleteTweetProcedure,
 			connect.WithSchema(tweetServiceMethods.ByName("DeleteTweet")),
+			connect.WithClientOptions(opts...),
+		),
+		editTweet: connect.NewClient[v1.EditTweetRequest, v1.EditTweetResponse](
+			httpClient,
+			baseURL+TweetServiceEditTweetProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("EditTweet")),
+			connect.WithClientOptions(opts...),
+		),
+		listTweetEdits: connect.NewClient[v1.ListTweetEditsRequest, v1.ListTweetEditsResponse](
+			httpClient,
+			baseURL+TweetServiceListTweetEditsProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("ListTweetEdits")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		listUserTweets: connect.NewClient[v1.ListUserTweetsRequest, v1.ListUserTweetsResponse](
@@ -313,6 +336,8 @@ type tweetServiceClient struct {
 	getTweet                *connect.Client[v1.GetTweetRequest, v1.GetTweetResponse]
 	batchGetTweets          *connect.Client[v1.BatchGetTweetsRequest, v1.BatchGetTweetsResponse]
 	deleteTweet             *connect.Client[v1.DeleteTweetRequest, v1.DeleteTweetResponse]
+	editTweet               *connect.Client[v1.EditTweetRequest, v1.EditTweetResponse]
+	listTweetEdits          *connect.Client[v1.ListTweetEditsRequest, v1.ListTweetEditsResponse]
 	listUserTweets          *connect.Client[v1.ListUserTweetsRequest, v1.ListUserTweetsResponse]
 	batchListRecentTweetIds *connect.Client[v1.BatchListRecentTweetIdsRequest, v1.BatchListRecentTweetIdsResponse]
 	likeTweet               *connect.Client[v1.LikeTweetRequest, v1.LikeTweetResponse]
@@ -363,6 +388,24 @@ func (c *tweetServiceClient) BatchGetTweets(ctx context.Context, req *v1.BatchGe
 // DeleteTweet calls twitterlike.tweet.v1.TweetService.DeleteTweet.
 func (c *tweetServiceClient) DeleteTweet(ctx context.Context, req *v1.DeleteTweetRequest) (*v1.DeleteTweetResponse, error) {
 	response, err := c.deleteTweet.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// EditTweet calls twitterlike.tweet.v1.TweetService.EditTweet.
+func (c *tweetServiceClient) EditTweet(ctx context.Context, req *v1.EditTweetRequest) (*v1.EditTweetResponse, error) {
+	response, err := c.editTweet.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ListTweetEdits calls twitterlike.tweet.v1.TweetService.ListTweetEdits.
+func (c *tweetServiceClient) ListTweetEdits(ctx context.Context, req *v1.ListTweetEditsRequest) (*v1.ListTweetEditsResponse, error) {
+	response, err := c.listTweetEdits.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -542,6 +585,11 @@ type TweetServiceHandler interface {
 	// 刪除自己的貼文。不存在：NOT_FOUND；不是作者：PERMISSION_DENIED。
 	// 回覆不會一併刪除，其 in_reply_to_tweet_id 仍指向已刪除的貼文。
 	DeleteTweet(context.Context, *v1.DeleteTweetRequest) (*v1.DeleteTweetResponse, error)
+	// 編輯自己的貼文文字（需登入且 email 已驗證）：發文後 30 分鐘內、最多 5 次；轉推不能編輯，媒體、回覆與引用的對象不變。
+	// 不是作者：PERMISSION_DENIED；超過時限或次數：FAILED_PRECONDITION，ErrorInfo reason 為 EDIT_WINDOW_CLOSED 或 EDIT_LIMIT_REACHED。
+	EditTweet(context.Context, *v1.EditTweetRequest) (*v1.EditTweetResponse, error)
+	// 貼文的所有版本，最新的在前（第一個是目前的內容）。看得到貼文的人都能查看，錯誤同 GetTweet。
+	ListTweetEdits(context.Context, *v1.ListTweetEditsRequest) (*v1.ListTweetEditsResponse, error)
 	// 某使用者的貼文，最新在前（個人頁面）。預設不含回覆。
 	ListUserTweets(context.Context, *v1.ListUserTweetsRequest) (*v1.ListUserTweetsResponse, error)
 	// 多位使用者各自最新的貼文 ID（不含回覆）。內部服務用：重建 timeline 快取。
@@ -616,6 +664,19 @@ func NewTweetServiceHandler(svc TweetServiceHandler, opts ...connect.HandlerOpti
 		TweetServiceDeleteTweetProcedure,
 		svc.DeleteTweet,
 		connect.WithSchema(tweetServiceMethods.ByName("DeleteTweet")),
+		connect.WithHandlerOptions(opts...),
+	)
+	tweetServiceEditTweetHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceEditTweetProcedure,
+		svc.EditTweet,
+		connect.WithSchema(tweetServiceMethods.ByName("EditTweet")),
+		connect.WithHandlerOptions(opts...),
+	)
+	tweetServiceListTweetEditsHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceListTweetEditsProcedure,
+		svc.ListTweetEdits,
+		connect.WithSchema(tweetServiceMethods.ByName("ListTweetEdits")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	tweetServiceListUserTweetsHandler := connect.NewUnaryHandlerSimple(
@@ -746,6 +807,10 @@ func NewTweetServiceHandler(svc TweetServiceHandler, opts ...connect.HandlerOpti
 			tweetServiceBatchGetTweetsHandler.ServeHTTP(w, r)
 		case TweetServiceDeleteTweetProcedure:
 			tweetServiceDeleteTweetHandler.ServeHTTP(w, r)
+		case TweetServiceEditTweetProcedure:
+			tweetServiceEditTweetHandler.ServeHTTP(w, r)
+		case TweetServiceListTweetEditsProcedure:
+			tweetServiceListTweetEditsHandler.ServeHTTP(w, r)
 		case TweetServiceListUserTweetsProcedure:
 			tweetServiceListUserTweetsHandler.ServeHTTP(w, r)
 		case TweetServiceBatchListRecentTweetIdsProcedure:
@@ -805,6 +870,14 @@ func (UnimplementedTweetServiceHandler) BatchGetTweets(context.Context, *v1.Batc
 
 func (UnimplementedTweetServiceHandler) DeleteTweet(context.Context, *v1.DeleteTweetRequest) (*v1.DeleteTweetResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.DeleteTweet is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) EditTweet(context.Context, *v1.EditTweetRequest) (*v1.EditTweetResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.EditTweet is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) ListTweetEdits(context.Context, *v1.ListTweetEditsRequest) (*v1.ListTweetEditsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.ListTweetEdits is not implemented"))
 }
 
 func (UnimplementedTweetServiceHandler) ListUserTweets(context.Context, *v1.ListUserTweetsRequest) (*v1.ListUserTweetsResponse, error) {

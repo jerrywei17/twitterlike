@@ -12,7 +12,7 @@
 | 個人檔案 | handle（可改，不分大小寫唯一、保留字）、顯示名稱、自我介紹、所在地、個人網站、頭像（上傳或來自 Google）、封面圖；以 ID 或 handle 查詢、批次查詢；個人頁「媒體」分頁 |
 | 媒體 | 頭像與貼文圖片上傳：客戶端以 presigned POST 直傳物件儲存，服務解碼、依 EXIF 轉正、重新編碼為 JPEG（去除 metadata）；頭像裁成 400×400，封面裁成 1500×500，貼文圖片保持比例、長邊 ≤ 2048；影片與 GIF 動畫以 ffmpeg 在背景轉成 H.264 MP4 並產生封面 |
 | 追蹤 | 追蹤／取消追蹤、追蹤者與追蹤中清單（分頁）、追蹤數、與多位使用者的關係（追蹤按鈕狀態）；每人最多追蹤 5,000 人；推薦追蹤 |
-| 貼文 | 發文（280 字、最多 4 張圖片或 1 支影片／1 個 GIF，含替代文字）、回覆（多層討論串、回覆數）、@提及、#標籤、刪除、個人頁面貼文列表（貼文／含回覆）、某則貼文的回覆列表 |
+| 貼文 | 發文（280 字、最多 4 張圖片或 1 支影片／1 個 GIF，含替代文字）、回覆（多層討論串、回覆數）、@提及、#標籤、編輯（30 分鐘內、最多 5 次，保留編輯紀錄）、刪除、個人頁面貼文列表（貼文／含回覆）、某則貼文的回覆列表 |
 | 互動 | 按讚／取消、轉推／取消、引用轉推（按讚數、轉推數、引用數、「我是否已按讚／轉推」）、個人頁面「喜歡」分頁、按讚者與轉推者列表、引用這則貼文的貼文列表 |
 | 通知 | 追蹤、按讚、轉推、引用、回覆、@提及通知；取消行為或刪除貼文時撤回；未讀數（含即時更新串流）、標示已讀 |
 | 私訊 | 一對一對話（追蹤你的人、或曾傳訊息給你的人才能傳給你；有封鎖關係時不行）、對話列表與未讀對話數、已讀狀態（含對方已讀）、收件匣即時更新串流 |
@@ -64,7 +64,7 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
 | `auth` | 帳號、密碼、Google 登入、token、email 驗證、忘記密碼 | Postgres `auth` | `UserRegistered`、`UserDeleted` | — |
 | `user` | 公開個人檔案與 handle | Postgres `user` | — | auth、graph（受保護的標記） |
 | `graph` | 追蹤關係與追蹤數、封鎖、靜音、私人帳號與追蹤請求 | Postgres `graph` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted`、`UserProtectionChanged` | auth |
-| `tweet` | 貼文、回覆、@提及、圖片、轉推、按讚、書籤、釘選、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料）、graph（封鎖） |
+| `tweet` | 貼文、回覆、@提及、圖片、轉推、按讚、書籤、釘選、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetEdited`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料）、graph（封鎖） |
 | `notification` | 通知產生、列表、已讀狀態 | Postgres `notification` | — | auth、graph、tweet |
 | `dm` | 一對一私訊：對話、訊息、已讀狀態 | Postgres `dm` | — | auth（刪除帳號） |
 | `media` | 上傳（presigned POST）、圖片處理、公開網址 | Postgres `media`、S3 | — | auth、tweet（貼文圖片的使用與刪除） |
@@ -241,6 +241,9 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   沒有計數、不發事件。貼文刪除時書籤一併刪除；與作者之間有封鎖關係時不能加入，既有書籤在列表中略過。
 - 釘選：`PinTweet`／`UnpinTweet`，每人最多釘選一則自己的貼文（不能是轉推），新的取代舊的；存在 tweet 的 `pinned_tweets`，貼文刪除時一併取消。
   `ListUserTweets` 第一頁（不含回覆）附上 `pinned_tweet`；貼文的 `pinned` 表示是否為作者目前釘選的。
+- 編輯：`EditTweet` 只改文字（提及、標籤重新解析，搜尋以新文字為準），發文後 30 分鐘內、最多 5 次，轉推不能編輯；
+  超過時限或次數回 `FAILED_PRECONDITION`（reason `EDIT_WINDOW_CLOSED`／`EDIT_LIMIT_REACHED`）。之前的版本存在 `tweet_edits`，`ListTweetEdits` 列出所有版本。
+  貼文帶 `edit_count`、`edit_time`、`editable_until`；`TweetEdited` 帶新增的提及，notification 據此通知（移除的提及不撤回通知）。
 - 個人頁「媒體」分頁：`ListUserTweets(media_only)` 列出附有圖片、影片或 GIF 的貼文（含回覆、不含轉推），不提供 `pinned_tweet`。
 - 轉推：轉推本身是一則 text 為空的貼文（`retweet_of_tweet_id` 指向原文），每人對同一則原文最多一則；對轉推按讚、回覆、轉推都會改為原文。
   回傳轉推時附上原文（`retweeted_tweet`）；刪除原文時其轉推一併刪除。
@@ -329,7 +332,7 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 |---|---|
 | `auth.events.v1` | `UserRegistered`、`UserDeleted` |
 | `graph.events.v1` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted`、`UserProtectionChanged` |
-| `tweet.events.v1` | `TweetCreated`（含回覆、轉推、提及的使用者）、`TweetDeleted`、`TweetLiked`、`TweetUnliked` |
+| `tweet.events.v1` | `TweetCreated`（含回覆、轉推、提及的使用者）、`TweetEdited`（新增的提及）、`TweetDeleted`、`TweetLiked`、`TweetUnliked` |
 
 ## 已知限制
 

@@ -25,6 +25,13 @@ service TweetService {
   // 刪除自己的貼文。不存在：NOT_FOUND；不是作者：PERMISSION_DENIED。
   // 回覆不會一併刪除，其 in_reply_to_tweet_id 仍指向已刪除的貼文。
   rpc DeleteTweet(DeleteTweetRequest) returns (DeleteTweetResponse);
+  // 編輯自己的貼文文字（需登入且 email 已驗證）：發文後 30 分鐘內、最多 5 次；轉推不能編輯，媒體、回覆與引用的對象不變。
+  // 不是作者：PERMISSION_DENIED；超過時限或次數：FAILED_PRECONDITION，ErrorInfo reason 為 EDIT_WINDOW_CLOSED 或 EDIT_LIMIT_REACHED。
+  rpc EditTweet(EditTweetRequest) returns (EditTweetResponse);
+  // 貼文的所有版本，最新的在前（第一個是目前的內容）。看得到貼文的人都能查看，錯誤同 GetTweet。
+  rpc ListTweetEdits(ListTweetEditsRequest) returns (ListTweetEditsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // 某使用者的貼文，最新在前（個人頁面）。預設不含回覆。
   rpc ListUserTweets(ListUserTweetsRequest) returns (ListUserTweetsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -130,6 +137,38 @@ message Tweet {
   bool bookmarked = 22;
   // 是否為作者目前釘選在個人頁的貼文（與讀者無關）。轉推列本身與 quoted_tweet 中恆為 false。
   bool pinned = 23;
+  // 編輯次數；0 表示沒有編輯過。
+  int32 edit_count = 24;
+  // 最後一次編輯的時間；沒有編輯過時為空。
+  google.protobuf.Timestamp edit_time = 25;
+  // 作者可以編輯到這個時間（與讀者無關，客戶端只對作者顯示「編輯」）；已用完次數或是轉推時為空。
+  google.protobuf.Timestamp editable_until = 26;
+}
+
+message EditTweetRequest {
+  int64 tweet_id = 1;
+  // 規則同 CreateTweet 的 text；有附加媒體時可以是空白。
+  string text = 2;
+}
+
+message EditTweetResponse {
+  Tweet tweet = 1;
+}
+
+message ListTweetEditsRequest {
+  int64 tweet_id = 1;
+}
+
+message ListTweetEditsResponse {
+  // 最新的在前；第一個是目前的內容，最後一個是原始的內容。
+  repeated TweetVersion versions = 1;
+}
+
+// 貼文的一個版本。
+message TweetVersion {
+  string text = 1;
+  // 這個版本出現的時間（原始版本為發文時間）。
+  google.protobuf.Timestamp create_time = 2;
 }
 
 // text 中的一個 #標籤（# 或全形 ＃）。start、end 以 Unicode code point 計算，[start, end) 含開頭的 #。

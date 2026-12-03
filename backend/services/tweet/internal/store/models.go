@@ -71,6 +71,15 @@ type Tweet struct {
 	Hashtags         []string
 	QuotedTweetID    int64
 	QuoteCount       int64
+	EditCount        int16
+	EditedAt         pgtype.Timestamptz
+}
+
+type TweetEdit struct {
+	TweetID   int64
+	Seq       int16
+	Text      string
+	CreatedAt time.Time
 }
 
 type TweetMedia struct {

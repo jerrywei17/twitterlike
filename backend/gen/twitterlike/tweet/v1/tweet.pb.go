@@ -119,7 +119,13 @@ type Tweet struct {
 	// 目前使用者是否已加入書籤；未登入時為 false。轉推列本身恆為 false，請看 retweeted_tweet；quoted_tweet 中恆為 false。
 	Bookmarked bool `protobuf:"varint,22,opt,name=bookmarked,proto3" json:"bookmarked,omitempty"`
 	// 是否為作者目前釘選在個人頁的貼文（與讀者無關）。轉推列本身與 quoted_tweet 中恆為 false。
-	Pinned        bool `protobuf:"varint,23,opt,name=pinned,proto3" json:"pinned,omitempty"`
+	Pinned bool `protobuf:"varint,23,opt,name=pinned,proto3" json:"pinned,omitempty"`
+	// 編輯次數；0 表示沒有編輯過。
+	EditCount int32 `protobuf:"varint,24,opt,name=edit_count,json=editCount,proto3" json:"edit_count,omitempty"`
+	// 最後一次編輯的時間；沒有編輯過時為空。
+	EditTime *timestamppb.Timestamp `protobuf:"bytes,25,opt,name=edit_time,json=editTime,proto3" json:"edit_time,omitempty"`
+	// 作者可以編輯到這個時間（與讀者無關，客戶端只對作者顯示「編輯」）；已用完次數或是轉推時為空。
+	EditableUntil *timestamppb.Timestamp `protobuf:"bytes,26,opt,name=editable_until,json=editableUntil,proto3" json:"editable_until,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -315,6 +321,267 @@ func (x *Tweet) GetPinned() bool {
 	return false
 }
 
+func (x *Tweet) GetEditCount() int32 {
+	if x != nil {
+		return x.EditCount
+	}
+	return 0
+}
+
+func (x *Tweet) GetEditTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EditTime
+	}
+	return nil
+}
+
+func (x *Tweet) GetEditableUntil() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EditableUntil
+	}
+	return nil
+}
+
+type EditTweetRequest struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	TweetId int64                  `protobuf:"varint,1,opt,name=tweet_id,json=tweetId,proto3" json:"tweet_id,omitempty"`
+	// 規則同 CreateTweet 的 text；有附加媒體時可以是空白。
+	Text          string `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EditTweetRequest) Reset() {
+	*x = EditTweetRequest{}
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EditTweetRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EditTweetRequest) ProtoMessage() {}
+
+func (x *EditTweetRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EditTweetRequest.ProtoReflect.Descriptor instead.
+func (*EditTweetRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *EditTweetRequest) GetTweetId() int64 {
+	if x != nil {
+		return x.TweetId
+	}
+	return 0
+}
+
+func (x *EditTweetRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+type EditTweetResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tweet         *Tweet                 `protobuf:"bytes,1,opt,name=tweet,proto3" json:"tweet,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EditTweetResponse) Reset() {
+	*x = EditTweetResponse{}
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EditTweetResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EditTweetResponse) ProtoMessage() {}
+
+func (x *EditTweetResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EditTweetResponse.ProtoReflect.Descriptor instead.
+func (*EditTweetResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *EditTweetResponse) GetTweet() *Tweet {
+	if x != nil {
+		return x.Tweet
+	}
+	return nil
+}
+
+type ListTweetEditsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TweetId       int64                  `protobuf:"varint,1,opt,name=tweet_id,json=tweetId,proto3" json:"tweet_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTweetEditsRequest) Reset() {
+	*x = ListTweetEditsRequest{}
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTweetEditsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTweetEditsRequest) ProtoMessage() {}
+
+func (x *ListTweetEditsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTweetEditsRequest.ProtoReflect.Descriptor instead.
+func (*ListTweetEditsRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ListTweetEditsRequest) GetTweetId() int64 {
+	if x != nil {
+		return x.TweetId
+	}
+	return 0
+}
+
+type ListTweetEditsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 最新的在前；第一個是目前的內容，最後一個是原始的內容。
+	Versions      []*TweetVersion `protobuf:"bytes,1,rep,name=versions,proto3" json:"versions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTweetEditsResponse) Reset() {
+	*x = ListTweetEditsResponse{}
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTweetEditsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTweetEditsResponse) ProtoMessage() {}
+
+func (x *ListTweetEditsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTweetEditsResponse.ProtoReflect.Descriptor instead.
+func (*ListTweetEditsResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ListTweetEditsResponse) GetVersions() []*TweetVersion {
+	if x != nil {
+		return x.Versions
+	}
+	return nil
+}
+
+// 貼文的一個版本。
+type TweetVersion struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Text  string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	// 這個版本出現的時間（原始版本為發文時間）。
+	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TweetVersion) Reset() {
+	*x = TweetVersion{}
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TweetVersion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TweetVersion) ProtoMessage() {}
+
+func (x *TweetVersion) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TweetVersion.ProtoReflect.Descriptor instead.
+func (*TweetVersion) Descriptor() ([]byte, []int) {
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *TweetVersion) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *TweetVersion) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
 // text 中的一個 #標籤（# 或全形 ＃）。start、end 以 Unicode code point 計算，[start, end) 含開頭的 #。
 // # 前面不能緊接字母、數字、底線、& 或 #；標籤由字母、數字、底線組成，不能全是數字與底線，最多 100 個字元。
 type Hashtag struct {
@@ -329,7 +596,7 @@ type Hashtag struct {
 
 func (x *Hashtag) Reset() {
 	*x = Hashtag{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[1]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -341,7 +608,7 @@ func (x *Hashtag) String() string {
 func (*Hashtag) ProtoMessage() {}
 
 func (x *Hashtag) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[1]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -354,7 +621,7 @@ func (x *Hashtag) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Hashtag.ProtoReflect.Descriptor instead.
 func (*Hashtag) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{1}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Hashtag) GetTag() string {
@@ -399,7 +666,7 @@ type MediaAttachment struct {
 
 func (x *MediaAttachment) Reset() {
 	*x = MediaAttachment{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[2]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -411,7 +678,7 @@ func (x *MediaAttachment) String() string {
 func (*MediaAttachment) ProtoMessage() {}
 
 func (x *MediaAttachment) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[2]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -424,7 +691,7 @@ func (x *MediaAttachment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MediaAttachment.ProtoReflect.Descriptor instead.
 func (*MediaAttachment) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{2}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *MediaAttachment) GetMediaId() int64 {
@@ -496,7 +763,7 @@ type MediaInput struct {
 
 func (x *MediaInput) Reset() {
 	*x = MediaInput{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[3]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -508,7 +775,7 @@ func (x *MediaInput) String() string {
 func (*MediaInput) ProtoMessage() {}
 
 func (x *MediaInput) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[3]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -521,7 +788,7 @@ func (x *MediaInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MediaInput.ProtoReflect.Descriptor instead.
 func (*MediaInput) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{3}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *MediaInput) GetMediaId() int64 {
@@ -551,7 +818,7 @@ type Mention struct {
 
 func (x *Mention) Reset() {
 	*x = Mention{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[4]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -563,7 +830,7 @@ func (x *Mention) String() string {
 func (*Mention) ProtoMessage() {}
 
 func (x *Mention) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[4]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -576,7 +843,7 @@ func (x *Mention) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Mention.ProtoReflect.Descriptor instead.
 func (*Mention) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{4}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Mention) GetUserId() int64 {
@@ -618,7 +885,7 @@ type CreateTweetRequest struct {
 
 func (x *CreateTweetRequest) Reset() {
 	*x = CreateTweetRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[5]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -630,7 +897,7 @@ func (x *CreateTweetRequest) String() string {
 func (*CreateTweetRequest) ProtoMessage() {}
 
 func (x *CreateTweetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[5]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -643,7 +910,7 @@ func (x *CreateTweetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTweetRequest.ProtoReflect.Descriptor instead.
 func (*CreateTweetRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{5}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CreateTweetRequest) GetText() string {
@@ -683,7 +950,7 @@ type CreateTweetResponse struct {
 
 func (x *CreateTweetResponse) Reset() {
 	*x = CreateTweetResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[6]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -695,7 +962,7 @@ func (x *CreateTweetResponse) String() string {
 func (*CreateTweetResponse) ProtoMessage() {}
 
 func (x *CreateTweetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[6]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -708,7 +975,7 @@ func (x *CreateTweetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTweetResponse.ProtoReflect.Descriptor instead.
 func (*CreateTweetResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{6}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *CreateTweetResponse) GetTweet() *Tweet {
@@ -727,7 +994,7 @@ type GetTweetRequest struct {
 
 func (x *GetTweetRequest) Reset() {
 	*x = GetTweetRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[7]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -739,7 +1006,7 @@ func (x *GetTweetRequest) String() string {
 func (*GetTweetRequest) ProtoMessage() {}
 
 func (x *GetTweetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[7]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -752,7 +1019,7 @@ func (x *GetTweetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTweetRequest.ProtoReflect.Descriptor instead.
 func (*GetTweetRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{7}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetTweetRequest) GetId() int64 {
@@ -771,7 +1038,7 @@ type GetTweetResponse struct {
 
 func (x *GetTweetResponse) Reset() {
 	*x = GetTweetResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[8]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -783,7 +1050,7 @@ func (x *GetTweetResponse) String() string {
 func (*GetTweetResponse) ProtoMessage() {}
 
 func (x *GetTweetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[8]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -796,7 +1063,7 @@ func (x *GetTweetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTweetResponse.ProtoReflect.Descriptor instead.
 func (*GetTweetResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{8}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetTweetResponse) GetTweet() *Tweet {
@@ -816,7 +1083,7 @@ type BatchGetTweetsRequest struct {
 
 func (x *BatchGetTweetsRequest) Reset() {
 	*x = BatchGetTweetsRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[9]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -828,7 +1095,7 @@ func (x *BatchGetTweetsRequest) String() string {
 func (*BatchGetTweetsRequest) ProtoMessage() {}
 
 func (x *BatchGetTweetsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[9]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -841,7 +1108,7 @@ func (x *BatchGetTweetsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchGetTweetsRequest.ProtoReflect.Descriptor instead.
 func (*BatchGetTweetsRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{9}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *BatchGetTweetsRequest) GetIds() []int64 {
@@ -861,7 +1128,7 @@ type BatchGetTweetsResponse struct {
 
 func (x *BatchGetTweetsResponse) Reset() {
 	*x = BatchGetTweetsResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[10]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -873,7 +1140,7 @@ func (x *BatchGetTweetsResponse) String() string {
 func (*BatchGetTweetsResponse) ProtoMessage() {}
 
 func (x *BatchGetTweetsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[10]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -886,7 +1153,7 @@ func (x *BatchGetTweetsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchGetTweetsResponse.ProtoReflect.Descriptor instead.
 func (*BatchGetTweetsResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{10}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *BatchGetTweetsResponse) GetTweets() []*Tweet {
@@ -905,7 +1172,7 @@ type DeleteTweetRequest struct {
 
 func (x *DeleteTweetRequest) Reset() {
 	*x = DeleteTweetRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[11]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -917,7 +1184,7 @@ func (x *DeleteTweetRequest) String() string {
 func (*DeleteTweetRequest) ProtoMessage() {}
 
 func (x *DeleteTweetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[11]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -930,7 +1197,7 @@ func (x *DeleteTweetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTweetRequest.ProtoReflect.Descriptor instead.
 func (*DeleteTweetRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{11}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DeleteTweetRequest) GetId() int64 {
@@ -948,7 +1215,7 @@ type DeleteTweetResponse struct {
 
 func (x *DeleteTweetResponse) Reset() {
 	*x = DeleteTweetResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[12]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -960,7 +1227,7 @@ func (x *DeleteTweetResponse) String() string {
 func (*DeleteTweetResponse) ProtoMessage() {}
 
 func (x *DeleteTweetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[12]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -973,7 +1240,7 @@ func (x *DeleteTweetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTweetResponse.ProtoReflect.Descriptor instead.
 func (*DeleteTweetResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{12}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{17}
 }
 
 type ListUserTweetsRequest struct {
@@ -993,7 +1260,7 @@ type ListUserTweetsRequest struct {
 
 func (x *ListUserTweetsRequest) Reset() {
 	*x = ListUserTweetsRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[13]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1005,7 +1272,7 @@ func (x *ListUserTweetsRequest) String() string {
 func (*ListUserTweetsRequest) ProtoMessage() {}
 
 func (x *ListUserTweetsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[13]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1018,7 +1285,7 @@ func (x *ListUserTweetsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserTweetsRequest.ProtoReflect.Descriptor instead.
 func (*ListUserTweetsRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{13}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ListUserTweetsRequest) GetUserId() int64 {
@@ -1070,7 +1337,7 @@ type ListUserTweetsResponse struct {
 
 func (x *ListUserTweetsResponse) Reset() {
 	*x = ListUserTweetsResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[14]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1082,7 +1349,7 @@ func (x *ListUserTweetsResponse) String() string {
 func (*ListUserTweetsResponse) ProtoMessage() {}
 
 func (x *ListUserTweetsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[14]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1095,7 +1362,7 @@ func (x *ListUserTweetsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserTweetsResponse.ProtoReflect.Descriptor instead.
 func (*ListUserTweetsResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{14}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ListUserTweetsResponse) GetTweets() []*Tweet {
@@ -1131,7 +1398,7 @@ type ListRepliesRequest struct {
 
 func (x *ListRepliesRequest) Reset() {
 	*x = ListRepliesRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[15]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1143,7 +1410,7 @@ func (x *ListRepliesRequest) String() string {
 func (*ListRepliesRequest) ProtoMessage() {}
 
 func (x *ListRepliesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[15]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1156,7 +1423,7 @@ func (x *ListRepliesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRepliesRequest.ProtoReflect.Descriptor instead.
 func (*ListRepliesRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{15}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ListRepliesRequest) GetTweetId() int64 {
@@ -1190,7 +1457,7 @@ type ListRepliesResponse struct {
 
 func (x *ListRepliesResponse) Reset() {
 	*x = ListRepliesResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[16]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1202,7 +1469,7 @@ func (x *ListRepliesResponse) String() string {
 func (*ListRepliesResponse) ProtoMessage() {}
 
 func (x *ListRepliesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[16]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1215,7 +1482,7 @@ func (x *ListRepliesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRepliesResponse.ProtoReflect.Descriptor instead.
 func (*ListRepliesResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{16}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ListRepliesResponse) GetTweets() []*Tweet {
@@ -1245,7 +1512,7 @@ type SearchTweetsRequest struct {
 
 func (x *SearchTweetsRequest) Reset() {
 	*x = SearchTweetsRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[17]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1257,7 +1524,7 @@ func (x *SearchTweetsRequest) String() string {
 func (*SearchTweetsRequest) ProtoMessage() {}
 
 func (x *SearchTweetsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[17]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1270,7 +1537,7 @@ func (x *SearchTweetsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchTweetsRequest.ProtoReflect.Descriptor instead.
 func (*SearchTweetsRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{17}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SearchTweetsRequest) GetQuery() string {
@@ -1305,7 +1572,7 @@ type SearchTweetsResponse struct {
 
 func (x *SearchTweetsResponse) Reset() {
 	*x = SearchTweetsResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[18]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1317,7 +1584,7 @@ func (x *SearchTweetsResponse) String() string {
 func (*SearchTweetsResponse) ProtoMessage() {}
 
 func (x *SearchTweetsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[18]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1330,7 +1597,7 @@ func (x *SearchTweetsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchTweetsResponse.ProtoReflect.Descriptor instead.
 func (*SearchTweetsResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{18}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *SearchTweetsResponse) GetTweets() []*Tweet {
@@ -1359,7 +1626,7 @@ type ListQuoteTweetsRequest struct {
 
 func (x *ListQuoteTweetsRequest) Reset() {
 	*x = ListQuoteTweetsRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[19]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1371,7 +1638,7 @@ func (x *ListQuoteTweetsRequest) String() string {
 func (*ListQuoteTweetsRequest) ProtoMessage() {}
 
 func (x *ListQuoteTweetsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[19]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1384,7 +1651,7 @@ func (x *ListQuoteTweetsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListQuoteTweetsRequest.ProtoReflect.Descriptor instead.
 func (*ListQuoteTweetsRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{19}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ListQuoteTweetsRequest) GetTweetId() int64 {
@@ -1418,7 +1685,7 @@ type ListQuoteTweetsResponse struct {
 
 func (x *ListQuoteTweetsResponse) Reset() {
 	*x = ListQuoteTweetsResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[20]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1430,7 +1697,7 @@ func (x *ListQuoteTweetsResponse) String() string {
 func (*ListQuoteTweetsResponse) ProtoMessage() {}
 
 func (x *ListQuoteTweetsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[20]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1443,7 +1710,7 @@ func (x *ListQuoteTweetsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListQuoteTweetsResponse.ProtoReflect.Descriptor instead.
 func (*ListQuoteTweetsResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{20}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ListQuoteTweetsResponse) GetTweets() []*Tweet {
@@ -1470,7 +1737,7 @@ type ListTrendingHashtagsRequest struct {
 
 func (x *ListTrendingHashtagsRequest) Reset() {
 	*x = ListTrendingHashtagsRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[21]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1482,7 +1749,7 @@ func (x *ListTrendingHashtagsRequest) String() string {
 func (*ListTrendingHashtagsRequest) ProtoMessage() {}
 
 func (x *ListTrendingHashtagsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[21]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1495,7 +1762,7 @@ func (x *ListTrendingHashtagsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTrendingHashtagsRequest.ProtoReflect.Descriptor instead.
 func (*ListTrendingHashtagsRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{21}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ListTrendingHashtagsRequest) GetLimit() int32 {
@@ -1515,7 +1782,7 @@ type ListTrendingHashtagsResponse struct {
 
 func (x *ListTrendingHashtagsResponse) Reset() {
 	*x = ListTrendingHashtagsResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[22]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1527,7 +1794,7 @@ func (x *ListTrendingHashtagsResponse) String() string {
 func (*ListTrendingHashtagsResponse) ProtoMessage() {}
 
 func (x *ListTrendingHashtagsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[22]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1540,7 +1807,7 @@ func (x *ListTrendingHashtagsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTrendingHashtagsResponse.ProtoReflect.Descriptor instead.
 func (*ListTrendingHashtagsResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{22}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ListTrendingHashtagsResponse) GetHashtags() []*TrendingHashtag {
@@ -1564,7 +1831,7 @@ type TrendingHashtag struct {
 
 func (x *TrendingHashtag) Reset() {
 	*x = TrendingHashtag{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[23]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1576,7 +1843,7 @@ func (x *TrendingHashtag) String() string {
 func (*TrendingHashtag) ProtoMessage() {}
 
 func (x *TrendingHashtag) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[23]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1589,7 +1856,7 @@ func (x *TrendingHashtag) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrendingHashtag.ProtoReflect.Descriptor instead.
 func (*TrendingHashtag) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{23}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *TrendingHashtag) GetTag() string {
@@ -1625,7 +1892,7 @@ type BatchListRecentTweetIdsRequest struct {
 
 func (x *BatchListRecentTweetIdsRequest) Reset() {
 	*x = BatchListRecentTweetIdsRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[24]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1637,7 +1904,7 @@ func (x *BatchListRecentTweetIdsRequest) String() string {
 func (*BatchListRecentTweetIdsRequest) ProtoMessage() {}
 
 func (x *BatchListRecentTweetIdsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[24]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1650,7 +1917,7 @@ func (x *BatchListRecentTweetIdsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchListRecentTweetIdsRequest.ProtoReflect.Descriptor instead.
 func (*BatchListRecentTweetIdsRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{24}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *BatchListRecentTweetIdsRequest) GetUserIds() []int64 {
@@ -1677,7 +1944,7 @@ type BatchListRecentTweetIdsResponse struct {
 
 func (x *BatchListRecentTweetIdsResponse) Reset() {
 	*x = BatchListRecentTweetIdsResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[25]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1689,7 +1956,7 @@ func (x *BatchListRecentTweetIdsResponse) String() string {
 func (*BatchListRecentTweetIdsResponse) ProtoMessage() {}
 
 func (x *BatchListRecentTweetIdsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[25]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1702,7 +1969,7 @@ func (x *BatchListRecentTweetIdsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchListRecentTweetIdsResponse.ProtoReflect.Descriptor instead.
 func (*BatchListRecentTweetIdsResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{25}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *BatchListRecentTweetIdsResponse) GetUsers() []*UserTweetIds {
@@ -1723,7 +1990,7 @@ type UserTweetIds struct {
 
 func (x *UserTweetIds) Reset() {
 	*x = UserTweetIds{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[26]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1735,7 +2002,7 @@ func (x *UserTweetIds) String() string {
 func (*UserTweetIds) ProtoMessage() {}
 
 func (x *UserTweetIds) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[26]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1748,7 +2015,7 @@ func (x *UserTweetIds) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserTweetIds.ProtoReflect.Descriptor instead.
 func (*UserTweetIds) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{26}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *UserTweetIds) GetUserId() int64 {
@@ -1774,7 +2041,7 @@ type LikeTweetRequest struct {
 
 func (x *LikeTweetRequest) Reset() {
 	*x = LikeTweetRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[27]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1786,7 +2053,7 @@ func (x *LikeTweetRequest) String() string {
 func (*LikeTweetRequest) ProtoMessage() {}
 
 func (x *LikeTweetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[27]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1799,7 +2066,7 @@ func (x *LikeTweetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LikeTweetRequest.ProtoReflect.Descriptor instead.
 func (*LikeTweetRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{27}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *LikeTweetRequest) GetTweetId() int64 {
@@ -1817,7 +2084,7 @@ type LikeTweetResponse struct {
 
 func (x *LikeTweetResponse) Reset() {
 	*x = LikeTweetResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[28]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1829,7 +2096,7 @@ func (x *LikeTweetResponse) String() string {
 func (*LikeTweetResponse) ProtoMessage() {}
 
 func (x *LikeTweetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[28]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1842,7 +2109,7 @@ func (x *LikeTweetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LikeTweetResponse.ProtoReflect.Descriptor instead.
 func (*LikeTweetResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{28}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{33}
 }
 
 type UnlikeTweetRequest struct {
@@ -1854,7 +2121,7 @@ type UnlikeTweetRequest struct {
 
 func (x *UnlikeTweetRequest) Reset() {
 	*x = UnlikeTweetRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[29]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1866,7 +2133,7 @@ func (x *UnlikeTweetRequest) String() string {
 func (*UnlikeTweetRequest) ProtoMessage() {}
 
 func (x *UnlikeTweetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[29]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1879,7 +2146,7 @@ func (x *UnlikeTweetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlikeTweetRequest.ProtoReflect.Descriptor instead.
 func (*UnlikeTweetRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{29}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *UnlikeTweetRequest) GetTweetId() int64 {
@@ -1897,7 +2164,7 @@ type UnlikeTweetResponse struct {
 
 func (x *UnlikeTweetResponse) Reset() {
 	*x = UnlikeTweetResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[30]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1909,7 +2176,7 @@ func (x *UnlikeTweetResponse) String() string {
 func (*UnlikeTweetResponse) ProtoMessage() {}
 
 func (x *UnlikeTweetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[30]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1922,7 +2189,7 @@ func (x *UnlikeTweetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlikeTweetResponse.ProtoReflect.Descriptor instead.
 func (*UnlikeTweetResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{30}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{35}
 }
 
 type RetweetRequest struct {
@@ -1934,7 +2201,7 @@ type RetweetRequest struct {
 
 func (x *RetweetRequest) Reset() {
 	*x = RetweetRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[31]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1946,7 +2213,7 @@ func (x *RetweetRequest) String() string {
 func (*RetweetRequest) ProtoMessage() {}
 
 func (x *RetweetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[31]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1959,7 +2226,7 @@ func (x *RetweetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetweetRequest.ProtoReflect.Descriptor instead.
 func (*RetweetRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{31}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *RetweetRequest) GetTweetId() int64 {
@@ -1979,7 +2246,7 @@ type RetweetResponse struct {
 
 func (x *RetweetResponse) Reset() {
 	*x = RetweetResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[32]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1991,7 +2258,7 @@ func (x *RetweetResponse) String() string {
 func (*RetweetResponse) ProtoMessage() {}
 
 func (x *RetweetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[32]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2004,7 +2271,7 @@ func (x *RetweetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetweetResponse.ProtoReflect.Descriptor instead.
 func (*RetweetResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{32}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *RetweetResponse) GetTweet() *Tweet {
@@ -2023,7 +2290,7 @@ type UnretweetRequest struct {
 
 func (x *UnretweetRequest) Reset() {
 	*x = UnretweetRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[33]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2035,7 +2302,7 @@ func (x *UnretweetRequest) String() string {
 func (*UnretweetRequest) ProtoMessage() {}
 
 func (x *UnretweetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[33]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2048,7 +2315,7 @@ func (x *UnretweetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnretweetRequest.ProtoReflect.Descriptor instead.
 func (*UnretweetRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{33}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *UnretweetRequest) GetTweetId() int64 {
@@ -2066,7 +2333,7 @@ type UnretweetResponse struct {
 
 func (x *UnretweetResponse) Reset() {
 	*x = UnretweetResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[34]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2078,7 +2345,7 @@ func (x *UnretweetResponse) String() string {
 func (*UnretweetResponse) ProtoMessage() {}
 
 func (x *UnretweetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[34]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2091,7 +2358,7 @@ func (x *UnretweetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnretweetResponse.ProtoReflect.Descriptor instead.
 func (*UnretweetResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{34}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{39}
 }
 
 type ListLikedTweetsRequest struct {
@@ -2106,7 +2373,7 @@ type ListLikedTweetsRequest struct {
 
 func (x *ListLikedTweetsRequest) Reset() {
 	*x = ListLikedTweetsRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[35]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2118,7 +2385,7 @@ func (x *ListLikedTweetsRequest) String() string {
 func (*ListLikedTweetsRequest) ProtoMessage() {}
 
 func (x *ListLikedTweetsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[35]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2131,7 +2398,7 @@ func (x *ListLikedTweetsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLikedTweetsRequest.ProtoReflect.Descriptor instead.
 func (*ListLikedTweetsRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{35}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ListLikedTweetsRequest) GetUserId() int64 {
@@ -2165,7 +2432,7 @@ type ListLikedTweetsResponse struct {
 
 func (x *ListLikedTweetsResponse) Reset() {
 	*x = ListLikedTweetsResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[36]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2177,7 +2444,7 @@ func (x *ListLikedTweetsResponse) String() string {
 func (*ListLikedTweetsResponse) ProtoMessage() {}
 
 func (x *ListLikedTweetsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[36]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2190,7 +2457,7 @@ func (x *ListLikedTweetsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLikedTweetsResponse.ProtoReflect.Descriptor instead.
 func (*ListLikedTweetsResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{36}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ListLikedTweetsResponse) GetTweets() []*Tweet {
@@ -2219,7 +2486,7 @@ type ListLikingUsersRequest struct {
 
 func (x *ListLikingUsersRequest) Reset() {
 	*x = ListLikingUsersRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[37]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2231,7 +2498,7 @@ func (x *ListLikingUsersRequest) String() string {
 func (*ListLikingUsersRequest) ProtoMessage() {}
 
 func (x *ListLikingUsersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[37]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2244,7 +2511,7 @@ func (x *ListLikingUsersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLikingUsersRequest.ProtoReflect.Descriptor instead.
 func (*ListLikingUsersRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{37}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *ListLikingUsersRequest) GetTweetId() int64 {
@@ -2278,7 +2545,7 @@ type ListLikingUsersResponse struct {
 
 func (x *ListLikingUsersResponse) Reset() {
 	*x = ListLikingUsersResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[38]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2290,7 +2557,7 @@ func (x *ListLikingUsersResponse) String() string {
 func (*ListLikingUsersResponse) ProtoMessage() {}
 
 func (x *ListLikingUsersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[38]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2303,7 +2570,7 @@ func (x *ListLikingUsersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLikingUsersResponse.ProtoReflect.Descriptor instead.
 func (*ListLikingUsersResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{38}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ListLikingUsersResponse) GetUserIds() []int64 {
@@ -2332,7 +2599,7 @@ type ListRetweetingUsersRequest struct {
 
 func (x *ListRetweetingUsersRequest) Reset() {
 	*x = ListRetweetingUsersRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[39]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2344,7 +2611,7 @@ func (x *ListRetweetingUsersRequest) String() string {
 func (*ListRetweetingUsersRequest) ProtoMessage() {}
 
 func (x *ListRetweetingUsersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[39]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2357,7 +2624,7 @@ func (x *ListRetweetingUsersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRetweetingUsersRequest.ProtoReflect.Descriptor instead.
 func (*ListRetweetingUsersRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{39}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *ListRetweetingUsersRequest) GetTweetId() int64 {
@@ -2391,7 +2658,7 @@ type ListRetweetingUsersResponse struct {
 
 func (x *ListRetweetingUsersResponse) Reset() {
 	*x = ListRetweetingUsersResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[40]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2403,7 +2670,7 @@ func (x *ListRetweetingUsersResponse) String() string {
 func (*ListRetweetingUsersResponse) ProtoMessage() {}
 
 func (x *ListRetweetingUsersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[40]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2416,7 +2683,7 @@ func (x *ListRetweetingUsersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRetweetingUsersResponse.ProtoReflect.Descriptor instead.
 func (*ListRetweetingUsersResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{40}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *ListRetweetingUsersResponse) GetUserIds() []int64 {
@@ -2442,7 +2709,7 @@ type BookmarkTweetRequest struct {
 
 func (x *BookmarkTweetRequest) Reset() {
 	*x = BookmarkTweetRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[41]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2454,7 +2721,7 @@ func (x *BookmarkTweetRequest) String() string {
 func (*BookmarkTweetRequest) ProtoMessage() {}
 
 func (x *BookmarkTweetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[41]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2467,7 +2734,7 @@ func (x *BookmarkTweetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookmarkTweetRequest.ProtoReflect.Descriptor instead.
 func (*BookmarkTweetRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{41}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *BookmarkTweetRequest) GetTweetId() int64 {
@@ -2485,7 +2752,7 @@ type BookmarkTweetResponse struct {
 
 func (x *BookmarkTweetResponse) Reset() {
 	*x = BookmarkTweetResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[42]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2497,7 +2764,7 @@ func (x *BookmarkTweetResponse) String() string {
 func (*BookmarkTweetResponse) ProtoMessage() {}
 
 func (x *BookmarkTweetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[42]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2510,7 +2777,7 @@ func (x *BookmarkTweetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookmarkTweetResponse.ProtoReflect.Descriptor instead.
 func (*BookmarkTweetResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{42}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{47}
 }
 
 type UnbookmarkTweetRequest struct {
@@ -2522,7 +2789,7 @@ type UnbookmarkTweetRequest struct {
 
 func (x *UnbookmarkTweetRequest) Reset() {
 	*x = UnbookmarkTweetRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[43]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2534,7 +2801,7 @@ func (x *UnbookmarkTweetRequest) String() string {
 func (*UnbookmarkTweetRequest) ProtoMessage() {}
 
 func (x *UnbookmarkTweetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[43]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2547,7 +2814,7 @@ func (x *UnbookmarkTweetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnbookmarkTweetRequest.ProtoReflect.Descriptor instead.
 func (*UnbookmarkTweetRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{43}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *UnbookmarkTweetRequest) GetTweetId() int64 {
@@ -2565,7 +2832,7 @@ type UnbookmarkTweetResponse struct {
 
 func (x *UnbookmarkTweetResponse) Reset() {
 	*x = UnbookmarkTweetResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[44]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2577,7 +2844,7 @@ func (x *UnbookmarkTweetResponse) String() string {
 func (*UnbookmarkTweetResponse) ProtoMessage() {}
 
 func (x *UnbookmarkTweetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[44]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2590,7 +2857,7 @@ func (x *UnbookmarkTweetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnbookmarkTweetResponse.ProtoReflect.Descriptor instead.
 func (*UnbookmarkTweetResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{44}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{49}
 }
 
 type ListBookmarkedTweetsRequest struct {
@@ -2604,7 +2871,7 @@ type ListBookmarkedTweetsRequest struct {
 
 func (x *ListBookmarkedTweetsRequest) Reset() {
 	*x = ListBookmarkedTweetsRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[45]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2616,7 +2883,7 @@ func (x *ListBookmarkedTweetsRequest) String() string {
 func (*ListBookmarkedTweetsRequest) ProtoMessage() {}
 
 func (x *ListBookmarkedTweetsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[45]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2629,7 +2896,7 @@ func (x *ListBookmarkedTweetsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBookmarkedTweetsRequest.ProtoReflect.Descriptor instead.
 func (*ListBookmarkedTweetsRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{45}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *ListBookmarkedTweetsRequest) GetPageSize() int32 {
@@ -2657,7 +2924,7 @@ type ListBookmarkedTweetsResponse struct {
 
 func (x *ListBookmarkedTweetsResponse) Reset() {
 	*x = ListBookmarkedTweetsResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[46]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2669,7 +2936,7 @@ func (x *ListBookmarkedTweetsResponse) String() string {
 func (*ListBookmarkedTweetsResponse) ProtoMessage() {}
 
 func (x *ListBookmarkedTweetsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[46]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2682,7 +2949,7 @@ func (x *ListBookmarkedTweetsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBookmarkedTweetsResponse.ProtoReflect.Descriptor instead.
 func (*ListBookmarkedTweetsResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{46}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ListBookmarkedTweetsResponse) GetTweets() []*Tweet {
@@ -2708,7 +2975,7 @@ type PinTweetRequest struct {
 
 func (x *PinTweetRequest) Reset() {
 	*x = PinTweetRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[47]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2720,7 +2987,7 @@ func (x *PinTweetRequest) String() string {
 func (*PinTweetRequest) ProtoMessage() {}
 
 func (x *PinTweetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[47]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2733,7 +3000,7 @@ func (x *PinTweetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PinTweetRequest.ProtoReflect.Descriptor instead.
 func (*PinTweetRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{47}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *PinTweetRequest) GetTweetId() int64 {
@@ -2751,7 +3018,7 @@ type PinTweetResponse struct {
 
 func (x *PinTweetResponse) Reset() {
 	*x = PinTweetResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[48]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2763,7 +3030,7 @@ func (x *PinTweetResponse) String() string {
 func (*PinTweetResponse) ProtoMessage() {}
 
 func (x *PinTweetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[48]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2776,7 +3043,7 @@ func (x *PinTweetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PinTweetResponse.ProtoReflect.Descriptor instead.
 func (*PinTweetResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{48}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{53}
 }
 
 type UnpinTweetRequest struct {
@@ -2788,7 +3055,7 @@ type UnpinTweetRequest struct {
 
 func (x *UnpinTweetRequest) Reset() {
 	*x = UnpinTweetRequest{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[49]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2800,7 +3067,7 @@ func (x *UnpinTweetRequest) String() string {
 func (*UnpinTweetRequest) ProtoMessage() {}
 
 func (x *UnpinTweetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[49]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2813,7 +3080,7 @@ func (x *UnpinTweetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnpinTweetRequest.ProtoReflect.Descriptor instead.
 func (*UnpinTweetRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{49}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *UnpinTweetRequest) GetTweetId() int64 {
@@ -2831,7 +3098,7 @@ type UnpinTweetResponse struct {
 
 func (x *UnpinTweetResponse) Reset() {
 	*x = UnpinTweetResponse{}
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[50]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2843,7 +3110,7 @@ func (x *UnpinTweetResponse) String() string {
 func (*UnpinTweetResponse) ProtoMessage() {}
 
 func (x *UnpinTweetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[50]
+	mi := &file_twitterlike_tweet_v1_tweet_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2856,14 +3123,14 @@ func (x *UnpinTweetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnpinTweetResponse.ProtoReflect.Descriptor instead.
 func (*UnpinTweetResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{50}
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{55}
 }
 
 var File_twitterlike_tweet_v1_tweet_proto protoreflect.FileDescriptor
 
 const file_twitterlike_tweet_v1_tweet_proto_rawDesc = "" +
 	"\n" +
-	" twitterlike/tweet/v1/tweet.proto\x12\x14twitterlike.tweet.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbb\a\n" +
+	" twitterlike/tweet/v1/tweet.proto\x12\x14twitterlike.tweet.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd6\b\n" +
 	"\x05Tweet\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\tauthor_id\x18\x02 \x01(\x03R\bauthorId\x12\x12\n" +
@@ -2894,7 +3161,24 @@ const file_twitterlike_tweet_v1_tweet_proto_rawDesc = "" +
 	"\n" +
 	"bookmarked\x18\x16 \x01(\bR\n" +
 	"bookmarked\x12\x16\n" +
-	"\x06pinned\x18\x17 \x01(\bR\x06pinned\"C\n" +
+	"\x06pinned\x18\x17 \x01(\bR\x06pinned\x12\x1d\n" +
+	"\n" +
+	"edit_count\x18\x18 \x01(\x05R\teditCount\x127\n" +
+	"\tedit_time\x18\x19 \x01(\v2\x1a.google.protobuf.TimestampR\beditTime\x12A\n" +
+	"\x0eeditable_until\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampR\reditableUntil\"A\n" +
+	"\x10EditTweetRequest\x12\x19\n" +
+	"\btweet_id\x18\x01 \x01(\x03R\atweetId\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\"F\n" +
+	"\x11EditTweetResponse\x121\n" +
+	"\x05tweet\x18\x01 \x01(\v2\x1b.twitterlike.tweet.v1.TweetR\x05tweet\"2\n" +
+	"\x15ListTweetEditsRequest\x12\x19\n" +
+	"\btweet_id\x18\x01 \x01(\x03R\atweetId\"X\n" +
+	"\x16ListTweetEditsResponse\x12>\n" +
+	"\bversions\x18\x01 \x03(\v2\".twitterlike.tweet.v1.TweetVersionR\bversions\"_\n" +
+	"\fTweetVersion\x12\x12\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\x12;\n" +
+	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\"C\n" +
 	"\aHashtag\x12\x10\n" +
 	"\x03tag\x18\x01 \x01(\tR\x03tag\x12\x14\n" +
 	"\x05start\x18\x02 \x01(\x05R\x05start\x12\x10\n" +
@@ -3050,12 +3334,14 @@ const file_twitterlike_tweet_v1_tweet_proto_rawDesc = "" +
 	"\x16MEDIA_TYPE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10MEDIA_TYPE_IMAGE\x10\x01\x12\x14\n" +
 	"\x10MEDIA_TYPE_VIDEO\x10\x02\x12\x12\n" +
-	"\x0eMEDIA_TYPE_GIF\x10\x032\xf5\x12\n" +
+	"\x0eMEDIA_TYPE_GIF\x10\x032\xc5\x14\n" +
 	"\fTweetService\x12b\n" +
 	"\vCreateTweet\x12(.twitterlike.tweet.v1.CreateTweetRequest\x1a).twitterlike.tweet.v1.CreateTweetResponse\x12^\n" +
 	"\bGetTweet\x12%.twitterlike.tweet.v1.GetTweetRequest\x1a&.twitterlike.tweet.v1.GetTweetResponse\"\x03\x90\x02\x01\x12p\n" +
 	"\x0eBatchGetTweets\x12+.twitterlike.tweet.v1.BatchGetTweetsRequest\x1a,.twitterlike.tweet.v1.BatchGetTweetsResponse\"\x03\x90\x02\x01\x12b\n" +
-	"\vDeleteTweet\x12(.twitterlike.tweet.v1.DeleteTweetRequest\x1a).twitterlike.tweet.v1.DeleteTweetResponse\x12p\n" +
+	"\vDeleteTweet\x12(.twitterlike.tweet.v1.DeleteTweetRequest\x1a).twitterlike.tweet.v1.DeleteTweetResponse\x12\\\n" +
+	"\tEditTweet\x12&.twitterlike.tweet.v1.EditTweetRequest\x1a'.twitterlike.tweet.v1.EditTweetResponse\x12p\n" +
+	"\x0eListTweetEdits\x12+.twitterlike.tweet.v1.ListTweetEditsRequest\x1a,.twitterlike.tweet.v1.ListTweetEditsResponse\"\x03\x90\x02\x01\x12p\n" +
 	"\x0eListUserTweets\x12+.twitterlike.tweet.v1.ListUserTweetsRequest\x1a,.twitterlike.tweet.v1.ListUserTweetsResponse\"\x03\x90\x02\x01\x12\x8b\x01\n" +
 	"\x17BatchListRecentTweetIds\x124.twitterlike.tweet.v1.BatchListRecentTweetIdsRequest\x1a5.twitterlike.tweet.v1.BatchListRecentTweetIdsResponse\"\x03\x90\x02\x01\x12\\\n" +
 	"\tLikeTweet\x12&.twitterlike.tweet.v1.LikeTweetRequest\x1a'.twitterlike.tweet.v1.LikeTweetResponse\x12b\n" +
@@ -3091,133 +3377,147 @@ func file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP() []byte {
 }
 
 var file_twitterlike_tweet_v1_tweet_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_twitterlike_tweet_v1_tweet_proto_msgTypes = make([]protoimpl.MessageInfo, 51)
+var file_twitterlike_tweet_v1_tweet_proto_msgTypes = make([]protoimpl.MessageInfo, 56)
 var file_twitterlike_tweet_v1_tweet_proto_goTypes = []any{
 	(MediaType)(0),                          // 0: twitterlike.tweet.v1.MediaType
 	(*Tweet)(nil),                           // 1: twitterlike.tweet.v1.Tweet
-	(*Hashtag)(nil),                         // 2: twitterlike.tweet.v1.Hashtag
-	(*MediaAttachment)(nil),                 // 3: twitterlike.tweet.v1.MediaAttachment
-	(*MediaInput)(nil),                      // 4: twitterlike.tweet.v1.MediaInput
-	(*Mention)(nil),                         // 5: twitterlike.tweet.v1.Mention
-	(*CreateTweetRequest)(nil),              // 6: twitterlike.tweet.v1.CreateTweetRequest
-	(*CreateTweetResponse)(nil),             // 7: twitterlike.tweet.v1.CreateTweetResponse
-	(*GetTweetRequest)(nil),                 // 8: twitterlike.tweet.v1.GetTweetRequest
-	(*GetTweetResponse)(nil),                // 9: twitterlike.tweet.v1.GetTweetResponse
-	(*BatchGetTweetsRequest)(nil),           // 10: twitterlike.tweet.v1.BatchGetTweetsRequest
-	(*BatchGetTweetsResponse)(nil),          // 11: twitterlike.tweet.v1.BatchGetTweetsResponse
-	(*DeleteTweetRequest)(nil),              // 12: twitterlike.tweet.v1.DeleteTweetRequest
-	(*DeleteTweetResponse)(nil),             // 13: twitterlike.tweet.v1.DeleteTweetResponse
-	(*ListUserTweetsRequest)(nil),           // 14: twitterlike.tweet.v1.ListUserTweetsRequest
-	(*ListUserTweetsResponse)(nil),          // 15: twitterlike.tweet.v1.ListUserTweetsResponse
-	(*ListRepliesRequest)(nil),              // 16: twitterlike.tweet.v1.ListRepliesRequest
-	(*ListRepliesResponse)(nil),             // 17: twitterlike.tweet.v1.ListRepliesResponse
-	(*SearchTweetsRequest)(nil),             // 18: twitterlike.tweet.v1.SearchTweetsRequest
-	(*SearchTweetsResponse)(nil),            // 19: twitterlike.tweet.v1.SearchTweetsResponse
-	(*ListQuoteTweetsRequest)(nil),          // 20: twitterlike.tweet.v1.ListQuoteTweetsRequest
-	(*ListQuoteTweetsResponse)(nil),         // 21: twitterlike.tweet.v1.ListQuoteTweetsResponse
-	(*ListTrendingHashtagsRequest)(nil),     // 22: twitterlike.tweet.v1.ListTrendingHashtagsRequest
-	(*ListTrendingHashtagsResponse)(nil),    // 23: twitterlike.tweet.v1.ListTrendingHashtagsResponse
-	(*TrendingHashtag)(nil),                 // 24: twitterlike.tweet.v1.TrendingHashtag
-	(*BatchListRecentTweetIdsRequest)(nil),  // 25: twitterlike.tweet.v1.BatchListRecentTweetIdsRequest
-	(*BatchListRecentTweetIdsResponse)(nil), // 26: twitterlike.tweet.v1.BatchListRecentTweetIdsResponse
-	(*UserTweetIds)(nil),                    // 27: twitterlike.tweet.v1.UserTweetIds
-	(*LikeTweetRequest)(nil),                // 28: twitterlike.tweet.v1.LikeTweetRequest
-	(*LikeTweetResponse)(nil),               // 29: twitterlike.tweet.v1.LikeTweetResponse
-	(*UnlikeTweetRequest)(nil),              // 30: twitterlike.tweet.v1.UnlikeTweetRequest
-	(*UnlikeTweetResponse)(nil),             // 31: twitterlike.tweet.v1.UnlikeTweetResponse
-	(*RetweetRequest)(nil),                  // 32: twitterlike.tweet.v1.RetweetRequest
-	(*RetweetResponse)(nil),                 // 33: twitterlike.tweet.v1.RetweetResponse
-	(*UnretweetRequest)(nil),                // 34: twitterlike.tweet.v1.UnretweetRequest
-	(*UnretweetResponse)(nil),               // 35: twitterlike.tweet.v1.UnretweetResponse
-	(*ListLikedTweetsRequest)(nil),          // 36: twitterlike.tweet.v1.ListLikedTweetsRequest
-	(*ListLikedTweetsResponse)(nil),         // 37: twitterlike.tweet.v1.ListLikedTweetsResponse
-	(*ListLikingUsersRequest)(nil),          // 38: twitterlike.tweet.v1.ListLikingUsersRequest
-	(*ListLikingUsersResponse)(nil),         // 39: twitterlike.tweet.v1.ListLikingUsersResponse
-	(*ListRetweetingUsersRequest)(nil),      // 40: twitterlike.tweet.v1.ListRetweetingUsersRequest
-	(*ListRetweetingUsersResponse)(nil),     // 41: twitterlike.tweet.v1.ListRetweetingUsersResponse
-	(*BookmarkTweetRequest)(nil),            // 42: twitterlike.tweet.v1.BookmarkTweetRequest
-	(*BookmarkTweetResponse)(nil),           // 43: twitterlike.tweet.v1.BookmarkTweetResponse
-	(*UnbookmarkTweetRequest)(nil),          // 44: twitterlike.tweet.v1.UnbookmarkTweetRequest
-	(*UnbookmarkTweetResponse)(nil),         // 45: twitterlike.tweet.v1.UnbookmarkTweetResponse
-	(*ListBookmarkedTweetsRequest)(nil),     // 46: twitterlike.tweet.v1.ListBookmarkedTweetsRequest
-	(*ListBookmarkedTweetsResponse)(nil),    // 47: twitterlike.tweet.v1.ListBookmarkedTweetsResponse
-	(*PinTweetRequest)(nil),                 // 48: twitterlike.tweet.v1.PinTweetRequest
-	(*PinTweetResponse)(nil),                // 49: twitterlike.tweet.v1.PinTweetResponse
-	(*UnpinTweetRequest)(nil),               // 50: twitterlike.tweet.v1.UnpinTweetRequest
-	(*UnpinTweetResponse)(nil),              // 51: twitterlike.tweet.v1.UnpinTweetResponse
-	(*timestamppb.Timestamp)(nil),           // 52: google.protobuf.Timestamp
+	(*EditTweetRequest)(nil),                // 2: twitterlike.tweet.v1.EditTweetRequest
+	(*EditTweetResponse)(nil),               // 3: twitterlike.tweet.v1.EditTweetResponse
+	(*ListTweetEditsRequest)(nil),           // 4: twitterlike.tweet.v1.ListTweetEditsRequest
+	(*ListTweetEditsResponse)(nil),          // 5: twitterlike.tweet.v1.ListTweetEditsResponse
+	(*TweetVersion)(nil),                    // 6: twitterlike.tweet.v1.TweetVersion
+	(*Hashtag)(nil),                         // 7: twitterlike.tweet.v1.Hashtag
+	(*MediaAttachment)(nil),                 // 8: twitterlike.tweet.v1.MediaAttachment
+	(*MediaInput)(nil),                      // 9: twitterlike.tweet.v1.MediaInput
+	(*Mention)(nil),                         // 10: twitterlike.tweet.v1.Mention
+	(*CreateTweetRequest)(nil),              // 11: twitterlike.tweet.v1.CreateTweetRequest
+	(*CreateTweetResponse)(nil),             // 12: twitterlike.tweet.v1.CreateTweetResponse
+	(*GetTweetRequest)(nil),                 // 13: twitterlike.tweet.v1.GetTweetRequest
+	(*GetTweetResponse)(nil),                // 14: twitterlike.tweet.v1.GetTweetResponse
+	(*BatchGetTweetsRequest)(nil),           // 15: twitterlike.tweet.v1.BatchGetTweetsRequest
+	(*BatchGetTweetsResponse)(nil),          // 16: twitterlike.tweet.v1.BatchGetTweetsResponse
+	(*DeleteTweetRequest)(nil),              // 17: twitterlike.tweet.v1.DeleteTweetRequest
+	(*DeleteTweetResponse)(nil),             // 18: twitterlike.tweet.v1.DeleteTweetResponse
+	(*ListUserTweetsRequest)(nil),           // 19: twitterlike.tweet.v1.ListUserTweetsRequest
+	(*ListUserTweetsResponse)(nil),          // 20: twitterlike.tweet.v1.ListUserTweetsResponse
+	(*ListRepliesRequest)(nil),              // 21: twitterlike.tweet.v1.ListRepliesRequest
+	(*ListRepliesResponse)(nil),             // 22: twitterlike.tweet.v1.ListRepliesResponse
+	(*SearchTweetsRequest)(nil),             // 23: twitterlike.tweet.v1.SearchTweetsRequest
+	(*SearchTweetsResponse)(nil),            // 24: twitterlike.tweet.v1.SearchTweetsResponse
+	(*ListQuoteTweetsRequest)(nil),          // 25: twitterlike.tweet.v1.ListQuoteTweetsRequest
+	(*ListQuoteTweetsResponse)(nil),         // 26: twitterlike.tweet.v1.ListQuoteTweetsResponse
+	(*ListTrendingHashtagsRequest)(nil),     // 27: twitterlike.tweet.v1.ListTrendingHashtagsRequest
+	(*ListTrendingHashtagsResponse)(nil),    // 28: twitterlike.tweet.v1.ListTrendingHashtagsResponse
+	(*TrendingHashtag)(nil),                 // 29: twitterlike.tweet.v1.TrendingHashtag
+	(*BatchListRecentTweetIdsRequest)(nil),  // 30: twitterlike.tweet.v1.BatchListRecentTweetIdsRequest
+	(*BatchListRecentTweetIdsResponse)(nil), // 31: twitterlike.tweet.v1.BatchListRecentTweetIdsResponse
+	(*UserTweetIds)(nil),                    // 32: twitterlike.tweet.v1.UserTweetIds
+	(*LikeTweetRequest)(nil),                // 33: twitterlike.tweet.v1.LikeTweetRequest
+	(*LikeTweetResponse)(nil),               // 34: twitterlike.tweet.v1.LikeTweetResponse
+	(*UnlikeTweetRequest)(nil),              // 35: twitterlike.tweet.v1.UnlikeTweetRequest
+	(*UnlikeTweetResponse)(nil),             // 36: twitterlike.tweet.v1.UnlikeTweetResponse
+	(*RetweetRequest)(nil),                  // 37: twitterlike.tweet.v1.RetweetRequest
+	(*RetweetResponse)(nil),                 // 38: twitterlike.tweet.v1.RetweetResponse
+	(*UnretweetRequest)(nil),                // 39: twitterlike.tweet.v1.UnretweetRequest
+	(*UnretweetResponse)(nil),               // 40: twitterlike.tweet.v1.UnretweetResponse
+	(*ListLikedTweetsRequest)(nil),          // 41: twitterlike.tweet.v1.ListLikedTweetsRequest
+	(*ListLikedTweetsResponse)(nil),         // 42: twitterlike.tweet.v1.ListLikedTweetsResponse
+	(*ListLikingUsersRequest)(nil),          // 43: twitterlike.tweet.v1.ListLikingUsersRequest
+	(*ListLikingUsersResponse)(nil),         // 44: twitterlike.tweet.v1.ListLikingUsersResponse
+	(*ListRetweetingUsersRequest)(nil),      // 45: twitterlike.tweet.v1.ListRetweetingUsersRequest
+	(*ListRetweetingUsersResponse)(nil),     // 46: twitterlike.tweet.v1.ListRetweetingUsersResponse
+	(*BookmarkTweetRequest)(nil),            // 47: twitterlike.tweet.v1.BookmarkTweetRequest
+	(*BookmarkTweetResponse)(nil),           // 48: twitterlike.tweet.v1.BookmarkTweetResponse
+	(*UnbookmarkTweetRequest)(nil),          // 49: twitterlike.tweet.v1.UnbookmarkTweetRequest
+	(*UnbookmarkTweetResponse)(nil),         // 50: twitterlike.tweet.v1.UnbookmarkTweetResponse
+	(*ListBookmarkedTweetsRequest)(nil),     // 51: twitterlike.tweet.v1.ListBookmarkedTweetsRequest
+	(*ListBookmarkedTweetsResponse)(nil),    // 52: twitterlike.tweet.v1.ListBookmarkedTweetsResponse
+	(*PinTweetRequest)(nil),                 // 53: twitterlike.tweet.v1.PinTweetRequest
+	(*PinTweetResponse)(nil),                // 54: twitterlike.tweet.v1.PinTweetResponse
+	(*UnpinTweetRequest)(nil),               // 55: twitterlike.tweet.v1.UnpinTweetRequest
+	(*UnpinTweetResponse)(nil),              // 56: twitterlike.tweet.v1.UnpinTweetResponse
+	(*timestamppb.Timestamp)(nil),           // 57: google.protobuf.Timestamp
 }
 var file_twitterlike_tweet_v1_tweet_proto_depIdxs = []int32{
-	52, // 0: twitterlike.tweet.v1.Tweet.create_time:type_name -> google.protobuf.Timestamp
+	57, // 0: twitterlike.tweet.v1.Tweet.create_time:type_name -> google.protobuf.Timestamp
 	1,  // 1: twitterlike.tweet.v1.Tweet.retweeted_tweet:type_name -> twitterlike.tweet.v1.Tweet
-	5,  // 2: twitterlike.tweet.v1.Tweet.mentions:type_name -> twitterlike.tweet.v1.Mention
-	3,  // 3: twitterlike.tweet.v1.Tweet.media:type_name -> twitterlike.tweet.v1.MediaAttachment
-	2,  // 4: twitterlike.tweet.v1.Tweet.hashtags:type_name -> twitterlike.tweet.v1.Hashtag
+	10, // 2: twitterlike.tweet.v1.Tweet.mentions:type_name -> twitterlike.tweet.v1.Mention
+	8,  // 3: twitterlike.tweet.v1.Tweet.media:type_name -> twitterlike.tweet.v1.MediaAttachment
+	7,  // 4: twitterlike.tweet.v1.Tweet.hashtags:type_name -> twitterlike.tweet.v1.Hashtag
 	1,  // 5: twitterlike.tweet.v1.Tweet.quoted_tweet:type_name -> twitterlike.tweet.v1.Tweet
-	0,  // 6: twitterlike.tweet.v1.MediaAttachment.type:type_name -> twitterlike.tweet.v1.MediaType
-	4,  // 7: twitterlike.tweet.v1.CreateTweetRequest.media:type_name -> twitterlike.tweet.v1.MediaInput
-	1,  // 8: twitterlike.tweet.v1.CreateTweetResponse.tweet:type_name -> twitterlike.tweet.v1.Tweet
-	1,  // 9: twitterlike.tweet.v1.GetTweetResponse.tweet:type_name -> twitterlike.tweet.v1.Tweet
-	1,  // 10: twitterlike.tweet.v1.BatchGetTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
-	1,  // 11: twitterlike.tweet.v1.ListUserTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
-	1,  // 12: twitterlike.tweet.v1.ListUserTweetsResponse.pinned_tweet:type_name -> twitterlike.tweet.v1.Tweet
-	1,  // 13: twitterlike.tweet.v1.ListRepliesResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
-	1,  // 14: twitterlike.tweet.v1.SearchTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
-	1,  // 15: twitterlike.tweet.v1.ListQuoteTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
-	24, // 16: twitterlike.tweet.v1.ListTrendingHashtagsResponse.hashtags:type_name -> twitterlike.tweet.v1.TrendingHashtag
-	27, // 17: twitterlike.tweet.v1.BatchListRecentTweetIdsResponse.users:type_name -> twitterlike.tweet.v1.UserTweetIds
-	1,  // 18: twitterlike.tweet.v1.RetweetResponse.tweet:type_name -> twitterlike.tweet.v1.Tweet
-	1,  // 19: twitterlike.tweet.v1.ListLikedTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
-	1,  // 20: twitterlike.tweet.v1.ListBookmarkedTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
-	6,  // 21: twitterlike.tweet.v1.TweetService.CreateTweet:input_type -> twitterlike.tweet.v1.CreateTweetRequest
-	8,  // 22: twitterlike.tweet.v1.TweetService.GetTweet:input_type -> twitterlike.tweet.v1.GetTweetRequest
-	10, // 23: twitterlike.tweet.v1.TweetService.BatchGetTweets:input_type -> twitterlike.tweet.v1.BatchGetTweetsRequest
-	12, // 24: twitterlike.tweet.v1.TweetService.DeleteTweet:input_type -> twitterlike.tweet.v1.DeleteTweetRequest
-	14, // 25: twitterlike.tweet.v1.TweetService.ListUserTweets:input_type -> twitterlike.tweet.v1.ListUserTweetsRequest
-	25, // 26: twitterlike.tweet.v1.TweetService.BatchListRecentTweetIds:input_type -> twitterlike.tweet.v1.BatchListRecentTweetIdsRequest
-	28, // 27: twitterlike.tweet.v1.TweetService.LikeTweet:input_type -> twitterlike.tweet.v1.LikeTweetRequest
-	30, // 28: twitterlike.tweet.v1.TweetService.UnlikeTweet:input_type -> twitterlike.tweet.v1.UnlikeTweetRequest
-	32, // 29: twitterlike.tweet.v1.TweetService.Retweet:input_type -> twitterlike.tweet.v1.RetweetRequest
-	34, // 30: twitterlike.tweet.v1.TweetService.Unretweet:input_type -> twitterlike.tweet.v1.UnretweetRequest
-	36, // 31: twitterlike.tweet.v1.TweetService.ListLikedTweets:input_type -> twitterlike.tweet.v1.ListLikedTweetsRequest
-	38, // 32: twitterlike.tweet.v1.TweetService.ListLikingUsers:input_type -> twitterlike.tweet.v1.ListLikingUsersRequest
-	40, // 33: twitterlike.tweet.v1.TweetService.ListRetweetingUsers:input_type -> twitterlike.tweet.v1.ListRetweetingUsersRequest
-	16, // 34: twitterlike.tweet.v1.TweetService.ListReplies:input_type -> twitterlike.tweet.v1.ListRepliesRequest
-	18, // 35: twitterlike.tweet.v1.TweetService.SearchTweets:input_type -> twitterlike.tweet.v1.SearchTweetsRequest
-	20, // 36: twitterlike.tweet.v1.TweetService.ListQuoteTweets:input_type -> twitterlike.tweet.v1.ListQuoteTweetsRequest
-	22, // 37: twitterlike.tweet.v1.TweetService.ListTrendingHashtags:input_type -> twitterlike.tweet.v1.ListTrendingHashtagsRequest
-	42, // 38: twitterlike.tweet.v1.TweetService.BookmarkTweet:input_type -> twitterlike.tweet.v1.BookmarkTweetRequest
-	44, // 39: twitterlike.tweet.v1.TweetService.UnbookmarkTweet:input_type -> twitterlike.tweet.v1.UnbookmarkTweetRequest
-	46, // 40: twitterlike.tweet.v1.TweetService.ListBookmarkedTweets:input_type -> twitterlike.tweet.v1.ListBookmarkedTweetsRequest
-	48, // 41: twitterlike.tweet.v1.TweetService.PinTweet:input_type -> twitterlike.tweet.v1.PinTweetRequest
-	50, // 42: twitterlike.tweet.v1.TweetService.UnpinTweet:input_type -> twitterlike.tweet.v1.UnpinTweetRequest
-	7,  // 43: twitterlike.tweet.v1.TweetService.CreateTweet:output_type -> twitterlike.tweet.v1.CreateTweetResponse
-	9,  // 44: twitterlike.tweet.v1.TweetService.GetTweet:output_type -> twitterlike.tweet.v1.GetTweetResponse
-	11, // 45: twitterlike.tweet.v1.TweetService.BatchGetTweets:output_type -> twitterlike.tweet.v1.BatchGetTweetsResponse
-	13, // 46: twitterlike.tweet.v1.TweetService.DeleteTweet:output_type -> twitterlike.tweet.v1.DeleteTweetResponse
-	15, // 47: twitterlike.tweet.v1.TweetService.ListUserTweets:output_type -> twitterlike.tweet.v1.ListUserTweetsResponse
-	26, // 48: twitterlike.tweet.v1.TweetService.BatchListRecentTweetIds:output_type -> twitterlike.tweet.v1.BatchListRecentTweetIdsResponse
-	29, // 49: twitterlike.tweet.v1.TweetService.LikeTweet:output_type -> twitterlike.tweet.v1.LikeTweetResponse
-	31, // 50: twitterlike.tweet.v1.TweetService.UnlikeTweet:output_type -> twitterlike.tweet.v1.UnlikeTweetResponse
-	33, // 51: twitterlike.tweet.v1.TweetService.Retweet:output_type -> twitterlike.tweet.v1.RetweetResponse
-	35, // 52: twitterlike.tweet.v1.TweetService.Unretweet:output_type -> twitterlike.tweet.v1.UnretweetResponse
-	37, // 53: twitterlike.tweet.v1.TweetService.ListLikedTweets:output_type -> twitterlike.tweet.v1.ListLikedTweetsResponse
-	39, // 54: twitterlike.tweet.v1.TweetService.ListLikingUsers:output_type -> twitterlike.tweet.v1.ListLikingUsersResponse
-	41, // 55: twitterlike.tweet.v1.TweetService.ListRetweetingUsers:output_type -> twitterlike.tweet.v1.ListRetweetingUsersResponse
-	17, // 56: twitterlike.tweet.v1.TweetService.ListReplies:output_type -> twitterlike.tweet.v1.ListRepliesResponse
-	19, // 57: twitterlike.tweet.v1.TweetService.SearchTweets:output_type -> twitterlike.tweet.v1.SearchTweetsResponse
-	21, // 58: twitterlike.tweet.v1.TweetService.ListQuoteTweets:output_type -> twitterlike.tweet.v1.ListQuoteTweetsResponse
-	23, // 59: twitterlike.tweet.v1.TweetService.ListTrendingHashtags:output_type -> twitterlike.tweet.v1.ListTrendingHashtagsResponse
-	43, // 60: twitterlike.tweet.v1.TweetService.BookmarkTweet:output_type -> twitterlike.tweet.v1.BookmarkTweetResponse
-	45, // 61: twitterlike.tweet.v1.TweetService.UnbookmarkTweet:output_type -> twitterlike.tweet.v1.UnbookmarkTweetResponse
-	47, // 62: twitterlike.tweet.v1.TweetService.ListBookmarkedTweets:output_type -> twitterlike.tweet.v1.ListBookmarkedTweetsResponse
-	49, // 63: twitterlike.tweet.v1.TweetService.PinTweet:output_type -> twitterlike.tweet.v1.PinTweetResponse
-	51, // 64: twitterlike.tweet.v1.TweetService.UnpinTweet:output_type -> twitterlike.tweet.v1.UnpinTweetResponse
-	43, // [43:65] is the sub-list for method output_type
-	21, // [21:43] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	57, // 6: twitterlike.tweet.v1.Tweet.edit_time:type_name -> google.protobuf.Timestamp
+	57, // 7: twitterlike.tweet.v1.Tweet.editable_until:type_name -> google.protobuf.Timestamp
+	1,  // 8: twitterlike.tweet.v1.EditTweetResponse.tweet:type_name -> twitterlike.tweet.v1.Tweet
+	6,  // 9: twitterlike.tweet.v1.ListTweetEditsResponse.versions:type_name -> twitterlike.tweet.v1.TweetVersion
+	57, // 10: twitterlike.tweet.v1.TweetVersion.create_time:type_name -> google.protobuf.Timestamp
+	0,  // 11: twitterlike.tweet.v1.MediaAttachment.type:type_name -> twitterlike.tweet.v1.MediaType
+	9,  // 12: twitterlike.tweet.v1.CreateTweetRequest.media:type_name -> twitterlike.tweet.v1.MediaInput
+	1,  // 13: twitterlike.tweet.v1.CreateTweetResponse.tweet:type_name -> twitterlike.tweet.v1.Tweet
+	1,  // 14: twitterlike.tweet.v1.GetTweetResponse.tweet:type_name -> twitterlike.tweet.v1.Tweet
+	1,  // 15: twitterlike.tweet.v1.BatchGetTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
+	1,  // 16: twitterlike.tweet.v1.ListUserTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
+	1,  // 17: twitterlike.tweet.v1.ListUserTweetsResponse.pinned_tweet:type_name -> twitterlike.tweet.v1.Tweet
+	1,  // 18: twitterlike.tweet.v1.ListRepliesResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
+	1,  // 19: twitterlike.tweet.v1.SearchTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
+	1,  // 20: twitterlike.tweet.v1.ListQuoteTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
+	29, // 21: twitterlike.tweet.v1.ListTrendingHashtagsResponse.hashtags:type_name -> twitterlike.tweet.v1.TrendingHashtag
+	32, // 22: twitterlike.tweet.v1.BatchListRecentTweetIdsResponse.users:type_name -> twitterlike.tweet.v1.UserTweetIds
+	1,  // 23: twitterlike.tweet.v1.RetweetResponse.tweet:type_name -> twitterlike.tweet.v1.Tweet
+	1,  // 24: twitterlike.tweet.v1.ListLikedTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
+	1,  // 25: twitterlike.tweet.v1.ListBookmarkedTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
+	11, // 26: twitterlike.tweet.v1.TweetService.CreateTweet:input_type -> twitterlike.tweet.v1.CreateTweetRequest
+	13, // 27: twitterlike.tweet.v1.TweetService.GetTweet:input_type -> twitterlike.tweet.v1.GetTweetRequest
+	15, // 28: twitterlike.tweet.v1.TweetService.BatchGetTweets:input_type -> twitterlike.tweet.v1.BatchGetTweetsRequest
+	17, // 29: twitterlike.tweet.v1.TweetService.DeleteTweet:input_type -> twitterlike.tweet.v1.DeleteTweetRequest
+	2,  // 30: twitterlike.tweet.v1.TweetService.EditTweet:input_type -> twitterlike.tweet.v1.EditTweetRequest
+	4,  // 31: twitterlike.tweet.v1.TweetService.ListTweetEdits:input_type -> twitterlike.tweet.v1.ListTweetEditsRequest
+	19, // 32: twitterlike.tweet.v1.TweetService.ListUserTweets:input_type -> twitterlike.tweet.v1.ListUserTweetsRequest
+	30, // 33: twitterlike.tweet.v1.TweetService.BatchListRecentTweetIds:input_type -> twitterlike.tweet.v1.BatchListRecentTweetIdsRequest
+	33, // 34: twitterlike.tweet.v1.TweetService.LikeTweet:input_type -> twitterlike.tweet.v1.LikeTweetRequest
+	35, // 35: twitterlike.tweet.v1.TweetService.UnlikeTweet:input_type -> twitterlike.tweet.v1.UnlikeTweetRequest
+	37, // 36: twitterlike.tweet.v1.TweetService.Retweet:input_type -> twitterlike.tweet.v1.RetweetRequest
+	39, // 37: twitterlike.tweet.v1.TweetService.Unretweet:input_type -> twitterlike.tweet.v1.UnretweetRequest
+	41, // 38: twitterlike.tweet.v1.TweetService.ListLikedTweets:input_type -> twitterlike.tweet.v1.ListLikedTweetsRequest
+	43, // 39: twitterlike.tweet.v1.TweetService.ListLikingUsers:input_type -> twitterlike.tweet.v1.ListLikingUsersRequest
+	45, // 40: twitterlike.tweet.v1.TweetService.ListRetweetingUsers:input_type -> twitterlike.tweet.v1.ListRetweetingUsersRequest
+	21, // 41: twitterlike.tweet.v1.TweetService.ListReplies:input_type -> twitterlike.tweet.v1.ListRepliesRequest
+	23, // 42: twitterlike.tweet.v1.TweetService.SearchTweets:input_type -> twitterlike.tweet.v1.SearchTweetsRequest
+	25, // 43: twitterlike.tweet.v1.TweetService.ListQuoteTweets:input_type -> twitterlike.tweet.v1.ListQuoteTweetsRequest
+	27, // 44: twitterlike.tweet.v1.TweetService.ListTrendingHashtags:input_type -> twitterlike.tweet.v1.ListTrendingHashtagsRequest
+	47, // 45: twitterlike.tweet.v1.TweetService.BookmarkTweet:input_type -> twitterlike.tweet.v1.BookmarkTweetRequest
+	49, // 46: twitterlike.tweet.v1.TweetService.UnbookmarkTweet:input_type -> twitterlike.tweet.v1.UnbookmarkTweetRequest
+	51, // 47: twitterlike.tweet.v1.TweetService.ListBookmarkedTweets:input_type -> twitterlike.tweet.v1.ListBookmarkedTweetsRequest
+	53, // 48: twitterlike.tweet.v1.TweetService.PinTweet:input_type -> twitterlike.tweet.v1.PinTweetRequest
+	55, // 49: twitterlike.tweet.v1.TweetService.UnpinTweet:input_type -> twitterlike.tweet.v1.UnpinTweetRequest
+	12, // 50: twitterlike.tweet.v1.TweetService.CreateTweet:output_type -> twitterlike.tweet.v1.CreateTweetResponse
+	14, // 51: twitterlike.tweet.v1.TweetService.GetTweet:output_type -> twitterlike.tweet.v1.GetTweetResponse
+	16, // 52: twitterlike.tweet.v1.TweetService.BatchGetTweets:output_type -> twitterlike.tweet.v1.BatchGetTweetsResponse
+	18, // 53: twitterlike.tweet.v1.TweetService.DeleteTweet:output_type -> twitterlike.tweet.v1.DeleteTweetResponse
+	3,  // 54: twitterlike.tweet.v1.TweetService.EditTweet:output_type -> twitterlike.tweet.v1.EditTweetResponse
+	5,  // 55: twitterlike.tweet.v1.TweetService.ListTweetEdits:output_type -> twitterlike.tweet.v1.ListTweetEditsResponse
+	20, // 56: twitterlike.tweet.v1.TweetService.ListUserTweets:output_type -> twitterlike.tweet.v1.ListUserTweetsResponse
+	31, // 57: twitterlike.tweet.v1.TweetService.BatchListRecentTweetIds:output_type -> twitterlike.tweet.v1.BatchListRecentTweetIdsResponse
+	34, // 58: twitterlike.tweet.v1.TweetService.LikeTweet:output_type -> twitterlike.tweet.v1.LikeTweetResponse
+	36, // 59: twitterlike.tweet.v1.TweetService.UnlikeTweet:output_type -> twitterlike.tweet.v1.UnlikeTweetResponse
+	38, // 60: twitterlike.tweet.v1.TweetService.Retweet:output_type -> twitterlike.tweet.v1.RetweetResponse
+	40, // 61: twitterlike.tweet.v1.TweetService.Unretweet:output_type -> twitterlike.tweet.v1.UnretweetResponse
+	42, // 62: twitterlike.tweet.v1.TweetService.ListLikedTweets:output_type -> twitterlike.tweet.v1.ListLikedTweetsResponse
+	44, // 63: twitterlike.tweet.v1.TweetService.ListLikingUsers:output_type -> twitterlike.tweet.v1.ListLikingUsersResponse
+	46, // 64: twitterlike.tweet.v1.TweetService.ListRetweetingUsers:output_type -> twitterlike.tweet.v1.ListRetweetingUsersResponse
+	22, // 65: twitterlike.tweet.v1.TweetService.ListReplies:output_type -> twitterlike.tweet.v1.ListRepliesResponse
+	24, // 66: twitterlike.tweet.v1.TweetService.SearchTweets:output_type -> twitterlike.tweet.v1.SearchTweetsResponse
+	26, // 67: twitterlike.tweet.v1.TweetService.ListQuoteTweets:output_type -> twitterlike.tweet.v1.ListQuoteTweetsResponse
+	28, // 68: twitterlike.tweet.v1.TweetService.ListTrendingHashtags:output_type -> twitterlike.tweet.v1.ListTrendingHashtagsResponse
+	48, // 69: twitterlike.tweet.v1.TweetService.BookmarkTweet:output_type -> twitterlike.tweet.v1.BookmarkTweetResponse
+	50, // 70: twitterlike.tweet.v1.TweetService.UnbookmarkTweet:output_type -> twitterlike.tweet.v1.UnbookmarkTweetResponse
+	52, // 71: twitterlike.tweet.v1.TweetService.ListBookmarkedTweets:output_type -> twitterlike.tweet.v1.ListBookmarkedTweetsResponse
+	54, // 72: twitterlike.tweet.v1.TweetService.PinTweet:output_type -> twitterlike.tweet.v1.PinTweetResponse
+	56, // 73: twitterlike.tweet.v1.TweetService.UnpinTweet:output_type -> twitterlike.tweet.v1.UnpinTweetResponse
+	50, // [50:74] is the sub-list for method output_type
+	26, // [26:50] is the sub-list for method input_type
+	26, // [26:26] is the sub-list for extension type_name
+	26, // [26:26] is the sub-list for extension extendee
+	0,  // [0:26] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_tweet_v1_tweet_proto_init() }
@@ -3231,7 +3531,7 @@ func file_twitterlike_tweet_v1_tweet_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_tweet_v1_tweet_proto_rawDesc), len(file_twitterlike_tweet_v1_tweet_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   51,
+			NumMessages:   56,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

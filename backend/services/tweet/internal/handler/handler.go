@@ -75,6 +75,30 @@ func (h *Handler) DeleteTweet(ctx context.Context, req *tweetv1.DeleteTweetReque
 	return &tweetv1.DeleteTweetResponse{}, nil
 }
 
+func (h *Handler) EditTweet(ctx context.Context, req *tweetv1.EditTweetRequest) (*tweetv1.EditTweetResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	v, err := h.svc.Edit(ctx, userID, req.GetTweetId(), req.GetText())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.EditTweetResponse{Tweet: toProto(v)}, nil
+}
+
+func (h *Handler) ListTweetEdits(ctx context.Context, req *tweetv1.ListTweetEditsRequest) (*tweetv1.ListTweetEditsResponse, error) {
+	vs, err := h.svc.ListEdits(ctx, viewer(ctx), req.GetTweetId())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	out := make([]*tweetv1.TweetVersion, len(vs))
+	for i, v := range vs {
+		out[i] = &tweetv1.TweetVersion{Text: v.Text, CreateTime: timestamppb.New(v.CreatedAt)}
+	}
+	return &tweetv1.ListTweetEditsResponse{Versions: out}, nil
+}
+
 func (h *Handler) ListUserTweets(ctx context.Context, req *tweetv1.ListUserTweetsRequest) (*tweetv1.ListUserTweetsResponse, error) {
 	p, err := h.svc.ListByAuthorFiltered(ctx, viewer(ctx), req.GetUserId(), service.AuthorFilter{IncludeReplies: req.GetIncludeReplies(), MediaOnly: req.GetMediaOnly()}, req.GetPageSize(), req.GetPageToken())
 	if err != nil {
@@ -207,6 +231,13 @@ func toProto(v service.View) *tweetv1.Tweet {
 		Retweeted:        v.Retweeted,
 		Bookmarked:       v.Bookmarked,
 		Pinned:           v.Pinned,
+		EditCount:        int32(v.EditCount),
+	}
+	if v.EditedAt.Valid {
+		t.EditTime = timestamppb.New(v.EditedAt.Time)
+	}
+	if until := service.EditableUntil(v.Tweet); !until.IsZero() {
+		t.EditableUntil = timestamppb.New(until)
 	}
 	for _, m := range v.Mentions() {
 		t.Mentions = append(t.Mentions, &tweetv1.Mention{UserId: m.UserID, Start: m.Start, End: m.End})
@@ -242,11 +273,11 @@ func toConnectError(ctx context.Context, err error) error {
 	case errors.Is(err, service.ErrBlocked):
 		return connect.NewError(connect.CodePermissionDenied, err)
 	case errors.Is(err, service.ErrProtected):
-		cerr := connect.NewError(connect.CodePermissionDenied, err)
-		if d, derr := connect.NewErrorDetail(&errdetails.ErrorInfo{Reason: "PROTECTED", Domain: "twitterlike"}); derr == nil {
-			cerr.AddDetail(d)
-		}
-		return cerr
+		return withReason(connect.CodePermissionDenied, err, "PROTECTED")
+	case errors.Is(err, service.ErrEditWindowClosed):
+		return withReason(connect.CodeFailedPrecondition, err, "EDIT_WINDOW_CLOSED")
+	case errors.Is(err, service.ErrEditLimit):
+		return withReason(connect.CodeFailedPrecondition, err, "EDIT_LIMIT_REACHED")
 	case errors.Is(err, service.ErrUpstream):
 		slog.WarnContext(ctx, "upstream error", "err", err)
 		return connect.NewError(connect.CodeUnavailable, errors.New("temporarily unavailable, please retry"))
@@ -345,4 +376,13 @@ func (h *Handler) UnpinTweet(ctx context.Context, req *tweetv1.UnpinTweetRequest
 		return nil, toConnectError(ctx, err)
 	}
 	return &tweetv1.UnpinTweetResponse{}, nil
+}
+
+// withReason 附上 google.rpc.ErrorInfo（domain twitterlike），讓客戶端依 reason 顯示訊息。
+func withReason(code connect.Code, err error, reason string) error {
+	cerr := connect.NewError(code, err)
+	if d, derr := connect.NewErrorDetail(&errdetails.ErrorInfo{Reason: reason, Domain: "twitterlike"}); derr == nil {
+		cerr.AddDetail(d)
+	}
+	return cerr
 }

@@ -54,6 +54,7 @@ const (
 	like    = notificationv1.NotificationType_NOTIFICATION_TYPE_LIKE
 	retweet = notificationv1.NotificationType_NOTIFICATION_TYPE_RETWEET
 	reply   = notificationv1.NotificationType_NOTIFICATION_TYPE_REPLY
+	mention = notificationv1.NotificationType_NOTIFICATION_TYPE_MENTION
 )
 
 func TestNotifications(t *testing.T) {
@@ -143,6 +144,12 @@ func TestNotifications(t *testing.T) {
 	// 刪除原文：以它為對象的通知一併移除
 	handle(&eventsv1.TweetLiked{EventId: id(), TweetId: 500, TweetAuthorId: 1, UserId: 3, CreateTime: now})
 	handle(&eventsv1.TweetDeleted{EventId: id(), TweetId: 500, AuthorId: 1})
+	equal(list(1))
+
+	// 編輯貼文新增的提及：通知；刪除貼文時撤回
+	handle(&eventsv1.TweetEdited{EventId: id(), TweetId: 600, AuthorId: 2, NewlyMentionedUserIds: []int64{1}, EditTime: now})
+	equal(list(1), summary{mention, 2, 600, false})
+	handle(&eventsv1.TweetDeleted{EventId: id(), TweetId: 600, AuthorId: 2})
 	equal(list(1))
 
 	// 行為者已刪除（profile 不存在）時列表略過；帳號刪除事件清除並阻擋晚到的事件

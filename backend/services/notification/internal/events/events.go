@@ -74,6 +74,18 @@ func Handlers(svc *service.Service) map[string]consumer.Handler {
 			}
 			return nil
 		}),
+		// 編輯貼文：通知新增的提及（之前的提及通知保留）
+		name(&eventsv1.TweetEdited{}): decode(func(ctx context.Context, ev *eventsv1.TweetEdited) error {
+			for _, uid := range ev.GetNewlyMentionedUserIds() {
+				if err := svc.Notify(ctx, service.Event{
+					ID: ev.GetEventId(), Actor: ev.GetAuthorId(), SourceTweetID: ev.GetTweetId(), Time: ev.GetEditTime().AsTime(),
+					Recipient: uid, Type: notificationv1.NotificationType_NOTIFICATION_TYPE_MENTION, TweetID: ev.GetTweetId(),
+				}); err != nil {
+					return err
+				}
+			}
+			return nil
+		}),
 		// 刪除貼文：移除以它為對象（按讚、轉推、回覆本身）或由它產生（轉推列、回覆）的通知。
 		name(&eventsv1.TweetDeleted{}): decode(func(ctx context.Context, ev *eventsv1.TweetDeleted) error {
 			return svc.RetractTweet(ctx, ev.GetTweetId())
