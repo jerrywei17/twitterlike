@@ -210,6 +210,7 @@ func toProto(v service.View) *tweetv1.Tweet {
 	for _, m := range v.Media {
 		t.Media = append(t.Media, &tweetv1.MediaAttachment{
 			MediaId: m.MediaID, Url: m.Url, Width: m.Width, Height: m.Height, AltText: m.AltText,
+			Type: tweetv1.MediaType(m.Kind), PosterUrl: m.PosterUrl, DurationMs: m.DurationMs,
 		})
 	}
 	if v.Original != nil {

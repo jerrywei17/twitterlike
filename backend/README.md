@@ -10,9 +10,9 @@
 | 帳號 | email + 密碼註冊登入、Google 登入（含帳號合併／綁定）、access token + 可撤銷的 refresh token、登出、刪除帳號（再次確認身分，各服務清除資料） |
 | Email | 6 位數驗證碼驗證 email；未驗證帳號只能讀、7 天未驗證自動刪除；忘記密碼（重設連結） |
 | 個人檔案 | handle（可改，不分大小寫唯一、保留字）、顯示名稱、自我介紹、頭像（上傳或來自 Google）；以 ID 或 handle 查詢、批次查詢 |
-| 媒體 | 頭像與貼文圖片上傳：客戶端以 presigned POST 直傳物件儲存，服務解碼、依 EXIF 轉正、重新編碼為 JPEG（去除 metadata）；頭像裁成 400×400，貼文圖片保持比例、長邊 ≤ 2048 |
+| 媒體 | 頭像與貼文圖片上傳：客戶端以 presigned POST 直傳物件儲存，服務解碼、依 EXIF 轉正、重新編碼為 JPEG（去除 metadata）；頭像裁成 400×400，貼文圖片保持比例、長邊 ≤ 2048；影片與 GIF 動畫以 ffmpeg 在背景轉成 H.264 MP4 並產生封面 |
 | 追蹤 | 追蹤／取消追蹤、追蹤者與追蹤中清單（分頁）、追蹤數、與多位使用者的關係（追蹤按鈕狀態）；每人最多追蹤 5,000 人 |
-| 貼文 | 發文（280 字、最多 4 張圖片與替代文字）、回覆（多層討論串、回覆數）、@提及、#標籤、刪除、個人頁面貼文列表（貼文／含回覆）、某則貼文的回覆列表 |
+| 貼文 | 發文（280 字、最多 4 張圖片或 1 支影片／1 個 GIF，含替代文字）、回覆（多層討論串、回覆數）、@提及、#標籤、刪除、個人頁面貼文列表（貼文／含回覆）、某則貼文的回覆列表 |
 | 互動 | 按讚／取消、轉推／取消、引用轉推（按讚數、轉推數、引用數、「我是否已按讚／轉推」）、個人頁面「喜歡」分頁、按讚者與轉推者列表、引用這則貼文的貼文列表 |
 | 通知 | 追蹤、按讚、轉推、引用、回覆、@提及通知；取消行為或刪除貼文時撤回；未讀數、標示已讀 |
 | 封鎖／靜音 | 封鎖（解除雙方追蹤，雙方不能互相追蹤與互動、互相看不到貼文與通知）、靜音（對方不知道；首頁與通知不再出現他）、封鎖與靜音清單 |
@@ -20,7 +20,7 @@
 | 首頁 timeline | 追蹤對象與自己的貼文，最新在前、游標分頁；混合式 fan-out（一般帳號推送、大帳號讀取時合併）；Redis 遺失資料時自動重建 |
 | 平台 | 單一對外入口 gateway：JWT 驗證、per-RPC 開放清單、Redis 限流、CORS；服務間以 Kafka 事件同步資料 |
 
-尚未實作：推播（APNs／FCM）、影片與 GIF 動畫、Apple 登入、mobile-bff。
+尚未實作：推播（APNs／FCM）、Apple 登入、mobile-bff。
 
 ## 技術棧
 
@@ -197,6 +197,16 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - 超過 `MEDIA_PENDING_RETENTION`（預設 24 小時）未完成的上傳，以及沒有用在貼文上的貼文圖片，會被清除。
 - 貼文圖片的使用由 `TweetCreated.media_ids` 記錄（之後不會被清除）；`TweetDeleted` 時刪除該貼文的圖片。
   tweet 只接受 6 小時內上傳的圖片，與 24 小時的清除之間留有事件延遲的餘裕。
+- 影片（`TWEET_VIDEO`，MP4／MOV／WebM／MKV，≤ 140 秒，`MEDIA_MAX_VIDEO_BYTES` 預設 100 MiB）與 GIF 動畫（`TWEET_GIF`，≤ 60 秒，
+  `MEDIA_MAX_GIF_BYTES` 預設 15 MiB）：`CompleteUpload` 把狀態改為 `PROCESSING` 並在背景轉檔，客戶端重複呼叫 `CompleteUpload` 直到 `READY`。
+  - 以 ffmpeg 轉成 H.264（CRF 23、長邊 ≤ 1280、≤ 60 fps、套用旋轉、yuv420p）＋ AAC 立體聲（GIF 無聲）的 MP4（`+faststart`），去除 metadata，
+    並以第一格產生封面 JPEG：`videos/<id>.mp4`、`videos/<id>.jpg`。
+  - 輸入不受信任：ffprobe／ffmpeg 只允許 `file` 協定（擋下 HLS、concat 播放清單讀取其他檔案或網址），只接受白名單容器，轉檔時強制使用探測到的 demuxer；
+    輸入長邊 ≤ 4096。同時只轉 1 個，每個最多 10 分鐘。
+  - 失敗時狀態為 `FAILED`，`failure` 與 `CompleteUpload` 的 `invalid_argument` 訊息帶原因代碼（`UNSUPPORTED`、`TOO_LONG`、`TOO_LARGE`、`PROCESSING_FAILED`）。
+  - 服務關閉時中斷的轉檔保持 `PROCESSING`；15 分鐘後再次呼叫 `CompleteUpload` 會重新開始（以 `processing_at` 區分，舊的結果不會覆寫）。
+  - 需要 `ffmpeg`、`ffprobe`（本機 `apt install ffmpeg`）；找不到時服務照常啟動，但影片與 GIF 上傳回 `invalid_argument`。
+    `deploy/Dockerfile` 的 distroless 映像沒有 ffmpeg，部署 media 時需要另外的基底映像（尚未處理）。
 - 尚未處理：換掉或移除的舊頭像檔不會刪除（目前只有帳號刪除時清除）。
 
 ### Graph
@@ -210,6 +220,7 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - 每人最多封鎖、靜音各 10,000 人。`FilterHiddenUsers` 只給內部服務（timeline 過濾首頁）。
 
 ### Tweet
+- 影片與 GIF：一則只能附加 1 個，且不能和圖片一起；`media` 帶 `type`（`IMAGE`／`VIDEO`／`GIF`）、封面與長度。
 - 圖片：`CreateTweet` 帶最多 4 個 `media`（`media_id` + 替代文字 ≤ 1000 字）；有圖片時 text 可為空。tweet 以 media 的 `BatchGetMedia`
   確認擁有者、用途（`TWEET_IMAGE`）、狀態與上傳時間，並把網址、寬高存進自己的 `tweet_media`（`media_id` 為主鍵：一張圖只能用在一則貼文）。
 - 回覆：`CreateTweet` 帶 `in_reply_to_tweet_id`；貼文含 `in_reply_to_user_id`、`conversation_id`（討論串第一則）、`reply_count`（直接回覆數，與回覆同交易維護）。

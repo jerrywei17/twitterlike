@@ -84,6 +84,9 @@ func (h *Handler) toProto(m store.Media) *mediav1.Media {
 		Width:      m.Width,
 		Height:     m.Height,
 		CreateTime: timestamppb.New(m.CreatedAt),
+		DurationMs: m.DurationMs,
+		PosterUrl:  h.svc.PosterURL(m),
+		Failure:    m.Failure,
 	}
 }
 

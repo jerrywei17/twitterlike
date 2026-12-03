@@ -30,6 +30,10 @@ const (
 	MediaPurpose_MEDIA_PURPOSE_AVATAR MediaPurpose = 1
 	// 貼文圖片：保持比例，長邊超過 2048 時縮小，輸出 JPEG。
 	MediaPurpose_MEDIA_PURPOSE_TWEET_IMAGE MediaPurpose = 2
+	// 貼文影片：最長 140 秒；轉成 H.264／AAC 的 MP4（長邊超過 1280 時縮小、最高 60 fps），並產生封面 JPEG。
+	MediaPurpose_MEDIA_PURPOSE_TWEET_VIDEO MediaPurpose = 3
+	// GIF 動畫：最長 60 秒；轉成無聲、循環播放用的 H.264 MP4（長邊超過 1280 時縮小），並產生封面 JPEG。
+	MediaPurpose_MEDIA_PURPOSE_TWEET_GIF MediaPurpose = 4
 )
 
 // Enum value maps for MediaPurpose.
@@ -38,11 +42,15 @@ var (
 		0: "MEDIA_PURPOSE_UNSPECIFIED",
 		1: "MEDIA_PURPOSE_AVATAR",
 		2: "MEDIA_PURPOSE_TWEET_IMAGE",
+		3: "MEDIA_PURPOSE_TWEET_VIDEO",
+		4: "MEDIA_PURPOSE_TWEET_GIF",
 	}
 	MediaPurpose_value = map[string]int32{
 		"MEDIA_PURPOSE_UNSPECIFIED": 0,
 		"MEDIA_PURPOSE_AVATAR":      1,
 		"MEDIA_PURPOSE_TWEET_IMAGE": 2,
+		"MEDIA_PURPOSE_TWEET_VIDEO": 3,
+		"MEDIA_PURPOSE_TWEET_GIF":   4,
 	}
 )
 
@@ -81,6 +89,10 @@ const (
 	MediaState_MEDIA_STATE_PENDING MediaState = 1
 	// 已處理完成，url 可用。
 	MediaState_MEDIA_STATE_READY MediaState = 2
+	// 影片或 GIF 轉檔中。
+	MediaState_MEDIA_STATE_PROCESSING MediaState = 3
+	// 處理失敗（failure 說明原因），請重新上傳。
+	MediaState_MEDIA_STATE_FAILED MediaState = 4
 )
 
 // Enum value maps for MediaState.
@@ -89,11 +101,15 @@ var (
 		0: "MEDIA_STATE_UNSPECIFIED",
 		1: "MEDIA_STATE_PENDING",
 		2: "MEDIA_STATE_READY",
+		3: "MEDIA_STATE_PROCESSING",
+		4: "MEDIA_STATE_FAILED",
 	}
 	MediaState_value = map[string]int32{
 		"MEDIA_STATE_UNSPECIFIED": 0,
 		"MEDIA_STATE_PENDING":     1,
 		"MEDIA_STATE_READY":       2,
+		"MEDIA_STATE_PROCESSING":  3,
+		"MEDIA_STATE_FAILED":      4,
 	}
 )
 
@@ -131,10 +147,16 @@ type Media struct {
 	Purpose MediaPurpose           `protobuf:"varint,3,opt,name=purpose,proto3,enum=twitterlike.media.v1.MediaPurpose" json:"purpose,omitempty"`
 	State   MediaState             `protobuf:"varint,4,opt,name=state,proto3,enum=twitterlike.media.v1.MediaState" json:"state,omitempty"`
 	// 公開網址；state 為 READY 時才有值。
-	Url           string                 `protobuf:"bytes,5,opt,name=url,proto3" json:"url,omitempty"`
-	Width         int32                  `protobuf:"varint,6,opt,name=width,proto3" json:"width,omitempty"`
-	Height        int32                  `protobuf:"varint,7,opt,name=height,proto3" json:"height,omitempty"`
-	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	Url        string                 `protobuf:"bytes,5,opt,name=url,proto3" json:"url,omitempty"`
+	Width      int32                  `protobuf:"varint,6,opt,name=width,proto3" json:"width,omitempty"`
+	Height     int32                  `protobuf:"varint,7,opt,name=height,proto3" json:"height,omitempty"`
+	CreateTime *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	// 影片與 GIF 的長度（毫秒）；圖片為 0。
+	DurationMs int32 `protobuf:"varint,9,opt,name=duration_ms,json=durationMs,proto3" json:"duration_ms,omitempty"`
+	// 影片與 GIF 的封面（JPEG）公開網址；state 為 READY 時才有值。
+	PosterUrl string `protobuf:"bytes,10,opt,name=poster_url,json=posterUrl,proto3" json:"poster_url,omitempty"`
+	// state 為 FAILED 時的原因。
+	Failure       string `protobuf:"bytes,11,opt,name=failure,proto3" json:"failure,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -223,6 +245,27 @@ func (x *Media) GetCreateTime() *timestamppb.Timestamp {
 		return x.CreateTime
 	}
 	return nil
+}
+
+func (x *Media) GetDurationMs() int32 {
+	if x != nil {
+		return x.DurationMs
+	}
+	return 0
+}
+
+func (x *Media) GetPosterUrl() string {
+	if x != nil {
+		return x.PosterUrl
+	}
+	return ""
+}
+
+func (x *Media) GetFailure() string {
+	if x != nil {
+		return x.Failure
+	}
+	return ""
 }
 
 type CreateUploadRequest struct {
@@ -618,7 +661,7 @@ var File_twitterlike_media_v1_media_proto protoreflect.FileDescriptor
 
 const file_twitterlike_media_v1_media_proto_rawDesc = "" +
 	"\n" +
-	" twitterlike/media/v1/media.proto\x12\x14twitterlike.media.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb0\x02\n" +
+	" twitterlike/media/v1/media.proto\x12\x14twitterlike.media.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8a\x03\n" +
 	"\x05Media\x12\x19\n" +
 	"\bmedia_id\x18\x01 \x01(\x03R\amediaId\x12\x19\n" +
 	"\bowner_id\x18\x02 \x01(\x03R\aownerId\x12<\n" +
@@ -628,7 +671,13 @@ const file_twitterlike_media_v1_media_proto_rawDesc = "" +
 	"\x05width\x18\x06 \x01(\x05R\x05width\x12\x16\n" +
 	"\x06height\x18\a \x01(\x05R\x06height\x12;\n" +
 	"\vcreate_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"createTime\"S\n" +
+	"createTime\x12\x1f\n" +
+	"\vduration_ms\x18\t \x01(\x05R\n" +
+	"durationMs\x12\x1d\n" +
+	"\n" +
+	"poster_url\x18\n" +
+	" \x01(\tR\tposterUrl\x12\x18\n" +
+	"\afailure\x18\v \x01(\tR\afailure\"S\n" +
 	"\x13CreateUploadRequest\x12<\n" +
 	"\apurpose\x18\x01 \x01(\x0e2\".twitterlike.media.v1.MediaPurposeR\apurpose\"\xcf\x02\n" +
 	"\x14CreateUploadResponse\x12\x19\n" +
@@ -654,16 +703,20 @@ const file_twitterlike_media_v1_media_proto_rawDesc = "" +
 	"\x14BatchGetMediaRequest\x12\x1b\n" +
 	"\tmedia_ids\x18\x01 \x03(\x03R\bmediaIds\"J\n" +
 	"\x15BatchGetMediaResponse\x121\n" +
-	"\x05media\x18\x01 \x03(\v2\x1b.twitterlike.media.v1.MediaR\x05media*f\n" +
+	"\x05media\x18\x01 \x03(\v2\x1b.twitterlike.media.v1.MediaR\x05media*\xa2\x01\n" +
 	"\fMediaPurpose\x12\x1d\n" +
 	"\x19MEDIA_PURPOSE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14MEDIA_PURPOSE_AVATAR\x10\x01\x12\x1d\n" +
-	"\x19MEDIA_PURPOSE_TWEET_IMAGE\x10\x02*Y\n" +
+	"\x19MEDIA_PURPOSE_TWEET_IMAGE\x10\x02\x12\x1d\n" +
+	"\x19MEDIA_PURPOSE_TWEET_VIDEO\x10\x03\x12\x1b\n" +
+	"\x17MEDIA_PURPOSE_TWEET_GIF\x10\x04*\x8d\x01\n" +
 	"\n" +
 	"MediaState\x12\x1b\n" +
 	"\x17MEDIA_STATE_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13MEDIA_STATE_PENDING\x10\x01\x12\x15\n" +
-	"\x11MEDIA_STATE_READY\x10\x022\xb1\x03\n" +
+	"\x11MEDIA_STATE_READY\x10\x02\x12\x1a\n" +
+	"\x16MEDIA_STATE_PROCESSING\x10\x03\x12\x16\n" +
+	"\x12MEDIA_STATE_FAILED\x10\x042\xb1\x03\n" +
 	"\fMediaService\x12e\n" +
 	"\fCreateUpload\x12).twitterlike.media.v1.CreateUploadRequest\x1a*.twitterlike.media.v1.CreateUploadResponse\x12k\n" +
 	"\x0eCompleteUpload\x12+.twitterlike.media.v1.CompleteUploadRequest\x1a,.twitterlike.media.v1.CompleteUploadResponse\x12^\n" +

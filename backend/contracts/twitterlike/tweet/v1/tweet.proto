@@ -96,7 +96,7 @@ message Tweet {
   bool retweeted = 15;
   // text 中連結到使用者的 @提及，依出現順序（最多 10 個不同的使用者；找不到的 handle 不列出）。
   repeated Mention mentions = 16;
-  // 附加的圖片，依發文時的順序（最多 4 張）。轉推列本身為空，請看 retweeted_tweet。
+  // 附加的媒體，依發文時的順序：最多 4 張圖片，或 1 支影片、或 1 個 GIF。轉推列本身為空，請看 retweeted_tweet。
   repeated MediaAttachment media = 17;
   // text 中的 #標籤，依出現順序。
   repeated Hashtag hashtags = 18;
@@ -118,19 +118,35 @@ message Hashtag {
   int32 end = 3;
 }
 
-// 貼文附加的圖片。
+// 貼文附加的媒體。
 message MediaAttachment {
   int64 media_id = 1;
+  // 圖片為 JPEG；影片與 GIF 為 MP4。
   string url = 2;
   int32 width = 3;
   int32 height = 4;
   // 替代文字（給螢幕閱讀器）；可為空。
   string alt_text = 5;
+  MediaType type = 6;
+  // 影片與 GIF 的封面（JPEG）。
+  string poster_url = 7;
+  // 影片與 GIF 的長度（毫秒）。
+  int32 duration_ms = 8;
 }
 
-// 發文時要附加的圖片。
+enum MediaType {
+  // 舊資料：視為 IMAGE。
+  MEDIA_TYPE_UNSPECIFIED = 0;
+  MEDIA_TYPE_IMAGE = 1;
+  // 有聲影片：客戶端顯示播放控制。
+  MEDIA_TYPE_VIDEO = 2;
+  // GIF 動畫（無聲 MP4）：客戶端自動、循環、靜音播放（使用者偏好減少動態時不自動播放）。
+  MEDIA_TYPE_GIF = 3;
+}
+
+// 發文時要附加的媒體。
 message MediaInput {
-  // MediaService.CreateUpload（purpose = TWEET_IMAGE）並 CompleteUpload 完成的媒體。
+  // MediaService.CreateUpload（purpose 為 TWEET_IMAGE、TWEET_VIDEO 或 TWEET_GIF）並 CompleteUpload 完成（READY）的媒體。
   int64 media_id = 1;
   // 最多 1000 個字元。
   string alt_text = 2;
@@ -149,8 +165,8 @@ message CreateTweetRequest {
   string text = 1;
   // 要回覆的貼文；0 表示一般發文。對象不存在：NOT_FOUND。
   int64 in_reply_to_tweet_id = 2;
-  // 附加的圖片，最多 4 張、不可重複。媒體不存在或不是自己的：NOT_FOUND；
-  // 不是已完成的貼文圖片、已用在別的貼文、或上傳超過 6 小時：FAILED_PRECONDITION。
+  // 附加的媒體，不可重複：最多 4 張圖片，或 1 支影片、或 1 個 GIF（影片、GIF 不能和其他媒體一起），否則 INVALID_ARGUMENT。
+  // 媒體不存在或不是自己的：NOT_FOUND；尚未處理完成、已用在別的貼文、或上傳超過 6 小時：FAILED_PRECONDITION。
   repeated MediaInput media = 3;
   // 要引用的貼文；0 表示不是引用。對象是轉推時改為原文。不存在：NOT_FOUND；與作者之間有封鎖關係：PERMISSION_DENIED。
   // 引用時 text 仍不可為空白（除非附加圖片）。

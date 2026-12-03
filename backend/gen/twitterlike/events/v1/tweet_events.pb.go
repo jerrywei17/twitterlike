@@ -38,7 +38,7 @@ type TweetCreated struct {
 	RetweetOfUserId  int64 `protobuf:"varint,9,opt,name=retweet_of_user_id,json=retweetOfUserId,proto3" json:"retweet_of_user_id,omitempty"`
 	// 貼文中 @提及的使用者（不重複，最多 10 個）。
 	MentionedUserIds []int64 `protobuf:"varint,10,rep,packed,name=mentioned_user_ids,json=mentionedUserIds,proto3" json:"mentioned_user_ids,omitempty"`
-	// 附加的圖片（media 服務的 media_id），依順序。
+	// 附加的媒體（media 服務的 media_id：圖片、影片或 GIF），依順序。
 	MediaIds []int64 `protobuf:"varint,11,rep,packed,name=media_ids,json=mediaIds,proto3" json:"media_ids,omitempty"`
 	// 引用的貼文與其作者；0 表示不是引用。
 	QuotedTweetId int64 `protobuf:"varint,12,opt,name=quoted_tweet_id,json=quotedTweetId,proto3" json:"quoted_tweet_id,omitempty"`

@@ -12,16 +12,35 @@ SET state = 2, width = @width, height = @height, ready_at = @ready_at
 WHERE id = @id AND state = 1
 RETURNING *;
 
+-- 開始背景轉檔：PENDING，或轉檔中但已逾時（服務重啟而中斷）的才更新；並行的呼叫只有一個會成功。
+-- name: MarkProcessing :one
+UPDATE media
+SET state = 3, processing_at = @now
+WHERE id = @id AND (state = 1 OR (state = 3 AND processing_at < @stale_before))
+RETURNING *;
+
+-- 只有本次轉檔（processing_at 相符）仍在進行時才更新：逾時後被重新開始的舊轉檔不會覆寫結果。
+-- name: MarkVideoReady :one
+UPDATE media
+SET state = 2, width = @width, height = @height, duration_ms = @duration_ms, ready_at = @ready_at
+WHERE id = @id AND state = 3 AND processing_at = @processing_at
+RETURNING *;
+
+-- name: MarkFailed :execrows
+UPDATE media
+SET state = 4, failure = @failure
+WHERE id = @id AND state = 3 AND processing_at = @processing_at;
+
 -- name: ListMediaOfOwner :many
 SELECT id, purpose FROM media WHERE owner_id = @owner_id ORDER BY id LIMIT @max_rows;
 
 -- name: BatchGetMedia :many
 SELECT * FROM media WHERE id = ANY(@ids::BIGINT[]);
 
--- 只附加自己已完成、尚未使用的貼文圖片；重複處理同一事件時不會更新任何列。
+-- 只附加自己已完成、尚未使用的貼文媒體（圖片、影片、GIF）；重複處理同一事件時不會更新任何列。
 -- name: AttachToTweet :execrows
 UPDATE media SET tweet_id = @tweet_id
-WHERE id = ANY(@ids::BIGINT[]) AND owner_id = @owner_id AND purpose = 2 AND state = 2 AND tweet_id IS NULL;
+WHERE id = ANY(@ids::BIGINT[]) AND owner_id = @owner_id AND purpose IN (2, 3, 4) AND state = 2 AND tweet_id IS NULL;
 
 -- name: ListMediaOfTweet :many
 SELECT id, purpose FROM media WHERE tweet_id = @tweet_id AND owner_id = @owner_id;
@@ -29,15 +48,15 @@ SELECT id, purpose FROM media WHERE tweet_id = @tweet_id AND owner_id = @owner_i
 -- name: DeleteMedia :exec
 DELETE FROM media WHERE id = ANY(@ids::BIGINT[]);
 
--- 逾期未完成的上傳，以及沒有用在貼文上的貼文圖片。
+-- 逾期未完成（含轉檔中、失敗）的上傳，以及沒有用在貼文上的貼文媒體。
 -- name: ListExpired :many
 SELECT id FROM media
-WHERE created_at < @before AND (state = 1 OR (purpose = 2 AND tweet_id IS NULL))
+WHERE created_at < @before AND (state <> 2 OR (purpose IN (2, 3, 4) AND tweet_id IS NULL))
 ORDER BY created_at
 LIMIT @max_rows;
 
 -- 再檢查一次條件：列出後才完成的頭像、才附加到貼文的圖片不刪。
 -- name: DeleteExpired :many
 DELETE FROM media
-WHERE id = ANY(@ids::BIGINT[]) AND (state = 1 OR (purpose = 2 AND tweet_id IS NULL))
+WHERE id = ANY(@ids::BIGINT[]) AND (state <> 2 OR (purpose IN (2, 3, 4) AND tweet_id IS NULL))
 RETURNING id, purpose;

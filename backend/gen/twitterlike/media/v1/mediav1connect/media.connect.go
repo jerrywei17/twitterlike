@@ -50,9 +50,9 @@ const (
 type MediaServiceClient interface {
 	// 建立上傳（需登入且 email 已驗證）。
 	CreateUpload(context.Context, *v1.CreateUploadRequest) (*v1.CreateUploadResponse, error)
-	// 上傳完成後呼叫（需登入且 email 已驗證）。重複呼叫回傳同樣的結果。
+	// 上傳完成後呼叫（需登入且 email 已驗證）。重複呼叫回傳目前的結果（影片與 GIF 轉檔中為 PROCESSING）。
 	// 不是自己的或不存在：NOT_FOUND；檔案還沒上傳或已過期：FAILED_PRECONDITION；
-	// 不是支援的圖片格式或尺寸太大：INVALID_ARGUMENT。
+	// 不是支援的格式、尺寸或長度超過限制、或轉檔失敗：INVALID_ARGUMENT（訊息說明原因）。
 	CompleteUpload(context.Context, *v1.CompleteUploadRequest) (*v1.CompleteUploadResponse, error)
 	// 取得媒體資訊（內部服務用，不對外開放）。不存在：NOT_FOUND。
 	GetMedia(context.Context, *v1.GetMediaRequest) (*v1.GetMediaResponse, error)
@@ -148,9 +148,9 @@ func (c *mediaServiceClient) BatchGetMedia(ctx context.Context, req *v1.BatchGet
 type MediaServiceHandler interface {
 	// 建立上傳（需登入且 email 已驗證）。
 	CreateUpload(context.Context, *v1.CreateUploadRequest) (*v1.CreateUploadResponse, error)
-	// 上傳完成後呼叫（需登入且 email 已驗證）。重複呼叫回傳同樣的結果。
+	// 上傳完成後呼叫（需登入且 email 已驗證）。重複呼叫回傳目前的結果（影片與 GIF 轉檔中為 PROCESSING）。
 	// 不是自己的或不存在：NOT_FOUND；檔案還沒上傳或已過期：FAILED_PRECONDITION；
-	// 不是支援的圖片格式或尺寸太大：INVALID_ARGUMENT。
+	// 不是支援的格式、尺寸或長度超過限制、或轉檔失敗：INVALID_ARGUMENT（訊息說明原因）。
 	CompleteUpload(context.Context, *v1.CompleteUploadRequest) (*v1.CompleteUploadResponse, error)
 	// 取得媒體資訊（內部服務用，不對外開放）。不存在：NOT_FOUND。
 	GetMedia(context.Context, *v1.GetMediaRequest) (*v1.GetMediaResponse, error)

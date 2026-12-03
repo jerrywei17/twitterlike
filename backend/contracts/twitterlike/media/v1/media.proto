@@ -4,23 +4,25 @@ package twitterlike.media.v1;
 
 import "google/protobuf/timestamp.proto";
 
-// MediaService 處理使用者上傳的媒體（頭像、貼文圖片）。
+// MediaService 處理使用者上傳的媒體（頭像、貼文圖片、影片、GIF 動畫）。
 //
 // 上傳流程（檔案不經過 gateway，直接傳到物件儲存）：
 //  1. CreateUpload 取得上傳位址與表單欄位。
 //  2. 以 multipart/form-data POST 到 upload_url：先放 form_fields 的每個欄位，最後放名為 "file" 的檔案。
 //     成功時回 204；檔案超過 max_size_bytes 或位址過期時物件儲存回 4xx。
 //  3. CompleteUpload：服務檢查並處理檔案（解碼、依 EXIF 轉正、置中裁切、縮放、重新編碼並去除 metadata）。
-//  4. 以 media_id 使用媒體：頭像用 UserService.SetAvatar，貼文圖片放進 TweetService.CreateTweet。
-//     貼文圖片完成後若 24 小時內沒有用在貼文上，會被刪除。
+//     影片與 GIF 在背景轉檔：CompleteUpload 回傳 PROCESSING，客戶端每 1–2 秒再呼叫一次 CompleteUpload，直到 READY。
+//  4. 以 media_id 使用媒體：頭像用 UserService.SetAvatar，貼文圖片、影片、GIF 放進 TweetService.CreateTweet。
+//     貼文用的媒體完成後若 24 小時內沒有用在貼文上，會被刪除。
 //
-// 支援 JPEG、PNG、WebP、GIF（只取第一格）。iOS 的 HEIC 請先在客戶端轉成 JPEG。
+// 圖片支援 JPEG、PNG、WebP、GIF（只取第一格）；iOS 的 HEIC 請先在客戶端轉成 JPEG。
+// 影片支援 MP4、MOV、WebM、MKV；GIF 動畫請用 TWEET_GIF。
 service MediaService {
   // 建立上傳（需登入且 email 已驗證）。
   rpc CreateUpload(CreateUploadRequest) returns (CreateUploadResponse);
-  // 上傳完成後呼叫（需登入且 email 已驗證）。重複呼叫回傳同樣的結果。
+  // 上傳完成後呼叫（需登入且 email 已驗證）。重複呼叫回傳目前的結果（影片與 GIF 轉檔中為 PROCESSING）。
   // 不是自己的或不存在：NOT_FOUND；檔案還沒上傳或已過期：FAILED_PRECONDITION；
-  // 不是支援的圖片格式或尺寸太大：INVALID_ARGUMENT。
+  // 不是支援的格式、尺寸或長度超過限制、或轉檔失敗：INVALID_ARGUMENT（訊息說明原因）。
   rpc CompleteUpload(CompleteUploadRequest) returns (CompleteUploadResponse);
   // 取得媒體資訊（內部服務用，不對外開放）。不存在：NOT_FOUND。
   rpc GetMedia(GetMediaRequest) returns (GetMediaResponse) {
@@ -38,6 +40,10 @@ enum MediaPurpose {
   MEDIA_PURPOSE_AVATAR = 1;
   // 貼文圖片：保持比例，長邊超過 2048 時縮小，輸出 JPEG。
   MEDIA_PURPOSE_TWEET_IMAGE = 2;
+  // 貼文影片：最長 140 秒；轉成 H.264／AAC 的 MP4（長邊超過 1280 時縮小、最高 60 fps），並產生封面 JPEG。
+  MEDIA_PURPOSE_TWEET_VIDEO = 3;
+  // GIF 動畫：最長 60 秒；轉成無聲、循環播放用的 H.264 MP4（長邊超過 1280 時縮小），並產生封面 JPEG。
+  MEDIA_PURPOSE_TWEET_GIF = 4;
 }
 
 enum MediaState {
@@ -46,6 +52,10 @@ enum MediaState {
   MEDIA_STATE_PENDING = 1;
   // 已處理完成，url 可用。
   MEDIA_STATE_READY = 2;
+  // 影片或 GIF 轉檔中。
+  MEDIA_STATE_PROCESSING = 3;
+  // 處理失敗（failure 說明原因），請重新上傳。
+  MEDIA_STATE_FAILED = 4;
 }
 
 message Media {
@@ -58,6 +68,12 @@ message Media {
   int32 width = 6;
   int32 height = 7;
   google.protobuf.Timestamp create_time = 8;
+  // 影片與 GIF 的長度（毫秒）；圖片為 0。
+  int32 duration_ms = 9;
+  // 影片與 GIF 的封面（JPEG）公開網址；state 為 READY 時才有值。
+  string poster_url = 10;
+  // state 為 FAILED 時的原因。
+  string failure = 11;
 }
 
 message CreateUploadRequest {

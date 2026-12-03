@@ -58,11 +58,14 @@ type Tweet struct {
 }
 
 type TweetMedia struct {
-	MediaID  int64
-	TweetID  int64
-	Position int16
-	Url      string
-	Width    int32
-	Height   int32
-	AltText  string
+	MediaID    int64
+	TweetID    int64
+	Position   int16
+	Url        string
+	Width      int32
+	Height     int32
+	AltText    string
+	Kind       int16
+	PosterUrl  string
+	DurationMs int32
 }

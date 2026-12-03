@@ -16,13 +16,16 @@ type DeletedUser struct {
 }
 
 type Media struct {
-	ID        int64
-	OwnerID   int64
-	Purpose   int16
-	State     int16
-	Width     int32
-	Height    int32
-	CreatedAt time.Time
-	ReadyAt   pgtype.Timestamptz
-	TweetID   pgtype.Int8
+	ID           int64
+	OwnerID      int64
+	Purpose      int16
+	State        int16
+	Width        int32
+	Height       int32
+	CreatedAt    time.Time
+	ReadyAt      pgtype.Timestamptz
+	TweetID      pgtype.Int8
+	DurationMs   int32
+	Failure      string
+	ProcessingAt pgtype.Timestamptz
 }

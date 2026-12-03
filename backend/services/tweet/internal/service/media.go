@@ -15,8 +15,13 @@ import (
 )
 
 const (
-	// MaxMedia 是一則貼文最多附加的圖片數。
+	// MaxMedia 是一則貼文最多附加的圖片數；影片與 GIF 一則只能一個，且不能和其他媒體一起。
 	MaxMedia = 4
+
+	// 對應 tweet.v1.MediaType，存在 tweet_media.kind。
+	KindImage int16 = 1
+	KindVideo int16 = 2
+	KindGIF   int16 = 3
 	// MaxAltTextLen 是替代文字的長度上限（code point）。
 	MaxAltTextLen = 1000
 	// MaxMediaAge：只接受這段時間內上傳的圖片。media 服務會清除 24 小時內沒有用在貼文上的圖片，
@@ -27,7 +32,7 @@ const (
 var (
 	// ErrMediaNotFound：媒體不存在或不是自己的。
 	ErrMediaNotFound = errors.New("media not found")
-	// ErrMediaNotUsable：不是已完成的貼文圖片、已用在別的貼文，或上傳太久。
+	// ErrMediaNotUsable：不是已完成的貼文媒體、已用在別的貼文，或上傳太久。
 	ErrMediaNotUsable = errors.New("media cannot be attached")
 )
 
@@ -71,7 +76,15 @@ func validateMediaInputs(in []MediaInput) error {
 	return nil
 }
 
-// resolveMedia 向 media 服務確認每張圖片都是作者本人、已完成、近期上傳的貼文圖片，依輸入順序回傳要寫入的列。
+// kinds 是可附加在貼文上的媒體用途。
+var kinds = map[mediav1.MediaPurpose]int16{
+	mediav1.MediaPurpose_MEDIA_PURPOSE_TWEET_IMAGE: KindImage,
+	mediav1.MediaPurpose_MEDIA_PURPOSE_TWEET_VIDEO: KindVideo,
+	mediav1.MediaPurpose_MEDIA_PURPOSE_TWEET_GIF:   KindGIF,
+}
+
+// resolveMedia 向 media 服務確認每個媒體都是作者本人、已完成、近期上傳的貼文媒體，依輸入順序回傳要寫入的列。
+// 影片與 GIF 一則只能一個，且不能和其他媒體一起。
 func (s *Service) resolveMedia(ctx context.Context, authorID int64, in []MediaInput) ([]store.TweetMedia, error) {
 	if len(in) == 0 {
 		return nil, nil
@@ -97,8 +110,12 @@ func (s *Service) resolveMedia(ctx context.Context, authorID int64, in []MediaIn
 		if !ok || m.GetOwnerId() != authorID {
 			return nil, fmt.Errorf("%w: %d", ErrMediaNotFound, want.MediaID)
 		}
-		if m.GetPurpose() != mediav1.MediaPurpose_MEDIA_PURPOSE_TWEET_IMAGE || m.GetState() != mediav1.MediaState_MEDIA_STATE_READY || m.GetUrl() == "" {
-			return nil, fmt.Errorf("%w: %d is not a processed tweet image", ErrMediaNotUsable, want.MediaID)
+		kind, ok := kinds[m.GetPurpose()]
+		if !ok || m.GetState() != mediav1.MediaState_MEDIA_STATE_READY || m.GetUrl() == "" {
+			return nil, fmt.Errorf("%w: %d is not processed tweet media", ErrMediaNotUsable, want.MediaID)
+		}
+		if kind != KindImage && len(in) > 1 {
+			return nil, fmt.Errorf("%w: a video or GIF must be the only media of a tweet", ErrInvalidArgument)
 		}
 		if s.now().Sub(m.GetCreateTime().AsTime()) > MaxMediaAge {
 			return nil, fmt.Errorf("%w: %d was uploaded too long ago, upload it again", ErrMediaNotUsable, want.MediaID)
@@ -106,6 +123,7 @@ func (s *Service) resolveMedia(ctx context.Context, authorID int64, in []MediaIn
 		out[i] = store.TweetMedia{
 			MediaID: want.MediaID, Position: int16(i), Url: m.GetUrl(),
 			Width: m.GetWidth(), Height: m.GetHeight(), AltText: want.AltText,
+			Kind: kind, PosterUrl: m.GetPosterUrl(), DurationMs: m.GetDurationMs(),
 		}
 	}
 	return out, nil
@@ -118,6 +136,7 @@ func insertMedia(ctx context.Context, tx pgx.Tx, tweetID int64, media []store.Tw
 		err := q.InsertTweetMedia(ctx, store.InsertTweetMediaParams{
 			MediaID: m.MediaID, TweetID: tweetID, Position: m.Position,
 			Url: m.Url, Width: m.Width, Height: m.Height, AltText: m.AltText,
+			Kind: m.Kind, PosterUrl: m.PosterUrl, DurationMs: m.DurationMs,
 		})
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {

@@ -176,8 +176,8 @@ DELETE FROM blocks WHERE blocker_id = @user_id OR blocked_id = @user_id;
 
 -- 同一張圖片已用在別的貼文時違反主鍵（23505）。
 -- name: InsertTweetMedia :exec
-INSERT INTO tweet_media (media_id, tweet_id, position, url, width, height, alt_text)
-VALUES (@media_id, @tweet_id, @position, @url, @width, @height, @alt_text);
+INSERT INTO tweet_media (media_id, tweet_id, position, url, width, height, alt_text, kind, poster_url, duration_ms)
+VALUES (@media_id, @tweet_id, @position, @url, @width, @height, @alt_text, @kind, @poster_url, @duration_ms);
 
 -- name: MediaOfTweets :many
 SELECT * FROM tweet_media WHERE tweet_id = ANY(@tweet_ids::BIGINT[]) ORDER BY tweet_id, position;

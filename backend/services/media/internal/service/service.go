@@ -25,9 +25,13 @@ import (
 const (
 	PurposeAvatar     int16 = 1
 	PurposeTweetImage int16 = 2
+	PurposeTweetVideo int16 = 3
+	PurposeTweetGIF   int16 = 4
 
-	StatePending int16 = 1
-	StateReady   int16 = 2
+	StatePending    int16 = 1
+	StateReady      int16 = 2
+	StateProcessing int16 = 3
+	StateFailed     int16 = 4
 )
 
 const (
@@ -38,10 +42,11 @@ const (
 	MaxBatchSize = 100
 
 	// 物件 key 的前綴：uploads/ 是客戶端上傳的原檔（私有，1 天後由 lifecycle 刪除），
-	// avatars/、images/ 是處理後的公開檔（頭像、貼文圖片）。
+	// avatars/、images/、videos/ 是處理後的公開檔（頭像、貼文圖片、影片與 GIF 的 MP4 和封面）。
 	UploadPrefix = "uploads/"
 	AvatarPrefix = "avatars/"
 	ImagePrefix  = "images/"
+	VideoPrefix  = "videos/"
 
 	purgeBatchSize = 500
 	// 同時處理的圖片數；每張最多解碼 imaging.MaxPixels 像素，用來限制記憶體用量。
@@ -49,7 +54,7 @@ const (
 )
 
 // PublicPrefixes 是可公開讀取的物件前綴。
-var PublicPrefixes = []string{AvatarPrefix, ImagePrefix}
+var PublicPrefixes = []string{AvatarPrefix, ImagePrefix, VideoPrefix}
 
 var (
 	ErrNotFound        = errors.New("media not found")
@@ -62,6 +67,8 @@ type Config struct {
 	// 公開檔的網址前綴（CDN 或 bucket 的公開位址），例如 http://localhost:9000/media。
 	PublicBaseURL  string        `env:"MEDIA_PUBLIC_BASE_URL,required"`
 	MaxUploadBytes int64         `env:"MEDIA_MAX_UPLOAD_BYTES" envDefault:"5242880"`
+	MaxVideoBytes  int64         `env:"MEDIA_MAX_VIDEO_BYTES" envDefault:"104857600"`
+	MaxGIFBytes    int64         `env:"MEDIA_MAX_GIF_BYTES" envDefault:"15728640"`
 	UploadTTL      time.Duration `env:"MEDIA_UPLOAD_TTL" envDefault:"15m"`
 }
 
@@ -72,14 +79,29 @@ type Service struct {
 	cfg   Config
 	sem   chan struct{}
 	now   func() time.Time
+	video videoWorker
 }
 
 func New(pool *pgxpool.Pool, ids *idgen.Generator, st *storage.Storage, cfg Config) *Service {
 	cfg.PublicBaseURL = strings.TrimRight(cfg.PublicBaseURL, "/")
-	return &Service{
+	s := &Service{
 		pool: pool, ids: ids, store: st, cfg: cfg,
 		sem: make(chan struct{}, maxConcurrentProcessing),
 		now: time.Now,
+	}
+	s.video.init()
+	return s
+}
+
+// maxBytes 是各用途的上傳大小上限。
+func (s *Service) maxBytes(purpose int16) int64 {
+	switch purpose {
+	case PurposeTweetVideo:
+		return s.cfg.MaxVideoBytes
+	case PurposeTweetGIF:
+		return s.cfg.MaxGIFBytes
+	default:
+		return s.cfg.MaxUploadBytes
 	}
 }
 
@@ -94,7 +116,13 @@ type Upload struct {
 
 // CreateUpload 建立一筆 PENDING 的媒體，並簽出客戶端直傳用的表單。
 func (s *Service) CreateUpload(ctx context.Context, ownerID int64, purpose int16) (Upload, error) {
-	if purpose != PurposeAvatar && purpose != PurposeTweetImage {
+	switch purpose {
+	case PurposeAvatar, PurposeTweetImage:
+	case PurposeTweetVideo, PurposeTweetGIF:
+		if !s.video.enabled {
+			return Upload{}, fmt.Errorf("%w: video is not supported on this server", ErrInvalidArgument)
+		}
+	default:
 		return Upload{}, fmt.Errorf("%w: unsupported purpose", ErrInvalidArgument)
 	}
 	id, err := s.ids.Next()
@@ -113,14 +141,16 @@ func (s *Service) CreateUpload(ctx context.Context, ownerID int64, purpose int16
 		return Upload{}, err
 	}
 	expires := now.Add(s.cfg.UploadTTL)
-	up, err := s.store.PresignPost(ctx, uploadKey(id), s.cfg.MaxUploadBytes, expires)
+	limit := s.maxBytes(purpose)
+	up, err := s.store.PresignPost(ctx, uploadKey(id), limit, expires)
 	if err != nil {
 		return Upload{}, err
 	}
-	return Upload{Media: m, URL: up.URL, Fields: up.Fields, MaxBytes: s.cfg.MaxUploadBytes, Expires: expires}, nil
+	return Upload{Media: m, URL: up.URL, Fields: up.Fields, MaxBytes: limit, Expires: expires}, nil
 }
 
 // CompleteUpload 處理已上傳的原檔並把媒體標成 READY。已經 READY 時直接回傳（冪等）。
+// 影片與 GIF 改為在背景轉檔，回傳 PROCESSING（見 completeVideo）。
 func (s *Service) CompleteUpload(ctx context.Context, ownerID, id int64) (store.Media, error) {
 	m, err := s.Get(ctx, id)
 	if err != nil {
@@ -128,6 +158,9 @@ func (s *Service) CompleteUpload(ctx context.Context, ownerID, id int64) (store.
 	}
 	if m.OwnerID != ownerID {
 		return store.Media{}, ErrNotFound
+	}
+	if isVideo(m.Purpose) {
+		return s.completeVideo(ctx, m)
 	}
 	if m.State == StateReady {
 		return m, nil
@@ -253,6 +286,14 @@ func (s *Service) URL(m store.Media) string {
 	return s.cfg.PublicBaseURL + "/" + publicKey(m.ID, m.Purpose)
 }
 
+// PosterURL 回傳 READY 的影片與 GIF 的封面網址；其他情況回傳空字串。
+func (s *Service) PosterURL(m store.Media) string {
+	if m.State != StateReady || !isVideo(m.Purpose) {
+		return ""
+	}
+	return s.cfg.PublicBaseURL + "/" + posterKey(m.ID)
+}
+
 // AttachToTweet 記錄貼文圖片已用在 tweetID（TweetCreated 事件），之後不會被當成未使用而清除。可重複執行。
 func (s *Service) AttachToTweet(ctx context.Context, ownerID, tweetID int64, mediaIDs []int64) error {
 	if len(mediaIDs) == 0 {
@@ -280,10 +321,10 @@ func (s *Service) DeleteTweetMedia(ctx context.Context, ownerID, tweetID int64) 
 		return 0, err
 	}
 	ids := make([]int64, len(rows))
-	keys := make([]string, len(rows))
+	var keys []string
 	for i, r := range rows {
 		ids[i] = r.ID
-		keys[i] = publicKey(r.ID, r.Purpose)
+		keys = append(keys, publicKeys(r.ID, r.Purpose)...)
 	}
 	if err := s.store.Remove(ctx, keys...); err != nil {
 		return 0, err
@@ -313,7 +354,8 @@ func (s *Service) PurgeUser(ctx context.Context, ownerID int64) (int, error) {
 		for i, r := range rows {
 			ids[i] = r.ID
 			// PENDING 的也可能已寫出公開檔（處理到一半），兩個都刪。
-			keys = append(keys, uploadKey(r.ID), publicKey(r.ID, r.Purpose))
+			keys = append(keys, uploadKey(r.ID))
+			keys = append(keys, publicKeys(r.ID, r.Purpose)...)
 		}
 		if err := s.store.Remove(ctx, keys...); err != nil {
 			return total, err
@@ -339,7 +381,8 @@ func (s *Service) SweepExpired(ctx context.Context, maxAge time.Duration) (int, 
 	}
 	keys := make([]string, 0, 2*len(deleted))
 	for _, d := range deleted {
-		keys = append(keys, uploadKey(d.ID), publicKey(d.ID, d.Purpose))
+		keys = append(keys, uploadKey(d.ID))
+		keys = append(keys, publicKeys(d.ID, d.Purpose)...)
 	}
 	// 原檔也會由 bucket 的 lifecycle 刪除；公開檔刪除失敗只會留下沒有被引用的檔案。
 	s.removeBestEffort(ctx, keys...)
@@ -358,10 +401,27 @@ func timestamptz(t time.Time) pgtype.Timestamptz {
 
 func uploadKey(id int64) string { return UploadPrefix + strconv.FormatInt(id, 10) }
 
+// publicKey 是處理後的主要檔案：頭像、貼文圖片為 JPEG，影片與 GIF 為 MP4。
 func publicKey(id int64, purpose int16) string {
-	prefix := ImagePrefix
-	if purpose == PurposeAvatar {
-		prefix = AvatarPrefix
+	switch purpose {
+	case PurposeAvatar:
+		return AvatarPrefix + strconv.FormatInt(id, 10) + ".jpg"
+	case PurposeTweetVideo, PurposeTweetGIF:
+		return VideoPrefix + strconv.FormatInt(id, 10) + ".mp4"
+	default:
+		return ImagePrefix + strconv.FormatInt(id, 10) + ".jpg"
 	}
-	return prefix + strconv.FormatInt(id, 10) + ".jpg"
 }
+
+// posterKey 是影片與 GIF 的封面。
+func posterKey(id int64) string { return VideoPrefix + strconv.FormatInt(id, 10) + ".jpg" }
+
+// publicKeys 是媒體所有處理後的公開檔（刪除時用）。
+func publicKeys(id int64, purpose int16) []string {
+	if isVideo(purpose) {
+		return []string{publicKey(id, purpose), posterKey(id)}
+	}
+	return []string{publicKey(id, purpose)}
+}
+
+func isVideo(purpose int16) bool { return purpose == PurposeTweetVideo || purpose == PurposeTweetGIF }

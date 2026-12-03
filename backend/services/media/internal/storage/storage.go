@@ -119,6 +119,32 @@ func (s *Storage) Put(ctx context.Context, key string, data []byte, contentType,
 	return nil
 }
 
+// Size 回傳物件大小；不存在回傳 ErrNotFound。
+func (s *Storage) Size(ctx context.Context, key string) (int64, error) {
+	info, err := s.c.StatObject(ctx, s.bucket, key, minio.StatObjectOptions{})
+	if err != nil {
+		return 0, s.mapErr(err)
+	}
+	return info.Size, nil
+}
+
+// Download 把物件寫到本機檔案 path（大檔不經過記憶體）；不存在回傳 ErrNotFound。
+func (s *Storage) Download(ctx context.Context, key, path string) error {
+	if err := s.c.FGetObject(ctx, s.bucket, key, path, minio.GetObjectOptions{}); err != nil {
+		return s.mapErr(err)
+	}
+	return nil
+}
+
+// PutFile 上傳本機檔案。
+func (s *Storage) PutFile(ctx context.Context, key, path, contentType, cacheControl string) error {
+	_, err := s.c.FPutObject(ctx, s.bucket, key, path, minio.PutObjectOptions{ContentType: contentType, CacheControl: cacheControl})
+	if err != nil {
+		return fmt.Errorf("put %s: %w", key, err)
+	}
+	return nil
+}
+
 // Remove 刪除物件；不存在的視為成功。
 func (s *Storage) Remove(ctx context.Context, keys ...string) error {
 	for _, k := range keys {

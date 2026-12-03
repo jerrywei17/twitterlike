@@ -14,7 +14,7 @@ import (
 
 const attachToTweet = `-- name: AttachToTweet :execrows
 UPDATE media SET tweet_id = $1
-WHERE id = ANY($2::BIGINT[]) AND owner_id = $3 AND purpose = 2 AND state = 2 AND tweet_id IS NULL
+WHERE id = ANY($2::BIGINT[]) AND owner_id = $3 AND purpose IN (2, 3, 4) AND state = 2 AND tweet_id IS NULL
 `
 
 type AttachToTweetParams struct {
@@ -23,7 +23,7 @@ type AttachToTweetParams struct {
 	OwnerID int64
 }
 
-// 只附加自己已完成、尚未使用的貼文圖片；重複處理同一事件時不會更新任何列。
+// 只附加自己已完成、尚未使用的貼文媒體（圖片、影片、GIF）；重複處理同一事件時不會更新任何列。
 func (q *Queries) AttachToTweet(ctx context.Context, arg AttachToTweetParams) (int64, error) {
 	result, err := q.db.Exec(ctx, attachToTweet, arg.TweetID, arg.Ids, arg.OwnerID)
 	if err != nil {
@@ -33,7 +33,7 @@ func (q *Queries) AttachToTweet(ctx context.Context, arg AttachToTweetParams) (i
 }
 
 const batchGetMedia = `-- name: BatchGetMedia :many
-SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id FROM media WHERE id = ANY($1::BIGINT[])
+SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at FROM media WHERE id = ANY($1::BIGINT[])
 `
 
 func (q *Queries) BatchGetMedia(ctx context.Context, ids []int64) ([]Media, error) {
@@ -55,6 +55,9 @@ func (q *Queries) BatchGetMedia(ctx context.Context, ids []int64) ([]Media, erro
 			&i.CreatedAt,
 			&i.ReadyAt,
 			&i.TweetID,
+			&i.DurationMs,
+			&i.Failure,
+			&i.ProcessingAt,
 		); err != nil {
 			return nil, err
 		}
@@ -90,7 +93,7 @@ func (q *Queries) CreateMedia(ctx context.Context, arg CreateMediaParams) error 
 
 const deleteExpired = `-- name: DeleteExpired :many
 DELETE FROM media
-WHERE id = ANY($1::BIGINT[]) AND (state = 1 OR (purpose = 2 AND tweet_id IS NULL))
+WHERE id = ANY($1::BIGINT[]) AND (state <> 2 OR (purpose IN (2, 3, 4) AND tweet_id IS NULL))
 RETURNING id, purpose
 `
 
@@ -130,7 +133,7 @@ func (q *Queries) DeleteMedia(ctx context.Context, ids []int64) error {
 }
 
 const getMedia = `-- name: GetMedia :one
-SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id FROM media WHERE id = $1
+SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at FROM media WHERE id = $1
 `
 
 func (q *Queries) GetMedia(ctx context.Context, id int64) (Media, error) {
@@ -146,13 +149,16 @@ func (q *Queries) GetMedia(ctx context.Context, id int64) (Media, error) {
 		&i.CreatedAt,
 		&i.ReadyAt,
 		&i.TweetID,
+		&i.DurationMs,
+		&i.Failure,
+		&i.ProcessingAt,
 	)
 	return i, err
 }
 
 const listExpired = `-- name: ListExpired :many
 SELECT id FROM media
-WHERE created_at < $1 AND (state = 1 OR (purpose = 2 AND tweet_id IS NULL))
+WHERE created_at < $1 AND (state <> 2 OR (purpose IN (2, 3, 4) AND tweet_id IS NULL))
 ORDER BY created_at
 LIMIT $2
 `
@@ -162,7 +168,7 @@ type ListExpiredParams struct {
 	MaxRows int32
 }
 
-// 逾期未完成的上傳，以及沒有用在貼文上的貼文圖片。
+// 逾期未完成（含轉檔中、失敗）的上傳，以及沒有用在貼文上的貼文媒體。
 func (q *Queries) ListExpired(ctx context.Context, arg ListExpiredParams) ([]int64, error) {
 	rows, err := q.db.Query(ctx, listExpired, arg.Before, arg.MaxRows)
 	if err != nil {
@@ -251,11 +257,65 @@ func (q *Queries) ListMediaOfTweet(ctx context.Context, arg ListMediaOfTweetPara
 	return items, nil
 }
 
+const markFailed = `-- name: MarkFailed :execrows
+UPDATE media
+SET state = 4, failure = $1
+WHERE id = $2 AND state = 3 AND processing_at = $3
+`
+
+type MarkFailedParams struct {
+	Failure      string
+	ID           int64
+	ProcessingAt pgtype.Timestamptz
+}
+
+func (q *Queries) MarkFailed(ctx context.Context, arg MarkFailedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markFailed, arg.Failure, arg.ID, arg.ProcessingAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const markProcessing = `-- name: MarkProcessing :one
+UPDATE media
+SET state = 3, processing_at = $1
+WHERE id = $2 AND (state = 1 OR (state = 3 AND processing_at < $3))
+RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at
+`
+
+type MarkProcessingParams struct {
+	Now         pgtype.Timestamptz
+	ID          int64
+	StaleBefore pgtype.Timestamptz
+}
+
+// 開始背景轉檔：PENDING，或轉檔中但已逾時（服務重啟而中斷）的才更新；並行的呼叫只有一個會成功。
+func (q *Queries) MarkProcessing(ctx context.Context, arg MarkProcessingParams) (Media, error) {
+	row := q.db.QueryRow(ctx, markProcessing, arg.Now, arg.ID, arg.StaleBefore)
+	var i Media
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerID,
+		&i.Purpose,
+		&i.State,
+		&i.Width,
+		&i.Height,
+		&i.CreatedAt,
+		&i.ReadyAt,
+		&i.TweetID,
+		&i.DurationMs,
+		&i.Failure,
+		&i.ProcessingAt,
+	)
+	return i, err
+}
+
 const markReady = `-- name: MarkReady :one
 UPDATE media
 SET state = 2, width = $1, height = $2, ready_at = $3
 WHERE id = $4 AND state = 1
-RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id
+RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at
 `
 
 type MarkReadyParams struct {
@@ -284,6 +344,53 @@ func (q *Queries) MarkReady(ctx context.Context, arg MarkReadyParams) (Media, er
 		&i.CreatedAt,
 		&i.ReadyAt,
 		&i.TweetID,
+		&i.DurationMs,
+		&i.Failure,
+		&i.ProcessingAt,
+	)
+	return i, err
+}
+
+const markVideoReady = `-- name: MarkVideoReady :one
+UPDATE media
+SET state = 2, width = $1, height = $2, duration_ms = $3, ready_at = $4
+WHERE id = $5 AND state = 3 AND processing_at = $6
+RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at
+`
+
+type MarkVideoReadyParams struct {
+	Width        int32
+	Height       int32
+	DurationMs   int32
+	ReadyAt      pgtype.Timestamptz
+	ID           int64
+	ProcessingAt pgtype.Timestamptz
+}
+
+// 只有本次轉檔（processing_at 相符）仍在進行時才更新：逾時後被重新開始的舊轉檔不會覆寫結果。
+func (q *Queries) MarkVideoReady(ctx context.Context, arg MarkVideoReadyParams) (Media, error) {
+	row := q.db.QueryRow(ctx, markVideoReady,
+		arg.Width,
+		arg.Height,
+		arg.DurationMs,
+		arg.ReadyAt,
+		arg.ID,
+		arg.ProcessingAt,
+	)
+	var i Media
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerID,
+		&i.Purpose,
+		&i.State,
+		&i.Width,
+		&i.Height,
+		&i.CreatedAt,
+		&i.ReadyAt,
+		&i.TweetID,
+		&i.DurationMs,
+		&i.Failure,
+		&i.ProcessingAt,
 	)
 	return i, err
 }

@@ -23,7 +23,7 @@ message TweetCreated {
   int64 retweet_of_user_id = 9;
   // 貼文中 @提及的使用者（不重複，最多 10 個）。
   repeated int64 mentioned_user_ids = 10;
-  // 附加的圖片（media 服務的 media_id），依順序。
+  // 附加的媒體（media 服務的 media_id：圖片、影片或 GIF），依順序。
   repeated int64 media_ids = 11;
   // 引用的貼文與其作者；0 表示不是引用。
   int64 quoted_tweet_id = 12;

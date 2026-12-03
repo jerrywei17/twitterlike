@@ -13,6 +13,7 @@ import (
 
 	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
 	mediav1 "github.com/twitterlike/backend/gen/twitterlike/media/v1"
+	"github.com/twitterlike/backend/services/tweet/internal/store"
 )
 
 type fakeMedia struct {
@@ -158,5 +159,50 @@ func TestCreateWithMediaRejected(t *testing.T) {
 	media.err = errors.New("boom")
 	if _, err := svc.Create(ctx, 1, "x", 0, []MediaInput{{MediaID: 10}}); !errors.Is(err, ErrUpstream) {
 		t.Errorf("upstream down: err = %v, want ErrUpstream", err)
+	}
+}
+
+func TestCreateWithVideo(t *testing.T) {
+	svc, ctx := newSvc(t)
+	media := &fakeMedia{byID: map[int64]*mediav1.Media{}}
+	svc.WithMedia(media)
+	media.add(1, 1)
+	video := func(purpose mediav1.MediaPurpose) func(*mediav1.Media) {
+		return func(m *mediav1.Media) {
+			m.Purpose, m.Url, m.PosterUrl, m.DurationMs = purpose, "https://cdn.example/videos/x.mp4", "https://cdn.example/videos/x.jpg", 2500
+		}
+	}
+	media.add(2, 1, video(mediav1.MediaPurpose_MEDIA_PURPOSE_TWEET_VIDEO))
+	media.add(3, 1, video(mediav1.MediaPurpose_MEDIA_PURPOSE_TWEET_GIF))
+	media.add(4, 1, video(mediav1.MediaPurpose_MEDIA_PURPOSE_TWEET_VIDEO), func(m *mediav1.Media) {
+		m.State, m.Url = mediav1.MediaState_MEDIA_STATE_PROCESSING, ""
+	})
+	media.add(5, 1, func(m *mediav1.Media) { m.Purpose = mediav1.MediaPurpose_MEDIA_PURPOSE_AVATAR })
+
+	v, err := svc.Create(ctx, 1, "影片", 0, []MediaInput{{MediaID: 2, AltText: "說明"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := store.TweetMedia{MediaID: 2, TweetID: v.ID, Url: "https://cdn.example/videos/x.mp4", Width: 800, Height: 600,
+		AltText: "說明", Kind: KindVideo, PosterUrl: "https://cdn.example/videos/x.jpg", DurationMs: 2500}
+	if got, err := svc.Get(ctx, 0, v.ID); err != nil || len(got.Media) != 1 || got.Media[0] != want {
+		t.Fatalf("video media = %+v, %v", got.Media, err)
+	}
+	if g, err := svc.Create(ctx, 1, "GIF", 0, []MediaInput{{MediaID: 3}}); err != nil || g.Media[0].Kind != KindGIF {
+		t.Fatalf("gif = %+v, %v", g.Media, err)
+	}
+
+	for _, tc := range []struct {
+		name string
+		in   []MediaInput
+		want error
+	}{
+		{"video with image", []MediaInput{{MediaID: 1}, {MediaID: 2}}, ErrInvalidArgument},
+		{"processing video", []MediaInput{{MediaID: 4}}, ErrMediaNotUsable},
+		{"avatar", []MediaInput{{MediaID: 5}}, ErrMediaNotUsable},
+	} {
+		if _, err := svc.Create(ctx, 1, "x", 0, tc.in); !errors.Is(err, tc.want) {
+			t.Errorf("%s: err = %v, want %v", tc.name, err, tc.want)
+		}
 	}
 }

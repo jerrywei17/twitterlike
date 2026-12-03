@@ -44,7 +44,10 @@ func setup(t *testing.T) (*Service, context.Context, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc := New(pool, ids, st, Config{PublicBaseURL: endpoint + "/media/", MaxUploadBytes: maxUpload, UploadTTL: time.Minute})
+	svc := New(pool, ids, st, Config{
+		PublicBaseURL: endpoint + "/media/", MaxUploadBytes: maxUpload, MaxVideoBytes: 4 << 20, MaxGIFBytes: 1 << 20, UploadTTL: time.Minute,
+	})
+	t.Cleanup(svc.Close)
 	return svc, ctx, endpoint
 }
 

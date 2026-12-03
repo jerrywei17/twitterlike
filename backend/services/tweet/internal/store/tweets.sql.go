@@ -530,18 +530,21 @@ func (q *Queries) InsertRetweet(ctx context.Context, arg InsertRetweetParams) (i
 }
 
 const insertTweetMedia = `-- name: InsertTweetMedia :exec
-INSERT INTO tweet_media (media_id, tweet_id, position, url, width, height, alt_text)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO tweet_media (media_id, tweet_id, position, url, width, height, alt_text, kind, poster_url, duration_ms)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 `
 
 type InsertTweetMediaParams struct {
-	MediaID  int64
-	TweetID  int64
-	Position int16
-	Url      string
-	Width    int32
-	Height   int32
-	AltText  string
+	MediaID    int64
+	TweetID    int64
+	Position   int16
+	Url        string
+	Width      int32
+	Height     int32
+	AltText    string
+	Kind       int16
+	PosterUrl  string
+	DurationMs int32
 }
 
 // 同一張圖片已用在別的貼文時違反主鍵（23505）。
@@ -554,6 +557,9 @@ func (q *Queries) InsertTweetMedia(ctx context.Context, arg InsertTweetMediaPara
 		arg.Width,
 		arg.Height,
 		arg.AltText,
+		arg.Kind,
+		arg.PosterUrl,
+		arg.DurationMs,
 	)
 	return err
 }
@@ -926,7 +932,7 @@ func (q *Queries) ListUserTweets(ctx context.Context, arg ListUserTweetsParams) 
 }
 
 const mediaOfTweets = `-- name: MediaOfTweets :many
-SELECT media_id, tweet_id, position, url, width, height, alt_text FROM tweet_media WHERE tweet_id = ANY($1::BIGINT[]) ORDER BY tweet_id, position
+SELECT media_id, tweet_id, position, url, width, height, alt_text, kind, poster_url, duration_ms FROM tweet_media WHERE tweet_id = ANY($1::BIGINT[]) ORDER BY tweet_id, position
 `
 
 func (q *Queries) MediaOfTweets(ctx context.Context, tweetIds []int64) ([]TweetMedia, error) {
@@ -946,6 +952,9 @@ func (q *Queries) MediaOfTweets(ctx context.Context, tweetIds []int64) ([]TweetM
 			&i.Width,
 			&i.Height,
 			&i.AltText,
+			&i.Kind,
+			&i.PosterUrl,
+			&i.DurationMs,
 		); err != nil {
 			return nil, err
 		}

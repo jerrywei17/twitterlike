@@ -22,6 +22,61 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type MediaType int32
+
+const (
+	// 舊資料：視為 IMAGE。
+	MediaType_MEDIA_TYPE_UNSPECIFIED MediaType = 0
+	MediaType_MEDIA_TYPE_IMAGE       MediaType = 1
+	// 有聲影片：客戶端顯示播放控制。
+	MediaType_MEDIA_TYPE_VIDEO MediaType = 2
+	// GIF 動畫（無聲 MP4）：客戶端自動、循環、靜音播放（使用者偏好減少動態時不自動播放）。
+	MediaType_MEDIA_TYPE_GIF MediaType = 3
+)
+
+// Enum value maps for MediaType.
+var (
+	MediaType_name = map[int32]string{
+		0: "MEDIA_TYPE_UNSPECIFIED",
+		1: "MEDIA_TYPE_IMAGE",
+		2: "MEDIA_TYPE_VIDEO",
+		3: "MEDIA_TYPE_GIF",
+	}
+	MediaType_value = map[string]int32{
+		"MEDIA_TYPE_UNSPECIFIED": 0,
+		"MEDIA_TYPE_IMAGE":       1,
+		"MEDIA_TYPE_VIDEO":       2,
+		"MEDIA_TYPE_GIF":         3,
+	}
+)
+
+func (x MediaType) Enum() *MediaType {
+	p := new(MediaType)
+	*p = x
+	return p
+}
+
+func (x MediaType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (MediaType) Descriptor() protoreflect.EnumDescriptor {
+	return file_twitterlike_tweet_v1_tweet_proto_enumTypes[0].Descriptor()
+}
+
+func (MediaType) Type() protoreflect.EnumType {
+	return &file_twitterlike_tweet_v1_tweet_proto_enumTypes[0]
+}
+
+func (x MediaType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use MediaType.Descriptor instead.
+func (MediaType) EnumDescriptor() ([]byte, []int) {
+	return file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP(), []int{0}
+}
+
 type Tweet struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Snowflake ID。JSON 中以字串表示（int64），客戶端請當作不透明字串。
@@ -50,7 +105,7 @@ type Tweet struct {
 	Retweeted bool `protobuf:"varint,15,opt,name=retweeted,proto3" json:"retweeted,omitempty"`
 	// text 中連結到使用者的 @提及，依出現順序（最多 10 個不同的使用者；找不到的 handle 不列出）。
 	Mentions []*Mention `protobuf:"bytes,16,rep,name=mentions,proto3" json:"mentions,omitempty"`
-	// 附加的圖片，依發文時的順序（最多 4 張）。轉推列本身為空，請看 retweeted_tweet。
+	// 附加的媒體，依發文時的順序：最多 4 張圖片，或 1 支影片、或 1 個 GIF。轉推列本身為空，請看 retweeted_tweet。
 	Media []*MediaAttachment `protobuf:"bytes,17,rep,name=media,proto3" json:"media,omitempty"`
 	// text 中的 #標籤，依出現順序。
 	Hashtags []*Hashtag `protobuf:"bytes,18,rep,name=hashtags,proto3" json:"hashtags,omitempty"`
@@ -305,15 +360,21 @@ func (x *Hashtag) GetEnd() int32 {
 	return 0
 }
 
-// 貼文附加的圖片。
+// 貼文附加的媒體。
 type MediaAttachment struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	MediaId int64                  `protobuf:"varint,1,opt,name=media_id,json=mediaId,proto3" json:"media_id,omitempty"`
-	Url     string                 `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
-	Width   int32                  `protobuf:"varint,3,opt,name=width,proto3" json:"width,omitempty"`
-	Height  int32                  `protobuf:"varint,4,opt,name=height,proto3" json:"height,omitempty"`
+	// 圖片為 JPEG；影片與 GIF 為 MP4。
+	Url    string `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
+	Width  int32  `protobuf:"varint,3,opt,name=width,proto3" json:"width,omitempty"`
+	Height int32  `protobuf:"varint,4,opt,name=height,proto3" json:"height,omitempty"`
 	// 替代文字（給螢幕閱讀器）；可為空。
-	AltText       string `protobuf:"bytes,5,opt,name=alt_text,json=altText,proto3" json:"alt_text,omitempty"`
+	AltText string    `protobuf:"bytes,5,opt,name=alt_text,json=altText,proto3" json:"alt_text,omitempty"`
+	Type    MediaType `protobuf:"varint,6,opt,name=type,proto3,enum=twitterlike.tweet.v1.MediaType" json:"type,omitempty"`
+	// 影片與 GIF 的封面（JPEG）。
+	PosterUrl string `protobuf:"bytes,7,opt,name=poster_url,json=posterUrl,proto3" json:"poster_url,omitempty"`
+	// 影片與 GIF 的長度（毫秒）。
+	DurationMs    int32 `protobuf:"varint,8,opt,name=duration_ms,json=durationMs,proto3" json:"duration_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -383,10 +444,31 @@ func (x *MediaAttachment) GetAltText() string {
 	return ""
 }
 
-// 發文時要附加的圖片。
+func (x *MediaAttachment) GetType() MediaType {
+	if x != nil {
+		return x.Type
+	}
+	return MediaType_MEDIA_TYPE_UNSPECIFIED
+}
+
+func (x *MediaAttachment) GetPosterUrl() string {
+	if x != nil {
+		return x.PosterUrl
+	}
+	return ""
+}
+
+func (x *MediaAttachment) GetDurationMs() int32 {
+	if x != nil {
+		return x.DurationMs
+	}
+	return 0
+}
+
+// 發文時要附加的媒體。
 type MediaInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// MediaService.CreateUpload（purpose = TWEET_IMAGE）並 CompleteUpload 完成的媒體。
+	// MediaService.CreateUpload（purpose 為 TWEET_IMAGE、TWEET_VIDEO 或 TWEET_GIF）並 CompleteUpload 完成（READY）的媒體。
 	MediaId int64 `protobuf:"varint,1,opt,name=media_id,json=mediaId,proto3" json:"media_id,omitempty"`
 	// 最多 1000 個字元。
 	AltText       string `protobuf:"bytes,2,opt,name=alt_text,json=altText,proto3" json:"alt_text,omitempty"`
@@ -506,8 +588,8 @@ type CreateTweetRequest struct {
 	Text string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
 	// 要回覆的貼文；0 表示一般發文。對象不存在：NOT_FOUND。
 	InReplyToTweetId int64 `protobuf:"varint,2,opt,name=in_reply_to_tweet_id,json=inReplyToTweetId,proto3" json:"in_reply_to_tweet_id,omitempty"`
-	// 附加的圖片，最多 4 張、不可重複。媒體不存在或不是自己的：NOT_FOUND；
-	// 不是已完成的貼文圖片、已用在別的貼文、或上傳超過 6 小時：FAILED_PRECONDITION。
+	// 附加的媒體，不可重複：最多 4 張圖片，或 1 支影片、或 1 個 GIF（影片、GIF 不能和其他媒體一起），否則 INVALID_ARGUMENT。
+	// 媒體不存在或不是自己的：NOT_FOUND；尚未處理完成、已用在別的貼文、或上傳超過 6 小時：FAILED_PRECONDITION。
 	Media []*MediaInput `protobuf:"bytes,3,rep,name=media,proto3" json:"media,omitempty"`
 	// 要引用的貼文；0 表示不是引用。對象是轉推時改為原文。不存在：NOT_FOUND；與作者之間有封鎖關係：PERMISSION_DENIED。
 	// 引用時 text 仍不可為空白（除非附加圖片）。
@@ -2349,13 +2431,18 @@ const file_twitterlike_tweet_v1_tweet_proto_rawDesc = "" +
 	"\aHashtag\x12\x10\n" +
 	"\x03tag\x18\x01 \x01(\tR\x03tag\x12\x14\n" +
 	"\x05start\x18\x02 \x01(\x05R\x05start\x12\x10\n" +
-	"\x03end\x18\x03 \x01(\x05R\x03end\"\x87\x01\n" +
+	"\x03end\x18\x03 \x01(\x05R\x03end\"\xfc\x01\n" +
 	"\x0fMediaAttachment\x12\x19\n" +
 	"\bmedia_id\x18\x01 \x01(\x03R\amediaId\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x14\n" +
 	"\x05width\x18\x03 \x01(\x05R\x05width\x12\x16\n" +
 	"\x06height\x18\x04 \x01(\x05R\x06height\x12\x19\n" +
-	"\balt_text\x18\x05 \x01(\tR\aaltText\"B\n" +
+	"\balt_text\x18\x05 \x01(\tR\aaltText\x123\n" +
+	"\x04type\x18\x06 \x01(\x0e2\x1f.twitterlike.tweet.v1.MediaTypeR\x04type\x12\x1d\n" +
+	"\n" +
+	"poster_url\x18\a \x01(\tR\tposterUrl\x12\x1f\n" +
+	"\vduration_ms\x18\b \x01(\x05R\n" +
+	"durationMs\"B\n" +
 	"\n" +
 	"MediaInput\x12\x19\n" +
 	"\bmedia_id\x18\x01 \x01(\x03R\amediaId\x12\x19\n" +
@@ -2469,7 +2556,12 @@ const file_twitterlike_tweet_v1_tweet_proto_rawDesc = "" +
 	"page_token\x18\x03 \x01(\tR\tpageToken\"`\n" +
 	"\x1bListRetweetingUsersResponse\x12\x19\n" +
 	"\buser_ids\x18\x01 \x03(\x03R\auserIds\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\xda\x0e\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken*g\n" +
+	"\tMediaType\x12\x1a\n" +
+	"\x16MEDIA_TYPE_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10MEDIA_TYPE_IMAGE\x10\x01\x12\x14\n" +
+	"\x10MEDIA_TYPE_VIDEO\x10\x02\x12\x12\n" +
+	"\x0eMEDIA_TYPE_GIF\x10\x032\xda\x0e\n" +
 	"\fTweetService\x12b\n" +
 	"\vCreateTweet\x12(.twitterlike.tweet.v1.CreateTweetRequest\x1a).twitterlike.tweet.v1.CreateTweetResponse\x12^\n" +
 	"\bGetTweet\x12%.twitterlike.tweet.v1.GetTweetRequest\x1a&.twitterlike.tweet.v1.GetTweetResponse\"\x03\x90\x02\x01\x12p\n" +
@@ -2503,109 +2595,112 @@ func file_twitterlike_tweet_v1_tweet_proto_rawDescGZIP() []byte {
 	return file_twitterlike_tweet_v1_tweet_proto_rawDescData
 }
 
+var file_twitterlike_tweet_v1_tweet_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_twitterlike_tweet_v1_tweet_proto_msgTypes = make([]protoimpl.MessageInfo, 41)
 var file_twitterlike_tweet_v1_tweet_proto_goTypes = []any{
-	(*Tweet)(nil),                           // 0: twitterlike.tweet.v1.Tweet
-	(*Hashtag)(nil),                         // 1: twitterlike.tweet.v1.Hashtag
-	(*MediaAttachment)(nil),                 // 2: twitterlike.tweet.v1.MediaAttachment
-	(*MediaInput)(nil),                      // 3: twitterlike.tweet.v1.MediaInput
-	(*Mention)(nil),                         // 4: twitterlike.tweet.v1.Mention
-	(*CreateTweetRequest)(nil),              // 5: twitterlike.tweet.v1.CreateTweetRequest
-	(*CreateTweetResponse)(nil),             // 6: twitterlike.tweet.v1.CreateTweetResponse
-	(*GetTweetRequest)(nil),                 // 7: twitterlike.tweet.v1.GetTweetRequest
-	(*GetTweetResponse)(nil),                // 8: twitterlike.tweet.v1.GetTweetResponse
-	(*BatchGetTweetsRequest)(nil),           // 9: twitterlike.tweet.v1.BatchGetTweetsRequest
-	(*BatchGetTweetsResponse)(nil),          // 10: twitterlike.tweet.v1.BatchGetTweetsResponse
-	(*DeleteTweetRequest)(nil),              // 11: twitterlike.tweet.v1.DeleteTweetRequest
-	(*DeleteTweetResponse)(nil),             // 12: twitterlike.tweet.v1.DeleteTweetResponse
-	(*ListUserTweetsRequest)(nil),           // 13: twitterlike.tweet.v1.ListUserTweetsRequest
-	(*ListUserTweetsResponse)(nil),          // 14: twitterlike.tweet.v1.ListUserTweetsResponse
-	(*ListRepliesRequest)(nil),              // 15: twitterlike.tweet.v1.ListRepliesRequest
-	(*ListRepliesResponse)(nil),             // 16: twitterlike.tweet.v1.ListRepliesResponse
-	(*SearchTweetsRequest)(nil),             // 17: twitterlike.tweet.v1.SearchTweetsRequest
-	(*SearchTweetsResponse)(nil),            // 18: twitterlike.tweet.v1.SearchTweetsResponse
-	(*ListQuoteTweetsRequest)(nil),          // 19: twitterlike.tweet.v1.ListQuoteTweetsRequest
-	(*ListQuoteTweetsResponse)(nil),         // 20: twitterlike.tweet.v1.ListQuoteTweetsResponse
-	(*ListTrendingHashtagsRequest)(nil),     // 21: twitterlike.tweet.v1.ListTrendingHashtagsRequest
-	(*ListTrendingHashtagsResponse)(nil),    // 22: twitterlike.tweet.v1.ListTrendingHashtagsResponse
-	(*TrendingHashtag)(nil),                 // 23: twitterlike.tweet.v1.TrendingHashtag
-	(*BatchListRecentTweetIdsRequest)(nil),  // 24: twitterlike.tweet.v1.BatchListRecentTweetIdsRequest
-	(*BatchListRecentTweetIdsResponse)(nil), // 25: twitterlike.tweet.v1.BatchListRecentTweetIdsResponse
-	(*UserTweetIds)(nil),                    // 26: twitterlike.tweet.v1.UserTweetIds
-	(*LikeTweetRequest)(nil),                // 27: twitterlike.tweet.v1.LikeTweetRequest
-	(*LikeTweetResponse)(nil),               // 28: twitterlike.tweet.v1.LikeTweetResponse
-	(*UnlikeTweetRequest)(nil),              // 29: twitterlike.tweet.v1.UnlikeTweetRequest
-	(*UnlikeTweetResponse)(nil),             // 30: twitterlike.tweet.v1.UnlikeTweetResponse
-	(*RetweetRequest)(nil),                  // 31: twitterlike.tweet.v1.RetweetRequest
-	(*RetweetResponse)(nil),                 // 32: twitterlike.tweet.v1.RetweetResponse
-	(*UnretweetRequest)(nil),                // 33: twitterlike.tweet.v1.UnretweetRequest
-	(*UnretweetResponse)(nil),               // 34: twitterlike.tweet.v1.UnretweetResponse
-	(*ListLikedTweetsRequest)(nil),          // 35: twitterlike.tweet.v1.ListLikedTweetsRequest
-	(*ListLikedTweetsResponse)(nil),         // 36: twitterlike.tweet.v1.ListLikedTweetsResponse
-	(*ListLikingUsersRequest)(nil),          // 37: twitterlike.tweet.v1.ListLikingUsersRequest
-	(*ListLikingUsersResponse)(nil),         // 38: twitterlike.tweet.v1.ListLikingUsersResponse
-	(*ListRetweetingUsersRequest)(nil),      // 39: twitterlike.tweet.v1.ListRetweetingUsersRequest
-	(*ListRetweetingUsersResponse)(nil),     // 40: twitterlike.tweet.v1.ListRetweetingUsersResponse
-	(*timestamppb.Timestamp)(nil),           // 41: google.protobuf.Timestamp
+	(MediaType)(0),                          // 0: twitterlike.tweet.v1.MediaType
+	(*Tweet)(nil),                           // 1: twitterlike.tweet.v1.Tweet
+	(*Hashtag)(nil),                         // 2: twitterlike.tweet.v1.Hashtag
+	(*MediaAttachment)(nil),                 // 3: twitterlike.tweet.v1.MediaAttachment
+	(*MediaInput)(nil),                      // 4: twitterlike.tweet.v1.MediaInput
+	(*Mention)(nil),                         // 5: twitterlike.tweet.v1.Mention
+	(*CreateTweetRequest)(nil),              // 6: twitterlike.tweet.v1.CreateTweetRequest
+	(*CreateTweetResponse)(nil),             // 7: twitterlike.tweet.v1.CreateTweetResponse
+	(*GetTweetRequest)(nil),                 // 8: twitterlike.tweet.v1.GetTweetRequest
+	(*GetTweetResponse)(nil),                // 9: twitterlike.tweet.v1.GetTweetResponse
+	(*BatchGetTweetsRequest)(nil),           // 10: twitterlike.tweet.v1.BatchGetTweetsRequest
+	(*BatchGetTweetsResponse)(nil),          // 11: twitterlike.tweet.v1.BatchGetTweetsResponse
+	(*DeleteTweetRequest)(nil),              // 12: twitterlike.tweet.v1.DeleteTweetRequest
+	(*DeleteTweetResponse)(nil),             // 13: twitterlike.tweet.v1.DeleteTweetResponse
+	(*ListUserTweetsRequest)(nil),           // 14: twitterlike.tweet.v1.ListUserTweetsRequest
+	(*ListUserTweetsResponse)(nil),          // 15: twitterlike.tweet.v1.ListUserTweetsResponse
+	(*ListRepliesRequest)(nil),              // 16: twitterlike.tweet.v1.ListRepliesRequest
+	(*ListRepliesResponse)(nil),             // 17: twitterlike.tweet.v1.ListRepliesResponse
+	(*SearchTweetsRequest)(nil),             // 18: twitterlike.tweet.v1.SearchTweetsRequest
+	(*SearchTweetsResponse)(nil),            // 19: twitterlike.tweet.v1.SearchTweetsResponse
+	(*ListQuoteTweetsRequest)(nil),          // 20: twitterlike.tweet.v1.ListQuoteTweetsRequest
+	(*ListQuoteTweetsResponse)(nil),         // 21: twitterlike.tweet.v1.ListQuoteTweetsResponse
+	(*ListTrendingHashtagsRequest)(nil),     // 22: twitterlike.tweet.v1.ListTrendingHashtagsRequest
+	(*ListTrendingHashtagsResponse)(nil),    // 23: twitterlike.tweet.v1.ListTrendingHashtagsResponse
+	(*TrendingHashtag)(nil),                 // 24: twitterlike.tweet.v1.TrendingHashtag
+	(*BatchListRecentTweetIdsRequest)(nil),  // 25: twitterlike.tweet.v1.BatchListRecentTweetIdsRequest
+	(*BatchListRecentTweetIdsResponse)(nil), // 26: twitterlike.tweet.v1.BatchListRecentTweetIdsResponse
+	(*UserTweetIds)(nil),                    // 27: twitterlike.tweet.v1.UserTweetIds
+	(*LikeTweetRequest)(nil),                // 28: twitterlike.tweet.v1.LikeTweetRequest
+	(*LikeTweetResponse)(nil),               // 29: twitterlike.tweet.v1.LikeTweetResponse
+	(*UnlikeTweetRequest)(nil),              // 30: twitterlike.tweet.v1.UnlikeTweetRequest
+	(*UnlikeTweetResponse)(nil),             // 31: twitterlike.tweet.v1.UnlikeTweetResponse
+	(*RetweetRequest)(nil),                  // 32: twitterlike.tweet.v1.RetweetRequest
+	(*RetweetResponse)(nil),                 // 33: twitterlike.tweet.v1.RetweetResponse
+	(*UnretweetRequest)(nil),                // 34: twitterlike.tweet.v1.UnretweetRequest
+	(*UnretweetResponse)(nil),               // 35: twitterlike.tweet.v1.UnretweetResponse
+	(*ListLikedTweetsRequest)(nil),          // 36: twitterlike.tweet.v1.ListLikedTweetsRequest
+	(*ListLikedTweetsResponse)(nil),         // 37: twitterlike.tweet.v1.ListLikedTweetsResponse
+	(*ListLikingUsersRequest)(nil),          // 38: twitterlike.tweet.v1.ListLikingUsersRequest
+	(*ListLikingUsersResponse)(nil),         // 39: twitterlike.tweet.v1.ListLikingUsersResponse
+	(*ListRetweetingUsersRequest)(nil),      // 40: twitterlike.tweet.v1.ListRetweetingUsersRequest
+	(*ListRetweetingUsersResponse)(nil),     // 41: twitterlike.tweet.v1.ListRetweetingUsersResponse
+	(*timestamppb.Timestamp)(nil),           // 42: google.protobuf.Timestamp
 }
 var file_twitterlike_tweet_v1_tweet_proto_depIdxs = []int32{
-	41, // 0: twitterlike.tweet.v1.Tweet.create_time:type_name -> google.protobuf.Timestamp
-	0,  // 1: twitterlike.tweet.v1.Tweet.retweeted_tweet:type_name -> twitterlike.tweet.v1.Tweet
-	4,  // 2: twitterlike.tweet.v1.Tweet.mentions:type_name -> twitterlike.tweet.v1.Mention
-	2,  // 3: twitterlike.tweet.v1.Tweet.media:type_name -> twitterlike.tweet.v1.MediaAttachment
-	1,  // 4: twitterlike.tweet.v1.Tweet.hashtags:type_name -> twitterlike.tweet.v1.Hashtag
-	0,  // 5: twitterlike.tweet.v1.Tweet.quoted_tweet:type_name -> twitterlike.tweet.v1.Tweet
-	3,  // 6: twitterlike.tweet.v1.CreateTweetRequest.media:type_name -> twitterlike.tweet.v1.MediaInput
-	0,  // 7: twitterlike.tweet.v1.CreateTweetResponse.tweet:type_name -> twitterlike.tweet.v1.Tweet
-	0,  // 8: twitterlike.tweet.v1.GetTweetResponse.tweet:type_name -> twitterlike.tweet.v1.Tweet
-	0,  // 9: twitterlike.tweet.v1.BatchGetTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
-	0,  // 10: twitterlike.tweet.v1.ListUserTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
-	0,  // 11: twitterlike.tweet.v1.ListRepliesResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
-	0,  // 12: twitterlike.tweet.v1.SearchTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
-	0,  // 13: twitterlike.tweet.v1.ListQuoteTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
-	23, // 14: twitterlike.tweet.v1.ListTrendingHashtagsResponse.hashtags:type_name -> twitterlike.tweet.v1.TrendingHashtag
-	26, // 15: twitterlike.tweet.v1.BatchListRecentTweetIdsResponse.users:type_name -> twitterlike.tweet.v1.UserTweetIds
-	0,  // 16: twitterlike.tweet.v1.RetweetResponse.tweet:type_name -> twitterlike.tweet.v1.Tweet
-	0,  // 17: twitterlike.tweet.v1.ListLikedTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
-	5,  // 18: twitterlike.tweet.v1.TweetService.CreateTweet:input_type -> twitterlike.tweet.v1.CreateTweetRequest
-	7,  // 19: twitterlike.tweet.v1.TweetService.GetTweet:input_type -> twitterlike.tweet.v1.GetTweetRequest
-	9,  // 20: twitterlike.tweet.v1.TweetService.BatchGetTweets:input_type -> twitterlike.tweet.v1.BatchGetTweetsRequest
-	11, // 21: twitterlike.tweet.v1.TweetService.DeleteTweet:input_type -> twitterlike.tweet.v1.DeleteTweetRequest
-	13, // 22: twitterlike.tweet.v1.TweetService.ListUserTweets:input_type -> twitterlike.tweet.v1.ListUserTweetsRequest
-	24, // 23: twitterlike.tweet.v1.TweetService.BatchListRecentTweetIds:input_type -> twitterlike.tweet.v1.BatchListRecentTweetIdsRequest
-	27, // 24: twitterlike.tweet.v1.TweetService.LikeTweet:input_type -> twitterlike.tweet.v1.LikeTweetRequest
-	29, // 25: twitterlike.tweet.v1.TweetService.UnlikeTweet:input_type -> twitterlike.tweet.v1.UnlikeTweetRequest
-	31, // 26: twitterlike.tweet.v1.TweetService.Retweet:input_type -> twitterlike.tweet.v1.RetweetRequest
-	33, // 27: twitterlike.tweet.v1.TweetService.Unretweet:input_type -> twitterlike.tweet.v1.UnretweetRequest
-	35, // 28: twitterlike.tweet.v1.TweetService.ListLikedTweets:input_type -> twitterlike.tweet.v1.ListLikedTweetsRequest
-	37, // 29: twitterlike.tweet.v1.TweetService.ListLikingUsers:input_type -> twitterlike.tweet.v1.ListLikingUsersRequest
-	39, // 30: twitterlike.tweet.v1.TweetService.ListRetweetingUsers:input_type -> twitterlike.tweet.v1.ListRetweetingUsersRequest
-	15, // 31: twitterlike.tweet.v1.TweetService.ListReplies:input_type -> twitterlike.tweet.v1.ListRepliesRequest
-	17, // 32: twitterlike.tweet.v1.TweetService.SearchTweets:input_type -> twitterlike.tweet.v1.SearchTweetsRequest
-	19, // 33: twitterlike.tweet.v1.TweetService.ListQuoteTweets:input_type -> twitterlike.tweet.v1.ListQuoteTweetsRequest
-	21, // 34: twitterlike.tweet.v1.TweetService.ListTrendingHashtags:input_type -> twitterlike.tweet.v1.ListTrendingHashtagsRequest
-	6,  // 35: twitterlike.tweet.v1.TweetService.CreateTweet:output_type -> twitterlike.tweet.v1.CreateTweetResponse
-	8,  // 36: twitterlike.tweet.v1.TweetService.GetTweet:output_type -> twitterlike.tweet.v1.GetTweetResponse
-	10, // 37: twitterlike.tweet.v1.TweetService.BatchGetTweets:output_type -> twitterlike.tweet.v1.BatchGetTweetsResponse
-	12, // 38: twitterlike.tweet.v1.TweetService.DeleteTweet:output_type -> twitterlike.tweet.v1.DeleteTweetResponse
-	14, // 39: twitterlike.tweet.v1.TweetService.ListUserTweets:output_type -> twitterlike.tweet.v1.ListUserTweetsResponse
-	25, // 40: twitterlike.tweet.v1.TweetService.BatchListRecentTweetIds:output_type -> twitterlike.tweet.v1.BatchListRecentTweetIdsResponse
-	28, // 41: twitterlike.tweet.v1.TweetService.LikeTweet:output_type -> twitterlike.tweet.v1.LikeTweetResponse
-	30, // 42: twitterlike.tweet.v1.TweetService.UnlikeTweet:output_type -> twitterlike.tweet.v1.UnlikeTweetResponse
-	32, // 43: twitterlike.tweet.v1.TweetService.Retweet:output_type -> twitterlike.tweet.v1.RetweetResponse
-	34, // 44: twitterlike.tweet.v1.TweetService.Unretweet:output_type -> twitterlike.tweet.v1.UnretweetResponse
-	36, // 45: twitterlike.tweet.v1.TweetService.ListLikedTweets:output_type -> twitterlike.tweet.v1.ListLikedTweetsResponse
-	38, // 46: twitterlike.tweet.v1.TweetService.ListLikingUsers:output_type -> twitterlike.tweet.v1.ListLikingUsersResponse
-	40, // 47: twitterlike.tweet.v1.TweetService.ListRetweetingUsers:output_type -> twitterlike.tweet.v1.ListRetweetingUsersResponse
-	16, // 48: twitterlike.tweet.v1.TweetService.ListReplies:output_type -> twitterlike.tweet.v1.ListRepliesResponse
-	18, // 49: twitterlike.tweet.v1.TweetService.SearchTweets:output_type -> twitterlike.tweet.v1.SearchTweetsResponse
-	20, // 50: twitterlike.tweet.v1.TweetService.ListQuoteTweets:output_type -> twitterlike.tweet.v1.ListQuoteTweetsResponse
-	22, // 51: twitterlike.tweet.v1.TweetService.ListTrendingHashtags:output_type -> twitterlike.tweet.v1.ListTrendingHashtagsResponse
-	35, // [35:52] is the sub-list for method output_type
-	18, // [18:35] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	42, // 0: twitterlike.tweet.v1.Tweet.create_time:type_name -> google.protobuf.Timestamp
+	1,  // 1: twitterlike.tweet.v1.Tweet.retweeted_tweet:type_name -> twitterlike.tweet.v1.Tweet
+	5,  // 2: twitterlike.tweet.v1.Tweet.mentions:type_name -> twitterlike.tweet.v1.Mention
+	3,  // 3: twitterlike.tweet.v1.Tweet.media:type_name -> twitterlike.tweet.v1.MediaAttachment
+	2,  // 4: twitterlike.tweet.v1.Tweet.hashtags:type_name -> twitterlike.tweet.v1.Hashtag
+	1,  // 5: twitterlike.tweet.v1.Tweet.quoted_tweet:type_name -> twitterlike.tweet.v1.Tweet
+	0,  // 6: twitterlike.tweet.v1.MediaAttachment.type:type_name -> twitterlike.tweet.v1.MediaType
+	4,  // 7: twitterlike.tweet.v1.CreateTweetRequest.media:type_name -> twitterlike.tweet.v1.MediaInput
+	1,  // 8: twitterlike.tweet.v1.CreateTweetResponse.tweet:type_name -> twitterlike.tweet.v1.Tweet
+	1,  // 9: twitterlike.tweet.v1.GetTweetResponse.tweet:type_name -> twitterlike.tweet.v1.Tweet
+	1,  // 10: twitterlike.tweet.v1.BatchGetTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
+	1,  // 11: twitterlike.tweet.v1.ListUserTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
+	1,  // 12: twitterlike.tweet.v1.ListRepliesResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
+	1,  // 13: twitterlike.tweet.v1.SearchTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
+	1,  // 14: twitterlike.tweet.v1.ListQuoteTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
+	24, // 15: twitterlike.tweet.v1.ListTrendingHashtagsResponse.hashtags:type_name -> twitterlike.tweet.v1.TrendingHashtag
+	27, // 16: twitterlike.tweet.v1.BatchListRecentTweetIdsResponse.users:type_name -> twitterlike.tweet.v1.UserTweetIds
+	1,  // 17: twitterlike.tweet.v1.RetweetResponse.tweet:type_name -> twitterlike.tweet.v1.Tweet
+	1,  // 18: twitterlike.tweet.v1.ListLikedTweetsResponse.tweets:type_name -> twitterlike.tweet.v1.Tweet
+	6,  // 19: twitterlike.tweet.v1.TweetService.CreateTweet:input_type -> twitterlike.tweet.v1.CreateTweetRequest
+	8,  // 20: twitterlike.tweet.v1.TweetService.GetTweet:input_type -> twitterlike.tweet.v1.GetTweetRequest
+	10, // 21: twitterlike.tweet.v1.TweetService.BatchGetTweets:input_type -> twitterlike.tweet.v1.BatchGetTweetsRequest
+	12, // 22: twitterlike.tweet.v1.TweetService.DeleteTweet:input_type -> twitterlike.tweet.v1.DeleteTweetRequest
+	14, // 23: twitterlike.tweet.v1.TweetService.ListUserTweets:input_type -> twitterlike.tweet.v1.ListUserTweetsRequest
+	25, // 24: twitterlike.tweet.v1.TweetService.BatchListRecentTweetIds:input_type -> twitterlike.tweet.v1.BatchListRecentTweetIdsRequest
+	28, // 25: twitterlike.tweet.v1.TweetService.LikeTweet:input_type -> twitterlike.tweet.v1.LikeTweetRequest
+	30, // 26: twitterlike.tweet.v1.TweetService.UnlikeTweet:input_type -> twitterlike.tweet.v1.UnlikeTweetRequest
+	32, // 27: twitterlike.tweet.v1.TweetService.Retweet:input_type -> twitterlike.tweet.v1.RetweetRequest
+	34, // 28: twitterlike.tweet.v1.TweetService.Unretweet:input_type -> twitterlike.tweet.v1.UnretweetRequest
+	36, // 29: twitterlike.tweet.v1.TweetService.ListLikedTweets:input_type -> twitterlike.tweet.v1.ListLikedTweetsRequest
+	38, // 30: twitterlike.tweet.v1.TweetService.ListLikingUsers:input_type -> twitterlike.tweet.v1.ListLikingUsersRequest
+	40, // 31: twitterlike.tweet.v1.TweetService.ListRetweetingUsers:input_type -> twitterlike.tweet.v1.ListRetweetingUsersRequest
+	16, // 32: twitterlike.tweet.v1.TweetService.ListReplies:input_type -> twitterlike.tweet.v1.ListRepliesRequest
+	18, // 33: twitterlike.tweet.v1.TweetService.SearchTweets:input_type -> twitterlike.tweet.v1.SearchTweetsRequest
+	20, // 34: twitterlike.tweet.v1.TweetService.ListQuoteTweets:input_type -> twitterlike.tweet.v1.ListQuoteTweetsRequest
+	22, // 35: twitterlike.tweet.v1.TweetService.ListTrendingHashtags:input_type -> twitterlike.tweet.v1.ListTrendingHashtagsRequest
+	7,  // 36: twitterlike.tweet.v1.TweetService.CreateTweet:output_type -> twitterlike.tweet.v1.CreateTweetResponse
+	9,  // 37: twitterlike.tweet.v1.TweetService.GetTweet:output_type -> twitterlike.tweet.v1.GetTweetResponse
+	11, // 38: twitterlike.tweet.v1.TweetService.BatchGetTweets:output_type -> twitterlike.tweet.v1.BatchGetTweetsResponse
+	13, // 39: twitterlike.tweet.v1.TweetService.DeleteTweet:output_type -> twitterlike.tweet.v1.DeleteTweetResponse
+	15, // 40: twitterlike.tweet.v1.TweetService.ListUserTweets:output_type -> twitterlike.tweet.v1.ListUserTweetsResponse
+	26, // 41: twitterlike.tweet.v1.TweetService.BatchListRecentTweetIds:output_type -> twitterlike.tweet.v1.BatchListRecentTweetIdsResponse
+	29, // 42: twitterlike.tweet.v1.TweetService.LikeTweet:output_type -> twitterlike.tweet.v1.LikeTweetResponse
+	31, // 43: twitterlike.tweet.v1.TweetService.UnlikeTweet:output_type -> twitterlike.tweet.v1.UnlikeTweetResponse
+	33, // 44: twitterlike.tweet.v1.TweetService.Retweet:output_type -> twitterlike.tweet.v1.RetweetResponse
+	35, // 45: twitterlike.tweet.v1.TweetService.Unretweet:output_type -> twitterlike.tweet.v1.UnretweetResponse
+	37, // 46: twitterlike.tweet.v1.TweetService.ListLikedTweets:output_type -> twitterlike.tweet.v1.ListLikedTweetsResponse
+	39, // 47: twitterlike.tweet.v1.TweetService.ListLikingUsers:output_type -> twitterlike.tweet.v1.ListLikingUsersResponse
+	41, // 48: twitterlike.tweet.v1.TweetService.ListRetweetingUsers:output_type -> twitterlike.tweet.v1.ListRetweetingUsersResponse
+	17, // 49: twitterlike.tweet.v1.TweetService.ListReplies:output_type -> twitterlike.tweet.v1.ListRepliesResponse
+	19, // 50: twitterlike.tweet.v1.TweetService.SearchTweets:output_type -> twitterlike.tweet.v1.SearchTweetsResponse
+	21, // 51: twitterlike.tweet.v1.TweetService.ListQuoteTweets:output_type -> twitterlike.tweet.v1.ListQuoteTweetsResponse
+	23, // 52: twitterlike.tweet.v1.TweetService.ListTrendingHashtags:output_type -> twitterlike.tweet.v1.ListTrendingHashtagsResponse
+	36, // [36:53] is the sub-list for method output_type
+	19, // [19:36] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_tweet_v1_tweet_proto_init() }
@@ -2618,13 +2713,14 @@ func file_twitterlike_tweet_v1_tweet_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_tweet_v1_tweet_proto_rawDesc), len(file_twitterlike_tweet_v1_tweet_proto_rawDesc)),
-			NumEnums:      0,
+			NumEnums:      1,
 			NumMessages:   41,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_twitterlike_tweet_v1_tweet_proto_goTypes,
 		DependencyIndexes: file_twitterlike_tweet_v1_tweet_proto_depIdxs,
+		EnumInfos:         file_twitterlike_tweet_v1_tweet_proto_enumTypes,
 		MessageInfos:      file_twitterlike_tweet_v1_tweet_proto_msgTypes,
 	}.Build()
 	File_twitterlike_tweet_v1_tweet_proto = out.File

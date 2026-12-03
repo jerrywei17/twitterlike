@@ -91,6 +91,11 @@ func run() error {
 		return fmt.Errorf("idgen: %w", err)
 	}
 	svc := service.New(pool, ids, st, cfg.Media)
+	// 關閉時停止背景轉檔；中斷的轉檔逾時後會在客戶端再次呼叫 CompleteUpload 時重新開始
+	defer svc.Close()
+	if !svc.VideoEnabled() {
+		slog.Warn("ffmpeg/ffprobe not found; video and GIF uploads are disabled")
+	}
 
 	cons, err := consumer.New(ctx, cfg.Kafka, cfg.ServiceName, consumer.Config{
 		Group:    cfg.ConsumerGroup,
