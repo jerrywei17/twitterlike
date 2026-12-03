@@ -3,32 +3,40 @@
 import { ImagePlus, LoaderCircle, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { MediaPurpose } from "@/gen/twitterlike/media/v1/media_pb";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { IMAGE_TYPES } from "@/features/media/upload";
-import { checkImageFile, uploadErrorMessage, useImageUpload } from "@/features/media/use-image-upload";
+import { IMAGE_TYPES, VIDEO_TYPES, type MediaKind } from "@/features/media/upload";
+import { checkTweetFile, PURPOSE, uploadErrorMessage, useMediaUpload } from "@/features/media/use-image-upload";
 
-/** 與後端一致：每則貼文最多 4 張圖片，替代文字最多 1000 字。 */
+/** 與後端一致：每則貼文最多 4 張圖片，或 1 支影片、1 個 GIF（不能和圖片一起）；替代文字最多 1000 字。 */
 export const MAX_ATTACHMENTS = 4;
 export const MAX_ALT_TEXT = 1000;
+export const SOLO_ONLY = "影片或 GIF 一則貼文只能附加一個，且不能和圖片一起。";
 
 export type Attachment = {
   key: string;
+  kind: MediaKind;
   /** 本機預覽（object URL）。 */
   preview: string;
   /** 上傳並處理完成後才有。 */
   mediaId?: bigint;
+  /** 已上傳、服務端轉檔中（影片與 GIF）。 */
+  processing?: boolean;
   alt: string;
   error?: string;
 };
 
+/** 附加媒體的名稱（標籤與提示用）。 */
+export function attachmentName(a: Pick<Attachment, "kind">, i: number) {
+  return a.kind === "video" ? "影片" : a.kind === "gif" ? "GIF" : `第 ${i + 1} 張圖片`;
+}
+
 /**
- * 發文框的附加圖片：選檔後立即上傳，全部完成（且沒有失敗的）才能發文。
+ * 發文框的附加媒體：選檔後立即上傳，全部完成（且沒有失敗的）才能發文。
  */
 export function useAttachments() {
-  const uploadImage = useImageUpload();
+  const upload = useMediaUpload();
   const [items, setItems] = useState<Attachment[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const urls = useRef(new Set<string>());
@@ -48,22 +56,29 @@ export function useAttachments() {
 
   const add = (files: File[]) => {
     setNotice(null);
+    const checked: { file: File; kind: MediaKind }[] = [];
+    for (const file of files) {
+      const r = checkTweetFile(file);
+      if ("error" in r) setNotice(r.error);
+      else checked.push({ file, kind: r.kind });
+    }
+    if (checked.length === 0) return;
+    // 影片與 GIF 只能單獨一個
+    if (items.some((a) => a.kind !== "image") || (checked.some((c) => c.kind !== "image") && items.length + checked.length > 1)) {
+      setNotice(SOLO_ONLY);
+      return;
+    }
     const room = MAX_ATTACHMENTS - items.length;
-    if (files.length > room) setNotice(`每則貼文最多 ${MAX_ATTACHMENTS} 張圖片。`);
+    if (checked.length > room) setNotice(`每則貼文最多 ${MAX_ATTACHMENTS} 張圖片。`);
     const added: Attachment[] = [];
-    for (const file of files.slice(0, Math.max(0, room))) {
-      const invalid = checkImageFile(file);
-      if (invalid) {
-        setNotice(invalid);
-        continue;
-      }
+    for (const { file, kind } of checked.slice(0, Math.max(0, room))) {
       const preview = URL.createObjectURL(file);
       urls.current.add(preview);
-      const a: Attachment = { key: preview, preview, alt: "" };
+      const a: Attachment = { key: preview, kind, preview, alt: "" };
       added.push(a);
-      uploadImage(file, MediaPurpose.TWEET_IMAGE).then(
-        (m) => update(a.key, { mediaId: m.mediaId }),
-        (err) => update(a.key, { error: uploadErrorMessage(err) }),
+      upload(file, PURPOSE[kind], { onProcessing: () => update(a.key, { processing: true }) }).then(
+        (m) => update(a.key, { mediaId: m.mediaId, processing: false }),
+        (err) => update(a.key, { error: uploadErrorMessage(err, kind), processing: false }),
       );
     }
     setItems((xs) => [...xs, ...added]);
@@ -91,13 +106,13 @@ export function useAttachments() {
     setAlt: (key: string, alt: string) => update(key, { alt }),
     uploading: items.some((a) => !a.mediaId && !a.error),
     failed: items.some((a) => a.error),
-    full: items.length >= MAX_ATTACHMENTS,
+    full: items.length >= MAX_ATTACHMENTS || items.some((a) => a.kind !== "image"),
   };
 }
 
 export type Attachments = ReturnType<typeof useAttachments>;
 
-/** 加入圖片的按鈕（含隱藏的檔案選擇器）。 */
+/** 加入圖片或影片的按鈕（含隱藏的檔案選擇器）。 */
 export function AddImagesButton({ attachments, disabled }: { attachments: Attachments; disabled?: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
@@ -106,8 +121,8 @@ export function AddImagesButton({ attachments, disabled }: { attachments: Attach
         variant="ghost"
         size="icon"
         className="text-primary"
-        aria-label="加入圖片"
-        title="加入圖片"
+        aria-label="加入圖片或影片"
+        title="加入圖片或影片"
         disabled={disabled || attachments.full}
         onClick={() => inputRef.current?.click()}
       >
@@ -118,8 +133,8 @@ export function AddImagesButton({ attachments, disabled }: { attachments: Attach
         type="file"
         multiple
         // 只列出支援的格式：iOS Safari 會把 HEIC 照片轉成 JPEG
-        accept={IMAGE_TYPES.join(",")}
-        aria-label="選擇圖片"
+        accept={[...IMAGE_TYPES, ...VIDEO_TYPES, ".mov", ".mkv"].join(",")}
+        aria-label="選擇圖片或影片"
         className="hidden"
         onChange={(e) => {
           const files = [...(e.target.files ?? [])];
@@ -131,27 +146,29 @@ export function AddImagesButton({ attachments, disabled }: { attachments: Attach
   );
 }
 
-/** 已加入的圖片：預覽、上傳狀態、移除、編輯替代文字。 */
+/** 已加入的媒體：預覽、上傳與轉檔狀態、移除、編輯替代文字。 */
 export function AttachmentList({ attachments, disabled }: { attachments: Attachments; disabled?: boolean }) {
   const [editing, setEditing] = useState<Attachment | null>(null);
   const { items } = attachments;
   if (items.length === 0) return null;
   return (
     <>
-      <ul className={cn("grid gap-2", items.length > 1 && "grid-cols-2")} aria-label="已加入的圖片">
+      <ul className={cn("grid gap-2", items.length > 1 && "grid-cols-2")} aria-label="已加入的媒體">
         {items.map((a, i) => (
           <li key={a.key} className="relative overflow-hidden rounded-xl border bg-muted">
-            {/* 本機預覽（blob: URL），不經過 next/image */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={a.preview}
-              alt={a.alt || `第 ${i + 1} 張圖片`}
+            <Preview
+              attachment={a}
+              label={a.alt || attachmentName(a, i)}
               className={cn("w-full object-cover", items.length > 1 ? "aspect-square" : "max-h-80", !a.mediaId && "opacity-60")}
             />
             {!a.mediaId && !a.error && (
-              <span role="status" className="absolute inset-0 flex items-center justify-center">
+              <span role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-1">
                 <LoaderCircle className="size-icon-lg animate-spin text-foreground" aria-hidden />
-                <span className="sr-only">第 {i + 1} 張圖片上傳中</span>
+                {a.processing ? (
+                  <span className="rounded-full bg-background/80 px-2 text-caption">{attachmentName(a, i)}處理中</span>
+                ) : (
+                  <span className="sr-only">{attachmentName(a, i)}上傳中</span>
+                )}
               </span>
             )}
             {a.error && (
@@ -161,7 +178,7 @@ export function AttachmentList({ attachments, disabled }: { attachments: Attachm
             )}
             <button
               type="button"
-              aria-label={`移除第 ${i + 1} 張圖片`}
+              aria-label={`移除${attachmentName(a, i)}`}
               disabled={disabled}
               onClick={() => attachments.remove(a.key)}
               className="absolute top-1.5 right-1.5 flex size-8 items-center justify-center rounded-full bg-foreground/70 text-background hover:bg-foreground/85"
@@ -171,7 +188,7 @@ export function AttachmentList({ attachments, disabled }: { attachments: Attachm
             {a.mediaId && (
               <button
                 type="button"
-                aria-label={`編輯第 ${i + 1} 張圖片的替代文字`}
+                aria-label={`編輯${attachmentName(a, i)}的替代文字`}
                 disabled={disabled}
                 onClick={() => setEditing(a)}
                 className="absolute bottom-1.5 left-1.5 rounded-full bg-foreground/70 px-2.5 py-1 text-caption font-bold text-background hover:bg-foreground/85"
@@ -200,9 +217,13 @@ export function AttachmentList({ attachments, disabled }: { attachments: Attachm
 function AltTextDialog({ attachment, onSave, onClose }: { attachment: Attachment; onSave: (alt: string) => void; onClose: () => void }) {
   const [alt, setAlt] = useState(attachment.alt);
   return (
-    <Dialog open title="圖片說明（替代文字）" onClose={onClose} className="w-[28rem]">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={attachment.preview} alt="" className="max-h-48 w-full rounded-lg object-contain" />
+    <Dialog
+      open
+      title={`${attachment.kind === "image" ? "圖片" : attachmentName(attachment, 0)}說明（替代文字）`}
+      onClose={onClose}
+      className="w-[28rem]"
+    >
+      <Preview attachment={attachment} label="" className="max-h-48 w-full rounded-lg object-contain" />
       {/* 對話框位在發文框的 <form> 內，不能再用 <form>（巢狀表單會送出外層的發文） */}
       <div className="flex flex-col gap-3">
         <textarea
@@ -212,7 +233,7 @@ function AltTextDialog({ attachment, onSave, onClose }: { attachment: Attachment
           rows={3}
           autoFocus
           onChange={(e) => setAlt(e.target.value)}
-          placeholder="描述這張圖片，讓使用螢幕閱讀器的人也能理解。"
+          placeholder={`描述這${attachment.kind === "image" ? "張圖片" : attachment.kind === "video" ? "支影片" : "個 GIF"}，讓使用螢幕閱讀器的人也能理解。`}
           className="w-full resize-none rounded-lg border bg-transparent p-2 text-body focus-visible:outline-2 focus-visible:outline-ring"
         />
         <p className="text-caption text-muted-foreground">
@@ -229,4 +250,13 @@ function AltTextDialog({ attachment, onSave, onClose }: { attachment: Attachment
       </div>
     </Dialog>
   );
+}
+
+/** 本機預覽（blob: URL，不經過 next/image）：影片顯示第一格（不播放），圖片與 GIF 直接顯示。 */
+function Preview({ attachment: a, label, className }: { attachment: Attachment; label: string; className?: string }) {
+  if (a.kind === "video") {
+    return <video src={a.preview} muted playsInline preload="metadata" aria-label={label || undefined} className={className} />;
+  }
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={a.preview} alt={label} className={className} />;
 }

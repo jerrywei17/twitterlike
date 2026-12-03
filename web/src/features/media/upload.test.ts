@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { postToStorage, UploadRejectedError } from "./upload";
+import { mediaKindOf, postToStorage, UploadRejectedError } from "./upload";
 
 describe("postToStorage", () => {
   const upload = { uploadUrl: "http://storage.test/media/", formFields: { key: "uploads/1", policy: "p", "x-amz-signature": "s" } };
@@ -25,5 +25,22 @@ describe("postToStorage", () => {
     const err = await postToStorage(upload, new Blob(["x"]), fetchFn).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(UploadRejectedError);
     expect((err as UploadRejectedError).status).toBe(400);
+  });
+});
+
+describe("mediaKindOf", () => {
+  it.each([
+    [{ type: "image/png", name: "a.png" }, "image"],
+    [{ type: "image/gif", name: "a.gif" }, "gif"],
+    [{ type: "video/mp4", name: "a.mp4" }, "video"],
+    [{ type: "video/quicktime", name: "IMG_1.MOV" }, "video"],
+    [{ type: "", name: "clip.MKV" }, "video"],
+    [{ type: "", name: "anim.gif" }, "gif"],
+    [{ type: "", name: "photo.jpeg" }, "image"],
+    [{ type: "", name: "notes.txt" }, null],
+    [{ type: "text/plain", name: "a.mp4" }, null],
+    [{ type: "video/x-msvideo", name: "a.avi" }, null],
+  ] as const)("%o → %s", (file, want) => {
+    expect(mediaKindOf(file)).toBe(want);
   });
 });

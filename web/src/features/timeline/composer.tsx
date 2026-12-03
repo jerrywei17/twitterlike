@@ -118,7 +118,7 @@ export function Composer({
         <AttachmentList attachments={attachments} disabled={create_.isPending} />
         {quoteTweet && <QuotedTweet tweet={quoteTweet} author={quoteAuthor} static className="mt-0" />}
         {attachments.notice && <FormError>{attachments.notice}</FormError>}
-        {attachments.failed && <FormError>有圖片上傳失敗，請移除後再試一次。</FormError>}
+        {attachments.failed && <FormError>有檔案上傳失敗，請移除後再試一次。</FormError>}
         {create_.isError && !isEmailNotVerified(create_.error) && (
           <FormError>
             {createErrorMessage(create_.error, { target: inReplyToTweetId !== 0n || !!quoteTweet, hasMedia: attachments.items.length > 0 })}
@@ -141,15 +141,15 @@ export function Composer({
   );
 }
 
-/** @param ctx target：正在回覆或引用貼文；hasMedia：有附加圖片 */
+/** @param ctx target：正在回覆或引用貼文；hasMedia：有附加媒體 */
 function createErrorMessage(err: unknown, ctx: { target: boolean; hasMedia: boolean }): string {
   const e = ConnectError.from(err);
   if (e.code === Code.PermissionDenied) return "你無法回覆或引用這則貼文。";
   // 圖片已用在別的貼文、上傳太久或已被清除
-  if (e.code === Code.FailedPrecondition) return "有圖片已失效，請移除後重新加入。";
+  if (e.code === Code.FailedPrecondition) return "附加的檔案已失效，請移除後重新加入。";
   if (e.code === Code.NotFound) {
-    if (!ctx.target) return "有圖片已失效，請移除後重新加入。";
-    return ctx.hasMedia ? "有圖片已失效，或這則貼文已刪除。" : "這則貼文已刪除。";
+    if (!ctx.target) return "附加的檔案已失效，請移除後重新加入。";
+    return ctx.hasMedia ? "附加的檔案已失效，或這則貼文已刪除。" : "這則貼文已刪除。";
   }
   return errorMessage(e);
 }

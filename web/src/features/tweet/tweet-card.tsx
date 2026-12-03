@@ -48,8 +48,8 @@ export function TweetCard({
   const href = tweetHref(shownAuthor.handle, shown.id);
 
   const onClick = (e: React.MouseEvent) => {
-    // 點到連結、按鈕，或正在選取文字時不跳頁。
-    if ((e.target as HTMLElement).closest("a, button") || window.getSelection()?.toString()) return;
+    // 點到連結、按鈕、影片，或正在選取文字時不跳頁。
+    if ((e.target as HTMLElement).closest("a, button, video") || window.getSelection()?.toString()) return;
     if (e.metaKey || e.ctrlKey) window.open(href, "_blank", "noopener");
     else router.push(href);
   };

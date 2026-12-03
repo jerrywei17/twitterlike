@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file twitterlike/media/v1/media.proto.
  */
 export const file_twitterlike_media_v1_media: GenFile = /*@__PURE__*/
-  fileDesc("CiB0d2l0dGVybGlrZS9tZWRpYS92MS9tZWRpYS5wcm90bxIUdHdpdHRlcmxpa2UubWVkaWEudjEi7gEKBU1lZGlhEhAKCG1lZGlhX2lkGAEgASgDEhAKCG93bmVyX2lkGAIgASgDEjMKB3B1cnBvc2UYAyABKA4yIi50d2l0dGVybGlrZS5tZWRpYS52MS5NZWRpYVB1cnBvc2USLwoFc3RhdGUYBCABKA4yIC50d2l0dGVybGlrZS5tZWRpYS52MS5NZWRpYVN0YXRlEgsKA3VybBgFIAEoCRINCgV3aWR0aBgGIAEoBRIOCgZoZWlnaHQYByABKAUSLwoLY3JlYXRlX3RpbWUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkoKE0NyZWF0ZVVwbG9hZFJlcXVlc3QSMwoHcHVycG9zZRgBIAEoDjIiLnR3aXR0ZXJsaWtlLm1lZGlhLnYxLk1lZGlhUHVycG9zZSKJAgoUQ3JlYXRlVXBsb2FkUmVzcG9uc2USEAoIbWVkaWFfaWQYASABKAMSEgoKdXBsb2FkX3VybBgCIAEoCRJPCgtmb3JtX2ZpZWxkcxgDIAMoCzI6LnR3aXR0ZXJsaWtlLm1lZGlhLnYxLkNyZWF0ZVVwbG9hZFJlc3BvbnNlLkZvcm1GaWVsZHNFbnRyeRIWCg5tYXhfc2l6ZV9ieXRlcxgEIAEoAxIvCgtleHBpcmVfdGltZRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaMQoPRm9ybUZpZWxkc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiKQoVQ29tcGxldGVVcGxvYWRSZXF1ZXN0EhAKCG1lZGlhX2lkGAEgASgDIkQKFkNvbXBsZXRlVXBsb2FkUmVzcG9uc2USKgoFbWVkaWEYASABKAsyGy50d2l0dGVybGlrZS5tZWRpYS52MS5NZWRpYSIjCg9HZXRNZWRpYVJlcXVlc3QSEAoIbWVkaWFfaWQYASABKAMiPgoQR2V0TWVkaWFSZXNwb25zZRIqCgVtZWRpYRgBIAEoCzIbLnR3aXR0ZXJsaWtlLm1lZGlhLnYxLk1lZGlhIikKFEJhdGNoR2V0TWVkaWFSZXF1ZXN0EhEKCW1lZGlhX2lkcxgBIAMoAyJDChVCYXRjaEdldE1lZGlhUmVzcG9uc2USKgoFbWVkaWEYASADKAsyGy50d2l0dGVybGlrZS5tZWRpYS52MS5NZWRpYSpmCgxNZWRpYVB1cnBvc2USHQoZTUVESUFfUFVSUE9TRV9VTlNQRUNJRklFRBAAEhgKFE1FRElBX1BVUlBPU0VfQVZBVEFSEAESHQoZTUVESUFfUFVSUE9TRV9UV0VFVF9JTUFHRRACKlkKCk1lZGlhU3RhdGUSGwoXTUVESUFfU1RBVEVfVU5TUEVDSUZJRUQQABIXChNNRURJQV9TVEFURV9QRU5ESU5HEAESFQoRTUVESUFfU1RBVEVfUkVBRFkQAjKxAwoMTWVkaWFTZXJ2aWNlEmUKDENyZWF0ZVVwbG9hZBIpLnR3aXR0ZXJsaWtlLm1lZGlhLnYxLkNyZWF0ZVVwbG9hZFJlcXVlc3QaKi50d2l0dGVybGlrZS5tZWRpYS52MS5DcmVhdGVVcGxvYWRSZXNwb25zZRJrCg5Db21wbGV0ZVVwbG9hZBIrLnR3aXR0ZXJsaWtlLm1lZGlhLnYxLkNvbXBsZXRlVXBsb2FkUmVxdWVzdBosLnR3aXR0ZXJsaWtlLm1lZGlhLnYxLkNvbXBsZXRlVXBsb2FkUmVzcG9uc2USXgoIR2V0TWVkaWESJS50d2l0dGVybGlrZS5tZWRpYS52MS5HZXRNZWRpYVJlcXVlc3QaJi50d2l0dGVybGlrZS5tZWRpYS52MS5HZXRNZWRpYVJlc3BvbnNlIgOQAgESbQoNQmF0Y2hHZXRNZWRpYRIqLnR3aXR0ZXJsaWtlLm1lZGlhLnYxLkJhdGNoR2V0TWVkaWFSZXF1ZXN0GisudHdpdHRlcmxpa2UubWVkaWEudjEuQmF0Y2hHZXRNZWRpYVJlc3BvbnNlIgOQAgFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("CiB0d2l0dGVybGlrZS9tZWRpYS92MS9tZWRpYS5wcm90bxIUdHdpdHRlcmxpa2UubWVkaWEudjEiqAIKBU1lZGlhEhAKCG1lZGlhX2lkGAEgASgDEhAKCG93bmVyX2lkGAIgASgDEjMKB3B1cnBvc2UYAyABKA4yIi50d2l0dGVybGlrZS5tZWRpYS52MS5NZWRpYVB1cnBvc2USLwoFc3RhdGUYBCABKA4yIC50d2l0dGVybGlrZS5tZWRpYS52MS5NZWRpYVN0YXRlEgsKA3VybBgFIAEoCRINCgV3aWR0aBgGIAEoBRIOCgZoZWlnaHQYByABKAUSLwoLY3JlYXRlX3RpbWUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhMKC2R1cmF0aW9uX21zGAkgASgFEhIKCnBvc3Rlcl91cmwYCiABKAkSDwoHZmFpbHVyZRgLIAEoCSJKChNDcmVhdGVVcGxvYWRSZXF1ZXN0EjMKB3B1cnBvc2UYASABKA4yIi50d2l0dGVybGlrZS5tZWRpYS52MS5NZWRpYVB1cnBvc2UiiQIKFENyZWF0ZVVwbG9hZFJlc3BvbnNlEhAKCG1lZGlhX2lkGAEgASgDEhIKCnVwbG9hZF91cmwYAiABKAkSTwoLZm9ybV9maWVsZHMYAyADKAsyOi50d2l0dGVybGlrZS5tZWRpYS52MS5DcmVhdGVVcGxvYWRSZXNwb25zZS5Gb3JtRmllbGRzRW50cnkSFgoObWF4X3NpemVfYnl0ZXMYBCABKAMSLwoLZXhwaXJlX3RpbWUYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wGjEKD0Zvcm1GaWVsZHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIikKFUNvbXBsZXRlVXBsb2FkUmVxdWVzdBIQCghtZWRpYV9pZBgBIAEoAyJEChZDb21wbGV0ZVVwbG9hZFJlc3BvbnNlEioKBW1lZGlhGAEgASgLMhsudHdpdHRlcmxpa2UubWVkaWEudjEuTWVkaWEiIwoPR2V0TWVkaWFSZXF1ZXN0EhAKCG1lZGlhX2lkGAEgASgDIj4KEEdldE1lZGlhUmVzcG9uc2USKgoFbWVkaWEYASABKAsyGy50d2l0dGVybGlrZS5tZWRpYS52MS5NZWRpYSIpChRCYXRjaEdldE1lZGlhUmVxdWVzdBIRCgltZWRpYV9pZHMYASADKAMiQwoVQmF0Y2hHZXRNZWRpYVJlc3BvbnNlEioKBW1lZGlhGAEgAygLMhsudHdpdHRlcmxpa2UubWVkaWEudjEuTWVkaWEqogEKDE1lZGlhUHVycG9zZRIdChlNRURJQV9QVVJQT1NFX1VOU1BFQ0lGSUVEEAASGAoUTUVESUFfUFVSUE9TRV9BVkFUQVIQARIdChlNRURJQV9QVVJQT1NFX1RXRUVUX0lNQUdFEAISHQoZTUVESUFfUFVSUE9TRV9UV0VFVF9WSURFTxADEhsKF01FRElBX1BVUlBPU0VfVFdFRVRfR0lGEAQqjQEKCk1lZGlhU3RhdGUSGwoXTUVESUFfU1RBVEVfVU5TUEVDSUZJRUQQABIXChNNRURJQV9TVEFURV9QRU5ESU5HEAESFQoRTUVESUFfU1RBVEVfUkVBRFkQAhIaChZNRURJQV9TVEFURV9QUk9DRVNTSU5HEAMSFgoSTUVESUFfU1RBVEVfRkFJTEVEEAQysQMKDE1lZGlhU2VydmljZRJlCgxDcmVhdGVVcGxvYWQSKS50d2l0dGVybGlrZS5tZWRpYS52MS5DcmVhdGVVcGxvYWRSZXF1ZXN0GioudHdpdHRlcmxpa2UubWVkaWEudjEuQ3JlYXRlVXBsb2FkUmVzcG9uc2USawoOQ29tcGxldGVVcGxvYWQSKy50d2l0dGVybGlrZS5tZWRpYS52MS5Db21wbGV0ZVVwbG9hZFJlcXVlc3QaLC50d2l0dGVybGlrZS5tZWRpYS52MS5Db21wbGV0ZVVwbG9hZFJlc3BvbnNlEl4KCEdldE1lZGlhEiUudHdpdHRlcmxpa2UubWVkaWEudjEuR2V0TWVkaWFSZXF1ZXN0GiYudHdpdHRlcmxpa2UubWVkaWEudjEuR2V0TWVkaWFSZXNwb25zZSIDkAIBEm0KDUJhdGNoR2V0TWVkaWESKi50d2l0dGVybGlrZS5tZWRpYS52MS5CYXRjaEdldE1lZGlhUmVxdWVzdBorLnR3aXR0ZXJsaWtlLm1lZGlhLnYxLkJhdGNoR2V0TWVkaWFSZXNwb25zZSIDkAIBYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message twitterlike.media.v1.Media
@@ -59,6 +59,27 @@ export type Media = Message<"twitterlike.media.v1.Media"> & {
    * @generated from field: google.protobuf.Timestamp create_time = 8;
    */
   createTime?: Timestamp | undefined;
+
+  /**
+   * 影片與 GIF 的長度（毫秒）；圖片為 0。
+   *
+   * @generated from field: int32 duration_ms = 9;
+   */
+  durationMs: number;
+
+  /**
+   * 影片與 GIF 的封面（JPEG）公開網址；state 為 READY 時才有值。
+   *
+   * @generated from field: string poster_url = 10;
+   */
+  posterUrl: string;
+
+  /**
+   * state 為 FAILED 時的原因。
+   *
+   * @generated from field: string failure = 11;
+   */
+  failure: string;
 };
 
 /**
@@ -256,6 +277,20 @@ export enum MediaPurpose {
    * @generated from enum value: MEDIA_PURPOSE_TWEET_IMAGE = 2;
    */
   TWEET_IMAGE = 2,
+
+  /**
+   * 貼文影片：最長 140 秒；轉成 H.264／AAC 的 MP4（長邊超過 1280 時縮小、最高 60 fps），並產生封面 JPEG。
+   *
+   * @generated from enum value: MEDIA_PURPOSE_TWEET_VIDEO = 3;
+   */
+  TWEET_VIDEO = 3,
+
+  /**
+   * GIF 動畫：最長 60 秒；轉成無聲、循環播放用的 H.264 MP4（長邊超過 1280 時縮小），並產生封面 JPEG。
+   *
+   * @generated from enum value: MEDIA_PURPOSE_TWEET_GIF = 4;
+   */
+  TWEET_GIF = 4,
 }
 
 /**
@@ -286,6 +321,20 @@ export enum MediaState {
    * @generated from enum value: MEDIA_STATE_READY = 2;
    */
   READY = 2,
+
+  /**
+   * 影片或 GIF 轉檔中。
+   *
+   * @generated from enum value: MEDIA_STATE_PROCESSING = 3;
+   */
+  PROCESSING = 3,
+
+  /**
+   * 處理失敗（failure 說明原因），請重新上傳。
+   *
+   * @generated from enum value: MEDIA_STATE_FAILED = 4;
+   */
+  FAILED = 4,
 }
 
 /**
@@ -295,17 +344,19 @@ export const MediaStateSchema: GenEnum<MediaState> = /*@__PURE__*/
   enumDesc(file_twitterlike_media_v1_media, 1);
 
 /**
- * MediaService 處理使用者上傳的媒體（頭像、貼文圖片）。
+ * MediaService 處理使用者上傳的媒體（頭像、貼文圖片、影片、GIF 動畫）。
  *
  * 上傳流程（檔案不經過 gateway，直接傳到物件儲存）：
  *  1. CreateUpload 取得上傳位址與表單欄位。
  *  2. 以 multipart/form-data POST 到 upload_url：先放 form_fields 的每個欄位，最後放名為 "file" 的檔案。
  *     成功時回 204；檔案超過 max_size_bytes 或位址過期時物件儲存回 4xx。
  *  3. CompleteUpload：服務檢查並處理檔案（解碼、依 EXIF 轉正、置中裁切、縮放、重新編碼並去除 metadata）。
- *  4. 以 media_id 使用媒體：頭像用 UserService.SetAvatar，貼文圖片放進 TweetService.CreateTweet。
- *     貼文圖片完成後若 24 小時內沒有用在貼文上，會被刪除。
+ *     影片與 GIF 在背景轉檔：CompleteUpload 回傳 PROCESSING，客戶端每 1–2 秒再呼叫一次 CompleteUpload，直到 READY。
+ *  4. 以 media_id 使用媒體：頭像用 UserService.SetAvatar，貼文圖片、影片、GIF 放進 TweetService.CreateTweet。
+ *     貼文用的媒體完成後若 24 小時內沒有用在貼文上，會被刪除。
  *
- * 支援 JPEG、PNG、WebP、GIF（只取第一格）。iOS 的 HEIC 請先在客戶端轉成 JPEG。
+ * 圖片支援 JPEG、PNG、WebP、GIF（只取第一格）；iOS 的 HEIC 請先在客戶端轉成 JPEG。
+ * 影片支援 MP4、MOV、WebM、MKV；GIF 動畫請用 TWEET_GIF。
  *
  * @generated from service twitterlike.media.v1.MediaService
  */
@@ -321,9 +372,9 @@ export const MediaService: GenService<{
     output: typeof CreateUploadResponseSchema;
   },
   /**
-   * 上傳完成後呼叫（需登入且 email 已驗證）。重複呼叫回傳同樣的結果。
+   * 上傳完成後呼叫（需登入且 email 已驗證）。重複呼叫回傳目前的結果（影片與 GIF 轉檔中為 PROCESSING）。
    * 不是自己的或不存在：NOT_FOUND；檔案還沒上傳或已過期：FAILED_PRECONDITION；
-   * 不是支援的圖片格式或尺寸太大：INVALID_ARGUMENT。
+   * 不是支援的格式、尺寸或長度超過限制、或轉檔失敗：INVALID_ARGUMENT（訊息說明原因）。
    *
    * @generated from rpc twitterlike.media.v1.MediaService.CompleteUpload
    */

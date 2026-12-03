@@ -3,17 +3,20 @@
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useState } from "react";
 
-import type { MediaAttachment } from "@/gen/twitterlike/tweet/v1/tweet_pb";
+import { MediaType, type MediaAttachment } from "@/gen/twitterlike/tweet/v1/tweet_pb";
 import { cn } from "@/lib/cn";
 import { Dialog } from "@/components/ui/dialog";
+import { VideoMedia } from "@/features/tweet/video-media";
 
 /**
  * 貼文的圖片：1 張依原比例（限制高度），2–4 張排成 16:9 的格子（3 張時第一張佔左半）。
- * 點圖片以大圖檢視。
+ * 點圖片以大圖檢視。影片與 GIF（一則只有一個）以 <video> 播放。
  */
 export function TweetMedia({ media, className }: { media: MediaAttachment[]; className?: string }) {
   const [open, setOpen] = useState<number | null>(null);
   if (media.length === 0) return null;
+  const first = media[0]!;
+  if (first.type === MediaType.VIDEO || first.type === MediaType.GIF) return <VideoMedia media={first} className={className} />;
   const n = media.length;
   return (
     <>

@@ -42,7 +42,7 @@ export function QuotedTweet({
       aria-label={`引用的貼文：${name}`}
       onClick={(e) => {
         e.stopPropagation(); // 不觸發外層貼文卡片
-        if (isStatic || (e.target as HTMLElement).closest("a, button") || window.getSelection()?.toString()) return;
+        if (isStatic || (e.target as HTMLElement).closest("a, button, video") || window.getSelection()?.toString()) return;
         router.push(href);
       }}
       className={cn(box, "overflow-hidden", !isStatic && "cursor-pointer hover:bg-muted/50")}

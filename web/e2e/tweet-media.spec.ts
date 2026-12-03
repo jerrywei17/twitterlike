@@ -25,7 +25,7 @@ test("貼文附加圖片：上傳、替代文字、只有圖片也能發、檢�
       file("e.png", 200, 200),
     ]);
   await expect(composer.getByText("每則貼文最多 4 張圖片。")).toBeVisible();
-  const list = composer.getByRole("list", { name: "已加入的圖片" });
+  const list = composer.getByRole("list", { name: "已加入的媒體" });
   await expect(list.getByRole("listitem")).toHaveCount(4);
   await expect(composer.getByRole("button", { name: "加入圖片" })).toBeDisabled();
 

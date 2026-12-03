@@ -39,6 +39,15 @@ backend 需啟動 `make run-media`。頭像網址由後端的 `MEDIA_PUBLIC_BASE
 全部上傳完成才能發文；有圖片時文字可留空。每張可加替代文字（`alt`，≤ 1000 字）。
 貼文中 1 張依原比例顯示，2–4 張排成 16:9 格子，點圖片以對話框檢視大圖（左右鍵切換）。單則貼文頁的 OG 圖片用貼文的圖片。
 
+### 影片與 GIF
+
+同一個按鈕也可選影片（MP4／MOV／WebM／MKV，≤ 100 MB、≤ 140 秒，`TWEET_VIDEO`）或 GIF 檔（≤ 15 MB、≤ 60 秒，`TWEET_GIF`，一律當成動畫）。
+一則只能附加 1 個影片或 GIF，且不能和圖片一起（`src/features/tweet/attachments.tsx`）。
+上傳後服務端在背景轉檔，`useMediaUpload` 每 1.5 秒再呼叫 `CompleteUpload` 直到完成（最多等 12 分鐘），期間預覽顯示「處理中」；
+失敗時依服務端的原因代碼（太長、太大、不支援）顯示訊息。
+貼文中影片以原生控制播放（`preload=metadata`、顯示封面）；GIF 無聲循環自動播放，角落按鈕可暫停，系統要求減少動態效果時預設暫停（`src/features/tweet/video-media.tsx`）。
+E2E 的測試檔在 `e2e/fixtures/`；Playwright 內建的 Chromium 不能解碼 H.264，所以只驗證元素與檔案，不驗證播放。
+
 ### 搜尋
 
 `/search?q=…`（使用者分頁加 `&f=users`）：導覽列的「搜尋」進入，未登入也可使用。貼文用 `TweetService.SearchTweets`
