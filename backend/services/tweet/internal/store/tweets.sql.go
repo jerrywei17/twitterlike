@@ -298,6 +298,20 @@ func (q *Queries) DeleteLikesOfUser(ctx context.Context, arg DeleteLikesOfUserPa
 	return items, nil
 }
 
+const deletePinnedTweet = `-- name: DeletePinnedTweet :exec
+DELETE FROM pinned_tweets WHERE user_id = $1 AND tweet_id = $2
+`
+
+type DeletePinnedTweetParams struct {
+	UserID  int64
+	TweetID int64
+}
+
+func (q *Queries) DeletePinnedTweet(ctx context.Context, arg DeletePinnedTweetParams) error {
+	_, err := q.db.Exec(ctx, deletePinnedTweet, arg.UserID, arg.TweetID)
+	return err
+}
+
 const deleteRetweet = `-- name: DeleteRetweet :one
 DELETE FROM tweets WHERE author_id = $1 AND retweet_of_tweet_id = $2 RETURNING id
 `
@@ -415,6 +429,35 @@ func (q *Queries) DeleteTweetsOfAuthor(ctx context.Context, arg DeleteTweetsOfAu
 		return nil, err
 	}
 	return items, nil
+}
+
+const getPinnedTweet = `-- name: GetPinnedTweet :one
+SELECT t.id, t.author_id, t.text, t.created_at, t.in_reply_to_tweet_id, t.in_reply_to_user_id, t.conversation_id, t.reply_count, t.retweet_of_tweet_id, t.retweet_of_user_id, t.like_count, t.retweet_count, t.mention_user_ids, t.mention_ranges, t.hashtags, t.quoted_tweet_id, t.quote_count FROM pinned_tweets p JOIN tweets t ON t.id = p.tweet_id WHERE p.user_id = $1
+`
+
+func (q *Queries) GetPinnedTweet(ctx context.Context, userID int64) (Tweet, error) {
+	row := q.db.QueryRow(ctx, getPinnedTweet, userID)
+	var i Tweet
+	err := row.Scan(
+		&i.ID,
+		&i.AuthorID,
+		&i.Text,
+		&i.CreatedAt,
+		&i.InReplyToTweetID,
+		&i.InReplyToUserID,
+		&i.ConversationID,
+		&i.ReplyCount,
+		&i.RetweetOfTweetID,
+		&i.RetweetOfUserID,
+		&i.LikeCount,
+		&i.RetweetCount,
+		&i.MentionUserIds,
+		&i.MentionRanges,
+		&i.Hashtags,
+		&i.QuotedTweetID,
+		&i.QuoteCount,
+	)
+	return i, err
 }
 
 const getRetweet = `-- name: GetRetweet :one
@@ -1111,6 +1154,30 @@ func (q *Queries) MediaOfTweets(ctx context.Context, tweetIds []int64) ([]TweetM
 	return items, nil
 }
 
+const pinnedAmong = `-- name: PinnedAmong :many
+SELECT tweet_id FROM pinned_tweets WHERE tweet_id = ANY($1::BIGINT[])
+`
+
+func (q *Queries) PinnedAmong(ctx context.Context, tweetIds []int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, pinnedAmong, tweetIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var tweet_id int64
+		if err := rows.Scan(&tweet_id); err != nil {
+			return nil, err
+		}
+		items = append(items, tweet_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const recentPostIDsByAuthors = `-- name: RecentPostIDsByAuthors :many
 SELECT a.author_id::BIGINT AS author_id, t.id
 FROM unnest($1::BIGINT[]) AS a(author_id)
@@ -1418,4 +1485,19 @@ func (q *Queries) TrendingHashtags(ctx context.Context, arg TrendingHashtagsPara
 		return nil, err
 	}
 	return items, nil
+}
+
+const upsertPinnedTweet = `-- name: UpsertPinnedTweet :exec
+INSERT INTO pinned_tweets (user_id, tweet_id) VALUES ($1, $2)
+ON CONFLICT (user_id) DO UPDATE SET tweet_id = EXCLUDED.tweet_id
+`
+
+type UpsertPinnedTweetParams struct {
+	UserID  int64
+	TweetID int64
+}
+
+func (q *Queries) UpsertPinnedTweet(ctx context.Context, arg UpsertPinnedTweetParams) error {
+	_, err := q.db.Exec(ctx, upsertPinnedTweet, arg.UserID, arg.TweetID)
+	return err
 }

@@ -231,3 +231,16 @@ SELECT tweet_id FROM bookmarks WHERE user_id = @user_id AND tweet_id = ANY(@twee
 -- name: DeleteBookmarksOfUser :execrows
 DELETE FROM bookmarks
 WHERE (user_id, tweet_id) IN (SELECT b.user_id, b.tweet_id FROM bookmarks b WHERE b.user_id = @user_id LIMIT @max_rows);
+
+-- name: UpsertPinnedTweet :exec
+INSERT INTO pinned_tweets (user_id, tweet_id) VALUES (@user_id, @tweet_id)
+ON CONFLICT (user_id) DO UPDATE SET tweet_id = EXCLUDED.tweet_id;
+
+-- name: DeletePinnedTweet :exec
+DELETE FROM pinned_tweets WHERE user_id = @user_id AND tweet_id = @tweet_id;
+
+-- name: GetPinnedTweet :one
+SELECT t.* FROM pinned_tweets p JOIN tweets t ON t.id = p.tweet_id WHERE p.user_id = @user_id;
+
+-- name: PinnedAmong :many
+SELECT tweet_id FROM pinned_tweets WHERE tweet_id = ANY(@tweet_ids::BIGINT[]);

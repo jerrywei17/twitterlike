@@ -90,6 +90,8 @@ func Routes() map[string]Route {
 		tweetv1connect.TweetServiceBookmarkTweetProcedure:        {UpstreamTweet, Verified, RateWrite},
 		tweetv1connect.TweetServiceUnbookmarkTweetProcedure:      {UpstreamTweet, Verified, RateWrite},
 		tweetv1connect.TweetServiceListBookmarkedTweetsProcedure: {UpstreamTweet, Required, RateRead},
+		tweetv1connect.TweetServicePinTweetProcedure:             {UpstreamTweet, Verified, RateWrite},
+		tweetv1connect.TweetServiceUnpinTweetProcedure:           {UpstreamTweet, Verified, RateWrite},
 
 		// user
 		userv1connect.UserServiceGetMeProcedure:                   {UpstreamUser, Required, RateRead},

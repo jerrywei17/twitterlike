@@ -76,6 +76,11 @@ service TweetService {
   rpc ListBookmarkedTweets(ListBookmarkedTweetsRequest) returns (ListBookmarkedTweetsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 把自己的貼文釘選到個人頁最上方（需登入且 email 已驗證）。每人最多一則：取代先前釘選的。已釘選這則時視為成功。
+  // 不存在：NOT_FOUND；不是作者：PERMISSION_DENIED；轉推不能釘選：INVALID_ARGUMENT。貼文刪除時釘選隨之取消。
+  rpc PinTweet(PinTweetRequest) returns (PinTweetResponse);
+  // 取消釘選。目前釘選的不是這則（或沒有釘選）時視為成功。
+  rpc UnpinTweet(UnpinTweetRequest) returns (UnpinTweetResponse);
 }
 
 message Tweet {
@@ -118,6 +123,8 @@ message Tweet {
   int64 quote_count = 21;
   // 目前使用者是否已加入書籤；未登入時為 false。轉推列本身恆為 false，請看 retweeted_tweet；quoted_tweet 中恆為 false。
   bool bookmarked = 22;
+  // 是否為作者目前釘選在個人頁的貼文（與讀者無關）。轉推列本身與 quoted_tweet 中恆為 false。
+  bool pinned = 23;
 }
 
 // text 中的一個 #標籤（# 或全形 ＃）。start、end 以 Unicode code point 計算，[start, end) 含開頭的 #。
@@ -223,9 +230,12 @@ message ListUserTweetsRequest {
 }
 
 message ListUserTweetsResponse {
+  // 依時間排序，也包含釘選的貼文（客戶端可自行在列表中略過 pinned_tweet）。
   repeated Tweet tweets = 1;
   // 空字串表示沒有下一頁。
   string next_page_token = 2;
+  // 作者釘選的貼文：只在第一頁（page_token 為空）且 include_replies 為 false 時提供；沒有釘選時為空。
+  Tweet pinned_tweet = 3;
 }
 
 message ListRepliesRequest {
@@ -389,3 +399,15 @@ message ListBookmarkedTweetsResponse {
   repeated Tweet tweets = 1;
   string next_page_token = 2;
 }
+
+message PinTweetRequest {
+  int64 tweet_id = 1;
+}
+
+message PinTweetResponse {}
+
+message UnpinTweetRequest {
+  int64 tweet_id = 1;
+}
+
+message UnpinTweetResponse {}

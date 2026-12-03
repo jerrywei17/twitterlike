@@ -263,6 +263,8 @@ func (s *Service) Delete(ctx context.Context, callerID, id int64) error {
 type Page struct {
 	Tweets        []View
 	NextPageToken string
+	// 作者釘選的貼文（只有 ListByAuthor 的第一頁、不含回覆時提供）。
+	Pinned *View
 }
 
 // ListByAuthor 回傳作者的貼文（含轉推），最新在前。
@@ -288,7 +290,12 @@ func (s *Service) ListByAuthor(ctx context.Context, viewer, authorID int64, incl
 	if err != nil {
 		return Page{}, fmt.Errorf("list user tweets: %w", err)
 	}
-	return s.tweetPage(ctx, viewer, rows, limit, func(t store.Tweet) int64 { return t.ID })
+	page, err := s.tweetPage(ctx, viewer, rows, limit, func(t store.Tweet) int64 { return t.ID })
+	if err != nil || includeReplies || pageToken != "" {
+		return page, err
+	}
+	page.Pinned, err = s.pinnedOf(ctx, q, viewer, authorID)
+	return page, err
 }
 
 // ListQuotes 回傳引用 tweetID 的貼文，最新在前。

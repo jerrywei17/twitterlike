@@ -44,6 +44,11 @@ type Outbox struct {
 	EventType   string
 }
 
+type PinnedTweet struct {
+	UserID  int64
+	TweetID int64
+}
+
 type Tweet struct {
 	ID               int64
 	AuthorID         int64

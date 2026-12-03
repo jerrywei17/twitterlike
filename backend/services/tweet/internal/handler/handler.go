@@ -79,7 +79,11 @@ func (h *Handler) ListUserTweets(ctx context.Context, req *tweetv1.ListUserTweet
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
-	return &tweetv1.ListUserTweetsResponse{Tweets: toProtos(p.Tweets), NextPageToken: p.NextPageToken}, nil
+	resp := &tweetv1.ListUserTweetsResponse{Tweets: toProtos(p.Tweets), NextPageToken: p.NextPageToken}
+	if p.Pinned != nil {
+		resp.PinnedTweet = toProto(*p.Pinned)
+	}
+	return resp, nil
 }
 
 func (h *Handler) BatchListRecentTweetIds(ctx context.Context, req *tweetv1.BatchListRecentTweetIdsRequest) (*tweetv1.BatchListRecentTweetIdsResponse, error) {
@@ -201,6 +205,7 @@ func toProto(v service.View) *tweetv1.Tweet {
 		Liked:            v.Liked,
 		Retweeted:        v.Retweeted,
 		Bookmarked:       v.Bookmarked,
+		Pinned:           v.Pinned,
 	}
 	for _, m := range v.Mentions() {
 		t.Mentions = append(t.Mentions, &tweetv1.Mention{UserId: m.UserID, Start: m.Start, End: m.End})
@@ -311,4 +316,26 @@ func (h *Handler) ListBookmarkedTweets(ctx context.Context, req *tweetv1.ListBoo
 		return nil, toConnectError(ctx, err)
 	}
 	return &tweetv1.ListBookmarkedTweetsResponse{Tweets: toProtos(p.Tweets), NextPageToken: p.NextPageToken}, nil
+}
+
+func (h *Handler) PinTweet(ctx context.Context, req *tweetv1.PinTweetRequest) (*tweetv1.PinTweetResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.Pin(ctx, userID, req.GetTweetId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.PinTweetResponse{}, nil
+}
+
+func (h *Handler) UnpinTweet(ctx context.Context, req *tweetv1.UnpinTweetRequest) (*tweetv1.UnpinTweetResponse, error) {
+	userID, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.Unpin(ctx, userID, req.GetTweetId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.UnpinTweetResponse{}, nil
 }

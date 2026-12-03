@@ -89,6 +89,10 @@ const (
 	// TweetServiceListBookmarkedTweetsProcedure is the fully-qualified name of the TweetService's
 	// ListBookmarkedTweets RPC.
 	TweetServiceListBookmarkedTweetsProcedure = "/twitterlike.tweet.v1.TweetService/ListBookmarkedTweets"
+	// TweetServicePinTweetProcedure is the fully-qualified name of the TweetService's PinTweet RPC.
+	TweetServicePinTweetProcedure = "/twitterlike.tweet.v1.TweetService/PinTweet"
+	// TweetServiceUnpinTweetProcedure is the fully-qualified name of the TweetService's UnpinTweet RPC.
+	TweetServiceUnpinTweetProcedure = "/twitterlike.tweet.v1.TweetService/UnpinTweet"
 )
 
 // TweetServiceClient is a client for the twitterlike.tweet.v1.TweetService service.
@@ -138,6 +142,11 @@ type TweetServiceClient interface {
 	UnbookmarkTweet(context.Context, *v1.UnbookmarkTweetRequest) (*v1.UnbookmarkTweetResponse, error)
 	// 目前使用者的書籤，最近加入的在前（需登入）。已刪除的貼文不會出現。
 	ListBookmarkedTweets(context.Context, *v1.ListBookmarkedTweetsRequest) (*v1.ListBookmarkedTweetsResponse, error)
+	// 把自己的貼文釘選到個人頁最上方（需登入且 email 已驗證）。每人最多一則：取代先前釘選的。已釘選這則時視為成功。
+	// 不存在：NOT_FOUND；不是作者：PERMISSION_DENIED；轉推不能釘選：INVALID_ARGUMENT。貼文刪除時釘選隨之取消。
+	PinTweet(context.Context, *v1.PinTweetRequest) (*v1.PinTweetResponse, error)
+	// 取消釘選。目前釘選的不是這則（或沒有釘選）時視為成功。
+	UnpinTweet(context.Context, *v1.UnpinTweetRequest) (*v1.UnpinTweetResponse, error)
 }
 
 // NewTweetServiceClient constructs a client for the twitterlike.tweet.v1.TweetService service. By
@@ -283,6 +292,18 @@ func NewTweetServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		pinTweet: connect.NewClient[v1.PinTweetRequest, v1.PinTweetResponse](
+			httpClient,
+			baseURL+TweetServicePinTweetProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("PinTweet")),
+			connect.WithClientOptions(opts...),
+		),
+		unpinTweet: connect.NewClient[v1.UnpinTweetRequest, v1.UnpinTweetResponse](
+			httpClient,
+			baseURL+TweetServiceUnpinTweetProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("UnpinTweet")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -308,6 +329,8 @@ type tweetServiceClient struct {
 	bookmarkTweet           *connect.Client[v1.BookmarkTweetRequest, v1.BookmarkTweetResponse]
 	unbookmarkTweet         *connect.Client[v1.UnbookmarkTweetRequest, v1.UnbookmarkTweetResponse]
 	listBookmarkedTweets    *connect.Client[v1.ListBookmarkedTweetsRequest, v1.ListBookmarkedTweetsResponse]
+	pinTweet                *connect.Client[v1.PinTweetRequest, v1.PinTweetResponse]
+	unpinTweet              *connect.Client[v1.UnpinTweetRequest, v1.UnpinTweetResponse]
 }
 
 // CreateTweet calls twitterlike.tweet.v1.TweetService.CreateTweet.
@@ -490,6 +513,24 @@ func (c *tweetServiceClient) ListBookmarkedTweets(ctx context.Context, req *v1.L
 	return nil, err
 }
 
+// PinTweet calls twitterlike.tweet.v1.TweetService.PinTweet.
+func (c *tweetServiceClient) PinTweet(ctx context.Context, req *v1.PinTweetRequest) (*v1.PinTweetResponse, error) {
+	response, err := c.pinTweet.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UnpinTweet calls twitterlike.tweet.v1.TweetService.UnpinTweet.
+func (c *tweetServiceClient) UnpinTweet(ctx context.Context, req *v1.UnpinTweetRequest) (*v1.UnpinTweetResponse, error) {
+	response, err := c.unpinTweet.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // TweetServiceHandler is an implementation of the twitterlike.tweet.v1.TweetService service.
 type TweetServiceHandler interface {
 	// 以目前使用者身分發文。
@@ -537,6 +578,11 @@ type TweetServiceHandler interface {
 	UnbookmarkTweet(context.Context, *v1.UnbookmarkTweetRequest) (*v1.UnbookmarkTweetResponse, error)
 	// 目前使用者的書籤，最近加入的在前（需登入）。已刪除的貼文不會出現。
 	ListBookmarkedTweets(context.Context, *v1.ListBookmarkedTweetsRequest) (*v1.ListBookmarkedTweetsResponse, error)
+	// 把自己的貼文釘選到個人頁最上方（需登入且 email 已驗證）。每人最多一則：取代先前釘選的。已釘選這則時視為成功。
+	// 不存在：NOT_FOUND；不是作者：PERMISSION_DENIED；轉推不能釘選：INVALID_ARGUMENT。貼文刪除時釘選隨之取消。
+	PinTweet(context.Context, *v1.PinTweetRequest) (*v1.PinTweetResponse, error)
+	// 取消釘選。目前釘選的不是這則（或沒有釘選）時視為成功。
+	UnpinTweet(context.Context, *v1.UnpinTweetRequest) (*v1.UnpinTweetResponse, error)
 }
 
 // NewTweetServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -678,6 +724,18 @@ func NewTweetServiceHandler(svc TweetServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	tweetServicePinTweetHandler := connect.NewUnaryHandlerSimple(
+		TweetServicePinTweetProcedure,
+		svc.PinTweet,
+		connect.WithSchema(tweetServiceMethods.ByName("PinTweet")),
+		connect.WithHandlerOptions(opts...),
+	)
+	tweetServiceUnpinTweetHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceUnpinTweetProcedure,
+		svc.UnpinTweet,
+		connect.WithSchema(tweetServiceMethods.ByName("UnpinTweet")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.tweet.v1.TweetService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case TweetServiceCreateTweetProcedure:
@@ -720,6 +778,10 @@ func NewTweetServiceHandler(svc TweetServiceHandler, opts ...connect.HandlerOpti
 			tweetServiceUnbookmarkTweetHandler.ServeHTTP(w, r)
 		case TweetServiceListBookmarkedTweetsProcedure:
 			tweetServiceListBookmarkedTweetsHandler.ServeHTTP(w, r)
+		case TweetServicePinTweetProcedure:
+			tweetServicePinTweetHandler.ServeHTTP(w, r)
+		case TweetServiceUnpinTweetProcedure:
+			tweetServiceUnpinTweetHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -807,4 +869,12 @@ func (UnimplementedTweetServiceHandler) UnbookmarkTweet(context.Context, *v1.Unb
 
 func (UnimplementedTweetServiceHandler) ListBookmarkedTweets(context.Context, *v1.ListBookmarkedTweetsRequest) (*v1.ListBookmarkedTweetsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.ListBookmarkedTweets is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) PinTweet(context.Context, *v1.PinTweetRequest) (*v1.PinTweetResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.PinTweet is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) UnpinTweet(context.Context, *v1.UnpinTweetRequest) (*v1.UnpinTweetResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.UnpinTweet is not implemented"))
 }

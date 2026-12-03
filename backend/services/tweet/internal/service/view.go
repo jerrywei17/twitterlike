@@ -13,6 +13,8 @@ type View struct {
 	Liked      bool
 	Retweeted  bool
 	Bookmarked bool
+	// 是否為作者目前釘選的貼文（與讀者無關）。
+	Pinned bool
 	// 轉推時為原文（只有一層）。
 	Original *View
 	// 引用時為被引用的貼文（只有一層，不含讀者的按讚／轉推狀態）；已刪除或有封鎖關係時為 nil。
@@ -104,6 +106,29 @@ func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, r
 		}
 	}
 
+	// 釘選：一般貼文與被轉推的原文（與讀者無關）
+	pinned := map[int64]bool{}
+	{
+		var ids []int64
+		for _, r := range rows {
+			if r.RetweetOfTweetID == 0 {
+				ids = append(ids, r.ID)
+			}
+		}
+		for id := range origs {
+			ids = append(ids, id)
+		}
+		if len(ids) > 0 {
+			ps, err := q.PinnedAmong(ctx, ids)
+			if err != nil {
+				return nil, fmt.Errorf("pinned among: %w", err)
+			}
+			for _, id := range ps {
+				pinned[id] = true
+			}
+		}
+	}
+
 	// 與讀者之間有封鎖關係（任一方向）的作者，其貼文與被轉推的原文都不呈現。
 	hidden := map[int64]bool{}
 	if viewer != 0 {
@@ -160,7 +185,7 @@ func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, r
 			continue
 		}
 		if r.RetweetOfTweetID == 0 {
-			out = append(out, View{Tweet: r, Liked: liked[r.ID], Retweeted: retweeted[r.ID], Bookmarked: bookmarked[r.ID], Media: media[r.ID], Quoted: quotedView(r)})
+			out = append(out, View{Tweet: r, Liked: liked[r.ID], Retweeted: retweeted[r.ID], Bookmarked: bookmarked[r.ID], Pinned: pinned[r.ID], Media: media[r.ID], Quoted: quotedView(r)})
 			continue
 		}
 		o, ok := origs[r.RetweetOfTweetID]
@@ -168,7 +193,7 @@ func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, r
 			continue
 		}
 		out = append(out, View{Tweet: r, Original: &View{
-			Tweet: o, Liked: liked[o.ID], Retweeted: retweeted[o.ID], Bookmarked: bookmarked[o.ID], Media: media[o.ID], Quoted: quotedView(o),
+			Tweet: o, Liked: liked[o.ID], Retweeted: retweeted[o.ID], Bookmarked: bookmarked[o.ID], Pinned: pinned[o.ID], Media: media[o.ID], Quoted: quotedView(o),
 		}})
 	}
 	return out, nil
