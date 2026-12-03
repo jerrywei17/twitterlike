@@ -15,6 +15,7 @@
 | 貼文 | 發文（280 字、最多 4 張圖片或 1 支影片／1 個 GIF，含替代文字）、回覆（多層討論串、回覆數）、@提及、#標籤、刪除、個人頁面貼文列表（貼文／含回覆）、某則貼文的回覆列表 |
 | 互動 | 按讚／取消、轉推／取消、引用轉推（按讚數、轉推數、引用數、「我是否已按讚／轉推」）、個人頁面「喜歡」分頁、按讚者與轉推者列表、引用這則貼文的貼文列表 |
 | 通知 | 追蹤、按讚、轉推、引用、回覆、@提及通知；取消行為或刪除貼文時撤回；未讀數（含即時更新串流）、標示已讀 |
+| 私訊 | 一對一對話（追蹤你的人、或曾傳訊息給你的人才能傳給你；有封鎖關係時不行）、對話列表與未讀對話數、已讀狀態（含對方已讀）、收件匣即時更新串流 |
 | 封鎖／靜音 | 封鎖（解除雙方追蹤，雙方不能互相追蹤與互動、互相看不到貼文與通知）、靜音（對方不知道；首頁與通知不再出現他）、封鎖與靜音清單 |
 | 搜尋 | 搜尋使用者（handle、顯示名稱，相符程度排序）、搜尋貼文（包含所有關鍵字，最新在前；中文可用；`#標籤` 完全相符）、最近 24 小時的熱門標籤 |
 | 首頁 timeline | 追蹤對象與自己的貼文，最新在前、游標分頁；混合式 fan-out（一般帳號推送、大帳號讀取時合併）；Redis 遺失資料時自動重建；新貼文數的即時更新串流 |
@@ -49,10 +50,11 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
       │                │                  tweet :8081 ─┤
       │                ├────────────────► notification :8087
       │                ├────────────────► media :8088 ──► S3（MinIO）
+      │                ├────────────────► dm :8089 ──► graph、user（傳送時檢查）
       │                └────────────────► timeline :8085 ──► Redis ◄── fanout（worker）
       │                                         │ hydrate：tweet、user、graph
       └── 上傳檔案（presigned POST）直接到 S3
-            auth / graph / tweet ── outbox ──► Kafka ──► user、graph、tweet、fanout、notification、media
+            auth / graph / tweet ── outbox ──► Kafka ──► user、graph、tweet、fanout、notification、media、dm
 ```
 
 | 服務 | 職責 | 資料 | 發出事件 | 消費事件 |
@@ -63,6 +65,7 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
 | `graph` | 追蹤關係與追蹤數、封鎖、靜音 | Postgres `graph` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted` | auth |
 | `tweet` | 貼文、回覆、@提及、圖片、轉推、按讚、書籤、釘選、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料）、graph（封鎖） |
 | `notification` | 通知產生、列表、已讀狀態 | Postgres `notification` | — | auth、graph、tweet |
+| `dm` | 一對一私訊：對話、訊息、已讀狀態 | Postgres `dm` | — | auth（刪除帳號） |
 | `media` | 上傳（presigned POST）、圖片處理、公開網址 | Postgres `media`、S3 | — | auth、tweet（貼文圖片的使用與刪除） |
 | `timeline` | 首頁 timeline 讀取（合併、重建、hydrate） | Redis | — | — |
 | `fanout` | 把貼文推入追蹤者的首頁（與 timeline 同目錄，獨立部署） | Redis | — | tweet、graph、auth |
@@ -112,6 +115,7 @@ make run-tweet      # :8081
 make run-timeline   # :8085
 make run-fanout     # 健康檢查 :8086
 make run-notification # :8087
+make run-dm           # :8089
 make run-media      # :8088（需要 MinIO；啟動時建立 bucket `media`，`avatars/`、`images/` 可公開讀取）
 make run-gateway    # :8080（對外入口；需先啟動上面的服務）
 
@@ -175,8 +179,8 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 
 ### 刪除帳號的資料清除
 - 收到 `UserDeleted` 時：user 刪除個人檔案；graph 刪除追蹤關係並修正對方計數；tweet 刪除他的貼文、轉推、按讚與別人對他貼文的轉推並修正計數；
-  timeline 刪除他的快取；notification 刪除他收到與造成的通知；media 刪除他上傳的檔案。
-- 刪除後尚未過期的 access token（最多 15 分鐘）仍能通過 gateway。graph、tweet、notification、media 以 `libs/tombstone` 處理：
+  timeline 刪除他的快取；notification 刪除他收到與造成的通知；media 刪除他上傳的檔案；dm 刪除他參與的所有對話（雙方都看不到）。
+- 刪除後尚未過期的 access token（最多 15 分鐘）仍能通過 gateway。graph、tweet、notification、media、dm 以 `libs/tombstone` 處理：
   先寫入墓碑（等進行中的寫入交易結束）再清除資料，之後他的寫入一律回 `unauthenticated`（"account has been deleted"），
   因此不會留下刪除後才寫入的資料。
 
@@ -287,9 +291,19 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   `NOTIFY notification_unread, '<user_id>'`（涵蓋產生、撤回、已讀、封鎖、靜音所有路徑）。每個行程以一條連線 `LISTEN`，
   分送給該使用者的串流，重新計算未讀數，改變時才送出；LISTEN 斷線重連後所有串流都重新計算。
 
+### DM（私訊）
+- 每對使用者一個對話，以 `(user_low, user_high)` 識別；`participants` 每位參與者一列（收件匣排序、最新訊息、已讀位置）。
+  傳送在同一交易寫入訊息並更新兩列（固定順序，互傳不死結）；傳送者自己的訊息視為已讀。
+- 誰能傳給你：追蹤你的人、或你曾傳過訊息給他的人；任一方封鎖時雙方都不能傳（既有訊息保留）。傳送時同步呼叫 graph
+  `GetRelationships`（以傳送者身分）與 user `GetProfile`，不保存副本，因此封鎖立即生效；graph 無法使用時傳送失敗（`unavailable`）。
+  `PERMISSION_DENIED` 的 `ErrorInfo.reason` 為 `DM_DENIED_REASON_BLOCKED`／`DM_DENIED_REASON_NOT_ALLOWED`。
+- 已讀以每個對話的「最後已讀訊息 ID」記錄（只會前進）；未讀對話數上限 99，每個對話的未讀數上限 99。
+- **即時更新**（`WatchInbox`）：`participants` 的 trigger `NOTIFY dm_inbox` 給兩位參與者；串流送出未讀對話數、最新訊息 ID、
+  對方已讀的版本（對方最後一次已讀的時間），任一改變時客戶端重新取得列表與目前開啟的對話。`WATCH_MIN_INTERVAL` 預設 500ms。
+
 ### 即時更新串流（共通）
-- `libs/live`：`Hub` 依 key 分送訊號（同一訂閱者的連續訊號合併）；`Watch` 先送出目前的值，之後收到訊號時重新計算、只在改變時送出，
-  兩次計算至少間隔 `WATCH_MIN_INTERVAL`（timeline 3s、notification 1s）。重新計算失敗只記錄，保留上次的值。
+- `libs/live`：`PGListener` 以一條連線 `LISTEN` 一個 channel（notification、dm 共用）；`Hub` 依 key 分送訊號（同一訂閱者的連續訊號合併）；`Watch` 先送出目前的值，之後收到訊號時重新計算、只在改變時送出，
+  兩次計算至少間隔 `WATCH_MIN_INTERVAL`（timeline 3s、notification 1s、dm 500ms）。重新計算失敗只記錄，保留上次的值。
 - 串流在 `WATCH_MAX_DURATION`（預設 4m，隨機縮短最多 10%）後正常結束，客戶端重新呼叫：以新的 access token 重新驗證，也避免
   長連線卡在中間代理的閒置逾時（Node fetch 預設 300s 沒有資料就中斷）。gateway 的 `STREAM_TIMEOUT` 須大於此值。
 
@@ -317,3 +331,5 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - @提及只在發文時解析；之後才註冊或改成該 handle 的使用者不會被連結。
 - 即時更新：首頁新貼文數在刪除貼文後要到下一次變動或重新連線才扣除；串流期間新追蹤的大帳號在重新連線後才納入。
   每個串流在每次訊號時都會向 tweet、user、graph 取資料（有最短間隔）；同時在線的人很多時，大帳號發文會讓所有追蹤者的串流同時重新計算。
+- 私訊：只有文字（沒有圖片、表情回應、刪除或收回）、沒有群組、沒有訊息請求（不能傳的人就是不能傳）、沒有檢舉；靜音不影響私訊。
+  訊息以明文存放（沒有端對端加密）。對話列表每頁對每個對話計算未讀數。

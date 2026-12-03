@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	notificationv1 "github.com/twitterlike/backend/gen/twitterlike/notification/v1"
 	"github.com/twitterlike/backend/libs/live"
 	"github.com/twitterlike/backend/libs/testutil/pgtest"
@@ -42,7 +44,7 @@ func TestWatchUnread(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	waitListening(t, l)
+	waitListening(t, pool)
 	notify(100, 2)
 	expect(1)
 	notify(101, 3)
@@ -73,12 +75,12 @@ func TestWatchUnread(t *testing.T) {
 }
 
 // waitListening 等待 Listener 的 LISTEN 生效（Run 是非同步啟動的）。
-func waitListening(t *testing.T, l *Listener) {
+func waitListening(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	ctx := context.Background()
 	for range 50 {
 		var n int
-		if err := l.pool.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND query = 'LISTEN `+UnreadChannel+`'`).Scan(&n); err != nil {
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND query = 'LISTEN `+UnreadChannel+`'`).Scan(&n); err != nil {
 			t.Fatal(err)
 		}
 		if n > 0 {

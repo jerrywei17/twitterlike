@@ -4,6 +4,7 @@ package policy
 
 import (
 	"github.com/twitterlike/backend/gen/twitterlike/auth/v1/authv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/dm/v1/dmv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/media/v1/mediav1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/notification/v1/notificationv1connect"
@@ -44,6 +45,7 @@ const (
 	UpstreamTimeline     = "timeline"
 	UpstreamNotification = "notification"
 	UpstreamMedia        = "media"
+	UpstreamDM           = "dm"
 )
 
 type Route struct {
@@ -135,6 +137,14 @@ func Routes() map[string]Route {
 		notificationv1connect.NotificationServiceGetUnreadNotificationCountProcedure:   {UpstreamNotification, Required, RateRead},
 		notificationv1connect.NotificationServiceMarkNotificationsReadProcedure:        {UpstreamNotification, Required, RateRead},
 		notificationv1connect.NotificationServiceWatchUnreadNotificationCountProcedure: {UpstreamNotification, Required, RateRead},
+
+		// dm（傳送需要已驗證；標示已讀同通知，只改自己的狀態）
+		dmv1connect.DirectMessageServiceSendDirectMessageProcedure:          {UpstreamDM, Verified, RateWrite},
+		dmv1connect.DirectMessageServiceListConversationsProcedure:          {UpstreamDM, Required, RateRead},
+		dmv1connect.DirectMessageServiceListDirectMessagesProcedure:         {UpstreamDM, Required, RateRead},
+		dmv1connect.DirectMessageServiceMarkConversationReadProcedure:       {UpstreamDM, Required, RateRead},
+		dmv1connect.DirectMessageServiceGetUnreadConversationCountProcedure: {UpstreamDM, Required, RateRead},
+		dmv1connect.DirectMessageServiceWatchInboxProcedure:                 {UpstreamDM, Required, RateRead},
 	}
 }
 
@@ -144,5 +154,6 @@ func Streams() map[string]bool {
 	return map[string]bool{
 		timelinev1connect.TimelineServiceWatchHomeTimelineProcedure:                    true,
 		notificationv1connect.NotificationServiceWatchUnreadNotificationCountProcedure: true,
+		dmv1connect.DirectMessageServiceWatchInboxProcedure:                            true,
 	}
 }

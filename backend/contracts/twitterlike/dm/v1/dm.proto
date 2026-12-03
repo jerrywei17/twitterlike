@@ -1,0 +1,125 @@
+syntax = "proto3";
+
+package twitterlike.dm.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// DirectMessageService 提供一對一私訊（皆需登入）。對話以對方的使用者 ID（peer_user_id）識別，每對使用者只有一個對話。
+//
+// 誰可以傳訊息給你：追蹤你的人、或你曾經傳過訊息給他的人；雙方之間有封鎖關係時一律不行。
+service DirectMessageService {
+  // 傳送訊息（需 email 已驗證）。第一則訊息會建立對話。
+  // 對象是自己或 text 不合規定：INVALID_ARGUMENT；對象不存在：NOT_FOUND；
+  // 有封鎖關係、或對方沒有追蹤你且你們之間沒有他傳來的訊息：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
+  rpc SendDirectMessage(SendDirectMessageRequest) returns (SendDirectMessageResponse);
+  // 對話列表，最近有訊息的在前。
+  rpc ListConversations(ListConversationsRequest) returns (ListConversationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 與 peer_user_id 的訊息，最新在前。沒有對話時回傳空列表（不是錯誤）。
+  rpc ListDirectMessages(ListDirectMessagesRequest) returns (ListDirectMessagesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 把與 peer_user_id 的對話中 id <= up_to_message_id 的訊息標示為已讀；0 表示全部。已讀位置只會前進。
+  rpc MarkConversationRead(MarkConversationReadRequest) returns (MarkConversationReadResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 有未讀訊息的對話數（上限 99）。
+  rpc GetUnreadConversationCount(GetUnreadConversationCountRequest) returns (GetUnreadConversationCountResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀）。
+  // 伺服器會在數分鐘後正常結束串流；客戶端應在結束或斷線後重新呼叫。
+  rpc WatchInbox(WatchInboxRequest) returns (stream WatchInboxResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message DirectMessage {
+  // Snowflake ID。
+  int64 id = 1;
+  int64 sender_id = 2;
+  int64 recipient_id = 3;
+  string text = 4;
+  google.protobuf.Timestamp create_time = 5;
+}
+
+message Conversation {
+  int64 peer_user_id = 1;
+  DirectMessage last_message = 2;
+  // 對方傳來、你還沒讀的訊息數（上限 99）。
+  int32 unread_count = 3;
+}
+
+// PERMISSION_DENIED 時放在 ErrorInfo.reason（domain "twitterlike"）。
+enum DmDeniedReason {
+  DM_DENIED_REASON_UNSPECIFIED = 0;
+  // 任一方封鎖對方。
+  DM_DENIED_REASON_BLOCKED = 1;
+  // 對方沒有追蹤你，也還沒傳過訊息給你。
+  DM_DENIED_REASON_NOT_ALLOWED = 2;
+}
+
+message SendDirectMessageRequest {
+  int64 recipient_id = 1;
+  // 去掉前後空白後不可為空，最多 1000 個字元（Unicode code point）。
+  string text = 2;
+}
+
+message SendDirectMessageResponse {
+  DirectMessage message = 1;
+}
+
+message ListConversationsRequest {
+  // 1–50，預設 20。
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListConversationsResponse {
+  repeated Conversation conversations = 1;
+  string next_page_token = 2;
+}
+
+message ListDirectMessagesRequest {
+  int64 peer_user_id = 1;
+  // 1–100，預設 30。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListDirectMessagesResponse {
+  // 最新在前。
+  repeated DirectMessage messages = 1;
+  string next_page_token = 2;
+  // 對方已讀到哪一則（顯示「已讀」）；0 表示還沒讀過。
+  int64 peer_last_read_message_id = 3;
+  // 目前是否可以傳訊息給對方（規則見 SendDirectMessage）。
+  bool can_send = 4;
+  // can_send 為 false 時的原因。
+  DmDeniedReason denied_reason = 5;
+}
+
+message MarkConversationReadRequest {
+  int64 peer_user_id = 1;
+  int64 up_to_message_id = 2;
+}
+
+message MarkConversationReadResponse {}
+
+message GetUnreadConversationCountRequest {}
+
+message GetUnreadConversationCountResponse {
+  int64 count = 1;
+}
+
+message WatchInboxRequest {}
+
+message WatchInboxResponse {
+  // 同 GetUnreadConversationCount。
+  int64 unread_conversation_count = 1;
+  // 所有對話中最新一則訊息的 ID（含自己送出的）；改變時客戶端重新取得對話列表與目前開啟的對話。
+  int64 latest_message_id = 2;
+  // 對方讀到的位置有變動時改變（客戶端重新取得目前開啟的對話以更新「已讀」）。
+  int64 read_version = 3;
+}

@@ -17,13 +17,13 @@ import (
 
 type Handler struct {
 	svc      *service.Service
-	listener *service.Listener
+	listener *live.PGListener
 	watch    live.WatchConfig
 }
 
 var _ notificationv1connect.NotificationServiceHandler = (*Handler)(nil)
 
-func New(svc *service.Service, l *service.Listener, watch live.WatchConfig) *Handler {
+func New(svc *service.Service, l *live.PGListener, watch live.WatchConfig) *Handler {
 	return &Handler{svc: svc, listener: l, watch: watch}
 }
 
