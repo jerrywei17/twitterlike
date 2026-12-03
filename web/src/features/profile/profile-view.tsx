@@ -3,6 +3,7 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { useInfiniteQuery } from "@connectrpc/connect-query";
 import { CalendarDays } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { TweetService } from "@/gen/twitterlike/tweet/v1/tweet_pb";
@@ -62,13 +63,13 @@ export function ProfileView({ initial }: { initial: ProfilePageData }) {
           </p>
         )}
         <p className="mt-3 flex gap-5 text-body">
-          <span>
+          <Link href={`/${profile.handle}/following`} className="hover:underline">
             <strong>{num.format(initial.counts.followingCount)}</strong> <span className="text-muted-foreground">個跟隨中</span>
-          </span>
-          <span>
+          </Link>
+          <Link href={`/${profile.handle}/followers`} className="hover:underline">
             <strong>{num.format(initial.counts.followersCount + BigInt(followerDelta))}</strong>{" "}
             <span className="text-muted-foreground">位跟隨者</span>
-          </span>
+          </Link>
         </p>
       </section>
 

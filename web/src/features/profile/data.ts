@@ -20,13 +20,7 @@ export async function getProfilePage(handle: string) {
   cacheLife("seconds");
 
   const users = serverClient(UserService);
-  let profile;
-  try {
-    profile = (await users.getProfileByHandle({ handle })).profile;
-  } catch (err) {
-    if ([Code.NotFound, Code.InvalidArgument].includes(ConnectError.from(err).code)) return null;
-    throw err;
-  }
+  const profile = await getProfile(handle);
   if (!profile) return null;
 
   const [counts, tweets] = await Promise.all([
@@ -44,3 +38,15 @@ export async function getProfilePage(handle: string) {
 }
 
 export type ProfilePageData = NonNullable<Awaited<ReturnType<typeof getProfilePage>>>;
+
+/** 以 handle 取得個人檔案（匿名、短暫快取）；找不到時回傳 null。 */
+export async function getProfile(handle: string) {
+  "use cache";
+  cacheLife("seconds");
+  try {
+    return (await serverClient(UserService).getProfileByHandle({ handle })).profile ?? null;
+  } catch (err) {
+    if ([Code.NotFound, Code.InvalidArgument].includes(ConnectError.from(err).code)) return null;
+    throw err;
+  }
+}
