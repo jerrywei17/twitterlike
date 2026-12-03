@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Bookmark, Home, List as ListIcon, LogOut, Mail, Search, Settings, User } from "lucide-react";
+import { Bell, Bookmark, Home, List as ListIcon, LogOut, Mail, Search, Settings, Shield, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -63,6 +63,7 @@ function useNavItems() {
     { href: "/lists", label: "列表", icon: ListIcon, badge: 0, mobile: false },
     { href: `/${user.profile.handle}`, label: "個人檔案", icon: User, badge: 0, mobile: true },
     { href: "/settings", label: "設定", icon: Settings, badge: 0, mobile: false },
+    ...(user.account.admin ? [{ href: "/admin", label: "管理", icon: Shield, badge: 0, mobile: false }] : []),
   ];
 }
 
@@ -155,12 +156,13 @@ function useLogout() {
   return { logout: run, pending };
 }
 
-/** 窄螢幕的帳號選單：點頭像打開，有書籤、列表、設定與登出。 */
+/** 窄螢幕的帳號選單：點頭像打開，有底部導覽列放不下的項目（書籤、列表、設定、管理）與登出。 */
 function MobileAccountMenu() {
   const user = useOptionalCurrentUser()!;
   const name = user.profile.displayName || user.profile.handle;
   const [open, setOpen] = useState(false);
   const { logout, pending } = useLogout();
+  const items = useNavItems()?.filter((item) => !item.mobile) ?? [];
   return (
     <div className="relative">
       <button type="button" aria-label="帳號選單" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="p-2">
@@ -171,33 +173,18 @@ function MobileAccountMenu() {
           <div className="fixed inset-0" onClick={() => setOpen(false)} aria-hidden />
           <div role="menu" className="absolute right-0 bottom-full mb-2 w-56 rounded-lg border bg-background p-1 shadow-popover">
             <p className="truncate px-3 py-2 text-body-sm text-muted-foreground">@{user.profile.handle}</p>
-            <Link
-              href="/bookmarks"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-body hover:bg-muted"
-            >
-              <Bookmark className="size-icon-md" aria-hidden />
-              書籤
-            </Link>
-            <Link
-              href="/lists"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-body hover:bg-muted"
-            >
-              <ListIcon className="size-icon-md" aria-hidden />
-              列表
-            </Link>
-            <Link
-              href="/settings"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-body hover:bg-muted"
-            >
-              <Settings className="size-icon-md" aria-hidden />
-              設定
-            </Link>
+            {items.map(({ href, label, icon: Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-body hover:bg-muted"
+              >
+                <Icon className="size-icon-md" aria-hidden />
+                {label}
+              </Link>
+            ))}
             <button
               type="button"
               role="menuitem"

@@ -41,6 +41,8 @@ describe("errorMessage", () => {
   it("各種錯誤對應到使用者看得懂的訊息", () => {
     expect(errorMessage(new ConnectError("", Code.Unavailable))).toBe("服務暫時無法使用，請稍後再試。");
     expect(errorMessage(withErrorInfo(Code.PermissionDenied, "EMAIL_NOT_VERIFIED"))).toBe("請先驗證 email 才能執行此操作。");
+    expect(errorMessage(withErrorInfo(Code.PermissionDenied, "ACCOUNT_SUSPENDED"))).toBe("這個帳號已被停權。");
+    expect(errorMessage(withErrorInfo(Code.FailedPrecondition, "CASE_RESOLVED"))).toBe("這個案件已經處理過了。");
     expect(errorMessage(new TypeError("boom"))).toBe("發生錯誤，請稍後再試。");
   });
 });

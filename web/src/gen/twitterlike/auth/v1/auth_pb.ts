@@ -12,7 +12,67 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file twitterlike/auth/v1/auth.proto.
  */
 export const file_twitterlike_auth_v1_auth: GenFile = /*@__PURE__*/
-  fileDesc("Ch50d2l0dGVybGlrZS9hdXRoL3YxL2F1dGgucHJvdG8SE3R3aXR0ZXJsaWtlLmF1dGgudjEitQEKCVRva2VuUGFpchIUCgxhY2Nlc3NfdG9rZW4YASABKAkSPAoYYWNjZXNzX3Rva2VuX2V4cGlyZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIVCg1yZWZyZXNoX3Rva2VuGAMgASgJEj0KGXJlZnJlc2hfdG9rZW5fZXhwaXJlX3RpbWUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIjIKD1JlZ2lzdGVyUmVxdWVzdBINCgVlbWFpbBgBIAEoCRIQCghwYXNzd29yZBgCIAEoCSJTChBSZWdpc3RlclJlc3BvbnNlEg8KB3VzZXJfaWQYASABKAMSLgoGdG9rZW5zGAIgASgLMh4udHdpdHRlcmxpa2UuYXV0aC52MS5Ub2tlblBhaXIiLwoMTG9naW5SZXF1ZXN0Eg0KBWVtYWlsGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJIlAKDUxvZ2luUmVzcG9uc2USDwoHdXNlcl9pZBgBIAEoAxIuCgZ0b2tlbnMYAiABKAsyHi50d2l0dGVybGlrZS5hdXRoLnYxLlRva2VuUGFpciIsChNSZWZyZXNoVG9rZW5SZXF1ZXN0EhUKDXJlZnJlc2hfdG9rZW4YASABKAkiVwoUUmVmcmVzaFRva2VuUmVzcG9uc2USDwoHdXNlcl9pZBgBIAEoAxIuCgZ0b2tlbnMYAiABKAsyHi50d2l0dGVybGlrZS5hdXRoLnYxLlRva2VuUGFpciImCg1Mb2dvdXRSZXF1ZXN0EhUKDXJlZnJlc2hfdG9rZW4YASABKAkiEAoOTG9nb3V0UmVzcG9uc2UiOgoXU2lnbkluV2l0aEdvb2dsZVJlcXVlc3QSEAoIaWRfdG9rZW4YASABKAkSDQoFbm9uY2UYAiABKAkibQoYU2lnbkluV2l0aEdvb2dsZVJlc3BvbnNlEg8KB3VzZXJfaWQYASABKAMSLgoGdG9rZW5zGAIgASgLMh4udHdpdHRlcmxpa2UuYXV0aC52MS5Ub2tlblBhaXISEAoIbmV3X3VzZXIYAyABKAgiNAoRTGlua0dvb2dsZVJlcXVlc3QSEAoIaWRfdG9rZW4YASABKAkSDQoFbm9uY2UYAiABKAkiaAoSTGlua0dvb2dsZVJlc3BvbnNlEhQKDGFjY2Vzc190b2tlbhgBIAEoCRI8ChhhY2Nlc3NfdG9rZW5fZXhwaXJlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIh4KHFNlbmRFbWFpbFZlcmlmaWNhdGlvblJlcXVlc3QiUAodU2VuZEVtYWlsVmVyaWZpY2F0aW9uUmVzcG9uc2USLwoLZXhwaXJlX3RpbWUYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIiIKElZlcmlmeUVtYWlsUmVxdWVzdBIMCgRjb2RlGAEgASgJImkKE1ZlcmlmeUVtYWlsUmVzcG9uc2USFAoMYWNjZXNzX3Rva2VuGAEgASgJEjwKGGFjY2Vzc190b2tlbl9leHBpcmVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiLAobUmVxdWVzdFBhc3N3b3JkUmVzZXRSZXF1ZXN0Eg0KBWVtYWlsGAEgASgJIh4KHFJlcXVlc3RQYXNzd29yZFJlc2V0UmVzcG9uc2UiOwoUUmVzZXRQYXNzd29yZFJlcXVlc3QSDQoFdG9rZW4YASABKAkSFAoMbmV3X3Bhc3N3b3JkGAIgASgJIhcKFVJlc2V0UGFzc3dvcmRSZXNwb25zZSITChFHZXRBY2NvdW50UmVxdWVzdCJ8ChJHZXRBY2NvdW50UmVzcG9uc2USDwoHdXNlcl9pZBgBIAEoAxINCgVlbWFpbBgCIAEoCRIWCg5lbWFpbF92ZXJpZmllZBgDIAEoCBIUCgxoYXNfcGFzc3dvcmQYBCABKAgSGAoQbGlua2VkX3Byb3ZpZGVycxgFIAMoCSJXChREZWxldGVBY2NvdW50UmVxdWVzdBIQCghwYXNzd29yZBgBIAEoCRIXCg9nb29nbGVfaWRfdG9rZW4YAiABKAkSFAoMZ29vZ2xlX25vbmNlGAMgASgJIhcKFURlbGV0ZUFjY291bnRSZXNwb25zZTLRCQoLQXV0aFNlcnZpY2USVwoIUmVnaXN0ZXISJC50d2l0dGVybGlrZS5hdXRoLnYxLlJlZ2lzdGVyUmVxdWVzdBolLnR3aXR0ZXJsaWtlLmF1dGgudjEuUmVnaXN0ZXJSZXNwb25zZRJOCgVMb2dpbhIhLnR3aXR0ZXJsaWtlLmF1dGgudjEuTG9naW5SZXF1ZXN0GiIudHdpdHRlcmxpa2UuYXV0aC52MS5Mb2dpblJlc3BvbnNlEmMKDFJlZnJlc2hUb2tlbhIoLnR3aXR0ZXJsaWtlLmF1dGgudjEuUmVmcmVzaFRva2VuUmVxdWVzdBopLnR3aXR0ZXJsaWtlLmF1dGgudjEuUmVmcmVzaFRva2VuUmVzcG9uc2USUQoGTG9nb3V0EiIudHdpdHRlcmxpa2UuYXV0aC52MS5Mb2dvdXRSZXF1ZXN0GiMudHdpdHRlcmxpa2UuYXV0aC52MS5Mb2dvdXRSZXNwb25zZRJvChBTaWduSW5XaXRoR29vZ2xlEiwudHdpdHRlcmxpa2UuYXV0aC52MS5TaWduSW5XaXRoR29vZ2xlUmVxdWVzdBotLnR3aXR0ZXJsaWtlLmF1dGgudjEuU2lnbkluV2l0aEdvb2dsZVJlc3BvbnNlEl0KCkxpbmtHb29nbGUSJi50d2l0dGVybGlrZS5hdXRoLnYxLkxpbmtHb29nbGVSZXF1ZXN0GicudHdpdHRlcmxpa2UuYXV0aC52MS5MaW5rR29vZ2xlUmVzcG9uc2USfgoVU2VuZEVtYWlsVmVyaWZpY2F0aW9uEjEudHdpdHRlcmxpa2UuYXV0aC52MS5TZW5kRW1haWxWZXJpZmljYXRpb25SZXF1ZXN0GjIudHdpdHRlcmxpa2UuYXV0aC52MS5TZW5kRW1haWxWZXJpZmljYXRpb25SZXNwb25zZRJgCgtWZXJpZnlFbWFpbBInLnR3aXR0ZXJsaWtlLmF1dGgudjEuVmVyaWZ5RW1haWxSZXF1ZXN0GigudHdpdHRlcmxpa2UuYXV0aC52MS5WZXJpZnlFbWFpbFJlc3BvbnNlEnsKFFJlcXVlc3RQYXNzd29yZFJlc2V0EjAudHdpdHRlcmxpa2UuYXV0aC52MS5SZXF1ZXN0UGFzc3dvcmRSZXNldFJlcXVlc3QaMS50d2l0dGVybGlrZS5hdXRoLnYxLlJlcXVlc3RQYXNzd29yZFJlc2V0UmVzcG9uc2USZgoNUmVzZXRQYXNzd29yZBIpLnR3aXR0ZXJsaWtlLmF1dGgudjEuUmVzZXRQYXNzd29yZFJlcXVlc3QaKi50d2l0dGVybGlrZS5hdXRoLnYxLlJlc2V0UGFzc3dvcmRSZXNwb25zZRJmCg1EZWxldGVBY2NvdW50EikudHdpdHRlcmxpa2UuYXV0aC52MS5EZWxldGVBY2NvdW50UmVxdWVzdBoqLnR3aXR0ZXJsaWtlLmF1dGgudjEuRGVsZXRlQWNjb3VudFJlc3BvbnNlEmIKCkdldEFjY291bnQSJi50d2l0dGVybGlrZS5hdXRoLnYxLkdldEFjY291bnRSZXF1ZXN0GicudHdpdHRlcmxpa2UuYXV0aC52MS5HZXRBY2NvdW50UmVzcG9uc2UiA5ACAWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("Ch50d2l0dGVybGlrZS9hdXRoL3YxL2F1dGgucHJvdG8SE3R3aXR0ZXJsaWtlLmF1dGgudjEiKAoVU3VzcGVuZEFjY291bnRSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAMiGAoWU3VzcGVuZEFjY291bnRSZXNwb25zZSIqChdVbnN1c3BlbmRBY2NvdW50UmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIhoKGFVuc3VzcGVuZEFjY291bnRSZXNwb25zZSK1AQoJVG9rZW5QYWlyEhQKDGFjY2Vzc190b2tlbhgBIAEoCRI8ChhhY2Nlc3NfdG9rZW5fZXhwaXJlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhUKDXJlZnJlc2hfdG9rZW4YAyABKAkSPQoZcmVmcmVzaF90b2tlbl9leHBpcmVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiMgoPUmVnaXN0ZXJSZXF1ZXN0Eg0KBWVtYWlsGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJIlMKEFJlZ2lzdGVyUmVzcG9uc2USDwoHdXNlcl9pZBgBIAEoAxIuCgZ0b2tlbnMYAiABKAsyHi50d2l0dGVybGlrZS5hdXRoLnYxLlRva2VuUGFpciIvCgxMb2dpblJlcXVlc3QSDQoFZW1haWwYASABKAkSEAoIcGFzc3dvcmQYAiABKAkiUAoNTG9naW5SZXNwb25zZRIPCgd1c2VyX2lkGAEgASgDEi4KBnRva2VucxgCIAEoCzIeLnR3aXR0ZXJsaWtlLmF1dGgudjEuVG9rZW5QYWlyIiwKE1JlZnJlc2hUb2tlblJlcXVlc3QSFQoNcmVmcmVzaF90b2tlbhgBIAEoCSJXChRSZWZyZXNoVG9rZW5SZXNwb25zZRIPCgd1c2VyX2lkGAEgASgDEi4KBnRva2VucxgCIAEoCzIeLnR3aXR0ZXJsaWtlLmF1dGgudjEuVG9rZW5QYWlyIiYKDUxvZ291dFJlcXVlc3QSFQoNcmVmcmVzaF90b2tlbhgBIAEoCSIQCg5Mb2dvdXRSZXNwb25zZSI6ChdTaWduSW5XaXRoR29vZ2xlUmVxdWVzdBIQCghpZF90b2tlbhgBIAEoCRINCgVub25jZRgCIAEoCSJtChhTaWduSW5XaXRoR29vZ2xlUmVzcG9uc2USDwoHdXNlcl9pZBgBIAEoAxIuCgZ0b2tlbnMYAiABKAsyHi50d2l0dGVybGlrZS5hdXRoLnYxLlRva2VuUGFpchIQCghuZXdfdXNlchgDIAEoCCI0ChFMaW5rR29vZ2xlUmVxdWVzdBIQCghpZF90b2tlbhgBIAEoCRINCgVub25jZRgCIAEoCSJoChJMaW5rR29vZ2xlUmVzcG9uc2USFAoMYWNjZXNzX3Rva2VuGAEgASgJEjwKGGFjY2Vzc190b2tlbl9leHBpcmVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiHgocU2VuZEVtYWlsVmVyaWZpY2F0aW9uUmVxdWVzdCJQCh1TZW5kRW1haWxWZXJpZmljYXRpb25SZXNwb25zZRIvCgtleHBpcmVfdGltZRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiIgoSVmVyaWZ5RW1haWxSZXF1ZXN0EgwKBGNvZGUYASABKAkiaQoTVmVyaWZ5RW1haWxSZXNwb25zZRIUCgxhY2Nlc3NfdG9rZW4YASABKAkSPAoYYWNjZXNzX3Rva2VuX2V4cGlyZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIsChtSZXF1ZXN0UGFzc3dvcmRSZXNldFJlcXVlc3QSDQoFZW1haWwYASABKAkiHgocUmVxdWVzdFBhc3N3b3JkUmVzZXRSZXNwb25zZSI7ChRSZXNldFBhc3N3b3JkUmVxdWVzdBINCgV0b2tlbhgBIAEoCRIUCgxuZXdfcGFzc3dvcmQYAiABKAkiFwoVUmVzZXRQYXNzd29yZFJlc3BvbnNlIhMKEUdldEFjY291bnRSZXF1ZXN0IosBChJHZXRBY2NvdW50UmVzcG9uc2USDwoHdXNlcl9pZBgBIAEoAxINCgVlbWFpbBgCIAEoCRIWCg5lbWFpbF92ZXJpZmllZBgDIAEoCBIUCgxoYXNfcGFzc3dvcmQYBCABKAgSGAoQbGlua2VkX3Byb3ZpZGVycxgFIAMoCRINCgVhZG1pbhgGIAEoCCJXChREZWxldGVBY2NvdW50UmVxdWVzdBIQCghwYXNzd29yZBgBIAEoCRIXCg9nb29nbGVfaWRfdG9rZW4YAiABKAkSFAoMZ29vZ2xlX25vbmNlGAMgASgJIhcKFURlbGV0ZUFjY291bnRSZXNwb25zZTK3CwoLQXV0aFNlcnZpY2USVwoIUmVnaXN0ZXISJC50d2l0dGVybGlrZS5hdXRoLnYxLlJlZ2lzdGVyUmVxdWVzdBolLnR3aXR0ZXJsaWtlLmF1dGgudjEuUmVnaXN0ZXJSZXNwb25zZRJOCgVMb2dpbhIhLnR3aXR0ZXJsaWtlLmF1dGgudjEuTG9naW5SZXF1ZXN0GiIudHdpdHRlcmxpa2UuYXV0aC52MS5Mb2dpblJlc3BvbnNlEmMKDFJlZnJlc2hUb2tlbhIoLnR3aXR0ZXJsaWtlLmF1dGgudjEuUmVmcmVzaFRva2VuUmVxdWVzdBopLnR3aXR0ZXJsaWtlLmF1dGgudjEuUmVmcmVzaFRva2VuUmVzcG9uc2USUQoGTG9nb3V0EiIudHdpdHRlcmxpa2UuYXV0aC52MS5Mb2dvdXRSZXF1ZXN0GiMudHdpdHRlcmxpa2UuYXV0aC52MS5Mb2dvdXRSZXNwb25zZRJvChBTaWduSW5XaXRoR29vZ2xlEiwudHdpdHRlcmxpa2UuYXV0aC52MS5TaWduSW5XaXRoR29vZ2xlUmVxdWVzdBotLnR3aXR0ZXJsaWtlLmF1dGgudjEuU2lnbkluV2l0aEdvb2dsZVJlc3BvbnNlEl0KCkxpbmtHb29nbGUSJi50d2l0dGVybGlrZS5hdXRoLnYxLkxpbmtHb29nbGVSZXF1ZXN0GicudHdpdHRlcmxpa2UuYXV0aC52MS5MaW5rR29vZ2xlUmVzcG9uc2USfgoVU2VuZEVtYWlsVmVyaWZpY2F0aW9uEjEudHdpdHRlcmxpa2UuYXV0aC52MS5TZW5kRW1haWxWZXJpZmljYXRpb25SZXF1ZXN0GjIudHdpdHRlcmxpa2UuYXV0aC52MS5TZW5kRW1haWxWZXJpZmljYXRpb25SZXNwb25zZRJgCgtWZXJpZnlFbWFpbBInLnR3aXR0ZXJsaWtlLmF1dGgudjEuVmVyaWZ5RW1haWxSZXF1ZXN0GigudHdpdHRlcmxpa2UuYXV0aC52MS5WZXJpZnlFbWFpbFJlc3BvbnNlEnsKFFJlcXVlc3RQYXNzd29yZFJlc2V0EjAudHdpdHRlcmxpa2UuYXV0aC52MS5SZXF1ZXN0UGFzc3dvcmRSZXNldFJlcXVlc3QaMS50d2l0dGVybGlrZS5hdXRoLnYxLlJlcXVlc3RQYXNzd29yZFJlc2V0UmVzcG9uc2USZgoNUmVzZXRQYXNzd29yZBIpLnR3aXR0ZXJsaWtlLmF1dGgudjEuUmVzZXRQYXNzd29yZFJlcXVlc3QaKi50d2l0dGVybGlrZS5hdXRoLnYxLlJlc2V0UGFzc3dvcmRSZXNwb25zZRJmCg1EZWxldGVBY2NvdW50EikudHdpdHRlcmxpa2UuYXV0aC52MS5EZWxldGVBY2NvdW50UmVxdWVzdBoqLnR3aXR0ZXJsaWtlLmF1dGgudjEuRGVsZXRlQWNjb3VudFJlc3BvbnNlEmIKCkdldEFjY291bnQSJi50d2l0dGVybGlrZS5hdXRoLnYxLkdldEFjY291bnRSZXF1ZXN0GicudHdpdHRlcmxpa2UuYXV0aC52MS5HZXRBY2NvdW50UmVzcG9uc2UiA5ACARJuCg5TdXNwZW5kQWNjb3VudBIqLnR3aXR0ZXJsaWtlLmF1dGgudjEuU3VzcGVuZEFjY291bnRSZXF1ZXN0GisudHdpdHRlcmxpa2UuYXV0aC52MS5TdXNwZW5kQWNjb3VudFJlc3BvbnNlIgOQAgISdAoQVW5zdXNwZW5kQWNjb3VudBIsLnR3aXR0ZXJsaWtlLmF1dGgudjEuVW5zdXNwZW5kQWNjb3VudFJlcXVlc3QaLS50d2l0dGVybGlrZS5hdXRoLnYxLlVuc3VzcGVuZEFjY291bnRSZXNwb25zZSIDkAICYgZwcm90bzM", [file_google_protobuf_timestamp]);
+
+/**
+ * @generated from message twitterlike.auth.v1.SuspendAccountRequest
+ */
+export type SuspendAccountRequest = Message<"twitterlike.auth.v1.SuspendAccountRequest"> & {
+  /**
+   * @generated from field: int64 user_id = 1;
+   */
+  userId: bigint;
+};
+
+/**
+ * Describes the message twitterlike.auth.v1.SuspendAccountRequest.
+ * Use `create(SuspendAccountRequestSchema)` to create a new message.
+ */
+export const SuspendAccountRequestSchema: GenMessage<SuspendAccountRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_auth_v1_auth, 0);
+
+/**
+ * @generated from message twitterlike.auth.v1.SuspendAccountResponse
+ */
+export type SuspendAccountResponse = Message<"twitterlike.auth.v1.SuspendAccountResponse"> & {
+};
+
+/**
+ * Describes the message twitterlike.auth.v1.SuspendAccountResponse.
+ * Use `create(SuspendAccountResponseSchema)` to create a new message.
+ */
+export const SuspendAccountResponseSchema: GenMessage<SuspendAccountResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_auth_v1_auth, 1);
+
+/**
+ * @generated from message twitterlike.auth.v1.UnsuspendAccountRequest
+ */
+export type UnsuspendAccountRequest = Message<"twitterlike.auth.v1.UnsuspendAccountRequest"> & {
+  /**
+   * @generated from field: int64 user_id = 1;
+   */
+  userId: bigint;
+};
+
+/**
+ * Describes the message twitterlike.auth.v1.UnsuspendAccountRequest.
+ * Use `create(UnsuspendAccountRequestSchema)` to create a new message.
+ */
+export const UnsuspendAccountRequestSchema: GenMessage<UnsuspendAccountRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_auth_v1_auth, 2);
+
+/**
+ * @generated from message twitterlike.auth.v1.UnsuspendAccountResponse
+ */
+export type UnsuspendAccountResponse = Message<"twitterlike.auth.v1.UnsuspendAccountResponse"> & {
+};
+
+/**
+ * Describes the message twitterlike.auth.v1.UnsuspendAccountResponse.
+ * Use `create(UnsuspendAccountResponseSchema)` to create a new message.
+ */
+export const UnsuspendAccountResponseSchema: GenMessage<UnsuspendAccountResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_auth_v1_auth, 3);
 
 /**
  * @generated from message twitterlike.auth.v1.TokenPair
@@ -46,7 +106,7 @@ export type TokenPair = Message<"twitterlike.auth.v1.TokenPair"> & {
  * Use `create(TokenPairSchema)` to create a new message.
  */
 export const TokenPairSchema: GenMessage<TokenPair> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 0);
+  messageDesc(file_twitterlike_auth_v1_auth, 4);
 
 /**
  * @generated from message twitterlike.auth.v1.RegisterRequest
@@ -70,7 +130,7 @@ export type RegisterRequest = Message<"twitterlike.auth.v1.RegisterRequest"> & {
  * Use `create(RegisterRequestSchema)` to create a new message.
  */
 export const RegisterRequestSchema: GenMessage<RegisterRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 1);
+  messageDesc(file_twitterlike_auth_v1_auth, 5);
 
 /**
  * @generated from message twitterlike.auth.v1.RegisterResponse
@@ -92,7 +152,7 @@ export type RegisterResponse = Message<"twitterlike.auth.v1.RegisterResponse"> &
  * Use `create(RegisterResponseSchema)` to create a new message.
  */
 export const RegisterResponseSchema: GenMessage<RegisterResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 2);
+  messageDesc(file_twitterlike_auth_v1_auth, 6);
 
 /**
  * @generated from message twitterlike.auth.v1.LoginRequest
@@ -114,7 +174,7 @@ export type LoginRequest = Message<"twitterlike.auth.v1.LoginRequest"> & {
  * Use `create(LoginRequestSchema)` to create a new message.
  */
 export const LoginRequestSchema: GenMessage<LoginRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 3);
+  messageDesc(file_twitterlike_auth_v1_auth, 7);
 
 /**
  * @generated from message twitterlike.auth.v1.LoginResponse
@@ -136,7 +196,7 @@ export type LoginResponse = Message<"twitterlike.auth.v1.LoginResponse"> & {
  * Use `create(LoginResponseSchema)` to create a new message.
  */
 export const LoginResponseSchema: GenMessage<LoginResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 4);
+  messageDesc(file_twitterlike_auth_v1_auth, 8);
 
 /**
  * @generated from message twitterlike.auth.v1.RefreshTokenRequest
@@ -153,7 +213,7 @@ export type RefreshTokenRequest = Message<"twitterlike.auth.v1.RefreshTokenReque
  * Use `create(RefreshTokenRequestSchema)` to create a new message.
  */
 export const RefreshTokenRequestSchema: GenMessage<RefreshTokenRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 5);
+  messageDesc(file_twitterlike_auth_v1_auth, 9);
 
 /**
  * @generated from message twitterlike.auth.v1.RefreshTokenResponse
@@ -175,7 +235,7 @@ export type RefreshTokenResponse = Message<"twitterlike.auth.v1.RefreshTokenResp
  * Use `create(RefreshTokenResponseSchema)` to create a new message.
  */
 export const RefreshTokenResponseSchema: GenMessage<RefreshTokenResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 6);
+  messageDesc(file_twitterlike_auth_v1_auth, 10);
 
 /**
  * @generated from message twitterlike.auth.v1.LogoutRequest
@@ -192,7 +252,7 @@ export type LogoutRequest = Message<"twitterlike.auth.v1.LogoutRequest"> & {
  * Use `create(LogoutRequestSchema)` to create a new message.
  */
 export const LogoutRequestSchema: GenMessage<LogoutRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 7);
+  messageDesc(file_twitterlike_auth_v1_auth, 11);
 
 /**
  * @generated from message twitterlike.auth.v1.LogoutResponse
@@ -205,7 +265,7 @@ export type LogoutResponse = Message<"twitterlike.auth.v1.LogoutResponse"> & {
  * Use `create(LogoutResponseSchema)` to create a new message.
  */
 export const LogoutResponseSchema: GenMessage<LogoutResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 8);
+  messageDesc(file_twitterlike_auth_v1_auth, 12);
 
 /**
  * @generated from message twitterlike.auth.v1.SignInWithGoogleRequest
@@ -232,7 +292,7 @@ export type SignInWithGoogleRequest = Message<"twitterlike.auth.v1.SignInWithGoo
  * Use `create(SignInWithGoogleRequestSchema)` to create a new message.
  */
 export const SignInWithGoogleRequestSchema: GenMessage<SignInWithGoogleRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 9);
+  messageDesc(file_twitterlike_auth_v1_auth, 13);
 
 /**
  * @generated from message twitterlike.auth.v1.SignInWithGoogleResponse
@@ -261,7 +321,7 @@ export type SignInWithGoogleResponse = Message<"twitterlike.auth.v1.SignInWithGo
  * Use `create(SignInWithGoogleResponseSchema)` to create a new message.
  */
 export const SignInWithGoogleResponseSchema: GenMessage<SignInWithGoogleResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 10);
+  messageDesc(file_twitterlike_auth_v1_auth, 14);
 
 /**
  * @generated from message twitterlike.auth.v1.LinkGoogleRequest
@@ -283,7 +343,7 @@ export type LinkGoogleRequest = Message<"twitterlike.auth.v1.LinkGoogleRequest">
  * Use `create(LinkGoogleRequestSchema)` to create a new message.
  */
 export const LinkGoogleRequestSchema: GenMessage<LinkGoogleRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 11);
+  messageDesc(file_twitterlike_auth_v1_auth, 15);
 
 /**
  * @generated from message twitterlike.auth.v1.LinkGoogleResponse
@@ -307,7 +367,7 @@ export type LinkGoogleResponse = Message<"twitterlike.auth.v1.LinkGoogleResponse
  * Use `create(LinkGoogleResponseSchema)` to create a new message.
  */
 export const LinkGoogleResponseSchema: GenMessage<LinkGoogleResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 12);
+  messageDesc(file_twitterlike_auth_v1_auth, 16);
 
 /**
  * @generated from message twitterlike.auth.v1.SendEmailVerificationRequest
@@ -320,7 +380,7 @@ export type SendEmailVerificationRequest = Message<"twitterlike.auth.v1.SendEmai
  * Use `create(SendEmailVerificationRequestSchema)` to create a new message.
  */
 export const SendEmailVerificationRequestSchema: GenMessage<SendEmailVerificationRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 13);
+  messageDesc(file_twitterlike_auth_v1_auth, 17);
 
 /**
  * @generated from message twitterlike.auth.v1.SendEmailVerificationResponse
@@ -339,7 +399,7 @@ export type SendEmailVerificationResponse = Message<"twitterlike.auth.v1.SendEma
  * Use `create(SendEmailVerificationResponseSchema)` to create a new message.
  */
 export const SendEmailVerificationResponseSchema: GenMessage<SendEmailVerificationResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 14);
+  messageDesc(file_twitterlike_auth_v1_auth, 18);
 
 /**
  * @generated from message twitterlike.auth.v1.VerifyEmailRequest
@@ -358,7 +418,7 @@ export type VerifyEmailRequest = Message<"twitterlike.auth.v1.VerifyEmailRequest
  * Use `create(VerifyEmailRequestSchema)` to create a new message.
  */
 export const VerifyEmailRequestSchema: GenMessage<VerifyEmailRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 15);
+  messageDesc(file_twitterlike_auth_v1_auth, 19);
 
 /**
  * @generated from message twitterlike.auth.v1.VerifyEmailResponse
@@ -382,7 +442,7 @@ export type VerifyEmailResponse = Message<"twitterlike.auth.v1.VerifyEmailRespon
  * Use `create(VerifyEmailResponseSchema)` to create a new message.
  */
 export const VerifyEmailResponseSchema: GenMessage<VerifyEmailResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 16);
+  messageDesc(file_twitterlike_auth_v1_auth, 20);
 
 /**
  * @generated from message twitterlike.auth.v1.RequestPasswordResetRequest
@@ -399,7 +459,7 @@ export type RequestPasswordResetRequest = Message<"twitterlike.auth.v1.RequestPa
  * Use `create(RequestPasswordResetRequestSchema)` to create a new message.
  */
 export const RequestPasswordResetRequestSchema: GenMessage<RequestPasswordResetRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 17);
+  messageDesc(file_twitterlike_auth_v1_auth, 21);
 
 /**
  * @generated from message twitterlike.auth.v1.RequestPasswordResetResponse
@@ -412,7 +472,7 @@ export type RequestPasswordResetResponse = Message<"twitterlike.auth.v1.RequestP
  * Use `create(RequestPasswordResetResponseSchema)` to create a new message.
  */
 export const RequestPasswordResetResponseSchema: GenMessage<RequestPasswordResetResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 18);
+  messageDesc(file_twitterlike_auth_v1_auth, 22);
 
 /**
  * @generated from message twitterlike.auth.v1.ResetPasswordRequest
@@ -438,7 +498,7 @@ export type ResetPasswordRequest = Message<"twitterlike.auth.v1.ResetPasswordReq
  * Use `create(ResetPasswordRequestSchema)` to create a new message.
  */
 export const ResetPasswordRequestSchema: GenMessage<ResetPasswordRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 19);
+  messageDesc(file_twitterlike_auth_v1_auth, 23);
 
 /**
  * @generated from message twitterlike.auth.v1.ResetPasswordResponse
@@ -451,7 +511,7 @@ export type ResetPasswordResponse = Message<"twitterlike.auth.v1.ResetPasswordRe
  * Use `create(ResetPasswordResponseSchema)` to create a new message.
  */
 export const ResetPasswordResponseSchema: GenMessage<ResetPasswordResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 20);
+  messageDesc(file_twitterlike_auth_v1_auth, 24);
 
 /**
  * @generated from message twitterlike.auth.v1.GetAccountRequest
@@ -464,7 +524,7 @@ export type GetAccountRequest = Message<"twitterlike.auth.v1.GetAccountRequest">
  * Use `create(GetAccountRequestSchema)` to create a new message.
  */
 export const GetAccountRequestSchema: GenMessage<GetAccountRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 21);
+  messageDesc(file_twitterlike_auth_v1_auth, 25);
 
 /**
  * @generated from message twitterlike.auth.v1.GetAccountResponse
@@ -498,6 +558,13 @@ export type GetAccountResponse = Message<"twitterlike.auth.v1.GetAccountResponse
    * @generated from field: repeated string linked_providers = 5;
    */
   linkedProviders: string[];
+
+  /**
+   * 是否為管理者（可以使用管理後台）。管理者由維運以 authctl 指定。
+   *
+   * @generated from field: bool admin = 6;
+   */
+  admin: boolean;
 };
 
 /**
@@ -505,7 +572,7 @@ export type GetAccountResponse = Message<"twitterlike.auth.v1.GetAccountResponse
  * Use `create(GetAccountResponseSchema)` to create a new message.
  */
 export const GetAccountResponseSchema: GenMessage<GetAccountResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 22);
+  messageDesc(file_twitterlike_auth_v1_auth, 26);
 
 /**
  * @generated from message twitterlike.auth.v1.DeleteAccountRequest
@@ -534,7 +601,7 @@ export type DeleteAccountRequest = Message<"twitterlike.auth.v1.DeleteAccountReq
  * Use `create(DeleteAccountRequestSchema)` to create a new message.
  */
 export const DeleteAccountRequestSchema: GenMessage<DeleteAccountRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 23);
+  messageDesc(file_twitterlike_auth_v1_auth, 27);
 
 /**
  * @generated from message twitterlike.auth.v1.DeleteAccountResponse
@@ -547,7 +614,7 @@ export type DeleteAccountResponse = Message<"twitterlike.auth.v1.DeleteAccountRe
  * Use `create(DeleteAccountResponseSchema)` to create a new message.
  */
 export const DeleteAccountResponseSchema: GenMessage<DeleteAccountResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_auth_v1_auth, 24);
+  messageDesc(file_twitterlike_auth_v1_auth, 28);
 
 /**
  * AuthService 負責帳號憑證與 token 的簽發、換發、撤銷。
@@ -695,6 +762,28 @@ export const AuthService: GenService<{
     methodKind: "unary";
     input: typeof GetAccountRequestSchema;
     output: typeof GetAccountResponseSchema;
+  },
+  /**
+   * 內部服務用（moderation；gateway 不開放）：停權帳號。撤銷所有 refresh token，之後不能登入或換發 token
+   * （登入時回 PERMISSION_DENIED，ErrorInfo reason ACCOUNT_SUSPENDED），並發出 AccountSuspended。已停權時視為成功。
+   * 尚未過期的 access token 仍可使用到過期為止。帳號不存在：NOT_FOUND。
+   *
+   * @generated from rpc twitterlike.auth.v1.AuthService.SuspendAccount
+   */
+  suspendAccount: {
+    methodKind: "unary";
+    input: typeof SuspendAccountRequestSchema;
+    output: typeof SuspendAccountResponseSchema;
+  },
+  /**
+   * 內部服務用：解除停權，發出 AccountUnsuspended。未停權時視為成功。
+   *
+   * @generated from rpc twitterlike.auth.v1.AuthService.UnsuspendAccount
+   */
+  unsuspendAccount: {
+    methodKind: "unary";
+    input: typeof UnsuspendAccountRequestSchema;
+    output: typeof UnsuspendAccountResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_twitterlike_auth_v1_auth, 0);

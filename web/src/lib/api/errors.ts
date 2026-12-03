@@ -43,12 +43,14 @@ export function errorMessage(err: unknown): string {
       if (isEmailNotVerified(e)) return "請先驗證 email 才能執行此操作。";
       // 受保護的帳號（私人帳號）：不是追蹤者
       if (errorInfoReason(e) === "PROTECTED") return "這個帳號受到保護，只有獲得核准的追蹤者才能查看。";
+      if (errorInfoReason(e) === "ACCOUNT_SUSPENDED") return "這個帳號已被停權。";
       return "你沒有權限執行此操作。";
     case Code.FailedPrecondition:
       if (errorInfoReason(e) === "EDIT_WINDOW_CLOSED") return "已超過可以編輯的時間（發文後 30 分鐘內）。";
       if (errorInfoReason(e) === "EDIT_LIMIT_REACHED") return "這則貼文已達編輯次數上限。";
       if (errorInfoReason(e) === "POLL_CLOSED") return "投票已結束。";
       if (errorInfoReason(e) === "ALREADY_VOTED") return "你已經投過票了。";
+      if (errorInfoReason(e) === "CASE_RESOLVED") return "這個案件已經處理過了。";
       return "發生錯誤，請稍後再試。";
     case Code.ResourceExhausted: {
       const s = retryAfterSeconds(e);

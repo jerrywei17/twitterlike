@@ -3,7 +3,7 @@
 import { useMutation } from "@connectrpc/connect-query";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useQueryClient } from "@tanstack/react-query";
-import { Pencil, Pin, PinOff, Trash2 } from "lucide-react";
+import { Flag, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { TweetService, type Tweet } from "@/gen/twitterlike/tweet/v1/tweet_pb";
@@ -14,6 +14,7 @@ import { blockMuteItems, useBlockMute, useRelationship } from "@/features/profil
 import { useOptionalCurrentUser } from "@/features/session/current-user";
 import { markDeleted } from "@/features/tweet/deleted";
 import { canEdit, EditTweetDialog } from "@/features/tweet/edit-dialog";
+import { ReportDialog } from "@/features/moderation/report-dialog";
 
 /** 有計數或內容會因刪除而改變的查詢：刪除後重新取得。 */
 const AFFECTED = new Set(["GetTweet", "BatchGetTweets", "ListReplies", "ListUserTweets", "GetHomeTimeline", "ListBookmarkedTweets"]);
@@ -34,7 +35,7 @@ export function TweetMenu({ tweet, authorHandle, onDeleted }: { tweet: Tweet; au
   return viewer.profile.userId === tweet.authorId ? (
     <OwnTweetMenu tweet={tweet} onDeleted={onDeleted} />
   ) : (
-    <OthersTweetMenu authorId={tweet.authorId} authorHandle={authorHandle} />
+    <OthersTweetMenu tweetId={tweet.id} authorId={tweet.authorId} authorHandle={authorHandle} />
   );
 }
 
@@ -111,15 +112,22 @@ function OwnTweetMenu({ tweet, onDeleted }: { tweet: Tweet; onDeleted?: () => vo
   );
 }
 
-function OthersTweetMenu({ authorId, authorHandle }: { authorId: bigint; authorHandle: string }) {
+function OthersTweetMenu({ tweetId, authorId, authorHandle }: { tweetId: bigint; authorId: bigint; authorHandle: string }) {
   // 關係只在打開選單時才查詢，避免時間軸上每則貼文各打一次
   const [opened, setOpened] = useState(false);
   const rel = useRelationship(authorId, opened);
   const { run, pending, dialog } = useBlockMute(authorId, authorHandle);
+  const [reporting, setReporting] = useState(false);
+  const items = blockMuteItems(rel, authorHandle, run, pending);
   return (
     <div onClick={(e) => e.stopPropagation()}>
-      <MoreMenu className="-my-1" onOpenChange={(o) => o && setOpened(true)} items={blockMuteItems(rel, authorHandle, run, pending)} />
+      <MoreMenu
+        className="-my-1"
+        onOpenChange={(o) => o && setOpened(true)}
+        items={items && [...items, { label: "檢舉貼文", icon: Flag, onSelect: () => setReporting(true) }]}
+      />
       {dialog}
+      {reporting && <ReportDialog target={{ kind: "tweet", tweetId }} onClose={() => setReporting(false)} />}
     </div>
   );
 }

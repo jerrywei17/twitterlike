@@ -2,7 +2,7 @@
 
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { useInfiniteQuery } from "@connectrpc/connect-query";
-import { CalendarDays, Link2, ListPlus, Mail, MapPin } from "lucide-react";
+import { CalendarDays, Flag, Link2, ListPlus, Mail, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -20,6 +20,8 @@ import type { ProfilePageData } from "@/features/profile/data";
 import { LoadMore } from "@/components/load-more";
 import { LinkTabs } from "@/components/tabs";
 import { AddToListsDialog } from "@/features/lists/add-to-lists-dialog";
+import { SuspendedNotice } from "@/features/moderation/admin-cases";
+import { ReportDialog } from "@/features/moderation/report-dialog";
 import { TweetCard, TweetSkeleton } from "@/features/tweet/tweet-card";
 import { useAuthors } from "@/features/tweet/use-authors";
 
@@ -34,6 +36,7 @@ export function ProfileView({ initial, tab = "posts" }: { initial: ProfilePageDa
   const viewer = useOptionalCurrentUser();
   const [followerDelta, setFollowerDelta] = useState(0);
   const [addingToLists, setAddingToLists] = useState(false);
+  const [reporting, setReporting] = useState(false);
 
   const tweets = useInfiniteQuery(
     TweetService.method.listUserTweets,
@@ -41,6 +44,7 @@ export function ProfileView({ initial, tab = "posts" }: { initial: ProfilePageDa
     {
       pageParamKey: "pageToken",
       getNextPageParam: (last) => last.nextPageToken || undefined,
+      enabled: !profile.suspended,
       // SSR 只預先取得「貼文」分頁
       initialData: tab === "posts" && initial.tweets ? { pages: [initial.tweets], pageParams: [""] } : undefined,
       // 看不到受保護的貼文不是暫時性錯誤
@@ -70,8 +74,10 @@ export function ProfileView({ initial, tab = "posts" }: { initial: ProfilePageDa
   const name = profile.displayName || profile.handle;
   const profileMenuItems = () => {
     const items = blockMuteItems(rel, profile.handle, run, pending);
-    if (!items || rel?.blocking || rel?.blockedBy) return items;
-    return [{ label: "加入或移除列表", icon: ListPlus, onSelect: () => setAddingToLists(true) }, ...items];
+    if (!items) return null;
+    const report = { label: `檢舉 @${profile.handle}`, icon: Flag, onSelect: () => setReporting(true) };
+    if (rel?.blocking || rel?.blockedBy) return [...items, report];
+    return [{ label: "加入或移除列表", icon: ListPlus, onSelect: () => setAddingToLists(true) }, ...items, report];
   };
 
   return (
@@ -157,45 +163,54 @@ export function ProfileView({ initial, tab = "posts" }: { initial: ProfilePageDa
       </section>
       {dialog}
       {addingToLists && <AddToListsDialog userId={profile.userId} handle={profile.handle} onClose={() => setAddingToLists(false)} />}
-      {!hidden && !protectedHidden && (
-        <LinkTabs
-          label="個人頁分頁"
-          current={tab}
-          tabs={[
-            { key: "posts", label: "貼文", href: `/${profile.handle}` },
-            { key: "media", label: "媒體", href: `/${profile.handle}/media` },
-          ]}
-        />
+      {reporting && (
+        <ReportDialog target={{ kind: "user", userId: profile.userId, handle: profile.handle }} onClose={() => setReporting(false)} />
       )}
-
-      {hidden ? (
-        <div className="p-8 text-center">
-          <p className="text-title">{rel?.blocking ? `你已封鎖 @${profile.handle}` : `@${profile.handle} 已封鎖你`}</p>
-          <p className="mt-2 text-body text-muted-foreground">
-            {rel?.blocking ? "你們互相看不到對方的貼文。解除封鎖後才能追蹤或查看。" : "你無法追蹤或查看他的貼文。"}
-          </p>
-        </div>
-      ) : protectedHidden ? (
-        <div className="p-8 text-center">
-          <p className="text-title">這些貼文受到保護</p>
-          <p className="mt-2 text-body text-muted-foreground">
-            只有獲得 @{profile.handle} 核准的追蹤者才能看到這些貼文。{viewer ? "按「追蹤」送出追蹤請求。" : "登入後可以送出追蹤請求。"}
-          </p>
-        </div>
-      ) : tweets.isPending ? (
-        <TweetSkeleton />
+      {profile.suspended ? (
+        <SuspendedNotice profile={profile} />
       ) : (
         <>
-          {list.length === 0 && !pinned && !tweets.isFetching && (
-            <p className="p-8 text-center text-body text-muted-foreground">{tab === "media" ? "還沒有照片或影片。" : "還沒有貼文。"}</p>
+          {!hidden && !protectedHidden && (
+            <LinkTabs
+              label="個人頁分頁"
+              current={tab}
+              tabs={[
+                { key: "posts", label: "貼文", href: `/${profile.handle}` },
+                { key: "media", label: "媒體", href: `/${profile.handle}/media` },
+              ]}
+            />
           )}
-          {pinned && <TweetCard tweet={pinned} author={profile} pinned />}
-          {list.map((t) => (
-            <TweetCard key={String(t.id)} tweet={t} author={profile} originalAuthor={authors.get(t.retweetedTweet?.authorId ?? 0n)} />
-          ))}
-          {tweets.isFetchingNextPage && <TweetSkeleton />}
-          {tweets.isError && <p className="p-4 text-center text-body-sm text-destructive">{errorMessage(tweets.error)}</p>}
-          <LoadMore onVisible={() => void tweets.fetchNextPage()} disabled={!tweets.hasNextPage || tweets.isFetchingNextPage} />
+
+          {hidden ? (
+            <div className="p-8 text-center">
+              <p className="text-title">{rel?.blocking ? `你已封鎖 @${profile.handle}` : `@${profile.handle} 已封鎖你`}</p>
+              <p className="mt-2 text-body text-muted-foreground">
+                {rel?.blocking ? "你們互相看不到對方的貼文。解除封鎖後才能追蹤或查看。" : "你無法追蹤或查看他的貼文。"}
+              </p>
+            </div>
+          ) : protectedHidden ? (
+            <div className="p-8 text-center">
+              <p className="text-title">這些貼文受到保護</p>
+              <p className="mt-2 text-body text-muted-foreground">
+                只有獲得 @{profile.handle} 核准的追蹤者才能看到這些貼文。{viewer ? "按「追蹤」送出追蹤請求。" : "登入後可以送出追蹤請求。"}
+              </p>
+            </div>
+          ) : tweets.isPending ? (
+            <TweetSkeleton />
+          ) : (
+            <>
+              {list.length === 0 && !pinned && !tweets.isFetching && (
+                <p className="p-8 text-center text-body text-muted-foreground">{tab === "media" ? "還沒有照片或影片。" : "還沒有貼文。"}</p>
+              )}
+              {pinned && <TweetCard tweet={pinned} author={profile} pinned />}
+              {list.map((t) => (
+                <TweetCard key={String(t.id)} tweet={t} author={profile} originalAuthor={authors.get(t.retweetedTweet?.authorId ?? 0n)} />
+              ))}
+              {tweets.isFetchingNextPage && <TweetSkeleton />}
+              {tweets.isError && <p className="p-4 text-center text-body-sm text-destructive">{errorMessage(tweets.error)}</p>}
+              <LoadMore onVisible={() => void tweets.fetchNextPage()} disabled={!tweets.hasNextPage || tweets.isFetchingNextPage} />
+            </>
+          )}
         </>
       )}
     </>

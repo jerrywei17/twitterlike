@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file twitterlike/tweet/v1/tweet.proto.
  */
 export const file_twitterlike_tweet_v1_tweet: GenFile = /*@__PURE__*/
-  fileDesc("CiB0d2l0dGVybGlrZS90d2VldC92MS90d2VldC5wcm90bxIUdHdpdHRlcmxpa2UudHdlZXQudjEiyAYKBVR3ZWV0EgoKAmlkGAEgASgDEhEKCWF1dGhvcl9pZBgCIAEoAxIMCgR0ZXh0GAMgASgJEi8KC2NyZWF0ZV90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIcChRpbl9yZXBseV90b190d2VldF9pZBgFIAEoAxIbChNpbl9yZXBseV90b191c2VyX2lkGAYgASgDEhcKD2NvbnZlcnNhdGlvbl9pZBgHIAEoAxITCgtyZXBseV9jb3VudBgIIAEoAxIbChNyZXR3ZWV0X29mX3R3ZWV0X2lkGAkgASgDEhoKEnJldHdlZXRfb2ZfdXNlcl9pZBgKIAEoAxI0Cg9yZXR3ZWV0ZWRfdHdlZXQYCyABKAsyGy50d2l0dGVybGlrZS50d2VldC52MS5Ud2VldBISCgpsaWtlX2NvdW50GAwgASgDEhUKDXJldHdlZXRfY291bnQYDSABKAMSDQoFbGlrZWQYDiABKAgSEQoJcmV0d2VldGVkGA8gASgIEi8KCG1lbnRpb25zGBAgAygLMh0udHdpdHRlcmxpa2UudHdlZXQudjEuTWVudGlvbhI0CgVtZWRpYRgRIAMoCzIlLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLk1lZGlhQXR0YWNobWVudBIvCghoYXNodGFncxgSIAMoCzIdLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLkhhc2h0YWcSFwoPcXVvdGVkX3R3ZWV0X2lkGBMgASgDEjEKDHF1b3RlZF90d2VldBgUIAEoCzIbLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlR3ZWV0EhMKC3F1b3RlX2NvdW50GBUgASgDEhIKCmJvb2ttYXJrZWQYFiABKAgSDgoGcGlubmVkGBcgASgIEhIKCmVkaXRfY291bnQYGCABKAUSLQoJZWRpdF90aW1lGBkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIyCg5lZGl0YWJsZV91bnRpbBgaIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKAoEcG9sbBgbIAEoCzIaLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlBvbGwiugEKBFBvbGwSMQoHb3B0aW9ucxgBIAMoCzIgLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlBvbGxPcHRpb24SLAoIZW5kX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBmNsb3NlZBgDIAEoCBITCgt0b3RhbF92b3RlcxgEIAEoAxIUCgx2b3RlZF9vcHRpb24YBSABKAUSFgoOcmVzdWx0c19oaWRkZW4YBiABKAgiLwoKUG9sbE9wdGlvbhINCgVsYWJlbBgBIAEoCRISCgp2b3RlX2NvdW50GAIgASgDIjYKCVBvbGxJbnB1dBIPCgdvcHRpb25zGAEgAygJEhgKEGR1cmF0aW9uX21pbnV0ZXMYAiABKAUiMwoPVm90ZVBvbGxSZXF1ZXN0EhAKCHR3ZWV0X2lkGAEgASgDEg4KBm9wdGlvbhgCIAEoBSI8ChBWb3RlUG9sbFJlc3BvbnNlEigKBHBvbGwYASABKAsyGi50d2l0dGVybGlrZS50d2VldC52MS5Qb2xsIjIKEEVkaXRUd2VldFJlcXVlc3QSEAoIdHdlZXRfaWQYASABKAMSDAoEdGV4dBgCIAEoCSI/ChFFZGl0VHdlZXRSZXNwb25zZRIqCgV0d2VldBgBIAEoCzIbLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlR3ZWV0IikKFUxpc3RUd2VldEVkaXRzUmVxdWVzdBIQCgh0d2VldF9pZBgBIAEoAyJOChZMaXN0VHdlZXRFZGl0c1Jlc3BvbnNlEjQKCHZlcnNpb25zGAEgAygLMiIudHdpdHRlcmxpa2UudHdlZXQudjEuVHdlZXRWZXJzaW9uIk0KDFR3ZWV0VmVyc2lvbhIMCgR0ZXh0GAEgASgJEi8KC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIyCgdIYXNodGFnEgsKA3RhZxgBIAEoCRINCgVzdGFydBgCIAEoBRILCgNlbmQYAyABKAUiuQEKD01lZGlhQXR0YWNobWVudBIQCghtZWRpYV9pZBgBIAEoAxILCgN1cmwYAiABKAkSDQoFd2lkdGgYAyABKAUSDgoGaGVpZ2h0GAQgASgFEhAKCGFsdF90ZXh0GAUgASgJEi0KBHR5cGUYBiABKA4yHy50d2l0dGVybGlrZS50d2VldC52MS5NZWRpYVR5cGUSEgoKcG9zdGVyX3VybBgHIAEoCRITCgtkdXJhdGlvbl9tcxgIIAEoBSIwCgpNZWRpYUlucHV0EhAKCG1lZGlhX2lkGAEgASgDEhAKCGFsdF90ZXh0GAIgASgJIjYKB01lbnRpb24SDwoHdXNlcl9pZBgBIAEoAxINCgVzdGFydBgCIAEoBRILCgNlbmQYAyABKAUiuAEKEkNyZWF0ZVR3ZWV0UmVxdWVzdBIMCgR0ZXh0GAEgASgJEhwKFGluX3JlcGx5X3RvX3R3ZWV0X2lkGAIgASgDEi8KBW1lZGlhGAMgAygLMiAudHdpdHRlcmxpa2UudHdlZXQudjEuTWVkaWFJbnB1dBIWCg5xdW90ZV90d2VldF9pZBgEIAEoAxItCgRwb2xsGAUgASgLMh8udHdpdHRlcmxpa2UudHdlZXQudjEuUG9sbElucHV0IkEKE0NyZWF0ZVR3ZWV0UmVzcG9uc2USKgoFdHdlZXQYASABKAsyGy50d2l0dGVybGlrZS50d2VldC52MS5Ud2VldCIdCg9HZXRUd2VldFJlcXVlc3QSCgoCaWQYASABKAMiPgoQR2V0VHdlZXRSZXNwb25zZRIqCgV0d2VldBgBIAEoCzIbLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlR3ZWV0IiQKFUJhdGNoR2V0VHdlZXRzUmVxdWVzdBILCgNpZHMYASADKAMiRQoWQmF0Y2hHZXRUd2VldHNSZXNwb25zZRIrCgZ0d2VldHMYASADKAsyGy50d2l0dGVybGlrZS50d2VldC52MS5Ud2VldCIgChJEZWxldGVUd2VldFJlcXVlc3QSCgoCaWQYASABKAMiFQoTRGVsZXRlVHdlZXRSZXNwb25zZSJ8ChVMaXN0VXNlclR3ZWV0c1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAxIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCRIXCg9pbmNsdWRlX3JlcGxpZXMYBCABKAgSEgoKbWVkaWFfb25seRgFIAEoCCKRAQoWTGlzdFVzZXJUd2VldHNSZXNwb25zZRIrCgZ0d2VldHMYASADKAsyGy50d2l0dGVybGlrZS50d2VldC52MS5Ud2VldBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSMQoMcGlubmVkX3R3ZWV0GAMgASgLMhsudHdpdHRlcmxpa2UudHdlZXQudjEuVHdlZXQiTQoSTGlzdFJlcGxpZXNSZXF1ZXN0EhAKCHR3ZWV0X2lkGAEgASgDEhEKCXBhZ2Vfc2l6ZRgCIAEoBRISCgpwYWdlX3Rva2VuGAMgASgJIlsKE0xpc3RSZXBsaWVzUmVzcG9uc2USKwoGdHdlZXRzGAEgAygLMhsudHdpdHRlcmxpa2UudHdlZXQudjEuVHdlZXQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIksKE1NlYXJjaFR3ZWV0c1JlcXVlc3QSDQoFcXVlcnkYASABKAkSEQoJcGFnZV9zaXplGAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAkiXAoUU2VhcmNoVHdlZXRzUmVzcG9uc2USKwoGdHdlZXRzGAEgAygLMhsudHdpdHRlcmxpa2UudHdlZXQudjEuVHdlZXQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIlEKFkxpc3RRdW90ZVR3ZWV0c1JlcXVlc3QSEAoIdHdlZXRfaWQYASABKAMSEQoJcGFnZV9zaXplGAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAkiXwoXTGlzdFF1b3RlVHdlZXRzUmVzcG9uc2USKwoGdHdlZXRzGAEgAygLMhsudHdpdHRlcmxpa2UudHdlZXQudjEuVHdlZXQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIiwKG0xpc3RUcmVuZGluZ0hhc2h0YWdzUmVxdWVzdBINCgVsaW1pdBgBIAEoBSJXChxMaXN0VHJlbmRpbmdIYXNodGFnc1Jlc3BvbnNlEjcKCGhhc2h0YWdzGAEgAygLMiUudHdpdHRlcmxpa2UudHdlZXQudjEuVHJlbmRpbmdIYXNodGFnIkcKD1RyZW5kaW5nSGFzaHRhZxILCgN0YWcYASABKAkSEwoLdHdlZXRfY291bnQYAiABKAMSEgoKdXNlcl9jb3VudBgDIAEoAyJKCh5CYXRjaExpc3RSZWNlbnRUd2VldElkc1JlcXVlc3QSEAoIdXNlcl9pZHMYASADKAMSFgoObGltaXRfcGVyX3VzZXIYAiABKAUiVAofQmF0Y2hMaXN0UmVjZW50VHdlZXRJZHNSZXNwb25zZRIxCgV1c2VycxgBIAMoCzIiLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlVzZXJUd2VldElkcyIyCgxVc2VyVHdlZXRJZHMSDwoHdXNlcl9pZBgBIAEoAxIRCgl0d2VldF9pZHMYAiADKAMiJAoQTGlrZVR3ZWV0UmVxdWVzdBIQCgh0d2VldF9pZBgBIAEoAyITChFMaWtlVHdlZXRSZXNwb25zZSImChJVbmxpa2VUd2VldFJlcXVlc3QSEAoIdHdlZXRfaWQYASABKAMiFQoTVW5saWtlVHdlZXRSZXNwb25zZSIiCg5SZXR3ZWV0UmVxdWVzdBIQCgh0d2VldF9pZBgBIAEoAyI9Cg9SZXR3ZWV0UmVzcG9uc2USKgoFdHdlZXQYASABKAsyGy50d2l0dGVybGlrZS50d2VldC52MS5Ud2VldCIkChBVbnJldHdlZXRSZXF1ZXN0EhAKCHR3ZWV0X2lkGAEgASgDIhMKEVVucmV0d2VldFJlc3BvbnNlIlAKFkxpc3RMaWtlZFR3ZWV0c1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAxIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCSJfChdMaXN0TGlrZWRUd2VldHNSZXNwb25zZRIrCgZ0d2VldHMYASADKAsyGy50d2l0dGVybGlrZS50d2VldC52MS5Ud2VldBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiUQoWTGlzdExpa2luZ1VzZXJzUmVxdWVzdBIQCgh0d2VldF9pZBgBIAEoAxIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCSJEChdMaXN0TGlraW5nVXNlcnNSZXNwb25zZRIQCgh1c2VyX2lkcxgBIAMoAxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiVQoaTGlzdFJldHdlZXRpbmdVc2Vyc1JlcXVlc3QSEAoIdHdlZXRfaWQYASABKAMSEQoJcGFnZV9zaXplGAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAkiSAobTGlzdFJldHdlZXRpbmdVc2Vyc1Jlc3BvbnNlEhAKCHVzZXJfaWRzGAEgAygDEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSIoChRCb29rbWFya1R3ZWV0UmVxdWVzdBIQCgh0d2VldF9pZBgBIAEoAyIXChVCb29rbWFya1R3ZWV0UmVzcG9uc2UiKgoWVW5ib29rbWFya1R3ZWV0UmVxdWVzdBIQCgh0d2VldF9pZBgBIAEoAyIZChdVbmJvb2ttYXJrVHdlZXRSZXNwb25zZSJEChtMaXN0Qm9va21hcmtlZFR3ZWV0c1JlcXVlc3QSEQoJcGFnZV9zaXplGAEgASgFEhIKCnBhZ2VfdG9rZW4YAiABKAkiZAocTGlzdEJvb2ttYXJrZWRUd2VldHNSZXNwb25zZRIrCgZ0d2VldHMYASADKAsyGy50d2l0dGVybGlrZS50d2VldC52MS5Ud2VldBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiIwoPUGluVHdlZXRSZXF1ZXN0EhAKCHR3ZWV0X2lkGAEgASgDIhIKEFBpblR3ZWV0UmVzcG9uc2UiJQoRVW5waW5Ud2VldFJlcXVlc3QSEAoIdHdlZXRfaWQYASABKAMiFAoSVW5waW5Ud2VldFJlc3BvbnNlKmcKCU1lZGlhVHlwZRIaChZNRURJQV9UWVBFX1VOU1BFQ0lGSUVEEAASFAoQTUVESUFfVFlQRV9JTUFHRRABEhQKEE1FRElBX1RZUEVfVklERU8QAhISCg5NRURJQV9UWVBFX0dJRhADMqAVCgxUd2VldFNlcnZpY2USYgoLQ3JlYXRlVHdlZXQSKC50d2l0dGVybGlrZS50d2VldC52MS5DcmVhdGVUd2VldFJlcXVlc3QaKS50d2l0dGVybGlrZS50d2VldC52MS5DcmVhdGVUd2VldFJlc3BvbnNlEl4KCEdldFR3ZWV0EiUudHdpdHRlcmxpa2UudHdlZXQudjEuR2V0VHdlZXRSZXF1ZXN0GiYudHdpdHRlcmxpa2UudHdlZXQudjEuR2V0VHdlZXRSZXNwb25zZSIDkAIBEnAKDkJhdGNoR2V0VHdlZXRzEisudHdpdHRlcmxpa2UudHdlZXQudjEuQmF0Y2hHZXRUd2VldHNSZXF1ZXN0GiwudHdpdHRlcmxpa2UudHdlZXQudjEuQmF0Y2hHZXRUd2VldHNSZXNwb25zZSIDkAIBEmIKC0RlbGV0ZVR3ZWV0EigudHdpdHRlcmxpa2UudHdlZXQudjEuRGVsZXRlVHdlZXRSZXF1ZXN0GikudHdpdHRlcmxpa2UudHdlZXQudjEuRGVsZXRlVHdlZXRSZXNwb25zZRJcCglFZGl0VHdlZXQSJi50d2l0dGVybGlrZS50d2VldC52MS5FZGl0VHdlZXRSZXF1ZXN0GicudHdpdHRlcmxpa2UudHdlZXQudjEuRWRpdFR3ZWV0UmVzcG9uc2UScAoOTGlzdFR3ZWV0RWRpdHMSKy50d2l0dGVybGlrZS50d2VldC52MS5MaXN0VHdlZXRFZGl0c1JlcXVlc3QaLC50d2l0dGVybGlrZS50d2VldC52MS5MaXN0VHdlZXRFZGl0c1Jlc3BvbnNlIgOQAgEScAoOTGlzdFVzZXJUd2VldHMSKy50d2l0dGVybGlrZS50d2VldC52MS5MaXN0VXNlclR3ZWV0c1JlcXVlc3QaLC50d2l0dGVybGlrZS50d2VldC52MS5MaXN0VXNlclR3ZWV0c1Jlc3BvbnNlIgOQAgESiwEKF0JhdGNoTGlzdFJlY2VudFR3ZWV0SWRzEjQudHdpdHRlcmxpa2UudHdlZXQudjEuQmF0Y2hMaXN0UmVjZW50VHdlZXRJZHNSZXF1ZXN0GjUudHdpdHRlcmxpa2UudHdlZXQudjEuQmF0Y2hMaXN0UmVjZW50VHdlZXRJZHNSZXNwb25zZSIDkAIBElwKCUxpa2VUd2VldBImLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLkxpa2VUd2VldFJlcXVlc3QaJy50d2l0dGVybGlrZS50d2VldC52MS5MaWtlVHdlZXRSZXNwb25zZRJiCgtVbmxpa2VUd2VldBIoLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlVubGlrZVR3ZWV0UmVxdWVzdBopLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlVubGlrZVR3ZWV0UmVzcG9uc2USVgoHUmV0d2VldBIkLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlJldHdlZXRSZXF1ZXN0GiUudHdpdHRlcmxpa2UudHdlZXQudjEuUmV0d2VldFJlc3BvbnNlElwKCVVucmV0d2VldBImLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlVucmV0d2VldFJlcXVlc3QaJy50d2l0dGVybGlrZS50d2VldC52MS5VbnJldHdlZXRSZXNwb25zZRJzCg9MaXN0TGlrZWRUd2VldHMSLC50d2l0dGVybGlrZS50d2VldC52MS5MaXN0TGlrZWRUd2VldHNSZXF1ZXN0Gi0udHdpdHRlcmxpa2UudHdlZXQudjEuTGlzdExpa2VkVHdlZXRzUmVzcG9uc2UiA5ACARJzCg9MaXN0TGlraW5nVXNlcnMSLC50d2l0dGVybGlrZS50d2VldC52MS5MaXN0TGlraW5nVXNlcnNSZXF1ZXN0Gi0udHdpdHRlcmxpa2UudHdlZXQudjEuTGlzdExpa2luZ1VzZXJzUmVzcG9uc2UiA5ACARJ/ChNMaXN0UmV0d2VldGluZ1VzZXJzEjAudHdpdHRlcmxpa2UudHdlZXQudjEuTGlzdFJldHdlZXRpbmdVc2Vyc1JlcXVlc3QaMS50d2l0dGVybGlrZS50d2VldC52MS5MaXN0UmV0d2VldGluZ1VzZXJzUmVzcG9uc2UiA5ACARJnCgtMaXN0UmVwbGllcxIoLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLkxpc3RSZXBsaWVzUmVxdWVzdBopLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLkxpc3RSZXBsaWVzUmVzcG9uc2UiA5ACARJqCgxTZWFyY2hUd2VldHMSKS50d2l0dGVybGlrZS50d2VldC52MS5TZWFyY2hUd2VldHNSZXF1ZXN0GioudHdpdHRlcmxpa2UudHdlZXQudjEuU2VhcmNoVHdlZXRzUmVzcG9uc2UiA5ACARJzCg9MaXN0UXVvdGVUd2VldHMSLC50d2l0dGVybGlrZS50d2VldC52MS5MaXN0UXVvdGVUd2VldHNSZXF1ZXN0Gi0udHdpdHRlcmxpa2UudHdlZXQudjEuTGlzdFF1b3RlVHdlZXRzUmVzcG9uc2UiA5ACARKCAQoUTGlzdFRyZW5kaW5nSGFzaHRhZ3MSMS50d2l0dGVybGlrZS50d2VldC52MS5MaXN0VHJlbmRpbmdIYXNodGFnc1JlcXVlc3QaMi50d2l0dGVybGlrZS50d2VldC52MS5MaXN0VHJlbmRpbmdIYXNodGFnc1Jlc3BvbnNlIgOQAgESaAoNQm9va21hcmtUd2VldBIqLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLkJvb2ttYXJrVHdlZXRSZXF1ZXN0GisudHdpdHRlcmxpa2UudHdlZXQudjEuQm9va21hcmtUd2VldFJlc3BvbnNlEm4KD1VuYm9va21hcmtUd2VldBIsLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlVuYm9va21hcmtUd2VldFJlcXVlc3QaLS50d2l0dGVybGlrZS50d2VldC52MS5VbmJvb2ttYXJrVHdlZXRSZXNwb25zZRKCAQoUTGlzdEJvb2ttYXJrZWRUd2VldHMSMS50d2l0dGVybGlrZS50d2VldC52MS5MaXN0Qm9va21hcmtlZFR3ZWV0c1JlcXVlc3QaMi50d2l0dGVybGlrZS50d2VldC52MS5MaXN0Qm9va21hcmtlZFR3ZWV0c1Jlc3BvbnNlIgOQAgESWQoIUGluVHdlZXQSJS50d2l0dGVybGlrZS50d2VldC52MS5QaW5Ud2VldFJlcXVlc3QaJi50d2l0dGVybGlrZS50d2VldC52MS5QaW5Ud2VldFJlc3BvbnNlEl8KClVucGluVHdlZXQSJy50d2l0dGVybGlrZS50d2VldC52MS5VbnBpblR3ZWV0UmVxdWVzdBooLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlVucGluVHdlZXRSZXNwb25zZRJZCghWb3RlUG9sbBIlLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlZvdGVQb2xsUmVxdWVzdBomLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlZvdGVQb2xsUmVzcG9uc2ViBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("CiB0d2l0dGVybGlrZS90d2VldC92MS90d2VldC5wcm90bxIUdHdpdHRlcmxpa2UudHdlZXQudjEiyAYKBVR3ZWV0EgoKAmlkGAEgASgDEhEKCWF1dGhvcl9pZBgCIAEoAxIMCgR0ZXh0GAMgASgJEi8KC2NyZWF0ZV90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIcChRpbl9yZXBseV90b190d2VldF9pZBgFIAEoAxIbChNpbl9yZXBseV90b191c2VyX2lkGAYgASgDEhcKD2NvbnZlcnNhdGlvbl9pZBgHIAEoAxITCgtyZXBseV9jb3VudBgIIAEoAxIbChNyZXR3ZWV0X29mX3R3ZWV0X2lkGAkgASgDEhoKEnJldHdlZXRfb2ZfdXNlcl9pZBgKIAEoAxI0Cg9yZXR3ZWV0ZWRfdHdlZXQYCyABKAsyGy50d2l0dGVybGlrZS50d2VldC52MS5Ud2VldBISCgpsaWtlX2NvdW50GAwgASgDEhUKDXJldHdlZXRfY291bnQYDSABKAMSDQoFbGlrZWQYDiABKAgSEQoJcmV0d2VldGVkGA8gASgIEi8KCG1lbnRpb25zGBAgAygLMh0udHdpdHRlcmxpa2UudHdlZXQudjEuTWVudGlvbhI0CgVtZWRpYRgRIAMoCzIlLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLk1lZGlhQXR0YWNobWVudBIvCghoYXNodGFncxgSIAMoCzIdLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLkhhc2h0YWcSFwoPcXVvdGVkX3R3ZWV0X2lkGBMgASgDEjEKDHF1b3RlZF90d2VldBgUIAEoCzIbLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlR3ZWV0EhMKC3F1b3RlX2NvdW50GBUgASgDEhIKCmJvb2ttYXJrZWQYFiABKAgSDgoGcGlubmVkGBcgASgIEhIKCmVkaXRfY291bnQYGCABKAUSLQoJZWRpdF90aW1lGBkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIyCg5lZGl0YWJsZV91bnRpbBgaIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKAoEcG9sbBgbIAEoCzIaLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlBvbGwiugEKBFBvbGwSMQoHb3B0aW9ucxgBIAMoCzIgLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlBvbGxPcHRpb24SLAoIZW5kX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBmNsb3NlZBgDIAEoCBITCgt0b3RhbF92b3RlcxgEIAEoAxIUCgx2b3RlZF9vcHRpb24YBSABKAUSFgoOcmVzdWx0c19oaWRkZW4YBiABKAgiLwoKUG9sbE9wdGlvbhINCgVsYWJlbBgBIAEoCRISCgp2b3RlX2NvdW50GAIgASgDIjYKCVBvbGxJbnB1dBIPCgdvcHRpb25zGAEgAygJEhgKEGR1cmF0aW9uX21pbnV0ZXMYAiABKAUiMwoPVm90ZVBvbGxSZXF1ZXN0EhAKCHR3ZWV0X2lkGAEgASgDEg4KBm9wdGlvbhgCIAEoBSI8ChBWb3RlUG9sbFJlc3BvbnNlEigKBHBvbGwYASABKAsyGi50d2l0dGVybGlrZS50d2VldC52MS5Qb2xsIjIKEEVkaXRUd2VldFJlcXVlc3QSEAoIdHdlZXRfaWQYASABKAMSDAoEdGV4dBgCIAEoCSI/ChFFZGl0VHdlZXRSZXNwb25zZRIqCgV0d2VldBgBIAEoCzIbLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlR3ZWV0IikKFUxpc3RUd2VldEVkaXRzUmVxdWVzdBIQCgh0d2VldF9pZBgBIAEoAyJOChZMaXN0VHdlZXRFZGl0c1Jlc3BvbnNlEjQKCHZlcnNpb25zGAEgAygLMiIudHdpdHRlcmxpa2UudHdlZXQudjEuVHdlZXRWZXJzaW9uIk0KDFR3ZWV0VmVyc2lvbhIMCgR0ZXh0GAEgASgJEi8KC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIyCgdIYXNodGFnEgsKA3RhZxgBIAEoCRINCgVzdGFydBgCIAEoBRILCgNlbmQYAyABKAUiuQEKD01lZGlhQXR0YWNobWVudBIQCghtZWRpYV9pZBgBIAEoAxILCgN1cmwYAiABKAkSDQoFd2lkdGgYAyABKAUSDgoGaGVpZ2h0GAQgASgFEhAKCGFsdF90ZXh0GAUgASgJEi0KBHR5cGUYBiABKA4yHy50d2l0dGVybGlrZS50d2VldC52MS5NZWRpYVR5cGUSEgoKcG9zdGVyX3VybBgHIAEoCRITCgtkdXJhdGlvbl9tcxgIIAEoBSIwCgpNZWRpYUlucHV0EhAKCG1lZGlhX2lkGAEgASgDEhAKCGFsdF90ZXh0GAIgASgJIjYKB01lbnRpb24SDwoHdXNlcl9pZBgBIAEoAxINCgVzdGFydBgCIAEoBRILCgNlbmQYAyABKAUiuAEKEkNyZWF0ZVR3ZWV0UmVxdWVzdBIMCgR0ZXh0GAEgASgJEhwKFGluX3JlcGx5X3RvX3R3ZWV0X2lkGAIgASgDEi8KBW1lZGlhGAMgAygLMiAudHdpdHRlcmxpa2UudHdlZXQudjEuTWVkaWFJbnB1dBIWCg5xdW90ZV90d2VldF9pZBgEIAEoAxItCgRwb2xsGAUgASgLMh8udHdpdHRlcmxpa2UudHdlZXQudjEuUG9sbElucHV0IkEKE0NyZWF0ZVR3ZWV0UmVzcG9uc2USKgoFdHdlZXQYASABKAsyGy50d2l0dGVybGlrZS50d2VldC52MS5Ud2VldCIdCg9HZXRUd2VldFJlcXVlc3QSCgoCaWQYASABKAMiPgoQR2V0VHdlZXRSZXNwb25zZRIqCgV0d2VldBgBIAEoCzIbLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlR3ZWV0IiQKFUJhdGNoR2V0VHdlZXRzUmVxdWVzdBILCgNpZHMYASADKAMiRQoWQmF0Y2hHZXRUd2VldHNSZXNwb25zZRIrCgZ0d2VldHMYASADKAsyGy50d2l0dGVybGlrZS50d2VldC52MS5Ud2VldCIgChJEZWxldGVUd2VldFJlcXVlc3QSCgoCaWQYASABKAMiFQoTRGVsZXRlVHdlZXRSZXNwb25zZSIgChJSZW1vdmVUd2VldFJlcXVlc3QSCgoCaWQYASABKAMiFQoTUmVtb3ZlVHdlZXRSZXNwb25zZSJ8ChVMaXN0VXNlclR3ZWV0c1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAxIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCRIXCg9pbmNsdWRlX3JlcGxpZXMYBCABKAgSEgoKbWVkaWFfb25seRgFIAEoCCKRAQoWTGlzdFVzZXJUd2VldHNSZXNwb25zZRIrCgZ0d2VldHMYASADKAsyGy50d2l0dGVybGlrZS50d2VldC52MS5Ud2VldBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSMQoMcGlubmVkX3R3ZWV0GAMgASgLMhsudHdpdHRlcmxpa2UudHdlZXQudjEuVHdlZXQiTQoSTGlzdFJlcGxpZXNSZXF1ZXN0EhAKCHR3ZWV0X2lkGAEgASgDEhEKCXBhZ2Vfc2l6ZRgCIAEoBRISCgpwYWdlX3Rva2VuGAMgASgJIlsKE0xpc3RSZXBsaWVzUmVzcG9uc2USKwoGdHdlZXRzGAEgAygLMhsudHdpdHRlcmxpa2UudHdlZXQudjEuVHdlZXQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIksKE1NlYXJjaFR3ZWV0c1JlcXVlc3QSDQoFcXVlcnkYASABKAkSEQoJcGFnZV9zaXplGAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAkiXAoUU2VhcmNoVHdlZXRzUmVzcG9uc2USKwoGdHdlZXRzGAEgAygLMhsudHdpdHRlcmxpa2UudHdlZXQudjEuVHdlZXQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIlEKFkxpc3RRdW90ZVR3ZWV0c1JlcXVlc3QSEAoIdHdlZXRfaWQYASABKAMSEQoJcGFnZV9zaXplGAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAkiXwoXTGlzdFF1b3RlVHdlZXRzUmVzcG9uc2USKwoGdHdlZXRzGAEgAygLMhsudHdpdHRlcmxpa2UudHdlZXQudjEuVHdlZXQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIiwKG0xpc3RUcmVuZGluZ0hhc2h0YWdzUmVxdWVzdBINCgVsaW1pdBgBIAEoBSJXChxMaXN0VHJlbmRpbmdIYXNodGFnc1Jlc3BvbnNlEjcKCGhhc2h0YWdzGAEgAygLMiUudHdpdHRlcmxpa2UudHdlZXQudjEuVHJlbmRpbmdIYXNodGFnIkcKD1RyZW5kaW5nSGFzaHRhZxILCgN0YWcYASABKAkSEwoLdHdlZXRfY291bnQYAiABKAMSEgoKdXNlcl9jb3VudBgDIAEoAyJKCh5CYXRjaExpc3RSZWNlbnRUd2VldElkc1JlcXVlc3QSEAoIdXNlcl9pZHMYASADKAMSFgoObGltaXRfcGVyX3VzZXIYAiABKAUiVAofQmF0Y2hMaXN0UmVjZW50VHdlZXRJZHNSZXNwb25zZRIxCgV1c2VycxgBIAMoCzIiLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlVzZXJUd2VldElkcyIyCgxVc2VyVHdlZXRJZHMSDwoHdXNlcl9pZBgBIAEoAxIRCgl0d2VldF9pZHMYAiADKAMiJAoQTGlrZVR3ZWV0UmVxdWVzdBIQCgh0d2VldF9pZBgBIAEoAyITChFMaWtlVHdlZXRSZXNwb25zZSImChJVbmxpa2VUd2VldFJlcXVlc3QSEAoIdHdlZXRfaWQYASABKAMiFQoTVW5saWtlVHdlZXRSZXNwb25zZSIiCg5SZXR3ZWV0UmVxdWVzdBIQCgh0d2VldF9pZBgBIAEoAyI9Cg9SZXR3ZWV0UmVzcG9uc2USKgoFdHdlZXQYASABKAsyGy50d2l0dGVybGlrZS50d2VldC52MS5Ud2VldCIkChBVbnJldHdlZXRSZXF1ZXN0EhAKCHR3ZWV0X2lkGAEgASgDIhMKEVVucmV0d2VldFJlc3BvbnNlIlAKFkxpc3RMaWtlZFR3ZWV0c1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAxIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCSJfChdMaXN0TGlrZWRUd2VldHNSZXNwb25zZRIrCgZ0d2VldHMYASADKAsyGy50d2l0dGVybGlrZS50d2VldC52MS5Ud2VldBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiUQoWTGlzdExpa2luZ1VzZXJzUmVxdWVzdBIQCgh0d2VldF9pZBgBIAEoAxIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCSJEChdMaXN0TGlraW5nVXNlcnNSZXNwb25zZRIQCgh1c2VyX2lkcxgBIAMoAxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiVQoaTGlzdFJldHdlZXRpbmdVc2Vyc1JlcXVlc3QSEAoIdHdlZXRfaWQYASABKAMSEQoJcGFnZV9zaXplGAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAkiSAobTGlzdFJldHdlZXRpbmdVc2Vyc1Jlc3BvbnNlEhAKCHVzZXJfaWRzGAEgAygDEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSIoChRCb29rbWFya1R3ZWV0UmVxdWVzdBIQCgh0d2VldF9pZBgBIAEoAyIXChVCb29rbWFya1R3ZWV0UmVzcG9uc2UiKgoWVW5ib29rbWFya1R3ZWV0UmVxdWVzdBIQCgh0d2VldF9pZBgBIAEoAyIZChdVbmJvb2ttYXJrVHdlZXRSZXNwb25zZSJEChtMaXN0Qm9va21hcmtlZFR3ZWV0c1JlcXVlc3QSEQoJcGFnZV9zaXplGAEgASgFEhIKCnBhZ2VfdG9rZW4YAiABKAkiZAocTGlzdEJvb2ttYXJrZWRUd2VldHNSZXNwb25zZRIrCgZ0d2VldHMYASADKAsyGy50d2l0dGVybGlrZS50d2VldC52MS5Ud2VldBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiIwoPUGluVHdlZXRSZXF1ZXN0EhAKCHR3ZWV0X2lkGAEgASgDIhIKEFBpblR3ZWV0UmVzcG9uc2UiJQoRVW5waW5Ud2VldFJlcXVlc3QSEAoIdHdlZXRfaWQYASABKAMiFAoSVW5waW5Ud2VldFJlc3BvbnNlKmcKCU1lZGlhVHlwZRIaChZNRURJQV9UWVBFX1VOU1BFQ0lGSUVEEAASFAoQTUVESUFfVFlQRV9JTUFHRRABEhQKEE1FRElBX1RZUEVfVklERU8QAhISCg5NRURJQV9UWVBFX0dJRhADMokWCgxUd2VldFNlcnZpY2USYgoLQ3JlYXRlVHdlZXQSKC50d2l0dGVybGlrZS50d2VldC52MS5DcmVhdGVUd2VldFJlcXVlc3QaKS50d2l0dGVybGlrZS50d2VldC52MS5DcmVhdGVUd2VldFJlc3BvbnNlEl4KCEdldFR3ZWV0EiUudHdpdHRlcmxpa2UudHdlZXQudjEuR2V0VHdlZXRSZXF1ZXN0GiYudHdpdHRlcmxpa2UudHdlZXQudjEuR2V0VHdlZXRSZXNwb25zZSIDkAIBEnAKDkJhdGNoR2V0VHdlZXRzEisudHdpdHRlcmxpa2UudHdlZXQudjEuQmF0Y2hHZXRUd2VldHNSZXF1ZXN0GiwudHdpdHRlcmxpa2UudHdlZXQudjEuQmF0Y2hHZXRUd2VldHNSZXNwb25zZSIDkAIBEmIKC0RlbGV0ZVR3ZWV0EigudHdpdHRlcmxpa2UudHdlZXQudjEuRGVsZXRlVHdlZXRSZXF1ZXN0GikudHdpdHRlcmxpa2UudHdlZXQudjEuRGVsZXRlVHdlZXRSZXNwb25zZRJnCgtSZW1vdmVUd2VldBIoLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlJlbW92ZVR3ZWV0UmVxdWVzdBopLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlJlbW92ZVR3ZWV0UmVzcG9uc2UiA5ACAhJcCglFZGl0VHdlZXQSJi50d2l0dGVybGlrZS50d2VldC52MS5FZGl0VHdlZXRSZXF1ZXN0GicudHdpdHRlcmxpa2UudHdlZXQudjEuRWRpdFR3ZWV0UmVzcG9uc2UScAoOTGlzdFR3ZWV0RWRpdHMSKy50d2l0dGVybGlrZS50d2VldC52MS5MaXN0VHdlZXRFZGl0c1JlcXVlc3QaLC50d2l0dGVybGlrZS50d2VldC52MS5MaXN0VHdlZXRFZGl0c1Jlc3BvbnNlIgOQAgEScAoOTGlzdFVzZXJUd2VldHMSKy50d2l0dGVybGlrZS50d2VldC52MS5MaXN0VXNlclR3ZWV0c1JlcXVlc3QaLC50d2l0dGVybGlrZS50d2VldC52MS5MaXN0VXNlclR3ZWV0c1Jlc3BvbnNlIgOQAgESiwEKF0JhdGNoTGlzdFJlY2VudFR3ZWV0SWRzEjQudHdpdHRlcmxpa2UudHdlZXQudjEuQmF0Y2hMaXN0UmVjZW50VHdlZXRJZHNSZXF1ZXN0GjUudHdpdHRlcmxpa2UudHdlZXQudjEuQmF0Y2hMaXN0UmVjZW50VHdlZXRJZHNSZXNwb25zZSIDkAIBElwKCUxpa2VUd2VldBImLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLkxpa2VUd2VldFJlcXVlc3QaJy50d2l0dGVybGlrZS50d2VldC52MS5MaWtlVHdlZXRSZXNwb25zZRJiCgtVbmxpa2VUd2VldBIoLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlVubGlrZVR3ZWV0UmVxdWVzdBopLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlVubGlrZVR3ZWV0UmVzcG9uc2USVgoHUmV0d2VldBIkLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlJldHdlZXRSZXF1ZXN0GiUudHdpdHRlcmxpa2UudHdlZXQudjEuUmV0d2VldFJlc3BvbnNlElwKCVVucmV0d2VldBImLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlVucmV0d2VldFJlcXVlc3QaJy50d2l0dGVybGlrZS50d2VldC52MS5VbnJldHdlZXRSZXNwb25zZRJzCg9MaXN0TGlrZWRUd2VldHMSLC50d2l0dGVybGlrZS50d2VldC52MS5MaXN0TGlrZWRUd2VldHNSZXF1ZXN0Gi0udHdpdHRlcmxpa2UudHdlZXQudjEuTGlzdExpa2VkVHdlZXRzUmVzcG9uc2UiA5ACARJzCg9MaXN0TGlraW5nVXNlcnMSLC50d2l0dGVybGlrZS50d2VldC52MS5MaXN0TGlraW5nVXNlcnNSZXF1ZXN0Gi0udHdpdHRlcmxpa2UudHdlZXQudjEuTGlzdExpa2luZ1VzZXJzUmVzcG9uc2UiA5ACARJ/ChNMaXN0UmV0d2VldGluZ1VzZXJzEjAudHdpdHRlcmxpa2UudHdlZXQudjEuTGlzdFJldHdlZXRpbmdVc2Vyc1JlcXVlc3QaMS50d2l0dGVybGlrZS50d2VldC52MS5MaXN0UmV0d2VldGluZ1VzZXJzUmVzcG9uc2UiA5ACARJnCgtMaXN0UmVwbGllcxIoLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLkxpc3RSZXBsaWVzUmVxdWVzdBopLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLkxpc3RSZXBsaWVzUmVzcG9uc2UiA5ACARJqCgxTZWFyY2hUd2VldHMSKS50d2l0dGVybGlrZS50d2VldC52MS5TZWFyY2hUd2VldHNSZXF1ZXN0GioudHdpdHRlcmxpa2UudHdlZXQudjEuU2VhcmNoVHdlZXRzUmVzcG9uc2UiA5ACARJzCg9MaXN0UXVvdGVUd2VldHMSLC50d2l0dGVybGlrZS50d2VldC52MS5MaXN0UXVvdGVUd2VldHNSZXF1ZXN0Gi0udHdpdHRlcmxpa2UudHdlZXQudjEuTGlzdFF1b3RlVHdlZXRzUmVzcG9uc2UiA5ACARKCAQoUTGlzdFRyZW5kaW5nSGFzaHRhZ3MSMS50d2l0dGVybGlrZS50d2VldC52MS5MaXN0VHJlbmRpbmdIYXNodGFnc1JlcXVlc3QaMi50d2l0dGVybGlrZS50d2VldC52MS5MaXN0VHJlbmRpbmdIYXNodGFnc1Jlc3BvbnNlIgOQAgESaAoNQm9va21hcmtUd2VldBIqLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLkJvb2ttYXJrVHdlZXRSZXF1ZXN0GisudHdpdHRlcmxpa2UudHdlZXQudjEuQm9va21hcmtUd2VldFJlc3BvbnNlEm4KD1VuYm9va21hcmtUd2VldBIsLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlVuYm9va21hcmtUd2VldFJlcXVlc3QaLS50d2l0dGVybGlrZS50d2VldC52MS5VbmJvb2ttYXJrVHdlZXRSZXNwb25zZRKCAQoUTGlzdEJvb2ttYXJrZWRUd2VldHMSMS50d2l0dGVybGlrZS50d2VldC52MS5MaXN0Qm9va21hcmtlZFR3ZWV0c1JlcXVlc3QaMi50d2l0dGVybGlrZS50d2VldC52MS5MaXN0Qm9va21hcmtlZFR3ZWV0c1Jlc3BvbnNlIgOQAgESWQoIUGluVHdlZXQSJS50d2l0dGVybGlrZS50d2VldC52MS5QaW5Ud2VldFJlcXVlc3QaJi50d2l0dGVybGlrZS50d2VldC52MS5QaW5Ud2VldFJlc3BvbnNlEl8KClVucGluVHdlZXQSJy50d2l0dGVybGlrZS50d2VldC52MS5VbnBpblR3ZWV0UmVxdWVzdBooLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlVucGluVHdlZXRSZXNwb25zZRJZCghWb3RlUG9sbBIlLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlZvdGVQb2xsUmVxdWVzdBomLnR3aXR0ZXJsaWtlLnR3ZWV0LnYxLlZvdGVQb2xsUmVzcG9uc2ViBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message twitterlike.tweet.v1.Tweet
@@ -773,6 +773,36 @@ export const DeleteTweetResponseSchema: GenMessage<DeleteTweetResponse> = /*@__P
   messageDesc(file_twitterlike_tweet_v1_tweet, 22);
 
 /**
+ * @generated from message twitterlike.tweet.v1.RemoveTweetRequest
+ */
+export type RemoveTweetRequest = Message<"twitterlike.tweet.v1.RemoveTweetRequest"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+};
+
+/**
+ * Describes the message twitterlike.tweet.v1.RemoveTweetRequest.
+ * Use `create(RemoveTweetRequestSchema)` to create a new message.
+ */
+export const RemoveTweetRequestSchema: GenMessage<RemoveTweetRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_tweet_v1_tweet, 23);
+
+/**
+ * @generated from message twitterlike.tweet.v1.RemoveTweetResponse
+ */
+export type RemoveTweetResponse = Message<"twitterlike.tweet.v1.RemoveTweetResponse"> & {
+};
+
+/**
+ * Describes the message twitterlike.tweet.v1.RemoveTweetResponse.
+ * Use `create(RemoveTweetResponseSchema)` to create a new message.
+ */
+export const RemoveTweetResponseSchema: GenMessage<RemoveTweetResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_tweet_v1_tweet, 24);
+
+/**
  * @generated from message twitterlike.tweet.v1.ListUserTweetsRequest
  */
 export type ListUserTweetsRequest = Message<"twitterlike.tweet.v1.ListUserTweetsRequest"> & {
@@ -815,7 +845,7 @@ export type ListUserTweetsRequest = Message<"twitterlike.tweet.v1.ListUserTweets
  * Use `create(ListUserTweetsRequestSchema)` to create a new message.
  */
 export const ListUserTweetsRequestSchema: GenMessage<ListUserTweetsRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 23);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 25);
 
 /**
  * @generated from message twitterlike.tweet.v1.ListUserTweetsResponse
@@ -848,7 +878,7 @@ export type ListUserTweetsResponse = Message<"twitterlike.tweet.v1.ListUserTweet
  * Use `create(ListUserTweetsResponseSchema)` to create a new message.
  */
 export const ListUserTweetsResponseSchema: GenMessage<ListUserTweetsResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 24);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 26);
 
 /**
  * @generated from message twitterlike.tweet.v1.ListRepliesRequest
@@ -877,7 +907,7 @@ export type ListRepliesRequest = Message<"twitterlike.tweet.v1.ListRepliesReques
  * Use `create(ListRepliesRequestSchema)` to create a new message.
  */
 export const ListRepliesRequestSchema: GenMessage<ListRepliesRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 25);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 27);
 
 /**
  * @generated from message twitterlike.tweet.v1.ListRepliesResponse
@@ -899,7 +929,7 @@ export type ListRepliesResponse = Message<"twitterlike.tweet.v1.ListRepliesRespo
  * Use `create(ListRepliesResponseSchema)` to create a new message.
  */
 export const ListRepliesResponseSchema: GenMessage<ListRepliesResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 26);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 28);
 
 /**
  * @generated from message twitterlike.tweet.v1.SearchTweetsRequest
@@ -930,7 +960,7 @@ export type SearchTweetsRequest = Message<"twitterlike.tweet.v1.SearchTweetsRequ
  * Use `create(SearchTweetsRequestSchema)` to create a new message.
  */
 export const SearchTweetsRequestSchema: GenMessage<SearchTweetsRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 27);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 29);
 
 /**
  * @generated from message twitterlike.tweet.v1.SearchTweetsResponse
@@ -954,7 +984,7 @@ export type SearchTweetsResponse = Message<"twitterlike.tweet.v1.SearchTweetsRes
  * Use `create(SearchTweetsResponseSchema)` to create a new message.
  */
 export const SearchTweetsResponseSchema: GenMessage<SearchTweetsResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 28);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 30);
 
 /**
  * @generated from message twitterlike.tweet.v1.ListQuoteTweetsRequest
@@ -983,7 +1013,7 @@ export type ListQuoteTweetsRequest = Message<"twitterlike.tweet.v1.ListQuoteTwee
  * Use `create(ListQuoteTweetsRequestSchema)` to create a new message.
  */
 export const ListQuoteTweetsRequestSchema: GenMessage<ListQuoteTweetsRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 29);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 31);
 
 /**
  * @generated from message twitterlike.tweet.v1.ListQuoteTweetsResponse
@@ -1005,7 +1035,7 @@ export type ListQuoteTweetsResponse = Message<"twitterlike.tweet.v1.ListQuoteTwe
  * Use `create(ListQuoteTweetsResponseSchema)` to create a new message.
  */
 export const ListQuoteTweetsResponseSchema: GenMessage<ListQuoteTweetsResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 30);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 32);
 
 /**
  * @generated from message twitterlike.tweet.v1.ListTrendingHashtagsRequest
@@ -1024,7 +1054,7 @@ export type ListTrendingHashtagsRequest = Message<"twitterlike.tweet.v1.ListTren
  * Use `create(ListTrendingHashtagsRequestSchema)` to create a new message.
  */
 export const ListTrendingHashtagsRequestSchema: GenMessage<ListTrendingHashtagsRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 31);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 33);
 
 /**
  * @generated from message twitterlike.tweet.v1.ListTrendingHashtagsResponse
@@ -1043,7 +1073,7 @@ export type ListTrendingHashtagsResponse = Message<"twitterlike.tweet.v1.ListTre
  * Use `create(ListTrendingHashtagsResponseSchema)` to create a new message.
  */
 export const ListTrendingHashtagsResponseSchema: GenMessage<ListTrendingHashtagsResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 32);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 34);
 
 /**
  * @generated from message twitterlike.tweet.v1.TrendingHashtag
@@ -1076,7 +1106,7 @@ export type TrendingHashtag = Message<"twitterlike.tweet.v1.TrendingHashtag"> & 
  * Use `create(TrendingHashtagSchema)` to create a new message.
  */
 export const TrendingHashtagSchema: GenMessage<TrendingHashtag> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 33);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 35);
 
 /**
  * @generated from message twitterlike.tweet.v1.BatchListRecentTweetIdsRequest
@@ -1102,7 +1132,7 @@ export type BatchListRecentTweetIdsRequest = Message<"twitterlike.tweet.v1.Batch
  * Use `create(BatchListRecentTweetIdsRequestSchema)` to create a new message.
  */
 export const BatchListRecentTweetIdsRequestSchema: GenMessage<BatchListRecentTweetIdsRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 34);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 36);
 
 /**
  * @generated from message twitterlike.tweet.v1.BatchListRecentTweetIdsResponse
@@ -1121,7 +1151,7 @@ export type BatchListRecentTweetIdsResponse = Message<"twitterlike.tweet.v1.Batc
  * Use `create(BatchListRecentTweetIdsResponseSchema)` to create a new message.
  */
 export const BatchListRecentTweetIdsResponseSchema: GenMessage<BatchListRecentTweetIdsResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 35);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 37);
 
 /**
  * @generated from message twitterlike.tweet.v1.UserTweetIds
@@ -1145,7 +1175,7 @@ export type UserTweetIds = Message<"twitterlike.tweet.v1.UserTweetIds"> & {
  * Use `create(UserTweetIdsSchema)` to create a new message.
  */
 export const UserTweetIdsSchema: GenMessage<UserTweetIds> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 36);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 38);
 
 /**
  * @generated from message twitterlike.tweet.v1.LikeTweetRequest
@@ -1162,7 +1192,7 @@ export type LikeTweetRequest = Message<"twitterlike.tweet.v1.LikeTweetRequest"> 
  * Use `create(LikeTweetRequestSchema)` to create a new message.
  */
 export const LikeTweetRequestSchema: GenMessage<LikeTweetRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 37);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 39);
 
 /**
  * @generated from message twitterlike.tweet.v1.LikeTweetResponse
@@ -1175,7 +1205,7 @@ export type LikeTweetResponse = Message<"twitterlike.tweet.v1.LikeTweetResponse"
  * Use `create(LikeTweetResponseSchema)` to create a new message.
  */
 export const LikeTweetResponseSchema: GenMessage<LikeTweetResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 38);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 40);
 
 /**
  * @generated from message twitterlike.tweet.v1.UnlikeTweetRequest
@@ -1192,7 +1222,7 @@ export type UnlikeTweetRequest = Message<"twitterlike.tweet.v1.UnlikeTweetReques
  * Use `create(UnlikeTweetRequestSchema)` to create a new message.
  */
 export const UnlikeTweetRequestSchema: GenMessage<UnlikeTweetRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 39);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 41);
 
 /**
  * @generated from message twitterlike.tweet.v1.UnlikeTweetResponse
@@ -1205,7 +1235,7 @@ export type UnlikeTweetResponse = Message<"twitterlike.tweet.v1.UnlikeTweetRespo
  * Use `create(UnlikeTweetResponseSchema)` to create a new message.
  */
 export const UnlikeTweetResponseSchema: GenMessage<UnlikeTweetResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 40);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 42);
 
 /**
  * @generated from message twitterlike.tweet.v1.RetweetRequest
@@ -1222,7 +1252,7 @@ export type RetweetRequest = Message<"twitterlike.tweet.v1.RetweetRequest"> & {
  * Use `create(RetweetRequestSchema)` to create a new message.
  */
 export const RetweetRequestSchema: GenMessage<RetweetRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 41);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 43);
 
 /**
  * @generated from message twitterlike.tweet.v1.RetweetResponse
@@ -1241,7 +1271,7 @@ export type RetweetResponse = Message<"twitterlike.tweet.v1.RetweetResponse"> & 
  * Use `create(RetweetResponseSchema)` to create a new message.
  */
 export const RetweetResponseSchema: GenMessage<RetweetResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 42);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 44);
 
 /**
  * @generated from message twitterlike.tweet.v1.UnretweetRequest
@@ -1258,7 +1288,7 @@ export type UnretweetRequest = Message<"twitterlike.tweet.v1.UnretweetRequest"> 
  * Use `create(UnretweetRequestSchema)` to create a new message.
  */
 export const UnretweetRequestSchema: GenMessage<UnretweetRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 43);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 45);
 
 /**
  * @generated from message twitterlike.tweet.v1.UnretweetResponse
@@ -1271,7 +1301,7 @@ export type UnretweetResponse = Message<"twitterlike.tweet.v1.UnretweetResponse"
  * Use `create(UnretweetResponseSchema)` to create a new message.
  */
 export const UnretweetResponseSchema: GenMessage<UnretweetResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 44);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 46);
 
 /**
  * @generated from message twitterlike.tweet.v1.ListLikedTweetsRequest
@@ -1300,7 +1330,7 @@ export type ListLikedTweetsRequest = Message<"twitterlike.tweet.v1.ListLikedTwee
  * Use `create(ListLikedTweetsRequestSchema)` to create a new message.
  */
 export const ListLikedTweetsRequestSchema: GenMessage<ListLikedTweetsRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 45);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 47);
 
 /**
  * @generated from message twitterlike.tweet.v1.ListLikedTweetsResponse
@@ -1322,7 +1352,7 @@ export type ListLikedTweetsResponse = Message<"twitterlike.tweet.v1.ListLikedTwe
  * Use `create(ListLikedTweetsResponseSchema)` to create a new message.
  */
 export const ListLikedTweetsResponseSchema: GenMessage<ListLikedTweetsResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 46);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 48);
 
 /**
  * @generated from message twitterlike.tweet.v1.ListLikingUsersRequest
@@ -1351,7 +1381,7 @@ export type ListLikingUsersRequest = Message<"twitterlike.tweet.v1.ListLikingUse
  * Use `create(ListLikingUsersRequestSchema)` to create a new message.
  */
 export const ListLikingUsersRequestSchema: GenMessage<ListLikingUsersRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 47);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 49);
 
 /**
  * @generated from message twitterlike.tweet.v1.ListLikingUsersResponse
@@ -1373,7 +1403,7 @@ export type ListLikingUsersResponse = Message<"twitterlike.tweet.v1.ListLikingUs
  * Use `create(ListLikingUsersResponseSchema)` to create a new message.
  */
 export const ListLikingUsersResponseSchema: GenMessage<ListLikingUsersResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 48);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 50);
 
 /**
  * @generated from message twitterlike.tweet.v1.ListRetweetingUsersRequest
@@ -1402,7 +1432,7 @@ export type ListRetweetingUsersRequest = Message<"twitterlike.tweet.v1.ListRetwe
  * Use `create(ListRetweetingUsersRequestSchema)` to create a new message.
  */
 export const ListRetweetingUsersRequestSchema: GenMessage<ListRetweetingUsersRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 49);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 51);
 
 /**
  * @generated from message twitterlike.tweet.v1.ListRetweetingUsersResponse
@@ -1424,7 +1454,7 @@ export type ListRetweetingUsersResponse = Message<"twitterlike.tweet.v1.ListRetw
  * Use `create(ListRetweetingUsersResponseSchema)` to create a new message.
  */
 export const ListRetweetingUsersResponseSchema: GenMessage<ListRetweetingUsersResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 50);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 52);
 
 /**
  * @generated from message twitterlike.tweet.v1.BookmarkTweetRequest
@@ -1441,7 +1471,7 @@ export type BookmarkTweetRequest = Message<"twitterlike.tweet.v1.BookmarkTweetRe
  * Use `create(BookmarkTweetRequestSchema)` to create a new message.
  */
 export const BookmarkTweetRequestSchema: GenMessage<BookmarkTweetRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 51);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 53);
 
 /**
  * @generated from message twitterlike.tweet.v1.BookmarkTweetResponse
@@ -1454,7 +1484,7 @@ export type BookmarkTweetResponse = Message<"twitterlike.tweet.v1.BookmarkTweetR
  * Use `create(BookmarkTweetResponseSchema)` to create a new message.
  */
 export const BookmarkTweetResponseSchema: GenMessage<BookmarkTweetResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 52);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 54);
 
 /**
  * @generated from message twitterlike.tweet.v1.UnbookmarkTweetRequest
@@ -1471,7 +1501,7 @@ export type UnbookmarkTweetRequest = Message<"twitterlike.tweet.v1.UnbookmarkTwe
  * Use `create(UnbookmarkTweetRequestSchema)` to create a new message.
  */
 export const UnbookmarkTweetRequestSchema: GenMessage<UnbookmarkTweetRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 53);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 55);
 
 /**
  * @generated from message twitterlike.tweet.v1.UnbookmarkTweetResponse
@@ -1484,7 +1514,7 @@ export type UnbookmarkTweetResponse = Message<"twitterlike.tweet.v1.UnbookmarkTw
  * Use `create(UnbookmarkTweetResponseSchema)` to create a new message.
  */
 export const UnbookmarkTweetResponseSchema: GenMessage<UnbookmarkTweetResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 54);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 56);
 
 /**
  * @generated from message twitterlike.tweet.v1.ListBookmarkedTweetsRequest
@@ -1508,7 +1538,7 @@ export type ListBookmarkedTweetsRequest = Message<"twitterlike.tweet.v1.ListBook
  * Use `create(ListBookmarkedTweetsRequestSchema)` to create a new message.
  */
 export const ListBookmarkedTweetsRequestSchema: GenMessage<ListBookmarkedTweetsRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 55);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 57);
 
 /**
  * @generated from message twitterlike.tweet.v1.ListBookmarkedTweetsResponse
@@ -1532,7 +1562,7 @@ export type ListBookmarkedTweetsResponse = Message<"twitterlike.tweet.v1.ListBoo
  * Use `create(ListBookmarkedTweetsResponseSchema)` to create a new message.
  */
 export const ListBookmarkedTweetsResponseSchema: GenMessage<ListBookmarkedTweetsResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 56);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 58);
 
 /**
  * @generated from message twitterlike.tweet.v1.PinTweetRequest
@@ -1549,7 +1579,7 @@ export type PinTweetRequest = Message<"twitterlike.tweet.v1.PinTweetRequest"> & 
  * Use `create(PinTweetRequestSchema)` to create a new message.
  */
 export const PinTweetRequestSchema: GenMessage<PinTweetRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 57);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 59);
 
 /**
  * @generated from message twitterlike.tweet.v1.PinTweetResponse
@@ -1562,7 +1592,7 @@ export type PinTweetResponse = Message<"twitterlike.tweet.v1.PinTweetResponse"> 
  * Use `create(PinTweetResponseSchema)` to create a new message.
  */
 export const PinTweetResponseSchema: GenMessage<PinTweetResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 58);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 60);
 
 /**
  * @generated from message twitterlike.tweet.v1.UnpinTweetRequest
@@ -1579,7 +1609,7 @@ export type UnpinTweetRequest = Message<"twitterlike.tweet.v1.UnpinTweetRequest"
  * Use `create(UnpinTweetRequestSchema)` to create a new message.
  */
 export const UnpinTweetRequestSchema: GenMessage<UnpinTweetRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 59);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 61);
 
 /**
  * @generated from message twitterlike.tweet.v1.UnpinTweetResponse
@@ -1592,7 +1622,7 @@ export type UnpinTweetResponse = Message<"twitterlike.tweet.v1.UnpinTweetRespons
  * Use `create(UnpinTweetResponseSchema)` to create a new message.
  */
 export const UnpinTweetResponseSchema: GenMessage<UnpinTweetResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_tweet_v1_tweet, 60);
+  messageDesc(file_twitterlike_tweet_v1_tweet, 62);
 
 /**
  * @generated from enum twitterlike.tweet.v1.MediaType
@@ -1683,6 +1713,16 @@ export const TweetService: GenService<{
     methodKind: "unary";
     input: typeof DeleteTweetRequestSchema;
     output: typeof DeleteTweetResponseSchema;
+  },
+  /**
+   * 內部服務用（moderation；gateway 不開放）：管理者移除任何人的貼文，效果與作者刪除相同。不存在：NOT_FOUND。
+   *
+   * @generated from rpc twitterlike.tweet.v1.TweetService.RemoveTweet
+   */
+  removeTweet: {
+    methodKind: "unary";
+    input: typeof RemoveTweetRequestSchema;
+    output: typeof RemoveTweetResponseSchema;
   },
   /**
    * 編輯自己的貼文文字（需登入且 email 已驗證）：發文後 30 分鐘內、最多 5 次；轉推不能編輯，媒體、回覆與引用的對象不變。

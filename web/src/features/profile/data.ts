@@ -23,10 +23,12 @@ export async function getProfilePage(handle: string) {
   const profile = await getProfile(handle);
   if (!profile) return null;
 
-  // 受保護的帳號：匿名看不到貼文，由瀏覽器以觀看者身分取得（追蹤者看得到）
+  // 受保護的帳號：匿名看不到貼文，由瀏覽器以觀看者身分取得（追蹤者看得到）；停權的帳號不顯示貼文
   const [counts, tweets] = await Promise.all([
     serverClient(GraphService).getFollowCounts({ userId: profile.userId }),
-    profile.protected ? null : serverClient(TweetService).listUserTweets({ userId: profile.userId, pageSize: PROFILE_PAGE_SIZE }),
+    profile.protected || profile.suspended
+      ? null
+      : serverClient(TweetService).listUserTweets({ userId: profile.userId, pageSize: PROFILE_PAGE_SIZE }),
   ]);
 
   // 轉推的原文作者
