@@ -1,0 +1,153 @@
+/* 由 twitterlike/design-tokens v0.1.1 產生，請勿手動修改。 */
+/* 在 globals.css 中 @import "tailwindcss"; 之後 @import 本檔。深色模式：<html class="dark">。 */
+
+:root {
+  --background: #ffffff;
+  --foreground: #0e1014;
+  --muted: #eceef2;
+  --muted-foreground: #616b7a;
+  --card: #ffffff;
+  --card-foreground: #0e1014;
+  --popover: #ffffff;
+  --popover-foreground: #0e1014;
+  --border: #dde1e7;
+  --input: #c3c9d2;
+  --ring: #6a55f2;
+  --primary: #5a3fe0;
+  --primary-foreground: #ffffff;
+  --secondary: #eceef2;
+  --secondary-foreground: #0e1014;
+  --accent: #f1f0ff;
+  --accent-foreground: #4a31bf;
+  --destructive: #cf2c26;
+  --destructive-foreground: #ffffff;
+  --success: #0d8459;
+  --warning: #8a5a03;
+  --link: #5a3fe0;
+  --like: #c42a63;
+  --retweet: #0d8459;
+  --overlay: #0e101466;
+  --border-width-thin: 1px;
+  --border-width-thick: 2px;
+  --duration-fast: 100ms;
+  --duration-normal: 200ms;
+  --duration-slow: 300ms;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0e1014;
+  --foreground: #f6f7f9;
+  --muted: #181b21;
+  --muted-foreground: #9aa3b0;
+  --card: #0e1014;
+  --card-foreground: #f6f7f9;
+  --popover: #181b21;
+  --popover-foreground: #f6f7f9;
+  --border: #272c34;
+  --input: #3a414c;
+  --ring: #8577fb;
+  --primary: #6a55f2;
+  --primary-foreground: #ffffff;
+  --secondary: #272c34;
+  --secondary-foreground: #f6f7f9;
+  --accent: #1f1747;
+  --accent-foreground: #cbc7ff;
+  --destructive: #ec4640;
+  --destructive-foreground: #0e1014;
+  --success: #36c98c;
+  --warning: #f5b83d;
+  --link: #8577fb;
+  --like: #f6649a;
+  --retweet: #36c98c;
+  --overlay: #5b667a66;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* 移除 Tailwind 內建色板與字級，只能使用語意 token。 */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-link: var(--link);
+  --color-like: var(--like);
+  --color-retweet: var(--retweet);
+  --color-overlay: var(--overlay);
+}
+
+@theme {
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --spacing: 4px;
+
+  --radius-*: initial;
+  --radius-none: 0px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* size-avatar-md、size-icon-lg… */
+  --spacing-avatar-sm: 32px;
+  --spacing-avatar-md: 40px;
+  --spacing-avatar-lg: 48px;
+  --spacing-avatar-xl: 96px;
+  --spacing-icon-sm: 16px;
+  --spacing-icon-md: 20px;
+  --spacing-icon-lg: 24px;
+
+  --text-*: initial;
+  --text-display: 31px;
+  --text-display--line-height: 36px;
+  --text-display--font-weight: 800;
+  --text-headline: 23px;
+  --text-headline--line-height: 28px;
+  --text-headline--font-weight: 800;
+  --text-title: 20px;
+  --text-title--line-height: 24px;
+  --text-title--font-weight: 700;
+  --text-body-lg: 17px;
+  --text-body-lg--line-height: 24px;
+  --text-body-lg--font-weight: 400;
+  --text-body: 15px;
+  --text-body--line-height: 20px;
+  --text-body--font-weight: 400;
+  --text-body-strong: 15px;
+  --text-body-strong--line-height: 20px;
+  --text-body-strong--font-weight: 700;
+  --text-label: 14px;
+  --text-label--line-height: 20px;
+  --text-label--font-weight: 500;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 20px;
+  --text-body-sm--font-weight: 400;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--font-weight: 400;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-decelerate: cubic-bezier(0, 0, 0, 1);
+  --ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
+}

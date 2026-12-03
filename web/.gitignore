@@ -14,3 +14,8 @@ next-env.d.ts
 .DS_Store
 npm-debug.log*
 pnpm-debug.log*
+
+# Playwright
+/test-results/
+/playwright-report/
+/playwright/.cache/

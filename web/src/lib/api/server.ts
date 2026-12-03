@@ -1,0 +1,30 @@
+import "server-only";
+
+import { createClient, type Client, type Interceptor } from "@connectrpc/connect";
+import { createConnectTransport } from "@connectrpc/connect-node";
+import type { DescService } from "@bufbuild/protobuf";
+
+import { gatewayUrl } from "@/lib/env";
+
+type Options = {
+  /** 以使用者身分呼叫時帶入；公開頁 SSR 不帶（匿名）。 */
+  accessToken?: string;
+  /** 使用者的來源 IP 鏈，讓 gateway 依使用者 IP 限流。 */
+  forwardedFor?: string | null;
+};
+
+/** server 端（公開頁 SSR、Server Action）呼叫 gateway 的 client。 */
+export function serverClient<T extends DescService>(service: T, opts: Options = {}): Client<T> {
+  const interceptor: Interceptor = (next) => (req) => {
+    if (opts.accessToken) req.header.set("Authorization", `Bearer ${opts.accessToken}`);
+    if (opts.forwardedFor) req.header.set("X-Forwarded-For", opts.forwardedFor);
+    return next(req);
+  };
+  const transport = createConnectTransport({
+    baseUrl: gatewayUrl(),
+    httpVersion: "1.1",
+    interceptors: [interceptor],
+    defaultTimeoutMs: 10_000,
+  });
+  return createClient(service, transport);
+}

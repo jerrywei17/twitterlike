@@ -1,0 +1,56 @@
+import { BinaryReader, WireType } from "@bufbuild/protobuf/wire";
+import { Code, ConnectError } from "@connectrpc/connect";
+
+/** gateway 對未驗證 email 的帳號呼叫寫入 RPC 時，錯誤 details 中 google.rpc.ErrorInfo 的 reason。 */
+const EMAIL_NOT_VERIFIED = "EMAIL_NOT_VERIFIED";
+
+/** 取出錯誤 details 中 google.rpc.ErrorInfo 的 reason（欄位 1）。contracts 沒有 ErrorInfo 的型別，直接解碼。 */
+export function errorInfoReason(err: unknown): string | null {
+  for (const d of ConnectError.from(err).details) {
+    if (!("type" in d) || d.type !== "google.rpc.ErrorInfo") continue;
+    const r = new BinaryReader(d.value);
+    while (r.pos < r.len) {
+      const [field, wire] = r.tag();
+      if (field === 1 && wire === WireType.LengthDelimited) return r.string();
+      r.skip(wire);
+    }
+  }
+  return null;
+}
+
+export function isEmailNotVerified(err: unknown): boolean {
+  return ConnectError.from(err).code === Code.PermissionDenied && errorInfoReason(err) === EMAIL_NOT_VERIFIED;
+}
+
+export function isUnauthenticated(err: unknown): boolean {
+  return ConnectError.from(err).code === Code.Unauthenticated;
+}
+
+/** resource_exhausted 時的 Retry-After（秒）。 */
+export function retryAfterSeconds(err: unknown): number | null {
+  const v = ConnectError.from(err).metadata.get("Retry-After");
+  const n = v ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : null;
+}
+
+/** 給使用者看的通用錯誤訊息；個別畫面可先處理自己認得的情況再退回這裡。 */
+export function errorMessage(err: unknown): string {
+  const e = ConnectError.from(err);
+  switch (e.code) {
+    case Code.Unauthenticated:
+      return "登入已失效，請重新登入。";
+    case Code.PermissionDenied:
+      return isEmailNotVerified(e) ? "請先驗證 email 才能執行此操作。" : "你沒有權限執行此操作。";
+    case Code.ResourceExhausted: {
+      const s = retryAfterSeconds(e);
+      return s ? `操作太頻繁，請 ${s} 秒後再試。` : "操作太頻繁，請稍後再試。";
+    }
+    case Code.NotFound:
+      return "找不到資料。";
+    case Code.Unavailable:
+    case Code.DeadlineExceeded:
+      return "服務暫時無法使用，請稍後再試。";
+    default:
+      return "發生錯誤，請稍後再試。";
+  }
+}
