@@ -3,7 +3,7 @@
 import { useMutation } from "@connectrpc/connect-query";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { Pin, PinOff, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { TweetService, type Tweet } from "@/gen/twitterlike/tweet/v1/tweet_pb";
@@ -17,7 +17,16 @@ import { markDeleted } from "@/features/tweet/deleted";
 /** 有計數或內容會因刪除而改變的查詢：刪除後重新取得。 */
 const AFFECTED = new Set(["GetTweet", "BatchGetTweets", "ListReplies", "ListUserTweets", "GetHomeTimeline", "ListBookmarkedTweets"]);
 
-/** 貼文右上角的「更多」選單：自己的貼文可以刪除；別人的貼文可以靜音、封鎖作者。需登入。 */
+/** 刪除、釘選後重新取得受影響的查詢。 */
+function useInvalidateAffected() {
+  const queryClient = useQueryClient();
+  return () =>
+    queryClient.invalidateQueries({
+      predicate: (q) => q.queryKey[0] === "connect-query" && AFFECTED.has((q.queryKey[1] as { methodName?: string })?.methodName ?? ""),
+    });
+}
+
+/** 貼文右上角的「更多」選單：自己的貼文可以釘選、刪除；別人的貼文可以靜音、封鎖作者。需登入。 */
 export function TweetMenu({ tweet, authorHandle, onDeleted }: { tweet: Tweet; authorHandle: string; onDeleted?: () => void }) {
   const viewer = useOptionalCurrentUser();
   if (!viewer) return null;
@@ -29,9 +38,11 @@ export function TweetMenu({ tweet, authorHandle, onDeleted }: { tweet: Tweet; au
 }
 
 function OwnTweetMenu({ tweet, onDeleted }: { tweet: Tweet; onDeleted?: () => void }) {
-  const queryClient = useQueryClient();
+  const invalidate = useInvalidateAffected();
   const [confirming, setConfirming] = useState(false);
   const del = useMutation(TweetService.method.deleteTweet);
+  const pin = useMutation(TweetService.method.pinTweet, { onSuccess: invalidate });
+  const unpin = useMutation(TweetService.method.unpinTweet, { onSuccess: invalidate });
 
   const onConfirm = () =>
     del.mutate(
@@ -42,10 +53,7 @@ function OwnTweetMenu({ tweet, onDeleted }: { tweet: Tweet; onDeleted?: () => vo
           if (err && ConnectError.from(err).code !== Code.NotFound) return;
           setConfirming(false);
           markDeleted(tweet.id);
-          void queryClient.invalidateQueries({
-            predicate: (q) =>
-              q.queryKey[0] === "connect-query" && AFFECTED.has((q.queryKey[1] as { methodName?: string })?.methodName ?? ""),
-          });
+          void invalidate();
           onDeleted?.();
         },
       },
@@ -56,6 +64,19 @@ function OwnTweetMenu({ tweet, onDeleted }: { tweet: Tweet; onDeleted?: () => vo
       <MoreMenu
         className="-my-1"
         items={[
+          tweet.pinned
+            ? {
+                label: "從個人檔案取消釘選",
+                icon: PinOff,
+                disabled: unpin.isPending,
+                onSelect: () => unpin.mutate({ tweetId: tweet.id }),
+              }
+            : {
+                label: "釘選到個人檔案",
+                icon: Pin,
+                disabled: pin.isPending,
+                onSelect: () => pin.mutate({ tweetId: tweet.id }),
+              },
           {
             label: "刪除",
             icon: Trash2,

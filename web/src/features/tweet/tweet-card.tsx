@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Repeat2 } from "lucide-react";
+import { Pin, Repeat2 } from "lucide-react";
 
 import type { Tweet } from "@/gen/twitterlike/tweet/v1/tweet_pb";
 import type { Profile } from "@/gen/twitterlike/user/v1/user_pb";
@@ -23,6 +23,7 @@ import { TweetText } from "@/features/tweet/tweet-text";
  * @param originalAuthor 轉推時原文的作者
  * @param quotedAuthor 呈現的貼文引用了別則貼文時，被引用貼文的作者（不給時自行查詢）
  * @param thread 討論串中還有下一則：頭像下方畫一條連接線，且不畫分隔線
+ * @param pinned 在上方標示「已釘選」（個人頁最上方的釘選貼文）
  */
 export function TweetCard({
   tweet,
@@ -30,12 +31,14 @@ export function TweetCard({
   originalAuthor,
   quotedAuthor,
   thread = false,
+  pinned = false,
 }: {
   tweet: Tweet;
   author?: Profile;
   originalAuthor?: Profile;
   quotedAuthor?: Profile;
   thread?: boolean;
+  pinned?: boolean;
 }) {
   const router = useRouter();
   const isRetweet = tweet.retweetOfTweetId !== 0n;
@@ -62,6 +65,12 @@ export function TweetCard({
         thread ? "pb-0" : "border-b pb-3",
       )}
     >
+      {pinned && (
+        <p className="mb-1 ml-8 flex items-center gap-1 text-caption font-bold text-muted-foreground">
+          <Pin className="size-icon-sm" aria-hidden />
+          已釘選
+        </p>
+      )}
       {isRetweet && author && (
         <p className="mb-1 ml-8 flex items-center gap-1 text-caption font-bold text-muted-foreground">
           <Repeat2 className="size-icon-sm" aria-hidden />

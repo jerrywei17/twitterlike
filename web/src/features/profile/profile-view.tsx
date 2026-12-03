@@ -40,7 +40,12 @@ export function ProfileView({ initial }: { initial: ProfilePageData }) {
 
   useViewerRefetch(tweets.refetch);
 
-  const list = useMemo(() => tweets.data?.pages.flatMap((p) => p.tweets) ?? [], [tweets.data]);
+  // 釘選的貼文只在第一頁提供；顯示在最上方，並從依時間排序的列表中略過
+  const pinned = tweets.data?.pages[0]?.pinnedTweet;
+  const list = useMemo(
+    () => tweets.data?.pages.flatMap((p) => p.tweets).filter((t) => t.id !== pinned?.id) ?? [],
+    [tweets.data, pinned?.id],
+  );
   const authors = useAuthors(
     initial.authors,
     list.map((t) => t.retweetedTweet?.authorId ?? 0n),
@@ -106,7 +111,10 @@ export function ProfileView({ initial }: { initial: ProfilePageData }) {
         </div>
       ) : (
         <>
-          {list.length === 0 && !tweets.isFetching && <p className="p-8 text-center text-body text-muted-foreground">還沒有貼文。</p>}
+          {list.length === 0 && !pinned && !tweets.isFetching && (
+            <p className="p-8 text-center text-body text-muted-foreground">還沒有貼文。</p>
+          )}
+          {pinned && <TweetCard tweet={pinned} author={profile} pinned />}
           {list.map((t) => (
             <TweetCard key={String(t.id)} tweet={t} author={profile} originalAuthor={authors.get(t.retweetedTweet?.authorId ?? 0n)} />
           ))}
