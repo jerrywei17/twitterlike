@@ -238,3 +238,11 @@ func toConnectError(ctx context.Context, err error) error {
 		return connect.NewError(connect.CodeInternal, errors.New("internal error"))
 	}
 }
+
+func (h *Handler) SearchTweets(ctx context.Context, req *tweetv1.SearchTweetsRequest) (*tweetv1.SearchTweetsResponse, error) {
+	p, err := h.svc.Search(ctx, viewer(ctx), req.GetQuery(), req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &tweetv1.SearchTweetsResponse{Tweets: toProtos(p.Tweets), NextPageToken: p.NextPageToken}, nil
+}

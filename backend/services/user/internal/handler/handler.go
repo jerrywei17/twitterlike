@@ -170,3 +170,15 @@ func toConnectError(ctx context.Context, err error) error {
 		return connect.NewError(connect.CodeInternal, errors.New("internal error"))
 	}
 }
+
+func (h *Handler) SearchUsers(ctx context.Context, req *userv1.SearchUsersRequest) (*userv1.SearchUsersResponse, error) {
+	p, err := h.svc.Search(ctx, req.GetQuery(), req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	out := make([]*userv1.Profile, len(p.Profiles))
+	for i, x := range p.Profiles {
+		out[i] = toProto(x)
+	}
+	return &userv1.SearchUsersResponse{Profiles: out, NextPageToken: p.NextPageToken}, nil
+}

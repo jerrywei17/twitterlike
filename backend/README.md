@@ -16,10 +16,11 @@
 | 互動 | 按讚／取消、轉推／取消（按讚數、轉推數、「我是否已按讚／轉推」）、個人頁面「喜歡」分頁、按讚者與轉推者列表 |
 | 通知 | 追蹤、按讚、轉推、回覆、@提及通知；取消行為或刪除貼文時撤回；未讀數、標示已讀 |
 | 封鎖／靜音 | 封鎖（解除雙方追蹤，雙方不能互相追蹤與互動、互相看不到貼文與通知）、靜音（對方不知道；首頁與通知不再出現他）、封鎖與靜音清單 |
+| 搜尋 | 搜尋使用者（handle、顯示名稱，相符程度排序）、搜尋貼文（包含所有關鍵字，最新在前；中文可用） |
 | 首頁 timeline | 追蹤對象與自己的貼文，最新在前、游標分頁；混合式 fan-out（一般帳號推送、大帳號讀取時合併）；Redis 遺失資料時自動重建 |
 | 平台 | 單一對外入口 gateway：JWT 驗證、per-RPC 開放清單、Redis 限流、CORS；服務間以 Kafka 事件同步資料 |
 
-尚未實作：引用轉推、#標籤、推播（APNs／FCM）、影片與 GIF 動畫、搜尋、Apple 登入、mobile-bff。
+尚未實作：引用轉推、#標籤、推播（APNs／FCM）、影片與 GIF 動畫、Apple 登入、mobile-bff。
 
 ## 技術棧
 
@@ -180,6 +181,8 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 
 ### User
 - 個人檔案由 `UserRegistered` 建立（預設 handle `user_xxxxxxxx`），`UserDeleted` 時刪除。建立前 `GetMe` 回 `unavailable`，客戶端重試即可（通常 1 秒內）。
+- 搜尋（`SearchUsers`）：handle 或顯示名稱包含查詢字串（不分大小寫、忽略開頭的 @），依 handle 完全相符、handle 開頭相符、
+  顯示名稱開頭相符、其他排序；以 offset 分頁，最多翻到第 500 筆。部分比對以 `pg_trgm` 的 GIN 索引加速。
 - handle 4–15 字元英數與底線、不分大小寫唯一；顯示名稱 ≤ 50 字、自我介紹 ≤ 160 字。頭像：註冊時可來自 Google；`SetAvatar(media_id)` 以自己上傳並處理完成的頭像設定（向 media 的 `GetMedia` 確認擁有者、用途、狀態），`RemoveAvatar` 移除。
 
 ### Media
@@ -221,6 +224,9 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   找不到的 handle 只是一般文字。user 服務無法使用時發文回 `unavailable`，由客戶端重試。
 - 封鎖：依 graph 事件維護封鎖關係副本。雙方之間不能回覆、按讚、轉推（`permission_denied`）；
   讀取時略過與讀者有封鎖關係的作者（含被轉推的原文作者、回覆列表），查看對方個人頁面貼文回 `permission_denied`。
+- 搜尋（`SearchTweets`）：以空白切詞，text 須包含每一個詞（不分大小寫，萬用字元照字面比對），含回覆、不含轉推，最新在前。
+  以 `pg_trgm` 的 GIN 索引做部分比對，因此中文等不以空白分詞的語言也能搜尋；1–2 個字的詞無法用索引縮小範圍，資料量大時較慢。
+  與讀者有封鎖關係的作者不出現；靜音的人仍會出現（tweet 沒有靜音關係）。
 - `BatchGetTweets`、`BatchListRecentTweetIds` 只給內部服務。
 
 ### Timeline 與 fanout
@@ -264,4 +270,5 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - fanout 逐一處理事件，追蹤者很多的推送會延遲後續事件；之後依 partition 平行處理，並只推給近期活躍使用者。
 - 封鎖關係在 tweet、notification 是事件同步的副本，封鎖後約 1 秒內（Kafka 延遲）對方仍可能按讚或回覆；graph 的追蹤限制是即時的。
 - 首頁的靜音、封鎖在讀取時過濾，被過濾的項目讓該頁少於要求則數；大量靜音追蹤中的人時首頁可能偏空。
+- 搜尋是子字串比對，沒有相關性排序、斷詞、同義詞或錯字容忍；量大時改用專門的搜尋引擎（以事件同步索引）。
 - @提及只在發文時解析；之後才註冊或改成該 handle 的使用者不會被連結。

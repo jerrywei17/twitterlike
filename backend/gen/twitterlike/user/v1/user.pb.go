@@ -997,6 +997,122 @@ func (x *BatchGetProfilesByHandleResponse) GetProfiles() []*Profile {
 	return nil
 }
 
+type SearchUsersRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 去掉前後空白與開頭的 @ 後 1–100 個字元，否則 INVALID_ARGUMENT。
+	Query string `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	// 1–50，預設 20。
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// 上一頁回傳的 next_page_token；第一頁留空。
+	PageToken     string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchUsersRequest) Reset() {
+	*x = SearchUsersRequest{}
+	mi := &file_twitterlike_user_v1_user_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchUsersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchUsersRequest) ProtoMessage() {}
+
+func (x *SearchUsersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_user_v1_user_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchUsersRequest.ProtoReflect.Descriptor instead.
+func (*SearchUsersRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_user_v1_user_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *SearchUsersRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *SearchUsersRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *SearchUsersRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+type SearchUsersResponse struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Profiles []*Profile             `protobuf:"bytes,1,rep,name=profiles,proto3" json:"profiles,omitempty"`
+	// 空字串表示沒有下一頁。
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchUsersResponse) Reset() {
+	*x = SearchUsersResponse{}
+	mi := &file_twitterlike_user_v1_user_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchUsersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchUsersResponse) ProtoMessage() {}
+
+func (x *SearchUsersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_user_v1_user_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchUsersResponse.ProtoReflect.Descriptor instead.
+func (*SearchUsersResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_user_v1_user_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *SearchUsersResponse) GetProfiles() []*Profile {
+	if x != nil {
+		return x.Profiles
+	}
+	return nil
+}
+
+func (x *SearchUsersResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
 var File_twitterlike_user_v1_user_proto protoreflect.FileDescriptor
 
 const file_twitterlike_user_v1_user_proto_rawDesc = "" +
@@ -1052,7 +1168,15 @@ const file_twitterlike_user_v1_user_proto_rawDesc = "" +
 	"\x1fBatchGetProfilesByHandleRequest\x12\x18\n" +
 	"\ahandles\x18\x01 \x03(\tR\ahandles\"\\\n" +
 	" BatchGetProfilesByHandleResponse\x128\n" +
-	"\bprofiles\x18\x01 \x03(\v2\x1c.twitterlike.user.v1.ProfileR\bprofiles2\xe1\b\n" +
+	"\bprofiles\x18\x01 \x03(\v2\x1c.twitterlike.user.v1.ProfileR\bprofiles\"f\n" +
+	"\x12SearchUsersRequest\x12\x14\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\"w\n" +
+	"\x13SearchUsersResponse\x128\n" +
+	"\bprofiles\x18\x01 \x03(\v2\x1c.twitterlike.user.v1.ProfileR\bprofiles\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\xc8\t\n" +
 	"\vUserService\x12S\n" +
 	"\x05GetMe\x12!.twitterlike.user.v1.GetMeRequest\x1a\".twitterlike.user.v1.GetMeResponse\"\x03\x90\x02\x01\x12f\n" +
 	"\rUpdateProfile\x12).twitterlike.user.v1.UpdateProfileRequest\x1a*.twitterlike.user.v1.UpdateProfileResponse\x12c\n" +
@@ -1064,7 +1188,8 @@ const file_twitterlike_user_v1_user_proto_rawDesc = "" +
 	"GetProfile\x12&.twitterlike.user.v1.GetProfileRequest\x1a'.twitterlike.user.v1.GetProfileResponse\"\x03\x90\x02\x01\x12z\n" +
 	"\x12GetProfileByHandle\x12..twitterlike.user.v1.GetProfileByHandleRequest\x1a/.twitterlike.user.v1.GetProfileByHandleResponse\"\x03\x90\x02\x01\x12t\n" +
 	"\x10BatchGetProfiles\x12,.twitterlike.user.v1.BatchGetProfilesRequest\x1a-.twitterlike.user.v1.BatchGetProfilesResponse\"\x03\x90\x02\x01\x12\x8c\x01\n" +
-	"\x18BatchGetProfilesByHandle\x124.twitterlike.user.v1.BatchGetProfilesByHandleRequest\x1a5.twitterlike.user.v1.BatchGetProfilesByHandleResponse\"\x03\x90\x02\x01B\xd1\x01\n" +
+	"\x18BatchGetProfilesByHandle\x124.twitterlike.user.v1.BatchGetProfilesByHandleRequest\x1a5.twitterlike.user.v1.BatchGetProfilesByHandleResponse\"\x03\x90\x02\x01\x12e\n" +
+	"\vSearchUsers\x12'.twitterlike.user.v1.SearchUsersRequest\x1a(.twitterlike.user.v1.SearchUsersResponse\"\x03\x90\x02\x01B\xd1\x01\n" +
 	"\x17com.twitterlike.user.v1B\tUserProtoP\x01Z=github.com/twitterlike/backend/gen/twitterlike/user/v1;userv1\xa2\x02\x03TUX\xaa\x02\x13Twitterlike.User.V1\xca\x02\x13Twitterlike\\User\\V1\xe2\x02\x1fTwitterlike\\User\\V1\\GPBMetadata\xea\x02\x15Twitterlike::User::V1b\x06proto3"
 
 var (
@@ -1079,7 +1204,7 @@ func file_twitterlike_user_v1_user_proto_rawDescGZIP() []byte {
 	return file_twitterlike_user_v1_user_proto_rawDescData
 }
 
-var file_twitterlike_user_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_twitterlike_user_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_twitterlike_user_v1_user_proto_goTypes = []any{
 	(*Profile)(nil),                          // 0: twitterlike.user.v1.Profile
 	(*GetMeRequest)(nil),                     // 1: twitterlike.user.v1.GetMeRequest
@@ -1102,10 +1227,12 @@ var file_twitterlike_user_v1_user_proto_goTypes = []any{
 	(*BatchGetProfilesResponse)(nil),         // 18: twitterlike.user.v1.BatchGetProfilesResponse
 	(*BatchGetProfilesByHandleRequest)(nil),  // 19: twitterlike.user.v1.BatchGetProfilesByHandleRequest
 	(*BatchGetProfilesByHandleResponse)(nil), // 20: twitterlike.user.v1.BatchGetProfilesByHandleResponse
-	(*timestamppb.Timestamp)(nil),            // 21: google.protobuf.Timestamp
+	(*SearchUsersRequest)(nil),               // 21: twitterlike.user.v1.SearchUsersRequest
+	(*SearchUsersResponse)(nil),              // 22: twitterlike.user.v1.SearchUsersResponse
+	(*timestamppb.Timestamp)(nil),            // 23: google.protobuf.Timestamp
 }
 var file_twitterlike_user_v1_user_proto_depIdxs = []int32{
-	21, // 0: twitterlike.user.v1.Profile.create_time:type_name -> google.protobuf.Timestamp
+	23, // 0: twitterlike.user.v1.Profile.create_time:type_name -> google.protobuf.Timestamp
 	0,  // 1: twitterlike.user.v1.GetMeResponse.profile:type_name -> twitterlike.user.v1.Profile
 	0,  // 2: twitterlike.user.v1.UpdateProfileResponse.profile:type_name -> twitterlike.user.v1.Profile
 	0,  // 3: twitterlike.user.v1.ChangeHandleResponse.profile:type_name -> twitterlike.user.v1.Profile
@@ -1115,31 +1242,34 @@ var file_twitterlike_user_v1_user_proto_depIdxs = []int32{
 	0,  // 7: twitterlike.user.v1.GetProfileByHandleResponse.profile:type_name -> twitterlike.user.v1.Profile
 	0,  // 8: twitterlike.user.v1.BatchGetProfilesResponse.profiles:type_name -> twitterlike.user.v1.Profile
 	0,  // 9: twitterlike.user.v1.BatchGetProfilesByHandleResponse.profiles:type_name -> twitterlike.user.v1.Profile
-	1,  // 10: twitterlike.user.v1.UserService.GetMe:input_type -> twitterlike.user.v1.GetMeRequest
-	3,  // 11: twitterlike.user.v1.UserService.UpdateProfile:input_type -> twitterlike.user.v1.UpdateProfileRequest
-	5,  // 12: twitterlike.user.v1.UserService.ChangeHandle:input_type -> twitterlike.user.v1.ChangeHandleRequest
-	7,  // 13: twitterlike.user.v1.UserService.SetAvatar:input_type -> twitterlike.user.v1.SetAvatarRequest
-	9,  // 14: twitterlike.user.v1.UserService.RemoveAvatar:input_type -> twitterlike.user.v1.RemoveAvatarRequest
-	11, // 15: twitterlike.user.v1.UserService.CheckHandleAvailability:input_type -> twitterlike.user.v1.CheckHandleAvailabilityRequest
-	13, // 16: twitterlike.user.v1.UserService.GetProfile:input_type -> twitterlike.user.v1.GetProfileRequest
-	15, // 17: twitterlike.user.v1.UserService.GetProfileByHandle:input_type -> twitterlike.user.v1.GetProfileByHandleRequest
-	17, // 18: twitterlike.user.v1.UserService.BatchGetProfiles:input_type -> twitterlike.user.v1.BatchGetProfilesRequest
-	19, // 19: twitterlike.user.v1.UserService.BatchGetProfilesByHandle:input_type -> twitterlike.user.v1.BatchGetProfilesByHandleRequest
-	2,  // 20: twitterlike.user.v1.UserService.GetMe:output_type -> twitterlike.user.v1.GetMeResponse
-	4,  // 21: twitterlike.user.v1.UserService.UpdateProfile:output_type -> twitterlike.user.v1.UpdateProfileResponse
-	6,  // 22: twitterlike.user.v1.UserService.ChangeHandle:output_type -> twitterlike.user.v1.ChangeHandleResponse
-	8,  // 23: twitterlike.user.v1.UserService.SetAvatar:output_type -> twitterlike.user.v1.SetAvatarResponse
-	10, // 24: twitterlike.user.v1.UserService.RemoveAvatar:output_type -> twitterlike.user.v1.RemoveAvatarResponse
-	12, // 25: twitterlike.user.v1.UserService.CheckHandleAvailability:output_type -> twitterlike.user.v1.CheckHandleAvailabilityResponse
-	14, // 26: twitterlike.user.v1.UserService.GetProfile:output_type -> twitterlike.user.v1.GetProfileResponse
-	16, // 27: twitterlike.user.v1.UserService.GetProfileByHandle:output_type -> twitterlike.user.v1.GetProfileByHandleResponse
-	18, // 28: twitterlike.user.v1.UserService.BatchGetProfiles:output_type -> twitterlike.user.v1.BatchGetProfilesResponse
-	20, // 29: twitterlike.user.v1.UserService.BatchGetProfilesByHandle:output_type -> twitterlike.user.v1.BatchGetProfilesByHandleResponse
-	20, // [20:30] is the sub-list for method output_type
-	10, // [10:20] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	0,  // 10: twitterlike.user.v1.SearchUsersResponse.profiles:type_name -> twitterlike.user.v1.Profile
+	1,  // 11: twitterlike.user.v1.UserService.GetMe:input_type -> twitterlike.user.v1.GetMeRequest
+	3,  // 12: twitterlike.user.v1.UserService.UpdateProfile:input_type -> twitterlike.user.v1.UpdateProfileRequest
+	5,  // 13: twitterlike.user.v1.UserService.ChangeHandle:input_type -> twitterlike.user.v1.ChangeHandleRequest
+	7,  // 14: twitterlike.user.v1.UserService.SetAvatar:input_type -> twitterlike.user.v1.SetAvatarRequest
+	9,  // 15: twitterlike.user.v1.UserService.RemoveAvatar:input_type -> twitterlike.user.v1.RemoveAvatarRequest
+	11, // 16: twitterlike.user.v1.UserService.CheckHandleAvailability:input_type -> twitterlike.user.v1.CheckHandleAvailabilityRequest
+	13, // 17: twitterlike.user.v1.UserService.GetProfile:input_type -> twitterlike.user.v1.GetProfileRequest
+	15, // 18: twitterlike.user.v1.UserService.GetProfileByHandle:input_type -> twitterlike.user.v1.GetProfileByHandleRequest
+	17, // 19: twitterlike.user.v1.UserService.BatchGetProfiles:input_type -> twitterlike.user.v1.BatchGetProfilesRequest
+	19, // 20: twitterlike.user.v1.UserService.BatchGetProfilesByHandle:input_type -> twitterlike.user.v1.BatchGetProfilesByHandleRequest
+	21, // 21: twitterlike.user.v1.UserService.SearchUsers:input_type -> twitterlike.user.v1.SearchUsersRequest
+	2,  // 22: twitterlike.user.v1.UserService.GetMe:output_type -> twitterlike.user.v1.GetMeResponse
+	4,  // 23: twitterlike.user.v1.UserService.UpdateProfile:output_type -> twitterlike.user.v1.UpdateProfileResponse
+	6,  // 24: twitterlike.user.v1.UserService.ChangeHandle:output_type -> twitterlike.user.v1.ChangeHandleResponse
+	8,  // 25: twitterlike.user.v1.UserService.SetAvatar:output_type -> twitterlike.user.v1.SetAvatarResponse
+	10, // 26: twitterlike.user.v1.UserService.RemoveAvatar:output_type -> twitterlike.user.v1.RemoveAvatarResponse
+	12, // 27: twitterlike.user.v1.UserService.CheckHandleAvailability:output_type -> twitterlike.user.v1.CheckHandleAvailabilityResponse
+	14, // 28: twitterlike.user.v1.UserService.GetProfile:output_type -> twitterlike.user.v1.GetProfileResponse
+	16, // 29: twitterlike.user.v1.UserService.GetProfileByHandle:output_type -> twitterlike.user.v1.GetProfileByHandleResponse
+	18, // 30: twitterlike.user.v1.UserService.BatchGetProfiles:output_type -> twitterlike.user.v1.BatchGetProfilesResponse
+	20, // 31: twitterlike.user.v1.UserService.BatchGetProfilesByHandle:output_type -> twitterlike.user.v1.BatchGetProfilesByHandleResponse
+	22, // 32: twitterlike.user.v1.UserService.SearchUsers:output_type -> twitterlike.user.v1.SearchUsersResponse
+	22, // [22:33] is the sub-list for method output_type
+	11, // [11:22] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_user_v1_user_proto_init() }
@@ -1154,7 +1284,7 @@ func file_twitterlike_user_v1_user_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_user_v1_user_proto_rawDesc), len(file_twitterlike_user_v1_user_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   21,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

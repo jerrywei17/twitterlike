@@ -166,3 +166,11 @@ VALUES (@media_id, @tweet_id, @position, @url, @width, @height, @alt_text);
 
 -- name: MediaOfTweets :many
 SELECT * FROM tweet_media WHERE tweet_id = ANY(@tweet_ids::BIGINT[]) ORDER BY tweet_id, position;
+
+-- 搜尋：@first 與 @patterns 為已跳脫的 '%term%'；@first 單獨列出，讓 trigram 索引可用（索引不支援 LIKE ALL(array)）。
+-- name: SearchTweets :many
+SELECT * FROM tweets
+WHERE retweet_of_tweet_id = 0 AND id < @before_id
+  AND text ILIKE @first::TEXT AND text ILIKE ALL(@patterns::TEXT[])
+ORDER BY id DESC
+LIMIT @max_rows;

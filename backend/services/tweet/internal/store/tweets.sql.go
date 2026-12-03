@@ -931,6 +931,62 @@ func (q *Queries) RetweetedAmong(ctx context.Context, arg RetweetedAmongParams) 
 	return items, nil
 }
 
+const searchTweets = `-- name: SearchTweets :many
+SELECT id, author_id, text, created_at, in_reply_to_tweet_id, in_reply_to_user_id, conversation_id, reply_count, retweet_of_tweet_id, retweet_of_user_id, like_count, retweet_count, mention_user_ids, mention_ranges FROM tweets
+WHERE retweet_of_tweet_id = 0 AND id < $1
+  AND text ILIKE $2::TEXT AND text ILIKE ALL($3::TEXT[])
+ORDER BY id DESC
+LIMIT $4
+`
+
+type SearchTweetsParams struct {
+	BeforeID int64
+	First    string
+	Patterns []string
+	MaxRows  int32
+}
+
+// 搜尋：@first 與 @patterns 為已跳脫的 '%term%'；@first 單獨列出，讓 trigram 索引可用（索引不支援 LIKE ALL(array)）。
+func (q *Queries) SearchTweets(ctx context.Context, arg SearchTweetsParams) ([]Tweet, error) {
+	rows, err := q.db.Query(ctx, searchTweets,
+		arg.BeforeID,
+		arg.First,
+		arg.Patterns,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Tweet
+	for rows.Next() {
+		var i Tweet
+		if err := rows.Scan(
+			&i.ID,
+			&i.AuthorID,
+			&i.Text,
+			&i.CreatedAt,
+			&i.InReplyToTweetID,
+			&i.InReplyToUserID,
+			&i.ConversationID,
+			&i.ReplyCount,
+			&i.RetweetOfTweetID,
+			&i.RetweetOfUserID,
+			&i.LikeCount,
+			&i.RetweetCount,
+			&i.MentionUserIds,
+			&i.MentionRanges,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const subtractLikeCounts = `-- name: SubtractLikeCounts :exec
 UPDATE tweets t SET like_count = t.like_count - d.n
 FROM (SELECT unnest($1::BIGINT[]) AS id, unnest($2::BIGINT[]) AS n) d

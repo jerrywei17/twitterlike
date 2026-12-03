@@ -41,6 +41,11 @@ service UserService {
   rpc BatchGetProfilesByHandle(BatchGetProfilesByHandleRequest) returns (BatchGetProfilesByHandleResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 搜尋使用者：handle 或顯示名稱包含 query（不分大小寫）。
+  // handle 完全相符的排最前，其次是 handle 開頭相符、顯示名稱開頭相符，其餘依 handle 排序。
+  rpc SearchUsers(SearchUsersRequest) returns (SearchUsersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message Profile {
@@ -139,4 +144,19 @@ message BatchGetProfilesByHandleRequest {
 message BatchGetProfilesByHandleResponse {
   // 不保證順序；同一使用者只回傳一次。
   repeated Profile profiles = 1;
+}
+
+message SearchUsersRequest {
+  // 去掉前後空白與開頭的 @ 後 1–100 個字元，否則 INVALID_ARGUMENT。
+  string query = 1;
+  // 1–50，預設 20。
+  int32 page_size = 2;
+  // 上一頁回傳的 next_page_token；第一頁留空。
+  string page_token = 3;
+}
+
+message SearchUsersResponse {
+  repeated Profile profiles = 1;
+  // 空字串表示沒有下一頁。
+  string next_page_token = 2;
 }

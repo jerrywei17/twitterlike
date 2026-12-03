@@ -41,3 +41,17 @@ UPDATE profiles
 SET avatar_url = @avatar_url, updated_at = @updated_at
 WHERE user_id = @user_id
 RETURNING *;
+
+-- 搜尋：@pattern 為已跳脫的 '%term%'（小寫），@term 為小寫的原詞。依相符程度排序後以 offset 分頁。
+-- name: SearchProfiles :many
+SELECT * FROM profiles
+WHERE lower(handle) LIKE @pattern OR lower(display_name) LIKE @pattern
+ORDER BY
+    CASE
+        WHEN lower(handle) = @term::TEXT THEN 0
+        WHEN starts_with(lower(handle), @term::TEXT) THEN 1
+        WHEN starts_with(lower(display_name), @term::TEXT) THEN 2
+        ELSE 3
+    END,
+    lower(handle)
+LIMIT @max_rows OFFSET @skip;

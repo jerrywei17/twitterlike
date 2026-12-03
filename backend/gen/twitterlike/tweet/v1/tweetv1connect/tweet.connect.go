@@ -71,6 +71,9 @@ const (
 	// TweetServiceListRepliesProcedure is the fully-qualified name of the TweetService's ListReplies
 	// RPC.
 	TweetServiceListRepliesProcedure = "/twitterlike.tweet.v1.TweetService/ListReplies"
+	// TweetServiceSearchTweetsProcedure is the fully-qualified name of the TweetService's SearchTweets
+	// RPC.
+	TweetServiceSearchTweetsProcedure = "/twitterlike.tweet.v1.TweetService/SearchTweets"
 )
 
 // TweetServiceClient is a client for the twitterlike.tweet.v1.TweetService service.
@@ -104,6 +107,9 @@ type TweetServiceClient interface {
 	ListRetweetingUsers(context.Context, *v1.ListRetweetingUsersRequest) (*v1.ListRetweetingUsersResponse, error)
 	// 某則貼文的直接回覆，最早在前。
 	ListReplies(context.Context, *v1.ListRepliesRequest) (*v1.ListRepliesResponse, error)
+	// 搜尋貼文（含回覆，不含轉推），最新在前：text 包含 query 中每一個以空白分隔的詞（不分大小寫）。
+	// 與讀者之間有封鎖關係的作者不會出現。
+	SearchTweets(context.Context, *v1.SearchTweetsRequest) (*v1.SearchTweetsResponse, error)
 }
 
 // NewTweetServiceClient constructs a client for the twitterlike.tweet.v1.TweetService service. By
@@ -209,6 +215,13 @@ func NewTweetServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		searchTweets: connect.NewClient[v1.SearchTweetsRequest, v1.SearchTweetsResponse](
+			httpClient,
+			baseURL+TweetServiceSearchTweetsProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("SearchTweets")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -228,6 +241,7 @@ type tweetServiceClient struct {
 	listLikingUsers         *connect.Client[v1.ListLikingUsersRequest, v1.ListLikingUsersResponse]
 	listRetweetingUsers     *connect.Client[v1.ListRetweetingUsersRequest, v1.ListRetweetingUsersResponse]
 	listReplies             *connect.Client[v1.ListRepliesRequest, v1.ListRepliesResponse]
+	searchTweets            *connect.Client[v1.SearchTweetsRequest, v1.SearchTweetsResponse]
 }
 
 // CreateTweet calls twitterlike.tweet.v1.TweetService.CreateTweet.
@@ -356,6 +370,15 @@ func (c *tweetServiceClient) ListReplies(ctx context.Context, req *v1.ListReplie
 	return nil, err
 }
 
+// SearchTweets calls twitterlike.tweet.v1.TweetService.SearchTweets.
+func (c *tweetServiceClient) SearchTweets(ctx context.Context, req *v1.SearchTweetsRequest) (*v1.SearchTweetsResponse, error) {
+	response, err := c.searchTweets.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // TweetServiceHandler is an implementation of the twitterlike.tweet.v1.TweetService service.
 type TweetServiceHandler interface {
 	// 以目前使用者身分發文。
@@ -387,6 +410,9 @@ type TweetServiceHandler interface {
 	ListRetweetingUsers(context.Context, *v1.ListRetweetingUsersRequest) (*v1.ListRetweetingUsersResponse, error)
 	// 某則貼文的直接回覆，最早在前。
 	ListReplies(context.Context, *v1.ListRepliesRequest) (*v1.ListRepliesResponse, error)
+	// 搜尋貼文（含回覆，不含轉推），最新在前：text 包含 query 中每一個以空白分隔的詞（不分大小寫）。
+	// 與讀者之間有封鎖關係的作者不會出現。
+	SearchTweets(context.Context, *v1.SearchTweetsRequest) (*v1.SearchTweetsResponse, error)
 }
 
 // NewTweetServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -488,6 +514,13 @@ func NewTweetServiceHandler(svc TweetServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	tweetServiceSearchTweetsHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceSearchTweetsProcedure,
+		svc.SearchTweets,
+		connect.WithSchema(tweetServiceMethods.ByName("SearchTweets")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.tweet.v1.TweetService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case TweetServiceCreateTweetProcedure:
@@ -518,6 +551,8 @@ func NewTweetServiceHandler(svc TweetServiceHandler, opts ...connect.HandlerOpti
 			tweetServiceListRetweetingUsersHandler.ServeHTTP(w, r)
 		case TweetServiceListRepliesProcedure:
 			tweetServiceListRepliesHandler.ServeHTTP(w, r)
+		case TweetServiceSearchTweetsProcedure:
+			tweetServiceSearchTweetsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -581,4 +616,8 @@ func (UnimplementedTweetServiceHandler) ListRetweetingUsers(context.Context, *v1
 
 func (UnimplementedTweetServiceHandler) ListReplies(context.Context, *v1.ListRepliesRequest) (*v1.ListRepliesResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.ListReplies is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) SearchTweets(context.Context, *v1.SearchTweetsRequest) (*v1.SearchTweetsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.SearchTweets is not implemented"))
 }

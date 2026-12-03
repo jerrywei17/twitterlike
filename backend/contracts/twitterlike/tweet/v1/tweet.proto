@@ -52,6 +52,11 @@ service TweetService {
   rpc ListReplies(ListRepliesRequest) returns (ListRepliesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 搜尋貼文（含回覆，不含轉推），最新在前：text 包含 query 中每一個以空白分隔的詞（不分大小寫）。
+  // 與讀者之間有封鎖關係的作者不會出現。
+  rpc SearchTweets(SearchTweetsRequest) returns (SearchTweetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message Tweet {
@@ -173,6 +178,20 @@ message ListRepliesRequest {
 }
 
 message ListRepliesResponse {
+  repeated Tweet tweets = 1;
+  string next_page_token = 2;
+}
+
+message SearchTweetsRequest {
+  // 去掉前後空白後 1–100 個字元、最多 10 個詞，否則 INVALID_ARGUMENT。
+  string query = 1;
+  // 1–100，預設 20。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message SearchTweetsResponse {
+  // 可能少於 page_size（例如略過了被封鎖的作者），請以 next_page_token 判斷是否還有下一頁。
   repeated Tweet tweets = 1;
   string next_page_token = 2;
 }

@@ -191,6 +191,61 @@ func (q *Queries) HandleOwner(ctx context.Context, handle string) (int64, error)
 	return user_id, err
 }
 
+const searchProfiles = `-- name: SearchProfiles :many
+SELECT user_id, handle, display_name, bio, avatar_url, created_at, updated_at FROM profiles
+WHERE lower(handle) LIKE $1 OR lower(display_name) LIKE $1
+ORDER BY
+    CASE
+        WHEN lower(handle) = $2::TEXT THEN 0
+        WHEN starts_with(lower(handle), $2::TEXT) THEN 1
+        WHEN starts_with(lower(display_name), $2::TEXT) THEN 2
+        ELSE 3
+    END,
+    lower(handle)
+LIMIT $4 OFFSET $3
+`
+
+type SearchProfilesParams struct {
+	Pattern string
+	Term    string
+	Skip    int32
+	MaxRows int32
+}
+
+// 搜尋：@pattern 為已跳脫的 '%term%'（小寫），@term 為小寫的原詞。依相符程度排序後以 offset 分頁。
+func (q *Queries) SearchProfiles(ctx context.Context, arg SearchProfilesParams) ([]Profile, error) {
+	rows, err := q.db.Query(ctx, searchProfiles,
+		arg.Pattern,
+		arg.Term,
+		arg.Skip,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Profile
+	for rows.Next() {
+		var i Profile
+		if err := rows.Scan(
+			&i.UserID,
+			&i.Handle,
+			&i.DisplayName,
+			&i.Bio,
+			&i.AvatarUrl,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setAvatar = `-- name: SetAvatar :one
 UPDATE profiles
 SET avatar_url = $1, updated_at = $2

@@ -76,6 +76,7 @@ func Routes() map[string]Route {
 		tweetv1connect.TweetServiceDeleteTweetProcedure:         {UpstreamTweet, Verified, RateWrite},
 		tweetv1connect.TweetServiceListUserTweetsProcedure:      {UpstreamTweet, Optional, RateRead},
 		tweetv1connect.TweetServiceListRepliesProcedure:         {UpstreamTweet, Optional, RateRead},
+		tweetv1connect.TweetServiceSearchTweetsProcedure:        {UpstreamTweet, Optional, RateRead},
 		tweetv1connect.TweetServiceLikeTweetProcedure:           {UpstreamTweet, Verified, RateWrite},
 		tweetv1connect.TweetServiceUnlikeTweetProcedure:         {UpstreamTweet, Verified, RateWrite},
 		tweetv1connect.TweetServiceRetweetProcedure:             {UpstreamTweet, Verified, RateWrite},
@@ -95,6 +96,7 @@ func Routes() map[string]Route {
 		userv1connect.UserServiceGetProfileByHandleProcedure:      {UpstreamUser, Optional, RateRead},
 		// 公開資料；graph 清單只回傳 ID，客戶端以此取得個人檔案（之後可由 gateway 聚合取代）
 		userv1connect.UserServiceBatchGetProfilesProcedure: {UpstreamUser, Optional, RateRead},
+		userv1connect.UserServiceSearchUsersProcedure:      {UpstreamUser, Optional, RateRead},
 
 		// graph
 		graphv1connect.GraphServiceFollowProcedure:           {UpstreamGraph, Verified, RateWrite},
