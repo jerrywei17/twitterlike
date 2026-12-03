@@ -5,6 +5,7 @@ import { PASSWORD, logOut, signUp } from "./helpers";
 // 以假 Google（e2e/fake-google/server.mjs）測試 Google 登入。
 // 需要：web 以環境變數 GOOGLE_CLIENT_ID 啟動，auth 以 GOOGLE_CLIENT_IDS（含同一個 ID）與 GOOGLE_JWKS_URL=<fake>/certs 啟動。
 const FAKE_GOOGLE = process.env.FAKE_GOOGLE_URL ?? "http://localhost:9876";
+const FAKE_CLIENT_ID = "e2e-web.apps.googleusercontent.com";
 
 type GoogleUser = { sub: string; email: string; email_verified?: boolean; name?: string; nonce?: string };
 
@@ -25,7 +26,8 @@ function uniq(tag: string, testInfo: { project: { name: string } }) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/login");
-  // 未設定 Google client ID 時登入頁不顯示 Google 區塊（分隔線），這組測試跳過
+  // 未設定 Google client ID 時登入頁不顯示 Google 區塊（分隔線）；設定的是真的 client ID（本機手動測試用）時
+  // 假 Google 簽的 token 不會被接受。兩種情況這組測試都跳過。
   const configured = await page
     .getByRole("separator")
     .waitFor({ timeout: 5_000 })
@@ -34,6 +36,7 @@ test.beforeEach(async ({ page }) => {
       () => false,
     );
   test.skip(!configured, "web 未設定 GOOGLE_CLIENT_ID");
+  test.skip(!(await page.content()).includes(FAKE_CLIENT_ID), `web 的 GOOGLE_CLIENT_ID 不是 ${FAKE_CLIENT_ID}`);
 });
 
 test("Google 新使用者：建立帳號並前往設定", async ({ page }, testInfo) => {

@@ -81,3 +81,25 @@ test("#標籤：連到搜尋頁，只找完全相符的標籤", async ({ page },
   await box.press("Enter");
   await expect(visible(page.locator("article"))).toHaveCount(2);
 });
+
+test("熱門標籤：顯示在搜尋頁，點了搜尋該標籤", async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  await signUp(page, testInfo, "trend");
+  // 確保至少有一個標籤（全新的資料庫也能測）；後端快取 1 分鐘，所以不檢查這則一定出現
+  await page.getByLabel("貼文內容").fill(`#熱門測試 ${Date.now()}`);
+  await page.getByRole("button", { name: "發佈" }).click();
+
+  const section = page.getByRole("region", { name: "熱門標籤" });
+  await expect(async () => {
+    await page.goto("/search");
+    await expect(section).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 90_000, intervals: [5_000] });
+
+  const first = section.getByRole("link").first();
+  await expect(first).toContainText(/\d+ 則貼文 · \d+ 人使用/);
+  const tag = (await first.locator("span").nth(1).textContent())!;
+  expect(tag).toMatch(/^#/);
+  await first.click();
+  await expect(page.getByRole("searchbox", { name: "搜尋" })).toHaveValue(tag);
+  await expect(visible(page.locator("article")).first()).toBeVisible();
+});

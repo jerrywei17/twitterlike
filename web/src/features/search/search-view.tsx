@@ -1,7 +1,8 @@
 "use client";
 
 import { Code, ConnectError } from "@connectrpc/connect";
-import { useInfiniteQuery } from "@connectrpc/connect-query";
+import { useInfiniteQuery, useQuery } from "@connectrpc/connect-query";
+import Link from "next/link";
 import { Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
@@ -61,12 +62,48 @@ const tabs: { key: SearchTab; label: string }[] = [
 /** 搜尋結果：上方切換貼文／使用者。 */
 export function SearchResults() {
   const { q, tab } = useSearchState();
-  if (!q) return <Hint title="搜尋 twitterlike" body="輸入關鍵字搜尋貼文、以 #標籤 找同主題的貼文，或以名稱、@帳號搜尋使用者。" />;
+  if (!q)
+    return (
+      <>
+        <Hint title="搜尋 twitterlike" body="輸入關鍵字搜尋貼文、以 #標籤 找同主題的貼文，或以名稱、@帳號搜尋使用者。" />
+        <TrendingHashtags />
+      </>
+    );
   return (
     <>
       <LinkTabs label="搜尋結果" current={tab} tabs={tabs.map((t) => ({ ...t, href: searchHref(q, t.key) }))} />
       {tab === "users" ? <UserResults key={q} q={q} /> : <TweetResults key={q} q={q} />}
     </>
+  );
+}
+
+const num = new Intl.NumberFormat("zh-Hant");
+
+/** 最近 24 小時的熱門標籤；沒有任何標籤時不顯示。 */
+function TrendingHashtags() {
+  const r = useQuery(TweetService.method.listTrendingHashtags, { limit: 10 });
+  const items = r.data?.hashtags ?? [];
+  if (r.isPending) return <TweetSkeleton />;
+  if (items.length === 0) return null;
+  return (
+    <section aria-labelledby="trending-title" className="border-t">
+      <h2 id="trending-title" className="px-4 pt-4 pb-2 text-title">
+        熱門標籤
+      </h2>
+      <ol>
+        {items.map((h, i) => (
+          <li key={h.tag}>
+            <Link href={searchHref(`#${h.tag}`)} className="block px-4 py-3 hover:bg-muted">
+              <span className="text-caption text-muted-foreground">{i + 1} · 過去 24 小時</span>
+              <span className="block text-body-strong break-words">#{h.tag}</span>
+              <span className="text-caption text-muted-foreground">
+                {num.format(h.tweetCount)} 則貼文 · {num.format(h.userCount)} 人使用
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

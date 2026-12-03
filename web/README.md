@@ -44,6 +44,7 @@ backend 需啟動 `make run-media`。頭像網址由後端的 `MEDIA_PUBLIC_BASE
 `/search?q=…`（使用者分頁加 `&f=users`）：導覽列的「搜尋」進入，未登入也可使用。貼文用 `TweetService.SearchTweets`
 （每個以空白分隔的詞都要出現，最新在前），使用者用 `UserService.SearchUsers`（handle 或顯示名稱，可帶 @）。
 結果只在瀏覽器取得、不給搜尋引擎收錄（`src/features/search/`）。
+還沒輸入時顯示最近 24 小時的熱門標籤（`TweetService.ListTrendingHashtags`，後端快取約 1 分鐘）。
 貼文中的 #標籤（`Tweet.hashtags`）連到 `/search?q=%23標籤`，後端以標籤完全相符搜尋（不分大小寫）。
 
 ### Google 登入
@@ -60,7 +61,7 @@ GOOGLE_CLIENT_IDS=e2e-web.apps.googleusercontent.com GOOGLE_JWKS_URL=http://loca
 GOOGLE_CLIENT_ID=e2e-web.apps.googleusercontent.com pnpm start
 ```
 
-未設定時 `e2e/google.spec.ts` 會自動跳過。
+未設定、或設定的是真的 client ID（本機手動測試 Google 登入）時，`e2e/google.spec.ts` 會自動跳過。
 
 ## 容器映像
 
