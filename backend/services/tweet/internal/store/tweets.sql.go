@@ -1106,3 +1106,53 @@ func (q *Queries) SubtractRetweetCounts(ctx context.Context, arg SubtractRetweet
 	_, err := q.db.Exec(ctx, subtractRetweetCounts, arg.AuthorID, arg.Ids, arg.Counts)
 	return err
 }
+
+const trendingHashtags = `-- name: TrendingHashtags :many
+SELECT tag::TEXT AS tag,
+       count(DISTINCT tweets.author_id)::BIGINT AS user_count,
+       count(*)::BIGINT AS tweet_count,
+       max(tweets.id)::BIGINT AS latest_id
+FROM tweets, unnest(tweets.hashtags) AS tag
+WHERE tweets.id >= $1 AND tweets.retweet_of_tweet_id = 0 AND cardinality(tweets.hashtags) > 0
+GROUP BY tag
+ORDER BY user_count DESC, tweet_count DESC, tag
+LIMIT $2
+`
+
+type TrendingHashtagsParams struct {
+	MinID   int64
+	MaxRows int32
+}
+
+type TrendingHashtagsRow struct {
+	Tag        string
+	UserCount  int64
+	TweetCount int64
+	LatestID   int64
+}
+
+// 熱門標籤：@min_id 之後（以 Snowflake ID 表示時間）的貼文，依使用人數、貼文數排序。latest_id 用來取標籤的顯示寫法。
+func (q *Queries) TrendingHashtags(ctx context.Context, arg TrendingHashtagsParams) ([]TrendingHashtagsRow, error) {
+	rows, err := q.db.Query(ctx, trendingHashtags, arg.MinID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TrendingHashtagsRow
+	for rows.Next() {
+		var i TrendingHashtagsRow
+		if err := rows.Scan(
+			&i.Tag,
+			&i.UserCount,
+			&i.TweetCount,
+			&i.LatestID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

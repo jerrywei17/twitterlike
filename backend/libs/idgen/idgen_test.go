@@ -63,6 +63,12 @@ func TestTimeRoundTrip(t *testing.T) {
 	if got := Time(id); !got.Equal(fixed) {
 		t.Fatalf("Time(id) = %v, want %v", got, fixed)
 	}
+	if lo, hi := MinID(fixed), MinID(fixed.Add(time.Millisecond)); id < lo || id >= hi {
+		t.Fatalf("id %d not in [MinID(t), MinID(t+1ms)) = [%d, %d)", id, lo, hi)
+	}
+	if got := MinID(Epoch.Add(-time.Hour)); got != 0 {
+		t.Fatalf("MinID before epoch = %d", got)
+	}
 }
 
 func TestClockBackwards(t *testing.T) {

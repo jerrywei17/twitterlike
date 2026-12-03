@@ -61,10 +61,11 @@ type Service struct {
 	now   func() time.Time
 	users Users
 	media MediaClient
+	trend *trendCache
 }
 
 func New(pool *pgxpool.Pool, ids IDGenerator) *Service {
-	return &Service{pool: pool, ids: ids, now: time.Now}
+	return &Service{pool: pool, ids: ids, now: time.Now, trend: &trendCache{}}
 }
 
 // Create 建立貼文（inReplyTo 非 0 時為回覆），並在同一交易寫入 TweetCreated 事件到 outbox。

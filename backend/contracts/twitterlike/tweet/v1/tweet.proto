@@ -58,6 +58,11 @@ service TweetService {
   rpc SearchTweets(SearchTweetsRequest) returns (SearchTweetsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 最近 24 小時的熱門 #標籤（不含轉推）：依使用的人數排序（同一人發多則只算一次），其次是貼文數。
+  // 結果有快取，約每分鐘更新；不依讀者過濾。
+  rpc ListTrendingHashtags(ListTrendingHashtagsRequest) returns (ListTrendingHashtagsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message Tweet {
@@ -206,6 +211,25 @@ message SearchTweetsResponse {
   // 可能少於 page_size（例如略過了被封鎖的作者），請以 next_page_token 判斷是否還有下一頁。
   repeated Tweet tweets = 1;
   string next_page_token = 2;
+}
+
+message ListTrendingHashtagsRequest {
+  // 1–30，預設 10。
+  int32 limit = 1;
+}
+
+message ListTrendingHashtagsResponse {
+  // 最熱門的在前。
+  repeated TrendingHashtag hashtags = 1;
+}
+
+message TrendingHashtag {
+  // 不含 #；大小寫取最近一則貼文中的寫法。搜尋時以 "#" + tag 查詢。
+  string tag = 1;
+  // 期間內含此標籤的貼文數。
+  int64 tweet_count = 2;
+  // 期間內使用此標籤的不同使用者數。
+  int64 user_count = 3;
 }
 
 message BatchListRecentTweetIdsRequest {

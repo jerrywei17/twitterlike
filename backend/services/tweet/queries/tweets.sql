@@ -182,3 +182,15 @@ WHERE retweet_of_tweet_id = 0 AND id < @before_id
   AND hashtags @> @tags::TEXT[] AND text ILIKE ALL(@patterns::TEXT[])
 ORDER BY id DESC
 LIMIT @max_rows;
+
+-- 熱門標籤：@min_id 之後（以 Snowflake ID 表示時間）的貼文，依使用人數、貼文數排序。latest_id 用來取標籤的顯示寫法。
+-- name: TrendingHashtags :many
+SELECT tag::TEXT AS tag,
+       count(DISTINCT tweets.author_id)::BIGINT AS user_count,
+       count(*)::BIGINT AS tweet_count,
+       max(tweets.id)::BIGINT AS latest_id
+FROM tweets, unnest(tweets.hashtags) AS tag
+WHERE tweets.id >= @min_id AND tweets.retweet_of_tweet_id = 0 AND cardinality(tweets.hashtags) > 0
+GROUP BY tag
+ORDER BY user_count DESC, tweet_count DESC, tag
+LIMIT @max_rows;

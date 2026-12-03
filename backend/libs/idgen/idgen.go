@@ -90,3 +90,12 @@ func (g *Generator) sinceEpoch() int64 {
 func Time(id int64) time.Time {
 	return Epoch.Add(time.Duration(id>>(nodeBits+seqBits)) * time.Millisecond)
 }
+
+// MinID 回傳時間 t 之後（含）產生的 ID 的下限，可用來以 ID 範圍查詢某段時間內的資料。t 早於 Epoch 時回傳 0。
+func MinID(t time.Time) int64 {
+	ms := t.Sub(Epoch).Milliseconds()
+	if ms < 0 {
+		return 0
+	}
+	return ms << (nodeBits + seqBits)
+}

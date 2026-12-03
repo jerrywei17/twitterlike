@@ -249,3 +249,15 @@ func (h *Handler) SearchTweets(ctx context.Context, req *tweetv1.SearchTweetsReq
 	}
 	return &tweetv1.SearchTweetsResponse{Tweets: toProtos(p.Tweets), NextPageToken: p.NextPageToken}, nil
 }
+
+func (h *Handler) ListTrendingHashtags(ctx context.Context, req *tweetv1.ListTrendingHashtagsRequest) (*tweetv1.ListTrendingHashtagsResponse, error) {
+	items, err := h.svc.Trending(ctx, req.GetLimit())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	out := make([]*tweetv1.TrendingHashtag, len(items))
+	for i, t := range items {
+		out[i] = &tweetv1.TrendingHashtag{Tag: t.Tag, TweetCount: t.TweetCount, UserCount: t.UserCount}
+	}
+	return &tweetv1.ListTrendingHashtagsResponse{Hashtags: out}, nil
+}

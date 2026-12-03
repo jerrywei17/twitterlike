@@ -74,6 +74,9 @@ const (
 	// TweetServiceSearchTweetsProcedure is the fully-qualified name of the TweetService's SearchTweets
 	// RPC.
 	TweetServiceSearchTweetsProcedure = "/twitterlike.tweet.v1.TweetService/SearchTweets"
+	// TweetServiceListTrendingHashtagsProcedure is the fully-qualified name of the TweetService's
+	// ListTrendingHashtags RPC.
+	TweetServiceListTrendingHashtagsProcedure = "/twitterlike.tweet.v1.TweetService/ListTrendingHashtags"
 )
 
 // TweetServiceClient is a client for the twitterlike.tweet.v1.TweetService service.
@@ -111,6 +114,9 @@ type TweetServiceClient interface {
 	// 以 # 開頭的詞（例如 #Go）只比對 #標籤，須完全相符（不分大小寫，#go 不會找到 #golang）。
 	// 與讀者之間有封鎖關係的作者不會出現。
 	SearchTweets(context.Context, *v1.SearchTweetsRequest) (*v1.SearchTweetsResponse, error)
+	// 最近 24 小時的熱門 #標籤（不含轉推）：依使用的人數排序（同一人發多則只算一次），其次是貼文數。
+	// 結果有快取，約每分鐘更新；不依讀者過濾。
+	ListTrendingHashtags(context.Context, *v1.ListTrendingHashtagsRequest) (*v1.ListTrendingHashtagsResponse, error)
 }
 
 // NewTweetServiceClient constructs a client for the twitterlike.tweet.v1.TweetService service. By
@@ -223,6 +229,13 @@ func NewTweetServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		listTrendingHashtags: connect.NewClient[v1.ListTrendingHashtagsRequest, v1.ListTrendingHashtagsResponse](
+			httpClient,
+			baseURL+TweetServiceListTrendingHashtagsProcedure,
+			connect.WithSchema(tweetServiceMethods.ByName("ListTrendingHashtags")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -243,6 +256,7 @@ type tweetServiceClient struct {
 	listRetweetingUsers     *connect.Client[v1.ListRetweetingUsersRequest, v1.ListRetweetingUsersResponse]
 	listReplies             *connect.Client[v1.ListRepliesRequest, v1.ListRepliesResponse]
 	searchTweets            *connect.Client[v1.SearchTweetsRequest, v1.SearchTweetsResponse]
+	listTrendingHashtags    *connect.Client[v1.ListTrendingHashtagsRequest, v1.ListTrendingHashtagsResponse]
 }
 
 // CreateTweet calls twitterlike.tweet.v1.TweetService.CreateTweet.
@@ -380,6 +394,15 @@ func (c *tweetServiceClient) SearchTweets(ctx context.Context, req *v1.SearchTwe
 	return nil, err
 }
 
+// ListTrendingHashtags calls twitterlike.tweet.v1.TweetService.ListTrendingHashtags.
+func (c *tweetServiceClient) ListTrendingHashtags(ctx context.Context, req *v1.ListTrendingHashtagsRequest) (*v1.ListTrendingHashtagsResponse, error) {
+	response, err := c.listTrendingHashtags.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // TweetServiceHandler is an implementation of the twitterlike.tweet.v1.TweetService service.
 type TweetServiceHandler interface {
 	// 以目前使用者身分發文。
@@ -415,6 +438,9 @@ type TweetServiceHandler interface {
 	// 以 # 開頭的詞（例如 #Go）只比對 #標籤，須完全相符（不分大小寫，#go 不會找到 #golang）。
 	// 與讀者之間有封鎖關係的作者不會出現。
 	SearchTweets(context.Context, *v1.SearchTweetsRequest) (*v1.SearchTweetsResponse, error)
+	// 最近 24 小時的熱門 #標籤（不含轉推）：依使用的人數排序（同一人發多則只算一次），其次是貼文數。
+	// 結果有快取，約每分鐘更新；不依讀者過濾。
+	ListTrendingHashtags(context.Context, *v1.ListTrendingHashtagsRequest) (*v1.ListTrendingHashtagsResponse, error)
 }
 
 // NewTweetServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -523,6 +549,13 @@ func NewTweetServiceHandler(svc TweetServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	tweetServiceListTrendingHashtagsHandler := connect.NewUnaryHandlerSimple(
+		TweetServiceListTrendingHashtagsProcedure,
+		svc.ListTrendingHashtags,
+		connect.WithSchema(tweetServiceMethods.ByName("ListTrendingHashtags")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.tweet.v1.TweetService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case TweetServiceCreateTweetProcedure:
@@ -555,6 +588,8 @@ func NewTweetServiceHandler(svc TweetServiceHandler, opts ...connect.HandlerOpti
 			tweetServiceListRepliesHandler.ServeHTTP(w, r)
 		case TweetServiceSearchTweetsProcedure:
 			tweetServiceSearchTweetsHandler.ServeHTTP(w, r)
+		case TweetServiceListTrendingHashtagsProcedure:
+			tweetServiceListTrendingHashtagsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -622,4 +657,8 @@ func (UnimplementedTweetServiceHandler) ListReplies(context.Context, *v1.ListRep
 
 func (UnimplementedTweetServiceHandler) SearchTweets(context.Context, *v1.SearchTweetsRequest) (*v1.SearchTweetsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.SearchTweets is not implemented"))
+}
+
+func (UnimplementedTweetServiceHandler) ListTrendingHashtags(context.Context, *v1.ListTrendingHashtagsRequest) (*v1.ListTrendingHashtagsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.tweet.v1.TweetService.ListTrendingHashtags is not implemented"))
 }
