@@ -26,9 +26,9 @@ const REQUEST_HEADERS = [
   "connect-timeout-ms",
   "connect-accept-encoding",
   "connect-content-encoding",
-  "traceparent",
   "x-request-id",
 ];
+// traceparent 不照抄：轉發用的 fetch 由 OpenTelemetry instrumentation 產生 span 並帶上自己的 traceparent（見 src/instrumentation.ts）
 const RESPONSE_HEADERS = ["content-type", "connect-content-encoding", "connect-accept-encoding", "retry-after", "x-request-id"];
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/connect/[...path]">) {

@@ -37,7 +37,7 @@
 | 單元測試 | **Vitest**（Node 環境）：session／token 續期、`/api/connect` 轉發的安全檢查、錯誤解碼、字數與 @提及位置等純邏輯 | 互動畫面由 E2E 涵蓋；需要元件測試時再加 Testing Library + jsdom，API 以 Connect 的 `createRouterTransport` 模擬（不需 MSW） |
 | E2E | **Playwright**（對本機 docker compose + 後端服務；Mailpit API 取驗證碼） | 跑真的註冊 → 驗證 → 發文流程 |
 | 靜態檢查 | **ESLint**（flat config + `eslint-config-next`）、**Prettier**、`tsc --noEmit` | CI 必跑 |
-| 可觀測性 | Next.js `instrumentation.ts` + **OpenTelemetry**（`@vercel/otel`）→ OTel Collector；向 gateway 傳 `traceparent` | 與後端同一條 trace；前端錯誤回報（Sentry 等）待決 |
+| 可觀測性 | Next.js `instrumentation.ts` + **OpenTelemetry**（`@vercel/otel`）→ OTLP（`OTEL_EXPORTER_OTLP_ENDPOINT`）；向 gateway 傳 `traceparent`（轉發用的 fetch 由 instrumentation 處理，server 端 Connect 呼叫由 `lib/api/tracing.ts` 的 interceptor 處理） | 後端目前尚未接 tracing，接上後即為同一條 trace；前端錯誤回報（Sentry 等）待決 |
 | 容器 | `output: "standalone"` → 多階段 Dockerfile → `node:24-slim`（非 root） | 映像小、不需完整 `node_modules` |
 | 部署 | Kubernetes + 共用 Helm chart；ArgoCD 讀 `twitterlike/deploy`；靜態資源（`/_next/static`）前接 CDN | 與後端同一套 GitOps |
 | CI | GitHub Actions | 見 §6 |
@@ -61,7 +61,7 @@
 - **Browser（Client Component）**：`connect-web` transport 指向同源 `/api/connect`。Route Handler `app/api/connect/[...path]/route.ts` 負責轉發：
   - 只接受 `POST` 與 Connect 的 content-type；檢查 `Origin` 為本站（CSRF 防護，搭配 cookie `SameSite=Lax`）。
   - 先讀完 request body（上限 1 MiB）再轉發：Node fetch 以串流 body 送出時，遇到 401 回應會失敗。瀏覽器只發 unary RPC，請求很小。
-  - 從 cookie 取 access token 加上 `Authorization`，附加 `X-Forwarded-For`、`traceparent`，轉發到 gateway 同一路徑，回應原樣串流回去。
+  - 從 cookie 取 access token 加上 `Authorization`，附加 `X-Forwarded-For`、`traceparent`（由 OpenTelemetry 產生，不照抄瀏覽器送來的），轉發到 gateway 同一路徑，回應原樣串流回去。
   - access token 過期或即將過期時先續期（見 §3.2），新的 cookie 隨這次回應一起設定。
   - **拒絕會收發 token 的 auth RPC**（`Register`、`Login`、`RefreshToken`、`Logout`、`SignInWithGoogle`、`LinkGoogle`、`VerifyEmail`、`DeleteAccount`），
     否則 token 會出現在瀏覽器 JS 拿得到的回應裡；這些只能走 Server Action。
@@ -135,7 +135,7 @@ web/
 ├─ AGENTS.md                    # Next.js 產生的 AI agent 說明（next dev 會自動維護）
 ├─ src/
 │  ├─ proxy.ts                  # 未登入導向登入頁、已登入離開登入頁（Next 16 前稱 middleware.ts）
-│  ├─ instrumentation.ts        # （規劃中）OpenTelemetry
+│  ├─ instrumentation.ts        # OpenTelemetry（@vercel/otel）
 │  ├─ app/
 │  │  ├─ layout.tsx  providers.tsx  globals.css
 │  │  ├─ (auth)/login|signup/   # 靜態頁 + Server Action

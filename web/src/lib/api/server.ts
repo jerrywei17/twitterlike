@@ -5,6 +5,7 @@ import { createConnectTransport } from "@connectrpc/connect-node";
 import type { DescService } from "@bufbuild/protobuf";
 
 import { gatewayUrl } from "@/lib/env";
+import { tracingInterceptor } from "@/lib/api/tracing";
 
 type Options = {
   /** 以使用者身分呼叫時帶入；公開頁 SSR 不帶（匿名）。 */
@@ -23,7 +24,7 @@ export function serverClient<T extends DescService>(service: T, opts: Options = 
   const transport = createConnectTransport({
     baseUrl: gatewayUrl(),
     httpVersion: "1.1",
-    interceptors: [interceptor],
+    interceptors: [tracingInterceptor, interceptor],
     defaultTimeoutMs: 10_000,
   });
   return createClient(service, transport);
