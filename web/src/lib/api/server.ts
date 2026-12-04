@@ -14,7 +14,11 @@ type Options = {
   forwardedFor?: string | null;
 };
 
-/** server 端（公開頁 SSR、Server Action）呼叫 gateway 的 client。 */
+/**
+ * server 端（公開頁 SSR、Server Action）呼叫 gateway 的 client。
+ * 用 JSON：這裡呼叫的都是擁有資料的服務本身（不經轉傳，不會因此少欄位，見 client.ts），
+ * 而且結果會經 "use cache" 與 RSC 序列化，不帶 binary 才有的 unknown field 位元組。
+ */
 export function serverClient<T extends DescService>(service: T, opts: Options = {}): Client<T> {
   const interceptor: Interceptor = (next) => (req) => {
     if (opts.accessToken) req.header.set("Authorization", `Bearer ${opts.accessToken}`);

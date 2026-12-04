@@ -14,8 +14,11 @@ test("註冊 → 驗證 email → 發文 → 按讚 → 個人頁 SSR → 登出
   const tweet = page.locator("article").filter({ hasText: text, visible: true });
   await expect(tweet).toBeVisible();
 
-  // 按讚（樂觀更新），重新整理後仍為已按讚（後端狀態）
+  // 按讚（樂觀更新），重新整理後仍為已按讚（後端狀態）。
+  // 瀏覽器以 protobuf binary 呼叫 API（轉傳的服務還不認得的新欄位才不會在 JSON 編碼時遺失，見 src/lib/api/client.ts）
+  const likeRequest = page.waitForRequest((r) => r.url().endsWith("/api/connect/twitterlike.tweet.v1.TweetService/LikeTweet"));
   await tweet.getByRole("button", { name: "喜歡" }).click();
+  expect((await likeRequest).headers()["content-type"]).toBe("application/proto");
   await expect(tweet.getByRole("button", { name: "取消喜歡" })).toHaveAttribute("aria-pressed", "true");
   await page.waitForLoadState("networkidle");
   await page.reload();
