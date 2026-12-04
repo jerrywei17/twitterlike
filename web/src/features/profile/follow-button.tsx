@@ -1,10 +1,11 @@
 "use client";
 
-import { useMutation, useQuery } from "@connectrpc/connect-query";
+import { useMutation } from "@connectrpc/connect-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { GraphService } from "@/gen/twitterlike/graph/v1/graph_pb";
+import { useRelationship } from "@/features/profile/relationship";
 import { Button } from "@/components/ui/button";
 
 type State = "none" | "following" | "requested";
@@ -16,8 +17,7 @@ type State = "none" | "following" | "requested";
  */
 export function FollowButton({ userId, onChange, target }: { userId: bigint; onChange?: (delta: 1 | -1) => void; target?: string }) {
   const queryClient = useQueryClient();
-  const rel = useQuery(GraphService.method.getRelationships, { userIds: [userId] });
-  const r = rel.data?.relationships.find((x) => x.userId === userId);
+  const r = useRelationship(userId);
   const [override, setOverride] = useState<State | null>(null);
   const state: State = override ?? (r?.following ? "following" : r?.followRequested ? "requested" : "none");
   const [hover, setHover] = useState(false);

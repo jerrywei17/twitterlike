@@ -26,11 +26,20 @@ test("推薦追蹤", async ({ browser }, testInfo) => {
   await a.goto(`/${userB.handle}`);
   await a.getByRole("button", { name: "追蹤", exact: true }).click();
   await expect(a.getByRole("button", { name: "追蹤中", exact: true })).toBeVisible();
+  const relRequests: string[] = [];
+  a.on("request", (r) => {
+    if (r.url().endsWith("/twitterlike.graph.v1.GraphService/GetRelationships")) relRequests.push(r.url());
+  });
   await a.goto("/connect");
   await expect(a).toHaveTitle(/推薦追蹤/);
   const main = a.locator("main");
   await expect(main.getByText(/在追蹤$/).first()).toBeVisible();
   await expect(main.getByRole("button", { name: /^(追蹤|回追) @/ }).first()).toHaveAccessibleName(`追蹤 @${userC.handle}`);
+  // 每一列的追蹤按鈕合併成一個關係查詢（寬螢幕的側欄推薦可能另外一個），不是一人一個
+  await a.waitForLoadState("networkidle");
+  const rows = await main.getByRole("button", { name: /^(追蹤|回追) @/ }).count();
+  expect(relRequests.length).toBeLessThanOrEqual(2);
+  if (rows > 2) expect(relRequests.length).toBeLessThan(rows);
 
   // 從推薦追蹤 C
   await main.getByRole("button", { name: `追蹤 @${userC.handle}` }).click();

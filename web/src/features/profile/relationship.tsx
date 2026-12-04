@@ -1,11 +1,12 @@
 "use client";
 
-import { useMutation, useQuery } from "@connectrpc/connect-query";
-import { useQueryClient } from "@tanstack/react-query";
+import { createQueryOptions, useMutation, useTransport } from "@connectrpc/connect-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, Volume2, VolumeX } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { GraphService, type Relationship } from "@/gen/twitterlike/graph/v1/graph_pb";
+import { relationshipLoader } from "@/features/profile/relationship-loader";
 import { errorMessage } from "@/lib/api/errors";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -29,9 +30,18 @@ const AFFECTED = new Set([
   "GetFollowCounts",
 ]);
 
-/** 目前使用者與 userId 的關係（與追蹤按鈕共用同一個查詢快取）。enabled=false 時不查詢。 */
+/**
+ * 目前使用者與 userId 的關係。enabled=false 時不查詢。
+ * 同一輪渲染的查詢會合併成一個請求（見 RelationshipLoader）；快取 key 與直接呼叫 GetRelationships({userIds:[userId]}) 相同，
+ * 所以依方法名稱 invalidate 的地方照常生效。
+ */
 export function useRelationship(userId: bigint, enabled = true): Relationship | undefined {
-  const q = useQuery(GraphService.method.getRelationships, { userIds: [userId] }, { enabled });
+  const transport = useTransport();
+  const q = useQuery({
+    ...createQueryOptions(GraphService.method.getRelationships, { userIds: [userId] }, { transport }),
+    queryFn: () => relationshipLoader(transport).load(userId),
+    enabled,
+  });
   return q.data?.relationships.find((r) => r.userId === userId);
 }
 
