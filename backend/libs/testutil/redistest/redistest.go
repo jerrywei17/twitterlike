@@ -24,7 +24,11 @@ func New(t *testing.T) *redis.Client {
 		ContainerRequest: testcontainers.ContainerRequest{
 			Image:        image,
 			ExposedPorts: []string{"6379/tcp"},
-			WaitingFor:   wait.ForLog("Ready to accept connections").WithStartupTimeout(time.Minute),
+			// 只等 log 不夠：負載高時 host 端的 port 轉發可能還沒就緒，連線會被拒。
+			WaitingFor: wait.ForAll(
+				wait.ForLog("Ready to accept connections"),
+				wait.ForListeningPort("6379/tcp"),
+			).WithDeadline(time.Minute),
 		},
 		Started: true,
 	})
@@ -38,5 +42,17 @@ func New(t *testing.T) *redis.Client {
 	}
 	rdb := redis.NewClient(&redis.Options{Addr: addr})
 	t.Cleanup(func() { _ = rdb.Close() })
+	// 確認 client 真的連得上才交給測試。
+	deadline := time.Now().Add(30 * time.Second)
+	for {
+		err := rdb.Ping(ctx).Err()
+		if err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("redis not reachable at %s: %v", addr, err)
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
 	return rdb
 }

@@ -28,10 +28,11 @@ const maxUpload = 64 << 10
 func setup(t *testing.T) (*Service, context.Context, string) {
 	t.Helper()
 	endpoint := s3test.New(t)
+	bucket := s3test.Bucket(t)
 	pool := pgtest.New(t, migrations.FS)
 	ctx := context.Background()
 	st, err := storage.New(storage.Config{
-		Endpoint: endpoint, Region: "us-east-1", Bucket: "media",
+		Endpoint: endpoint, Region: "us-east-1", Bucket: bucket,
 		AccessKey: s3test.AccessKey, SecretKey: s3test.SecretKey,
 	})
 	if err != nil {
@@ -45,7 +46,7 @@ func setup(t *testing.T) (*Service, context.Context, string) {
 		t.Fatal(err)
 	}
 	svc := New(pool, ids, st, Config{
-		PublicBaseURL: endpoint + "/media/", MaxUploadBytes: maxUpload, MaxVideoBytes: 4 << 20, MaxGIFBytes: 1 << 20, UploadTTL: time.Minute,
+		PublicBaseURL: endpoint + "/" + bucket + "/", MaxUploadBytes: maxUpload, MaxVideoBytes: 4 << 20, MaxGIFBytes: 1 << 20, UploadTTL: time.Minute,
 	})
 	t.Cleanup(svc.Close)
 	return svc, ctx, endpoint
