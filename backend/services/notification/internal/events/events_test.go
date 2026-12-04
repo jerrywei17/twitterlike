@@ -244,6 +244,18 @@ func TestMentionsBlocksMutes(t *testing.T) {
 	handle(&eventsv1.UserUnmuted{EventId: id(), MuterId: 3, MutedId: 2})
 	expect(3, "MENTION:2")
 
+	// 2 停權：他造成的通知對所有人隱藏、不計未讀；解除停權後恢復
+	handle(&eventsv1.AccountSuspended{EventId: id(), UserId: 2, CreateTime: now})
+	expect(1)
+	expect(3)
+	if n, _ := svc.UnreadCount(ctx, 3); n != 0 {
+		t.Errorf("unread while actor suspended = %d", n)
+	}
+	expect(5, "QUOTE:4")
+	handle(&eventsv1.AccountUnsuspended{EventId: id(), UserId: 2, CreateTime: now})
+	expect(1, "REPLY:2")
+	expect(3, "MENTION:2")
+
 	// 1 封鎖 2：雙方既有通知刪除，之後互不通知；解除封鎖後恢復產生
 	handle(&eventsv1.UserFollowed{EventId: id(), FollowerId: 1, FolloweeId: 2, CreateTime: now})
 	handle(&eventsv1.UserBlocked{EventId: id(), BlockerId: 1, BlockedId: 2})

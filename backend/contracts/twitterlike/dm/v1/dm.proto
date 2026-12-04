@@ -10,9 +10,9 @@ import "google/protobuf/timestamp.proto";
 service DirectMessageService {
   // 傳送訊息（需 email 已驗證）。第一則訊息會建立對話。
   // 對象是自己或 text 不合規定：INVALID_ARGUMENT；對象不存在：NOT_FOUND；
-  // 有封鎖關係、或對方沒有追蹤你且你們之間沒有他傳來的訊息：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
+  // 有封鎖關係、對方已停權、或對方沒有追蹤你且你們之間沒有他傳來的訊息：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
   rpc SendDirectMessage(SendDirectMessageRequest) returns (SendDirectMessageResponse);
-  // 對話列表，最近有訊息的在前。
+  // 對話列表，最近有訊息的在前。不含對方已停權的對話。
   rpc ListConversations(ListConversationsRequest) returns (ListConversationsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -24,7 +24,7 @@ service DirectMessageService {
   rpc MarkConversationRead(MarkConversationReadRequest) returns (MarkConversationReadResponse) {
     option idempotency_level = IDEMPOTENT;
   }
-  // 有未讀訊息的對話數（上限 99）。
+  // 有未讀訊息的對話數（上限 99），不含對方已停權的對話。
   rpc GetUnreadConversationCount(GetUnreadConversationCountRequest) returns (GetUnreadConversationCountResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -58,6 +58,8 @@ enum DmDeniedReason {
   DM_DENIED_REASON_BLOCKED = 1;
   // 對方沒有追蹤你，也還沒傳過訊息給你。
   DM_DENIED_REASON_NOT_ALLOWED = 2;
+  // 對方的帳號已被停權。
+  DM_DENIED_REASON_SUSPENDED = 3;
 }
 
 message SendDirectMessageRequest {

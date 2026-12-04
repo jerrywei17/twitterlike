@@ -8,11 +8,11 @@ import "twitterlike/user/v1/user.proto";
 
 // NotificationService 提供目前使用者的通知（皆需登入）。
 service NotificationService {
-  // 通知列表，最新在前。一頁可能少於 page_size（行為者或貼文已刪除）；是否有下一頁只看 next_page_token。
+  // 通知列表，最新在前，不含行為者已停權的通知。一頁可能少於 page_size（行為者或貼文已刪除）；是否有下一頁只看 next_page_token。
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // 未讀通知數（上限 999）。
+  // 未讀通知數（上限 999），不含行為者已停權的通知。
   rpc GetUnreadNotificationCount(GetUnreadNotificationCountRequest) returns (GetUnreadNotificationCountResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }

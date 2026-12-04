@@ -31,6 +31,7 @@ SELECT count(*) FROM (
     SELECT 1 FROM notifications n
     WHERE n.recipient_id = $1 AND n.id > $2
       AND NOT EXISTS (SELECT 1 FROM hidden_actors h WHERE h.user_id = n.recipient_id AND h.actor_id = n.actor_id)
+      AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = n.actor_id)
     LIMIT $3
 ) s
 `
@@ -150,6 +151,15 @@ func (q *Queries) DeleteReadState(ctx context.Context, userID int64) error {
 	return err
 }
 
+const deleteSuspended = `-- name: DeleteSuspended :exec
+DELETE FROM suspended_users WHERE user_id = $1
+`
+
+func (q *Queries) DeleteSuspended(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteSuspended, userID)
+	return err
+}
+
 const getLastReadID = `-- name: GetLastReadID :one
 SELECT COALESCE((SELECT last_read_id FROM read_state WHERE user_id = $1), 0)::BIGINT
 `
@@ -205,6 +215,15 @@ func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotification
 	return err
 }
 
+const insertSuspended = `-- name: InsertSuspended :exec
+INSERT INTO suspended_users (user_id) VALUES ($1) ON CONFLICT DO NOTHING
+`
+
+func (q *Queries) InsertSuspended(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, insertSuspended, userID)
+	return err
+}
+
 const isHidden = `-- name: IsHidden :one
 SELECT EXISTS (SELECT 1 FROM hidden_actors WHERE user_id = $1 AND actor_id = $2)
 `
@@ -236,6 +255,7 @@ const listNotifications = `-- name: ListNotifications :many
 SELECT n.id, n.recipient_id, n.type, n.actor_id, n.tweet_id, n.source_tweet_id, n.created_at FROM notifications n
 WHERE n.recipient_id = $1 AND n.id < $2
   AND NOT EXISTS (SELECT 1 FROM hidden_actors h WHERE h.user_id = n.recipient_id AND h.actor_id = n.actor_id)
+  AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = n.actor_id)
 ORDER BY n.id DESC
 LIMIT $3
 `
@@ -246,7 +266,7 @@ type ListNotificationsParams struct {
 	MaxRows     int32
 }
 
-// 略過收件者封鎖、靜音或被封鎖的行為者（解除靜音後恢復顯示）。
+// 略過收件者封鎖、靜音或被封鎖的行為者（解除靜音後恢復顯示），以及停權的行為者。
 func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error) {
 	rows, err := q.db.Query(ctx, listNotifications, arg.RecipientID, arg.BeforeID, arg.MaxRows)
 	if err != nil {

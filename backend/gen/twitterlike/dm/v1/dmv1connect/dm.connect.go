@@ -57,15 +57,15 @@ const (
 type DirectMessageServiceClient interface {
 	// 傳送訊息（需 email 已驗證）。第一則訊息會建立對話。
 	// 對象是自己或 text 不合規定：INVALID_ARGUMENT；對象不存在：NOT_FOUND；
-	// 有封鎖關係、或對方沒有追蹤你且你們之間沒有他傳來的訊息：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
+	// 有封鎖關係、對方已停權、或對方沒有追蹤你且你們之間沒有他傳來的訊息：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
 	SendDirectMessage(context.Context, *v1.SendDirectMessageRequest) (*v1.SendDirectMessageResponse, error)
-	// 對話列表，最近有訊息的在前。
+	// 對話列表，最近有訊息的在前。不含對方已停權的對話。
 	ListConversations(context.Context, *v1.ListConversationsRequest) (*v1.ListConversationsResponse, error)
 	// 與 peer_user_id 的訊息，最新在前。沒有對話時回傳空列表（不是錯誤）。
 	ListDirectMessages(context.Context, *v1.ListDirectMessagesRequest) (*v1.ListDirectMessagesResponse, error)
 	// 把與 peer_user_id 的對話中 id <= up_to_message_id 的訊息標示為已讀；0 表示全部。已讀位置只會前進。
 	MarkConversationRead(context.Context, *v1.MarkConversationReadRequest) (*v1.MarkConversationReadResponse, error)
-	// 有未讀訊息的對話數（上限 99）。
+	// 有未讀訊息的對話數（上限 99），不含對方已停權的對話。
 	GetUnreadConversationCount(context.Context, *v1.GetUnreadConversationCountRequest) (*v1.GetUnreadConversationCountResponse, error)
 	// 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀）。
 	// 伺服器會在數分鐘後正常結束串流；客戶端應在結束或斷線後重新呼叫。
@@ -193,15 +193,15 @@ func (c *directMessageServiceClient) WatchInbox(ctx context.Context, req *v1.Wat
 type DirectMessageServiceHandler interface {
 	// 傳送訊息（需 email 已驗證）。第一則訊息會建立對話。
 	// 對象是自己或 text 不合規定：INVALID_ARGUMENT；對象不存在：NOT_FOUND；
-	// 有封鎖關係、或對方沒有追蹤你且你們之間沒有他傳來的訊息：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
+	// 有封鎖關係、對方已停權、或對方沒有追蹤你且你們之間沒有他傳來的訊息：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
 	SendDirectMessage(context.Context, *v1.SendDirectMessageRequest) (*v1.SendDirectMessageResponse, error)
-	// 對話列表，最近有訊息的在前。
+	// 對話列表，最近有訊息的在前。不含對方已停權的對話。
 	ListConversations(context.Context, *v1.ListConversationsRequest) (*v1.ListConversationsResponse, error)
 	// 與 peer_user_id 的訊息，最新在前。沒有對話時回傳空列表（不是錯誤）。
 	ListDirectMessages(context.Context, *v1.ListDirectMessagesRequest) (*v1.ListDirectMessagesResponse, error)
 	// 把與 peer_user_id 的對話中 id <= up_to_message_id 的訊息標示為已讀；0 表示全部。已讀位置只會前進。
 	MarkConversationRead(context.Context, *v1.MarkConversationReadRequest) (*v1.MarkConversationReadResponse, error)
-	// 有未讀訊息的對話數（上限 99）。
+	// 有未讀訊息的對話數（上限 99），不含對方已停權的對話。
 	GetUnreadConversationCount(context.Context, *v1.GetUnreadConversationCountRequest) (*v1.GetUnreadConversationCountResponse, error)
 	// 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀）。
 	// 伺服器會在數分鐘後正常結束串流；客戶端應在結束或斷線後重新呼叫。

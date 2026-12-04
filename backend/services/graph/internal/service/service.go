@@ -415,6 +415,7 @@ func (s *Service) DeleteUser(ctx context.Context, tx pgx.Tx, userID int64) error
 		q.DeleteMutesOfUser,
 		q.DeleteFollowRequestsOfUser,
 		q.DeleteProtectedOfUser,
+		q.DeleteSuspended,
 		q.DeleteListsOfOwner,
 		q.DeleteListMembershipsOfUser,
 		q.DeleteUserCounts,
@@ -425,6 +426,15 @@ func (s *Service) DeleteUser(ctx context.Context, tx pgx.Tx, userID int64) error
 		}
 	}
 	return nil
+}
+
+// SetSuspended 維護 auth 停權狀態的副本（事件處理，冪等）。
+func (s *Service) SetSuspended(ctx context.Context, userID int64, suspended bool) error {
+	q := store.New(s.pool)
+	if suspended {
+		return q.InsertSuspended(ctx, userID)
+	}
+	return q.DeleteSuspended(ctx, userID)
 }
 
 func (s *Service) requireKnown(ctx context.Context, q *store.Queries, userID int64) error {

@@ -33,3 +33,7 @@ type ReadState struct {
 	UserID     int64
 	LastReadID int64
 }
+
+type SuspendedUser struct {
+	UserID int64
+}

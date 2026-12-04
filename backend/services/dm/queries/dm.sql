@@ -19,12 +19,14 @@ SELECT EXISTS (
     SELECT 1 FROM messages WHERE user_low = @user_low AND user_high = @user_high AND sender_id = @sender_id
 );
 
+-- 對話列表與未讀對話數略過對方已停權的對話。
 -- name: ListConversations :many
 SELECT p.peer_id, p.last_message_id, p.last_read_message_id,
        m.sender_id, m.text, m.created_at
 FROM participants p
 JOIN messages m ON m.user_low = least(p.user_id, p.peer_id) AND m.user_high = greatest(p.user_id, p.peer_id) AND m.id = p.last_message_id
 WHERE p.user_id = @user_id AND p.last_message_id < @before_id
+  AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = p.peer_id)
 ORDER BY p.last_message_id DESC
 LIMIT @max_rows;
 
@@ -57,6 +59,7 @@ WHERE user_id = @user_id AND peer_id = @peer_id AND last_read_message_id < least
 SELECT count(*) FROM (
     SELECT 1 FROM participants p
     WHERE p.user_id = @user_id AND p.last_message_id > p.last_read_message_id
+      AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = p.peer_id)
     LIMIT @max_count
 ) s;
 
@@ -77,3 +80,12 @@ WHERE (user_low, user_high, id) IN (
 
 -- name: DeleteParticipantsOfUser :exec
 DELETE FROM participants WHERE user_id = @user_id OR peer_id = @user_id;
+
+-- name: InsertSuspended :exec
+INSERT INTO suspended_users (user_id) VALUES ($1) ON CONFLICT DO NOTHING;
+
+-- name: DeleteSuspended :exec
+DELETE FROM suspended_users WHERE user_id = $1;
+
+-- name: IsSuspended :one
+SELECT EXISTS (SELECT 1 FROM suspended_users WHERE user_id = $1);

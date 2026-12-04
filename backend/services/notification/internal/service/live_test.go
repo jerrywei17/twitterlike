@@ -53,6 +53,14 @@ func TestWatchUnread(t *testing.T) {
 		t.Fatal(err)
 	}
 	expect(1)
+	if err := svc.SetSuspended(ctx, 2, true); err != nil { // 停權的人造成的通知不計
+		t.Fatal(err)
+	}
+	expect(0)
+	if err := svc.SetSuspended(ctx, 2, false); err != nil {
+		t.Fatal(err)
+	}
+	expect(1)
 	if err := svc.MarkRead(ctx, 1, 0); err != nil {
 		t.Fatal(err)
 	}

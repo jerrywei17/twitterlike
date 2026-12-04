@@ -364,6 +364,15 @@ func (q *Queries) DeleteProtectedOfUser(ctx context.Context, userID int64) error
 	return err
 }
 
+const deleteSuspended = `-- name: DeleteSuspended :exec
+DELETE FROM suspended_users WHERE user_id = $1
+`
+
+func (q *Queries) DeleteSuspended(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteSuspended, userID)
+	return err
+}
+
 const deleteUserCounts = `-- name: DeleteUserCounts :exec
 DELETE FROM user_counts WHERE user_id = $1
 `
@@ -562,6 +571,15 @@ func (q *Queries) InsertProtected(ctx context.Context, userID int64) (int64, err
 	return result.RowsAffected(), nil
 }
 
+const insertSuspended = `-- name: InsertSuspended :exec
+INSERT INTO suspended_users (user_id) VALUES ($1) ON CONFLICT DO NOTHING
+`
+
+func (q *Queries) InsertSuspended(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, insertSuspended, userID)
+	return err
+}
+
 const isFollowing = `-- name: IsFollowing :one
 SELECT EXISTS (SELECT 1 FROM follows WHERE follower_id = $1 AND followee_id = $2)
 `
@@ -641,6 +659,7 @@ func (q *Queries) ListBlocked(ctx context.Context, arg ListBlockedParams) ([]Lis
 const listFollowRequests = `-- name: ListFollowRequests :many
 SELECT requester_id AS user_id, id FROM follow_requests
 WHERE target_id = $1 AND id < $2
+  AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = follow_requests.requester_id)
 ORDER BY id DESC
 LIMIT $3
 `
@@ -679,6 +698,7 @@ func (q *Queries) ListFollowRequests(ctx context.Context, arg ListFollowRequests
 const listFollowers = `-- name: ListFollowers :many
 SELECT follower_id AS user_id, id FROM follows
 WHERE followee_id = $1 AND id < $2
+  AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = follows.follower_id)
 ORDER BY id DESC
 LIMIT $3
 `
@@ -694,6 +714,7 @@ type ListFollowersRow struct {
 	ID     int64
 }
 
+// 追蹤清單與追蹤請求都略過停權的帳號。
 func (q *Queries) ListFollowers(ctx context.Context, arg ListFollowersParams) ([]ListFollowersRow, error) {
 	rows, err := q.db.Query(ctx, listFollowers, arg.UserID, arg.BeforeID, arg.MaxRows)
 	if err != nil {
@@ -717,6 +738,7 @@ func (q *Queries) ListFollowers(ctx context.Context, arg ListFollowersParams) ([
 const listFollowing = `-- name: ListFollowing :many
 SELECT followee_id AS user_id, id FROM follows
 WHERE follower_id = $1 AND id < $2
+  AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = follows.followee_id)
 ORDER BY id DESC
 LIMIT $3
 `
@@ -978,6 +1000,7 @@ CROSS JOIN LATERAL (
                                                OR (b.blocker_id = f.followee_id AND b.blocked_id = $1))
       AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = $1 AND m.muted_id = f.followee_id)
       AND NOT EXISTS (SELECT 1 FROM follow_requests r WHERE r.requester_id = $1 AND r.target_id = f.followee_id)
+      AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = f.followee_id)
     ORDER BY f.id DESC
     LIMIT 200
 ) f2
@@ -998,7 +1021,7 @@ type SuggestFollowedByFollowingRow struct {
 	FollowedBy      []int64
 }
 
-// 推薦追蹤共同的排除條件：自己、已追蹤、任一方向封鎖、自己靜音的人、已送出追蹤請求的人。
+// 推薦追蹤共同的排除條件：自己、已追蹤、任一方向封鎖、自己靜音的人、已送出追蹤請求的人、停權的帳號。
 // 你最近追蹤的 200 人、各自最近追蹤的人當中（每人最多 200 個符合條件的），依你追蹤的人中有幾位在追蹤他排序（同數時追蹤者多的在前）。
 func (q *Queries) SuggestFollowedByFollowing(ctx context.Context, arg SuggestFollowedByFollowingParams) ([]SuggestFollowedByFollowingRow, error) {
 	rows, err := q.db.Query(ctx, suggestFollowedByFollowing, arg.UserID, arg.MaxRows)
@@ -1028,6 +1051,7 @@ WHERE f.followee_id = $1
                                            OR (b.blocker_id = f.follower_id AND b.blocked_id = $1))
   AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = $1 AND m.muted_id = f.follower_id)
   AND NOT EXISTS (SELECT 1 FROM follow_requests r WHERE r.requester_id = $1 AND r.target_id = f.follower_id)
+  AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = f.follower_id)
 ORDER BY f.id DESC
 LIMIT $2
 `
@@ -1067,6 +1091,7 @@ WHERE c.followers_count > 0 AND c.user_id <> $1
                                            OR (b.blocker_id = c.user_id AND b.blocked_id = $1))
   AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = $1 AND m.muted_id = c.user_id)
   AND NOT EXISTS (SELECT 1 FROM follow_requests r WHERE r.requester_id = $1 AND r.target_id = c.user_id)
+  AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = c.user_id)
 ORDER BY c.followers_count DESC, c.user_id
 LIMIT $2
 `

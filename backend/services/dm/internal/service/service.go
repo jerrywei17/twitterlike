@@ -154,6 +154,11 @@ func (s *Service) Send(ctx context.Context, sender, recipient int64, text string
 // denied 回傳 sender 不能傳給 recipient 的原因；可以傳時為 UNSPECIFIED。
 // graph 以 sender 的身分查詢（GetRelationships 是「目前使用者」與對方的關係）。
 func (s *Service) denied(ctx context.Context, q *store.Queries, sender, recipient int64) (dmv1.DmDeniedReason, error) {
+	if suspended, err := q.IsSuspended(ctx, recipient); err != nil {
+		return 0, fmt.Errorf("check suspended: %w", err)
+	} else if suspended {
+		return dmv1.DmDeniedReason_DM_DENIED_REASON_SUSPENDED, nil
+	}
 	resp, err := s.graph.GetRelationships(authctx.WithUserID(ctx, sender), &graphv1.GetRelationshipsRequest{UserIds: []int64{recipient}})
 	if err != nil {
 		return 0, fmt.Errorf("%w: graph: %w", ErrUpstream, err)

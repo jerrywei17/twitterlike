@@ -31,6 +31,8 @@ const (
 	DmDeniedReason_DM_DENIED_REASON_BLOCKED DmDeniedReason = 1
 	// 對方沒有追蹤你，也還沒傳過訊息給你。
 	DmDeniedReason_DM_DENIED_REASON_NOT_ALLOWED DmDeniedReason = 2
+	// 對方的帳號已被停權。
+	DmDeniedReason_DM_DENIED_REASON_SUSPENDED DmDeniedReason = 3
 )
 
 // Enum value maps for DmDeniedReason.
@@ -39,11 +41,13 @@ var (
 		0: "DM_DENIED_REASON_UNSPECIFIED",
 		1: "DM_DENIED_REASON_BLOCKED",
 		2: "DM_DENIED_REASON_NOT_ALLOWED",
+		3: "DM_DENIED_REASON_SUSPENDED",
 	}
 	DmDeniedReason_value = map[string]int32{
 		"DM_DENIED_REASON_UNSPECIFIED": 0,
 		"DM_DENIED_REASON_BLOCKED":     1,
 		"DM_DENIED_REASON_NOT_ALLOWED": 2,
+		"DM_DENIED_REASON_SUSPENDED":   3,
 	}
 )
 
@@ -875,11 +879,12 @@ const file_twitterlike_dm_v1_dm_proto_rawDesc = "" +
 	"\x12WatchInboxResponse\x12:\n" +
 	"\x19unread_conversation_count\x18\x01 \x01(\x03R\x17unreadConversationCount\x12*\n" +
 	"\x11latest_message_id\x18\x02 \x01(\x03R\x0flatestMessageId\x12!\n" +
-	"\fread_version\x18\x03 \x01(\x03R\vreadVersion*r\n" +
+	"\fread_version\x18\x03 \x01(\x03R\vreadVersion*\x92\x01\n" +
 	"\x0eDmDeniedReason\x12 \n" +
 	"\x1cDM_DENIED_REASON_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18DM_DENIED_REASON_BLOCKED\x10\x01\x12 \n" +
-	"\x1cDM_DENIED_REASON_NOT_ALLOWED\x10\x022\xe4\x05\n" +
+	"\x1cDM_DENIED_REASON_NOT_ALLOWED\x10\x02\x12\x1e\n" +
+	"\x1aDM_DENIED_REASON_SUSPENDED\x10\x032\xe4\x05\n" +
 	"\x14DirectMessageService\x12n\n" +
 	"\x11SendDirectMessage\x12+.twitterlike.dm.v1.SendDirectMessageRequest\x1a,.twitterlike.dm.v1.SendDirectMessageResponse\x12s\n" +
 	"\x11ListConversations\x12+.twitterlike.dm.v1.ListConversationsRequest\x1a,.twitterlike.dm.v1.ListConversationsResponse\"\x03\x90\x02\x01\x12v\n" +

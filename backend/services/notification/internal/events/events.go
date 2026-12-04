@@ -105,6 +105,12 @@ func Handlers(svc *service.Service) map[string]consumer.Handler {
 		name(&eventsv1.UserDeleted{}): decode(func(ctx context.Context, ev *eventsv1.UserDeleted) error {
 			return svc.DeleteUser(ctx, ev.GetUserId())
 		}),
+		name(&eventsv1.AccountSuspended{}): decode(func(ctx context.Context, ev *eventsv1.AccountSuspended) error {
+			return svc.SetSuspended(ctx, ev.GetUserId(), true)
+		}),
+		name(&eventsv1.AccountUnsuspended{}): decode(func(ctx context.Context, ev *eventsv1.AccountUnsuspended) error {
+			return svc.SetSuspended(ctx, ev.GetUserId(), false)
+		}),
 	}
 }
 

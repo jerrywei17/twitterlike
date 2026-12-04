@@ -31,3 +31,7 @@ type Participant struct {
 	LastReadMessageID int64
 	ReadAt            pgtype.Timestamptz
 }
+
+type SuspendedUser struct {
+	UserID int64
+}

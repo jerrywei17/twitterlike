@@ -84,6 +84,10 @@ type ProtectedUser struct {
 	CreatedAt time.Time
 }
 
+type SuspendedUser struct {
+	UserID int64
+}
+
 type UserCount struct {
 	UserID         int64
 	FollowersCount int64

@@ -114,7 +114,19 @@ func (s *Service) DeleteUser(ctx context.Context, userID int64) error {
 	if err := q.DeleteHiddenOfUser(ctx, userID); err != nil {
 		return err
 	}
+	if err := q.DeleteSuspended(ctx, userID); err != nil {
+		return err
+	}
 	return q.DeleteReadState(ctx, userID)
+}
+
+// SetSuspended 維護 auth 停權狀態的副本（事件處理，冪等）。受影響收件者的未讀數由 trigger 通知（見 migrations/00004）。
+func (s *Service) SetSuspended(ctx context.Context, userID int64, suspended bool) error {
+	q := store.New(s.pool)
+	if suspended {
+		return q.InsertSuspended(ctx, userID)
+	}
+	return q.DeleteSuspended(ctx, userID)
 }
 
 // hidden_actors.reason

@@ -50,9 +50,9 @@ const (
 // NotificationServiceClient is a client for the twitterlike.notification.v1.NotificationService
 // service.
 type NotificationServiceClient interface {
-	// 通知列表，最新在前。一頁可能少於 page_size（行為者或貼文已刪除）；是否有下一頁只看 next_page_token。
+	// 通知列表，最新在前，不含行為者已停權的通知。一頁可能少於 page_size（行為者或貼文已刪除）；是否有下一頁只看 next_page_token。
 	ListNotifications(context.Context, *v1.ListNotificationsRequest) (*v1.ListNotificationsResponse, error)
-	// 未讀通知數（上限 999）。
+	// 未讀通知數（上限 999），不含行為者已停權的通知。
 	GetUnreadNotificationCount(context.Context, *v1.GetUnreadNotificationCountRequest) (*v1.GetUnreadNotificationCountResponse, error)
 	// 把 id <= up_to_id 的通知標示為已讀；up_to_id 為 0 時全部標示為已讀。
 	MarkNotificationsRead(context.Context, *v1.MarkNotificationsReadRequest) (*v1.MarkNotificationsReadResponse, error)
@@ -150,9 +150,9 @@ func (c *notificationServiceClient) WatchUnreadNotificationCount(ctx context.Con
 // NotificationServiceHandler is an implementation of the
 // twitterlike.notification.v1.NotificationService service.
 type NotificationServiceHandler interface {
-	// 通知列表，最新在前。一頁可能少於 page_size（行為者或貼文已刪除）；是否有下一頁只看 next_page_token。
+	// 通知列表，最新在前，不含行為者已停權的通知。一頁可能少於 page_size（行為者或貼文已刪除）；是否有下一頁只看 next_page_token。
 	ListNotifications(context.Context, *v1.ListNotificationsRequest) (*v1.ListNotificationsResponse, error)
-	// 未讀通知數（上限 999）。
+	// 未讀通知數（上限 999），不含行為者已停權的通知。
 	GetUnreadNotificationCount(context.Context, *v1.GetUnreadNotificationCountRequest) (*v1.GetUnreadNotificationCountResponse, error)
 	// 把 id <= up_to_id 的通知標示為已讀；up_to_id 為 0 時全部標示為已讀。
 	MarkNotificationsRead(context.Context, *v1.MarkNotificationsReadRequest) (*v1.MarkNotificationsReadResponse, error)

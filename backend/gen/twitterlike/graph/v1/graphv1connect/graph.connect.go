@@ -102,9 +102,9 @@ type GraphServiceClient interface {
 	Follow(context.Context, *v1.FollowRequest) (*v1.FollowResponse, error)
 	// 取消追蹤（需登入且 email 已驗證）；也取消尚未核准的追蹤請求。未追蹤時視為成功。
 	Unfollow(context.Context, *v1.UnfollowRequest) (*v1.UnfollowResponse, error)
-	// 追蹤 user_id 的人，最新的在前。受保護的帳號只有本人與追蹤者可以查看（需登入）。
+	// 追蹤 user_id 的人，最新的在前，不含已停權的帳號。受保護的帳號只有本人與追蹤者可以查看（需登入）。
 	ListFollowers(context.Context, *v1.ListFollowersRequest) (*v1.ListFollowersResponse, error)
-	// user_id 追蹤的人，最新的在前。受保護的帳號只有本人與追蹤者可以查看（需登入）。
+	// user_id 追蹤的人，最新的在前，不含已停權的帳號。受保護的帳號只有本人與追蹤者可以查看（需登入）。
 	ListFollowing(context.Context, *v1.ListFollowingRequest) (*v1.ListFollowingResponse, error)
 	// 追蹤數與被追蹤數。
 	GetFollowCounts(context.Context, *v1.GetFollowCountsRequest) (*v1.GetFollowCountsResponse, error)
@@ -129,7 +129,7 @@ type GraphServiceClient interface {
 	// user_ids 當中，user_id 不應在首頁等動態中看到的人：user_id 封鎖或靜音的人、封鎖 user_id 的人（內部服務用）。
 	FilterHiddenUsers(context.Context, *v1.FilterHiddenUsersRequest) (*v1.FilterHiddenUsersResponse, error)
 	// 推薦目前使用者追蹤的人（需登入），依序：你追蹤的人也在追蹤的（人數多的在前）、追蹤你但你還沒回追的、追蹤者最多的帳號。
-	// 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的人。結果隨追蹤關係改變，不分頁。
+	// 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的、已停權的人。結果隨追蹤關係改變，不分頁。
 	ListSuggestedUsers(context.Context, *v1.ListSuggestedUsersRequest) (*v1.ListSuggestedUsersResponse, error)
 	// 目前使用者的隱私設定（需登入）。
 	GetPrivacySettings(context.Context, *v1.GetPrivacySettingsRequest) (*v1.GetPrivacySettingsResponse, error)
@@ -140,7 +140,7 @@ type GraphServiceClient interface {
 	ListFollowerIds(context.Context, *v1.ListFollowerIdsRequest) (*v1.ListFollowerIdsResponse, error)
 	// 內部服務用（不經 gateway 開放）：user_id 追蹤的人，同 ListFollowing 但不檢查受保護的帳號（timeline 重建首頁）。
 	ListFollowingIds(context.Context, *v1.ListFollowingIdsRequest) (*v1.ListFollowingIdsResponse, error)
-	// 別人送給目前使用者的追蹤請求，最新的在前（需登入）。
+	// 別人送給目前使用者的追蹤請求，最新的在前，不含已停權的帳號（需登入）。
 	ListFollowRequests(context.Context, *v1.ListFollowRequestsRequest) (*v1.ListFollowRequestsResponse, error)
 	// 核准 user_id 的追蹤請求（需登入且 email 已驗證）：建立追蹤關係。沒有這個請求：NOT_FOUND；
 	// 對方的追蹤數已達上限：FAILED_PRECONDITION（請求一併移除）。
@@ -540,9 +540,9 @@ type GraphServiceHandler interface {
 	Follow(context.Context, *v1.FollowRequest) (*v1.FollowResponse, error)
 	// 取消追蹤（需登入且 email 已驗證）；也取消尚未核准的追蹤請求。未追蹤時視為成功。
 	Unfollow(context.Context, *v1.UnfollowRequest) (*v1.UnfollowResponse, error)
-	// 追蹤 user_id 的人，最新的在前。受保護的帳號只有本人與追蹤者可以查看（需登入）。
+	// 追蹤 user_id 的人，最新的在前，不含已停權的帳號。受保護的帳號只有本人與追蹤者可以查看（需登入）。
 	ListFollowers(context.Context, *v1.ListFollowersRequest) (*v1.ListFollowersResponse, error)
-	// user_id 追蹤的人，最新的在前。受保護的帳號只有本人與追蹤者可以查看（需登入）。
+	// user_id 追蹤的人，最新的在前，不含已停權的帳號。受保護的帳號只有本人與追蹤者可以查看（需登入）。
 	ListFollowing(context.Context, *v1.ListFollowingRequest) (*v1.ListFollowingResponse, error)
 	// 追蹤數與被追蹤數。
 	GetFollowCounts(context.Context, *v1.GetFollowCountsRequest) (*v1.GetFollowCountsResponse, error)
@@ -567,7 +567,7 @@ type GraphServiceHandler interface {
 	// user_ids 當中，user_id 不應在首頁等動態中看到的人：user_id 封鎖或靜音的人、封鎖 user_id 的人（內部服務用）。
 	FilterHiddenUsers(context.Context, *v1.FilterHiddenUsersRequest) (*v1.FilterHiddenUsersResponse, error)
 	// 推薦目前使用者追蹤的人（需登入），依序：你追蹤的人也在追蹤的（人數多的在前）、追蹤你但你還沒回追的、追蹤者最多的帳號。
-	// 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的人。結果隨追蹤關係改變，不分頁。
+	// 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的、已停權的人。結果隨追蹤關係改變，不分頁。
 	ListSuggestedUsers(context.Context, *v1.ListSuggestedUsersRequest) (*v1.ListSuggestedUsersResponse, error)
 	// 目前使用者的隱私設定（需登入）。
 	GetPrivacySettings(context.Context, *v1.GetPrivacySettingsRequest) (*v1.GetPrivacySettingsResponse, error)
@@ -578,7 +578,7 @@ type GraphServiceHandler interface {
 	ListFollowerIds(context.Context, *v1.ListFollowerIdsRequest) (*v1.ListFollowerIdsResponse, error)
 	// 內部服務用（不經 gateway 開放）：user_id 追蹤的人，同 ListFollowing 但不檢查受保護的帳號（timeline 重建首頁）。
 	ListFollowingIds(context.Context, *v1.ListFollowingIdsRequest) (*v1.ListFollowingIdsResponse, error)
-	// 別人送給目前使用者的追蹤請求，最新的在前（需登入）。
+	// 別人送給目前使用者的追蹤請求，最新的在前，不含已停權的帳號（需登入）。
 	ListFollowRequests(context.Context, *v1.ListFollowRequestsRequest) (*v1.ListFollowRequestsResponse, error)
 	// 核准 user_id 的追蹤請求（需登入且 email 已驗證）：建立追蹤關係。沒有這個請求：NOT_FOUND；
 	// 對方的追蹤數已達上限：FAILED_PRECONDITION（請求一併移除）。
