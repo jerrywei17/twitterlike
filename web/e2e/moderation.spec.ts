@@ -16,19 +16,52 @@ function grantAdmin(email: string) {
 }
 
 // A 檢舉 B 的貼文與帳號；一般使用者進不了管理後台；
-// 管理者移除貼文、停權 B（B 無法登入、個人頁顯示停權、貼文隱藏），再解除停權。
+// 管理者移除貼文、停權 B（B 已登入的工作階段立即失效、無法登入、個人頁顯示停權、貼文隱藏，
+// A 的跟隨者清單、通知、對話列表都不再出現 B），再解除停權（都恢復）。
 test("檢舉與管理後台", async ({ browser }, testInfo) => {
   test.setTimeout(180_000);
   const a = await (await browser.newContext()).newPage();
   const b = await (await browser.newContext()).newPage();
   const admin = await (await browser.newContext()).newPage();
   const anon = await (await browser.newContext()).newPage();
-  await signUp(a, testInfo, "repa");
+  const userA = await signUp(a, testInfo, "repa");
   const userB = await signUp(b, testInfo, "repb");
   const userAdmin = await signUp(admin, testInfo, "admin");
 
+  // B 追蹤 A：A 收到追蹤通知、跟隨者清單有 B；A 傳訊息給 B（B 追蹤 A，所以 A 可以先傳）
+  await b.goto(`/${userA.handle}`);
+  await b.getByRole("button", { name: "追蹤", exact: true }).click();
+  await expect(b.getByRole("button", { name: "追蹤中", exact: true })).toBeVisible();
+  await a.goto(`/messages/${userB.handle}`);
+  await a.getByLabel("訊息內容").fill("停權前的訊息");
+  await a.getByRole("button", { name: "傳送" }).click();
+  await expect(a.getByRole("list", { name: /的訊息$/ }).getByText("停權前的訊息", { exact: true })).toBeVisible();
+
+  /** A 的跟隨者清單、通知、對話列表是否出現 B（事件非同步，重試到符合）。 */
+  const expectBSeenByA = async (seen: boolean) => {
+    const n = seen ? 1 : 0;
+    const toB = visible(a.locator(`main a[href="/${userB.handle}"]`));
+    for (const url of [`/${userA.handle}/followers`, "/notifications"]) {
+      await expect(async () => {
+        await a.goto(url);
+        await expect(visible(a.locator("main"))).toBeVisible();
+        await expect(toB.first()).toHaveCount(n, { timeout: 2_000 });
+      }).toPass({ timeout: 20_000 });
+    }
+    await expect(async () => {
+      await a.goto("/messages");
+      // 載入完成：有對話時是列表，沒有時是空白說明
+      await expect(visible(a.getByRole("list", { name: "對話" }).or(a.getByText("還沒有訊息", { exact: true })))).toBeVisible({
+        timeout: 2_000,
+      });
+      await expect(visible(a.getByRole("link", { name: new RegExp(`@${userB.handle}）的對話`) }))).toHaveCount(n, { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+  };
+  await expectBSeenByA(true);
+
   const bad = `檢舉測試：要被移除的貼文 ${Date.now()}`;
   const kept = `檢舉測試：停權時被隱藏的貼文 ${Date.now()}`;
+  await b.goto("/home");
   for (const text of [bad, kept]) {
     await b.getByLabel("貼文內容").fill(text);
     await b.getByRole("button", { name: "發佈" }).click();
@@ -99,8 +132,23 @@ test("檢舉與管理後台", async ({ browser }, testInfo) => {
   }).toPass({ timeout: 30_000 });
   await expect(visible(anon.getByText(kept))).toHaveCount(0);
 
+  // B 已登入的工作階段立即失效（不必等 access token 過期）：導向登入頁
+  await expect(async () => {
+    await b.goto("/home");
+    await expect(b).toHaveURL(/\/login/, { timeout: 3_000 });
+  }).toPass({ timeout: 20_000 });
+
+  // A 那邊看不到 B；也不能再傳訊息給 B
+  await expectBSeenByA(false);
+  await a.goto(`/messages/${userB.handle}`);
+  await expect(visible(a.getByText("這個帳號已被停權，無法傳送訊息。"))).toBeVisible();
+  await expect(a.getByLabel("訊息內容")).toHaveCount(0);
+  await a.goto(`/${userB.handle}`);
+  await expect(visible(a.getByText("這個帳號已被停權"))).toBeVisible();
+  await expect(a.getByRole("link", { name: "傳送訊息" })).toHaveCount(0);
+
   // B 不能再登入
-  await logOut(b, testInfo);
+  await b.goto("/login");
   await b.getByLabel("Email").fill(userB.email);
   await b.getByLabel("密碼", { exact: true }).fill(PASSWORD);
   await b.getByRole("button", { name: "登入", exact: true }).click();
@@ -121,4 +169,5 @@ test("檢舉與管理後台", async ({ browser }, testInfo) => {
     await expect(visible(anon.locator("article").filter({ hasText: kept }))).toHaveCount(1, { timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
   await expect(visible(anon.getByText(bad))).toHaveCount(0);
+  await expectBSeenByA(true);
 });

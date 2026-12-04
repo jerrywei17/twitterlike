@@ -147,7 +147,14 @@ function Bubble({ m, mine, seen }: { m: DirectMessage; mine: boolean; seen: bool
 }
 
 function deniedText(r: DmDeniedReason): string {
-  return r === DmDeniedReason.BLOCKED ? "你無法傳送訊息給這個帳號。" : "對方追蹤你，或傳訊息給你之後，你才能傳送訊息。";
+  switch (r) {
+    case DmDeniedReason.BLOCKED:
+      return "你無法傳送訊息給這個帳號。";
+    case DmDeniedReason.SUSPENDED:
+      return "這個帳號已被停權，無法傳送訊息。";
+    default:
+      return "對方追蹤你，或傳訊息給你之後，你才能傳送訊息。";
+  }
 }
 
 /** 看到對方新的訊息就標示為已讀（分頁在背景時等切回來）。 */
@@ -241,6 +248,7 @@ function sendErrorMessage(err: unknown): string {
     const reason = errorInfoReason(e);
     if (reason === "DM_DENIED_REASON_BLOCKED") return "你無法傳送訊息給這個帳號。";
     if (reason === "DM_DENIED_REASON_NOT_ALLOWED") return "對方追蹤你，或傳訊息給你之後，你才能傳送訊息。";
+    if (reason === "DM_DENIED_REASON_SUSPENDED") return "這個帳號已被停權，無法傳送訊息。";
   }
   if (e.code === Code.NotFound || e.code === Code.FailedPrecondition) return "這個帳號已不存在。";
   return errorMessage(e);

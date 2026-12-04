@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { AuthService } from "@/gen/twitterlike/auth/v1/auth_pb";
 import { gatewayUrl } from "@/lib/env";
-import { forwardSession, isSameOrigin } from "@/lib/session/request";
+import { forwardSession, isSameOrigin, refreshAfterRejection, type ForwardSession } from "@/lib/session/request";
 
 // 瀏覽器的 Connect 請求經由這裡轉發到 gateway：cookie 中的 access token 轉成 Authorization，必要時先續期。
 // 哪些 RPC 可以對外、需要什麼權限由 gateway 的 policy 決定；這裡只額外擋下會收發 token 的 auth RPC。
@@ -49,8 +49,27 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/connect/[..
 
   const session = await forwardSession(req);
   if (!session) return connectError(503, "unavailable", "session refresh failed");
-  const { accessToken, forwardedFor } = session;
 
+  const res = await forward(req, procedure, body, session);
+  // 尚未到期的 access token 被拒（例如帳號被停權）：換發一次後重送；這次已經換發過就不再重試。
+  if (res.status === 401 && session.accessToken && !session.applyCookies) {
+    const retry = await refreshAfterRejection(req);
+    if (retry?.accessToken) {
+      await res.body?.cancel();
+      const again = await forward(req, procedure, body, retry);
+      retry.applyCookies?.(again);
+      return again;
+    }
+    retry?.applyCookies?.(res);
+    return res;
+  }
+  session.applyCookies?.(res);
+  return res;
+}
+
+/** 以 session 的身分把請求轉發到 gateway，回傳要給瀏覽器的回應（尚未寫入 cookie）。 */
+async function forward(req: NextRequest, procedure: string, body: ArrayBuffer, session: ForwardSession): Promise<NextResponse> {
+  const { accessToken, forwardedFor } = session;
   const headers = new Headers();
   for (const h of REQUEST_HEADERS) {
     const v = req.headers.get(h);
@@ -79,9 +98,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/connect/[..
     const v = upstream.headers.get(h);
     if (v) resHeaders.set(h, v);
   }
-  const res = new NextResponse(upstream.body, { status: upstream.status, headers: resHeaders });
-  session.applyCookies?.(res);
-  return res;
+  return new NextResponse(upstream.body, { status: upstream.status, headers: resHeaders });
 }
 
 function connectError(status: number, code: string, message: string) {

@@ -39,6 +39,26 @@ export async function forwardSession(req: NextRequest): Promise<ForwardSession |
 }
 
 /**
+ * gateway 以 UNAUTHENTICATED 拒絕了尚未到期的 access token 時呼叫（例如帳號在 token 到期前被停權）：以 refresh token 換發一次。
+ * - 換發成功：回傳新的 session，呼叫端以新 token 重送一次。
+ * - refresh token 也已無效：回傳清除 cookie 的匿名 session（呼叫端回傳原本的 401）。不清除的話，
+ *   瀏覽器仍帶著 refresh token cookie，被導向登入頁時又會被當成已登入而導回首頁。
+ * - 沒有 refresh token、或後端暫時無法使用：回傳 null（呼叫端回傳原本的 401）。
+ */
+export async function refreshAfterRejection(req: NextRequest): Promise<ForwardSession | null> {
+  const forwardedFor = req.headers.get("x-forwarded-for");
+  const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value;
+  if (!refreshToken) return null;
+  try {
+    const tokens = await refreshTokens(refreshToken, forwardedFor);
+    if (tokens) return { accessToken: tokens.accessToken, forwardedFor, applyCookies: (res) => writeTokens(res.cookies, tokens) };
+    return { forwardedFor, applyCookies: (res) => clearTokens(res.cookies) };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * 請求的 Origin 是否就是瀏覽器連到的這個網站。
  * 不能用 req.nextUrl.origin：容器中（standalone、HOSTNAME=0.0.0.0）它是監聽位址 http://0.0.0.0:3000，不是使用者看到的網址。
  * 改以 Host（經 ingress 時為 X-Forwarded-Host）比對。跨站頁面無法在請求中自訂這些 header（需要 CORS preflight，這裡不允許）。

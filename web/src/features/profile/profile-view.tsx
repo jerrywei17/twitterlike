@@ -92,7 +92,7 @@ export function ProfileView({ initial, tab = "posts" }: { initial: ProfilePageDa
           {viewer && !isSelf && (
             <div className="flex items-center gap-2">
               <MoreMenu label={`@${profile.handle} 的更多選項`} items={profileMenuItems()} />
-              {rel && !rel.blocking && !rel.blockedBy && (
+              {rel && !rel.blocking && !rel.blockedBy && !profile.suspended && (
                 <Link
                   href={`/messages/${profile.handle}`}
                   aria-label="傳送訊息"

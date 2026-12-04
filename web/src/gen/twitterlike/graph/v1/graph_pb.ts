@@ -1043,7 +1043,7 @@ export const GraphService: GenService<{
     output: typeof UnfollowResponseSchema;
   },
   /**
-   * 追蹤 user_id 的人，最新的在前。受保護的帳號只有本人與追蹤者可以查看（需登入）。
+   * 追蹤 user_id 的人，最新的在前，不含已停權的帳號。受保護的帳號只有本人與追蹤者可以查看（需登入）。
    *
    * @generated from rpc twitterlike.graph.v1.GraphService.ListFollowers
    */
@@ -1053,7 +1053,7 @@ export const GraphService: GenService<{
     output: typeof ListFollowersResponseSchema;
   },
   /**
-   * user_id 追蹤的人，最新的在前。受保護的帳號只有本人與追蹤者可以查看（需登入）。
+   * user_id 追蹤的人，最新的在前，不含已停權的帳號。受保護的帳號只有本人與追蹤者可以查看（需登入）。
    *
    * @generated from rpc twitterlike.graph.v1.GraphService.ListFollowing
    */
@@ -1166,7 +1166,7 @@ export const GraphService: GenService<{
   },
   /**
    * 推薦目前使用者追蹤的人（需登入），依序：你追蹤的人也在追蹤的（人數多的在前）、追蹤你但你還沒回追的、追蹤者最多的帳號。
-   * 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的人。結果隨追蹤關係改變，不分頁。
+   * 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的、已停權的人。結果隨追蹤關係改變，不分頁。
    *
    * @generated from rpc twitterlike.graph.v1.GraphService.ListSuggestedUsers
    */
@@ -1217,7 +1217,7 @@ export const GraphService: GenService<{
     output: typeof ListFollowingIdsResponseSchema;
   },
   /**
-   * 別人送給目前使用者的追蹤請求，最新的在前（需登入）。
+   * 別人送給目前使用者的追蹤請求，最新的在前，不含已停權的帳號（需登入）。
    *
    * @generated from rpc twitterlike.graph.v1.GraphService.ListFollowRequests
    */

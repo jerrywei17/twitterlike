@@ -265,7 +265,7 @@ export const NotificationTypeSchema: GenEnum<NotificationType> = /*@__PURE__*/
  */
 export const NotificationService: GenService<{
   /**
-   * 通知列表，最新在前。一頁可能少於 page_size（行為者或貼文已刪除）；是否有下一頁只看 next_page_token。
+   * 通知列表，最新在前，不含行為者已停權的通知。一頁可能少於 page_size（行為者或貼文已刪除）；是否有下一頁只看 next_page_token。
    *
    * @generated from rpc twitterlike.notification.v1.NotificationService.ListNotifications
    */
@@ -275,7 +275,7 @@ export const NotificationService: GenService<{
     output: typeof ListNotificationsResponseSchema;
   },
   /**
-   * 未讀通知數（上限 999）。
+   * 未讀通知數（上限 999），不含行為者已停權的通知。
    *
    * @generated from rpc twitterlike.notification.v1.NotificationService.GetUnreadNotificationCount
    */

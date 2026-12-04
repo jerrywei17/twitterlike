@@ -149,6 +149,56 @@ describe("轉發", () => {
     expect(await res.json()).toMatchObject({ code: "unavailable" });
   });
 
+  describe("尚未到期的 access token 被 gateway 拒絕（例如帳號被停權）", () => {
+    const unauthenticated = () =>
+      new Response('{"code":"unauthenticated","message":"account is suspended"}', {
+        status: 401,
+        headers: { "content-type": "application/json" },
+      });
+
+    it("refresh token 也已失效：回傳 401 並清除 cookie（之後導向登入頁不會被導回首頁）", async () => {
+      upstream.mockResolvedValueOnce(unauthenticated());
+      refreshTokens.mockResolvedValueOnce(null);
+      const res = await call(PROC, { cookie: `at=${fakeJwt(10 * 60_000)}; rt=revoked` });
+      expect(res.status).toBe(401);
+      expect(await res.json()).toMatchObject({ code: "unauthenticated" });
+      expect(refreshTokens).toHaveBeenCalledWith("revoked", null);
+      expect(upstream).toHaveBeenCalledTimes(1);
+      for (const name of ["at", "rt", "signed_in"]) expect(res.cookies.get(name)?.value).toBe("");
+    });
+
+    it("換發成功：以新 token 重送一次並更新 cookie", async () => {
+      const fresh = fakeJwt(15 * 60_000);
+      upstream.mockResolvedValueOnce(unauthenticated());
+      refreshTokens.mockResolvedValueOnce({ accessToken: fresh, refreshToken: "r2" });
+      const res = await call(PROC, { cookie: `at=${fakeJwt(10 * 60_000)}; rt=r1`, body: '{"pageSize":5}' });
+      expect(res.status).toBe(200);
+      expect(upstream).toHaveBeenCalledTimes(2);
+      const retried = upstream.mock.calls[1]![1];
+      expect((retried.headers as Headers).get("authorization")).toBe(`Bearer ${fresh}`);
+      expect(new TextDecoder().decode(retried.body as ArrayBuffer)).toBe('{"pageSize":5}');
+      expect(res.cookies.get("at")?.value).toBe(fresh);
+      expect(res.cookies.get("rt")?.value).toBe("r2");
+    });
+
+    it("換發時後端暫時無法使用：回傳原本的 401，不清除 cookie", async () => {
+      upstream.mockResolvedValueOnce(unauthenticated());
+      refreshTokens.mockRejectedValueOnce(new Error("down"));
+      const res = await call(PROC, { cookie: `at=${fakeJwt(10 * 60_000)}; rt=r1` });
+      expect(res.status).toBe(401);
+      expect(res.cookies.get("rt")).toBeUndefined();
+    });
+
+    it("這次請求已經換發過：不再重試", async () => {
+      upstream.mockResolvedValueOnce(unauthenticated());
+      refreshTokens.mockResolvedValueOnce({ accessToken: fakeJwt(15 * 60_000), refreshToken: "r2" });
+      const res = await call(PROC, { cookie: `at=${fakeJwt(10_000)}; rt=r1` });
+      expect(res.status).toBe(401);
+      expect(refreshTokens).toHaveBeenCalledTimes(1);
+      expect(upstream).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("gateway 的錯誤狀態碼與內容原樣回傳", async () => {
     upstream.mockResolvedValueOnce(
       new Response('{"code":"unauthenticated"}', { status: 401, headers: { "content-type": "application/json" } }),
