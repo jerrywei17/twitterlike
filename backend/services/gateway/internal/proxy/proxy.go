@@ -40,6 +40,15 @@ type Verifier interface {
 // 客戶端據此引導使用者驗證 email。
 const ErrorReasonEmailNotVerified = "EMAIL_NOT_VERIFIED"
 
+// ErrorReasonAccountSuspended 放在 UNAUTHENTICATED 錯誤的 ErrorInfo.reason：
+// 停權前簽發、尚未過期的 access token。客戶端會嘗試 refresh，而 refresh token 已在停權時撤銷。
+const ErrorReasonAccountSuspended = "ACCOUNT_SUSPENDED"
+
+// Suspensions 回報使用者是否停權中。
+type Suspensions interface {
+	IsSuspended(ctx context.Context, userID int64) (bool, error)
+}
+
 type Limiter interface {
 	Allow(ctx context.Context, class policy.RateClass, key string) (allowed bool, retryAfter time.Duration, err error)
 }
@@ -49,6 +58,8 @@ type Config struct {
 	Upstreams map[string]*url.URL // 上游名稱 → base URL
 	Verifier  Verifier
 	Limiter   Limiter // nil 表示不限流
+	// Suspensions 為 nil 表示不檢查停權（只靠 access token 過期）。
+	Suspensions Suspensions
 	// 前面有幾層可信任的反向代理（LB / ingress）會附加 X-Forwarded-For；0 表示直接用連線來源 IP。
 	TrustedProxyHops int
 	MaxRequestBytes  int64
@@ -162,6 +173,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				h.writeError(w, r, connect.NewError(connect.CodeUnauthenticated, errors.New("invalid access token")))
 				return
 			}
+			if h.suspended(r.Context(), claims.UserID) {
+				h.writeError(w, r, accountSuspendedError())
+				return
+			}
 			if route.Access >= policy.Verified && !claims.EmailVerified {
 				h.writeError(w, r, emailNotVerifiedError())
 				return
@@ -216,6 +231,30 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.proxies[route.Upstream].ServeHTTP(w, r)
+}
+
+// suspended 查詢停權名單；Redis 故障時放行（可用性優先，最多 access token 效期內仍可使用），只記錄。
+func (h *Handler) suspended(ctx context.Context, userID int64) bool {
+	if h.cfg.Suspensions == nil {
+		return false
+	}
+	ok, err := h.cfg.Suspensions.IsSuspended(ctx, userID)
+	if err != nil {
+		slog.WarnContext(ctx, "suspension check unavailable; allowing request", "err", err)
+		return false
+	}
+	return ok
+}
+
+func accountSuspendedError() *connect.Error {
+	cerr := connect.NewError(connect.CodeUnauthenticated, errors.New("account is suspended"))
+	if d, err := connect.NewErrorDetail(&errdetails.ErrorInfo{
+		Reason: ErrorReasonAccountSuspended,
+		Domain: "twitterlike",
+	}); err == nil {
+		cerr.AddDetail(d)
+	}
+	return cerr
 }
 
 func emailNotVerifiedError() *connect.Error {

@@ -19,12 +19,15 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/twitterlike/backend/libs/config"
+	"github.com/twitterlike/backend/libs/consumer"
 	"github.com/twitterlike/backend/libs/jwtauth"
+	"github.com/twitterlike/backend/libs/kafkax"
 	"github.com/twitterlike/backend/libs/observability"
 	"github.com/twitterlike/backend/libs/server"
 	"github.com/twitterlike/backend/services/gateway/internal/policy"
 	"github.com/twitterlike/backend/services/gateway/internal/proxy"
 	"github.com/twitterlike/backend/services/gateway/internal/ratelimit"
+	"github.com/twitterlike/backend/services/gateway/internal/suspension"
 )
 
 type Config struct {
@@ -50,6 +53,12 @@ type Config struct {
 	RedisPassword    string `env:"REDIS_PASSWORD,unset"`
 	RedisDB          int    `env:"REDIS_DB" envDefault:"0"`
 	RateLimitEnabled bool   `env:"RATE_LIMIT_ENABLED" envDefault:"true"`
+
+	// 停權即時生效：消費 auth 事件，記錄在 Redis。
+	Kafka         kafkax.Config
+	ConsumerGroup string `env:"KAFKA_CONSUMER_GROUP" envDefault:"gateway"`
+	// access token 的最長效期，須不小於 auth 的 ACCESS_TOKEN_TTL。
+	AccessTokenTTL time.Duration `env:"ACCESS_TOKEN_TTL" envDefault:"15m"`
 
 	// 前面可信任的代理層數（LB、ingress 各算一層）。本機直連為 0。
 	TrustedProxyHops   int           `env:"TRUSTED_PROXY_HOPS" envDefault:"0"`
@@ -119,12 +128,23 @@ func run() error {
 		Streams:          policy.Streams(),
 		StreamTimeout:    cfg.StreamTimeout,
 	}
+	// Redis 故障時限流與停權檢查都會放行（fail open），因此不列入 readiness。
+	rdb := redis.NewClient(&redis.Options{Addr: cfg.RedisAddr, Password: cfg.RedisPassword, DB: cfg.RedisDB})
+	defer rdb.Close()
 	if cfg.RateLimitEnabled {
-		rdb := redis.NewClient(&redis.Options{Addr: cfg.RedisAddr, Password: cfg.RedisPassword, DB: cfg.RedisDB})
-		defer rdb.Close()
 		pcfg.Limiter = ratelimit.NewRedis(rdb, ratelimit.DefaultLimits)
-		// Redis 故障時限流會放行（fail open），因此不列入 readiness。
 	}
+	suspensions := suspension.NewStore(rdb, cfg.AccessTokenTTL)
+	pcfg.Suspensions = suspensions
+	cons, err := consumer.New(ctx, cfg.Kafka, cfg.ServiceName, consumer.Config{
+		Group:    cfg.ConsumerGroup,
+		Topics:   []string{suspension.TopicAuthEvents},
+		Handlers: suspension.Handlers(suspensions),
+	})
+	if err != nil {
+		return err
+	}
+	defer cons.Close()
 	h, err := proxy.New(pcfg)
 	if err != nil {
 		return err
@@ -145,6 +165,7 @@ func run() error {
 
 	g, ctx := errgroup.WithContext(ctx)
 	g.Go(func() error { return verifier.Run(ctx) })
+	g.Go(func() error { return cons.Run(ctx) })
 	g.Go(func() error {
 		return server.Run(ctx, server.Options{Addr: cfg.HTTPAddr, Handler: mux, Ready: ready})
 	})

@@ -61,6 +61,15 @@ func (fakeVerifier) Verify(_ context.Context, tok string) (jwtauth.Claims, error
 	return jwtauth.Claims{}, errors.New("bad token")
 }
 
+type fakeSuspensions struct {
+	ids map[int64]bool
+	err error
+}
+
+func (f fakeSuspensions) IsSuspended(_ context.Context, id int64) (bool, error) {
+	return f.ids[id], f.err
+}
+
 type fakeLimiter struct {
 	mu    sync.Mutex
 	deny  bool
@@ -254,6 +263,37 @@ func TestAuthRequired(t *testing.T) {
 	}
 }
 
+func TestSuspendedAccountRejected(t *testing.T) {
+	e := newEnv(t, func(c *Config) { c.Suspensions = fakeSuspensions{ids: map[int64]bool{42: true}} })
+	c := e.client(withHeaders("Authorization", "Bearer good-42"))
+	_, err := c.CreateTweet(context.Background(), &tweetv1.CreateTweetRequest{Text: "x"})
+	var cerr *connect.Error
+	if !errors.As(err, &cerr) || cerr.Code() != connect.CodeUnauthenticated {
+		t.Fatalf("write err = %v, want Unauthenticated", err)
+	}
+	if reason := errorInfoReason(cerr); reason != ErrorReasonAccountSuspended {
+		t.Errorf("reason = %q, want %q", reason, ErrorReasonAccountSuspended)
+	}
+	// 讀取也一樣：讓客戶端 refresh（會失敗）後以匿名身分繼續
+	if _, err := c.GetTweet(context.Background(), &tweetv1.GetTweetRequest{Id: 1}); connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Fatalf("read err = %v, want Unauthenticated", err)
+	}
+	// 其他使用者不受影響
+	if _, err := e.client(withHeaders("Authorization", "Bearer admin-1")).GetTweet(context.Background(), &tweetv1.GetTweetRequest{Id: 1}); err != nil {
+		t.Fatalf("other user err = %v", err)
+	}
+}
+
+func TestSuspensionCheckFailureFailsOpen(t *testing.T) {
+	e := newEnv(t, func(c *Config) {
+		c.Suspensions = fakeSuspensions{ids: map[int64]bool{42: true}, err: errors.New("redis down")}
+	})
+	if _, err := e.client(withHeaders("Authorization", "Bearer good-42")).
+		CreateTweet(context.Background(), &tweetv1.CreateTweetRequest{Text: "x"}); err != nil {
+		t.Fatalf("err = %v, want request allowed when suspension store is down", err)
+	}
+}
+
 func TestUnlistedProcedureNotFound(t *testing.T) {
 	e := newEnv(t, nil)
 	_, err := e.client(withHeaders("Authorization", "Bearer good-42")).
@@ -411,4 +451,15 @@ func TestAdminOnlyRoute(t *testing.T) {
 	if err != nil || resp.GetTweet().GetAuthorId() != 1 {
 		t.Errorf("admin: %v, %v", resp, err)
 	}
+}
+
+func errorInfoReason(cerr *connect.Error) string {
+	for _, d := range cerr.Details() {
+		if v, err := d.Value(); err == nil {
+			if info, ok := v.(*errdetails.ErrorInfo); ok {
+				return info.GetReason()
+			}
+		}
+	}
+	return ""
 }
