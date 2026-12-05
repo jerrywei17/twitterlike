@@ -4,7 +4,7 @@ package twitterlike.events.v1;
 
 import "google/protobuf/timestamp.proto";
 
-// Kafka topic：tweet.events.v1，key = 行為者的使用者 ID（發文／刪除：作者；按讚：按讚的人），同一人的事件保序。
+// Kafka topic：tweet.events.v1，key = 行為者的使用者 ID（發文／刪除／投票結束：作者；按讚：按讚的人），同一人的事件保序。
 // 刪除原文時，其轉推一併刪除但不個別發出 TweetDeleted；帳號刪除時其貼文與按讚一併刪除，消費端請處理 UserDeleted。
 // 消費端須以 event_id 去重（at-least-once 投遞）。
 
@@ -65,4 +65,15 @@ message TweetUnliked {
   int64 tweet_author_id = 3;
   int64 user_id = 4;
   google.protobuf.Timestamp create_time = 5;
+}
+
+// 投票已結束（key = author_id）。結束後約一分鐘內發出；結束前貼文已刪除時不發出。
+// 投票者多時分成多個事件（各有自己的 event_id），每個最多 1000 位投票者，其他欄位相同。
+message PollEnded {
+  int64 event_id = 1;
+  int64 tweet_id = 2;
+  int64 author_id = 3;
+  google.protobuf.Timestamp end_time = 4;
+  // 投過票的人（可能包含作者本人）。
+  repeated int64 voter_ids = 5;
 }

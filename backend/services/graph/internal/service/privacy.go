@@ -65,6 +65,10 @@ func (s *Service) acceptAll(ctx context.Context, tx pgx.Tx, target int64, now ti
 			return err
 		}
 		if c, err := q.GetCounts(ctx, r); err == nil && c.FollowingCount >= MaxFollowing {
+			// 無法核准：請求在下面一併刪除
+			if err := s.enqueueRequestRemoved(ctx, tx, r, target, now); err != nil {
+				return err
+			}
 			continue
 		} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("get counts: %w", err)
@@ -73,7 +77,7 @@ func (s *Service) acceptAll(ctx context.Context, tx pgx.Tx, target int64, now ti
 		if err != nil {
 			return err
 		}
-		if err := s.follow(ctx, tx, r, target, id, now); err != nil {
+		if err := s.follow(ctx, tx, r, target, id, now, true); err != nil {
 			return err
 		}
 	}
@@ -109,7 +113,7 @@ func (s *Service) AcceptFollowRequest(ctx context.Context, target, requester int
 		if err != nil {
 			return err
 		}
-		return s.follow(ctx, tx, requester, target, id, now)
+		return s.follow(ctx, tx, requester, target, id, now, true)
 	})
 	if errors.Is(err, ErrFollowLimit) {
 		// 交易已回滾：另外移除請求
@@ -122,10 +126,29 @@ func (s *Service) AcceptFollowRequest(ctx context.Context, target, requester int
 
 // DeclineFollowRequest 拒絕 requester 的追蹤請求；沒有時不動作。
 func (s *Service) DeclineFollowRequest(ctx context.Context, target, requester int64) error {
-	if _, err := store.New(s.pool).DeleteFollowRequest(ctx, store.DeleteFollowRequestParams{RequesterID: requester, TargetID: target}); err != nil {
+	now := s.now().UTC().Truncate(time.Microsecond)
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		return s.removeFollowRequest(ctx, tx, requester, target, now)
+	})
+}
+
+// removeFollowRequest 刪除 requester 對 target 的追蹤請求，有刪除時發出 FollowRequestRemoved。
+func (s *Service) removeFollowRequest(ctx context.Context, tx pgx.Tx, requester, target int64, now time.Time) error {
+	n, err := store.New(tx).DeleteFollowRequest(ctx, store.DeleteFollowRequestParams{RequesterID: requester, TargetID: target})
+	if err != nil {
 		return fmt.Errorf("delete follow request: %w", err)
 	}
-	return nil
+	if n == 0 {
+		return nil
+	}
+	return s.enqueueRequestRemoved(ctx, tx, requester, target, now)
+}
+
+// enqueueRequestRemoved：key 是請求者，與 FollowRequested、核准時的 UserFollowed 保序。
+func (s *Service) enqueueRequestRemoved(ctx context.Context, tx pgx.Tx, requester, target int64, now time.Time) error {
+	return s.enqueue(ctx, tx, requester, func(eventID int64) proto.Message {
+		return &eventsv1.FollowRequestRemoved{EventId: eventID, RequesterId: requester, TargetId: target, CreateTime: timestamppb.New(now)}
+	})
 }
 
 // ListFollowRequests 列出別人送給 userID 的追蹤請求，最新的在前。

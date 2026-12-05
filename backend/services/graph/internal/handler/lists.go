@@ -150,3 +150,15 @@ func listError(ctx context.Context, err error) error {
 		return toConnectError(ctx, err)
 	}
 }
+
+func (h *Lists) BatchGetLists(ctx context.Context, req *listv1.BatchGetListsRequest) (*listv1.BatchGetListsResponse, error) {
+	ls, err := h.svc.BatchGetLists(ctx, req.GetListIds())
+	if err != nil {
+		return nil, listError(ctx, err)
+	}
+	resp := &listv1.BatchGetListsResponse{Lists: make([]*listv1.List, len(ls))}
+	for i, l := range ls {
+		resp.Lists[i] = listProto(l)
+	}
+	return resp, nil
+}

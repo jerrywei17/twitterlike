@@ -45,7 +45,7 @@ ON CONFLICT DO NOTHING;
 -- name: IsListMember :one
 SELECT EXISTS (SELECT 1 FROM list_members WHERE list_id = @list_id AND user_id = @user_id);
 
--- name: DeleteListMember :exec
+-- name: DeleteListMember :execrows
 DELETE FROM list_members WHERE list_id = @list_id AND user_id = @user_id;
 
 -- name: ListListMembers :many
@@ -65,3 +65,8 @@ DELETE FROM lists WHERE owner_id = $1;
 
 -- name: DeleteListMembershipsOfUser :exec
 DELETE FROM list_members WHERE user_id = $1;
+
+-- name: BatchGetLists :many
+SELECT l.id, l.owner_id, l.name, l.description, l.private, l.created_at,
+       (SELECT count(*) FROM list_members m WHERE m.list_id = l.id)::INT AS member_count
+FROM lists l WHERE l.id = ANY(@ids::BIGINT[]);

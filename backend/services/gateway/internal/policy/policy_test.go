@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/list/v1/listv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/media/v1/mediav1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
@@ -15,6 +16,7 @@ func TestInternalOnlyNotExposed(t *testing.T) {
 		tweetv1connect.TweetServiceBatchListRecentTweetIdsProcedure,
 		graphv1connect.GraphServiceListPopularFollowingProcedure,
 		graphv1connect.GraphServiceFilterHiddenUsersProcedure,
+		listv1connect.ListServiceBatchGetListsProcedure,
 		userv1connect.UserServiceBatchGetProfilesByHandleProcedure,
 		mediav1connect.MediaServiceGetMediaProcedure,
 		mediav1connect.MediaServiceBatchGetMediaProcedure,

@@ -1018,6 +1018,96 @@ func (x *ListListMembersResponse) GetNextPageToken() string {
 	return ""
 }
 
+type BatchGetListsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 最多 100 個。
+	ListIds       []int64 `protobuf:"varint,1,rep,packed,name=list_ids,json=listIds,proto3" json:"list_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BatchGetListsRequest) Reset() {
+	*x = BatchGetListsRequest{}
+	mi := &file_twitterlike_list_v1_list_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchGetListsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchGetListsRequest) ProtoMessage() {}
+
+func (x *BatchGetListsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_list_v1_list_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchGetListsRequest.ProtoReflect.Descriptor instead.
+func (*BatchGetListsRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_list_v1_list_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *BatchGetListsRequest) GetListIds() []int64 {
+	if x != nil {
+		return x.ListIds
+	}
+	return nil
+}
+
+type BatchGetListsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 不保證順序。
+	Lists         []*List `protobuf:"bytes,1,rep,name=lists,proto3" json:"lists,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BatchGetListsResponse) Reset() {
+	*x = BatchGetListsResponse{}
+	mi := &file_twitterlike_list_v1_list_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchGetListsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchGetListsResponse) ProtoMessage() {}
+
+func (x *BatchGetListsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_list_v1_list_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchGetListsResponse.ProtoReflect.Descriptor instead.
+func (*BatchGetListsResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_list_v1_list_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *BatchGetListsResponse) GetLists() []*List {
+	if x != nil {
+		return x.Lists
+	}
+	return nil
+}
+
 var File_twitterlike_list_v1_list_proto protoreflect.FileDescriptor
 
 const file_twitterlike_list_v1_list_proto_rawDesc = "" +
@@ -1082,7 +1172,11 @@ const file_twitterlike_list_v1_list_proto_rawDesc = "" +
 	"page_token\x18\x03 \x01(\tR\tpageToken\"\\\n" +
 	"\x17ListListMembersResponse\x12\x19\n" +
 	"\buser_ids\x18\x01 \x03(\x03R\auserIds\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\xc2\a\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"1\n" +
+	"\x14BatchGetListsRequest\x12\x19\n" +
+	"\blist_ids\x18\x01 \x03(\x03R\alistIds\"H\n" +
+	"\x15BatchGetListsResponse\x12/\n" +
+	"\x05lists\x18\x01 \x03(\v2\x19.twitterlike.list.v1.ListR\x05lists2\xaf\b\n" +
 	"\vListService\x12]\n" +
 	"\n" +
 	"CreateList\x12&.twitterlike.list.v1.CreateListRequest\x1a'.twitterlike.list.v1.CreateListResponse\x12b\n" +
@@ -1095,7 +1189,8 @@ const file_twitterlike_list_v1_list_proto_rawDesc = "" +
 	"\x13ListOwnListsForUser\x12/.twitterlike.list.v1.ListOwnListsForUserRequest\x1a0.twitterlike.list.v1.ListOwnListsForUserResponse\"\x03\x90\x02\x01\x12f\n" +
 	"\rAddListMember\x12).twitterlike.list.v1.AddListMemberRequest\x1a*.twitterlike.list.v1.AddListMemberResponse\x12o\n" +
 	"\x10RemoveListMember\x12,.twitterlike.list.v1.RemoveListMemberRequest\x1a-.twitterlike.list.v1.RemoveListMemberResponse\x12q\n" +
-	"\x0fListListMembers\x12+.twitterlike.list.v1.ListListMembersRequest\x1a,.twitterlike.list.v1.ListListMembersResponse\"\x03\x90\x02\x01B\xd3\x01\n" +
+	"\x0fListListMembers\x12+.twitterlike.list.v1.ListListMembersRequest\x1a,.twitterlike.list.v1.ListListMembersResponse\"\x03\x90\x02\x01\x12k\n" +
+	"\rBatchGetLists\x12).twitterlike.list.v1.BatchGetListsRequest\x1a*.twitterlike.list.v1.BatchGetListsResponse\"\x03\x90\x02\x01B\xd3\x01\n" +
 	"\x17com.twitterlike.list.v1B\tListProtoP\x01Z=github.com/twitterlike/backend/gen/twitterlike/list/v1;listv1\xa2\x02\x03TLX\xaa\x02\x13Twitterlike.List.V1\xca\x02\x14Twitterlike\\List_\\V1\xe2\x02 Twitterlike\\List_\\V1\\GPBMetadata\xea\x02\x15Twitterlike::List::V1b\x06proto3"
 
 var (
@@ -1110,7 +1205,7 @@ func file_twitterlike_list_v1_list_proto_rawDescGZIP() []byte {
 	return file_twitterlike_list_v1_list_proto_rawDescData
 }
 
-var file_twitterlike_list_v1_list_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_twitterlike_list_v1_list_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_twitterlike_list_v1_list_proto_goTypes = []any{
 	(*List)(nil),                        // 0: twitterlike.list.v1.List
 	(*CreateListRequest)(nil),           // 1: twitterlike.list.v1.CreateListRequest
@@ -1132,39 +1227,44 @@ var file_twitterlike_list_v1_list_proto_goTypes = []any{
 	(*RemoveListMemberResponse)(nil),    // 17: twitterlike.list.v1.RemoveListMemberResponse
 	(*ListListMembersRequest)(nil),      // 18: twitterlike.list.v1.ListListMembersRequest
 	(*ListListMembersResponse)(nil),     // 19: twitterlike.list.v1.ListListMembersResponse
-	(*timestamppb.Timestamp)(nil),       // 20: google.protobuf.Timestamp
+	(*BatchGetListsRequest)(nil),        // 20: twitterlike.list.v1.BatchGetListsRequest
+	(*BatchGetListsResponse)(nil),       // 21: twitterlike.list.v1.BatchGetListsResponse
+	(*timestamppb.Timestamp)(nil),       // 22: google.protobuf.Timestamp
 }
 var file_twitterlike_list_v1_list_proto_depIdxs = []int32{
-	20, // 0: twitterlike.list.v1.List.create_time:type_name -> google.protobuf.Timestamp
+	22, // 0: twitterlike.list.v1.List.create_time:type_name -> google.protobuf.Timestamp
 	0,  // 1: twitterlike.list.v1.CreateListResponse.list:type_name -> twitterlike.list.v1.List
 	0,  // 2: twitterlike.list.v1.UpdateListResponse.list:type_name -> twitterlike.list.v1.List
 	0,  // 3: twitterlike.list.v1.GetListResponse.list:type_name -> twitterlike.list.v1.List
 	0,  // 4: twitterlike.list.v1.ListUserListsResponse.lists:type_name -> twitterlike.list.v1.List
 	13, // 5: twitterlike.list.v1.ListOwnListsForUserResponse.lists:type_name -> twitterlike.list.v1.ListMembership
 	0,  // 6: twitterlike.list.v1.ListMembership.list:type_name -> twitterlike.list.v1.List
-	1,  // 7: twitterlike.list.v1.ListService.CreateList:input_type -> twitterlike.list.v1.CreateListRequest
-	3,  // 8: twitterlike.list.v1.ListService.UpdateList:input_type -> twitterlike.list.v1.UpdateListRequest
-	5,  // 9: twitterlike.list.v1.ListService.DeleteList:input_type -> twitterlike.list.v1.DeleteListRequest
-	7,  // 10: twitterlike.list.v1.ListService.GetList:input_type -> twitterlike.list.v1.GetListRequest
-	9,  // 11: twitterlike.list.v1.ListService.ListUserLists:input_type -> twitterlike.list.v1.ListUserListsRequest
-	11, // 12: twitterlike.list.v1.ListService.ListOwnListsForUser:input_type -> twitterlike.list.v1.ListOwnListsForUserRequest
-	14, // 13: twitterlike.list.v1.ListService.AddListMember:input_type -> twitterlike.list.v1.AddListMemberRequest
-	16, // 14: twitterlike.list.v1.ListService.RemoveListMember:input_type -> twitterlike.list.v1.RemoveListMemberRequest
-	18, // 15: twitterlike.list.v1.ListService.ListListMembers:input_type -> twitterlike.list.v1.ListListMembersRequest
-	2,  // 16: twitterlike.list.v1.ListService.CreateList:output_type -> twitterlike.list.v1.CreateListResponse
-	4,  // 17: twitterlike.list.v1.ListService.UpdateList:output_type -> twitterlike.list.v1.UpdateListResponse
-	6,  // 18: twitterlike.list.v1.ListService.DeleteList:output_type -> twitterlike.list.v1.DeleteListResponse
-	8,  // 19: twitterlike.list.v1.ListService.GetList:output_type -> twitterlike.list.v1.GetListResponse
-	10, // 20: twitterlike.list.v1.ListService.ListUserLists:output_type -> twitterlike.list.v1.ListUserListsResponse
-	12, // 21: twitterlike.list.v1.ListService.ListOwnListsForUser:output_type -> twitterlike.list.v1.ListOwnListsForUserResponse
-	15, // 22: twitterlike.list.v1.ListService.AddListMember:output_type -> twitterlike.list.v1.AddListMemberResponse
-	17, // 23: twitterlike.list.v1.ListService.RemoveListMember:output_type -> twitterlike.list.v1.RemoveListMemberResponse
-	19, // 24: twitterlike.list.v1.ListService.ListListMembers:output_type -> twitterlike.list.v1.ListListMembersResponse
-	16, // [16:25] is the sub-list for method output_type
-	7,  // [7:16] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	0,  // 7: twitterlike.list.v1.BatchGetListsResponse.lists:type_name -> twitterlike.list.v1.List
+	1,  // 8: twitterlike.list.v1.ListService.CreateList:input_type -> twitterlike.list.v1.CreateListRequest
+	3,  // 9: twitterlike.list.v1.ListService.UpdateList:input_type -> twitterlike.list.v1.UpdateListRequest
+	5,  // 10: twitterlike.list.v1.ListService.DeleteList:input_type -> twitterlike.list.v1.DeleteListRequest
+	7,  // 11: twitterlike.list.v1.ListService.GetList:input_type -> twitterlike.list.v1.GetListRequest
+	9,  // 12: twitterlike.list.v1.ListService.ListUserLists:input_type -> twitterlike.list.v1.ListUserListsRequest
+	11, // 13: twitterlike.list.v1.ListService.ListOwnListsForUser:input_type -> twitterlike.list.v1.ListOwnListsForUserRequest
+	14, // 14: twitterlike.list.v1.ListService.AddListMember:input_type -> twitterlike.list.v1.AddListMemberRequest
+	16, // 15: twitterlike.list.v1.ListService.RemoveListMember:input_type -> twitterlike.list.v1.RemoveListMemberRequest
+	18, // 16: twitterlike.list.v1.ListService.ListListMembers:input_type -> twitterlike.list.v1.ListListMembersRequest
+	20, // 17: twitterlike.list.v1.ListService.BatchGetLists:input_type -> twitterlike.list.v1.BatchGetListsRequest
+	2,  // 18: twitterlike.list.v1.ListService.CreateList:output_type -> twitterlike.list.v1.CreateListResponse
+	4,  // 19: twitterlike.list.v1.ListService.UpdateList:output_type -> twitterlike.list.v1.UpdateListResponse
+	6,  // 20: twitterlike.list.v1.ListService.DeleteList:output_type -> twitterlike.list.v1.DeleteListResponse
+	8,  // 21: twitterlike.list.v1.ListService.GetList:output_type -> twitterlike.list.v1.GetListResponse
+	10, // 22: twitterlike.list.v1.ListService.ListUserLists:output_type -> twitterlike.list.v1.ListUserListsResponse
+	12, // 23: twitterlike.list.v1.ListService.ListOwnListsForUser:output_type -> twitterlike.list.v1.ListOwnListsForUserResponse
+	15, // 24: twitterlike.list.v1.ListService.AddListMember:output_type -> twitterlike.list.v1.AddListMemberResponse
+	17, // 25: twitterlike.list.v1.ListService.RemoveListMember:output_type -> twitterlike.list.v1.RemoveListMemberResponse
+	19, // 26: twitterlike.list.v1.ListService.ListListMembers:output_type -> twitterlike.list.v1.ListListMembersResponse
+	21, // 27: twitterlike.list.v1.ListService.BatchGetLists:output_type -> twitterlike.list.v1.BatchGetListsResponse
+	18, // [18:28] is the sub-list for method output_type
+	8,  // [8:18] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_list_v1_list_proto_init() }
@@ -1179,7 +1279,7 @@ func file_twitterlike_list_v1_list_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_list_v1_list_proto_rawDesc), len(file_twitterlike_list_v1_list_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   20,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

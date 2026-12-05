@@ -3,6 +3,8 @@ syntax = "proto3";
 package twitterlike.notification.v1;
 
 import "google/protobuf/timestamp.proto";
+import "twitterlike/list/v1/list.proto";
+import "twitterlike/moderation/v1/moderation.proto";
 import "twitterlike/tweet/v1/tweet.proto";
 import "twitterlike/user/v1/user.proto";
 
@@ -41,16 +43,42 @@ enum NotificationType {
   NOTIFICATION_TYPE_MENTION = 5;
   // actor 引用了你的 tweet；tweet 是引用的貼文本身（quoted_tweet 為你的貼文）。同時提及你時只會收到 QUOTE。
   NOTIFICATION_TYPE_QUOTE = 6;
+  // actor 請求追蹤你（你的帳號受保護）。核准、拒絕或對方取消後移除。
+  NOTIFICATION_TYPE_FOLLOW_REQUEST = 7;
+  // actor 核准了你的追蹤請求（包含對方改為公開帳號時自動核准）。
+  NOTIFICATION_TYPE_FOLLOW_REQUEST_ACCEPTED = 8;
+  // actor 把你加入公開列表 list。被移出、列表刪除或改為私人時移除。
+  NOTIFICATION_TYPE_LIST_MEMBER_ADDED = 9;
+  // tweet 的投票已結束（你是作者或投過票）。actor 是貼文作者，自己的投票時就是你。
+  NOTIFICATION_TYPE_POLL_ENDED = 10;
+  // 你的檢舉已處理，結果見 moderation。沒有 actor。
+  NOTIFICATION_TYPE_REPORT_RESOLVED = 11;
+  // 管理者因違反規則處置了你：移除你的貼文或停權你的帳號，見 moderation。沒有 actor。
+  NOTIFICATION_TYPE_MODERATION_ACTION = 12;
 }
 
 message Notification {
   int64 id = 1;
   NotificationType type = 2;
+  // REPORT_RESOLVED、MODERATION_ACTION 時為空。
   twitterlike.user.v1.Profile actor = 3;
-  // FOLLOW 時為空。
+  // LIKE、RETWEET、REPLY、MENTION、QUOTE、POLL_ENDED 時才有。
   twitterlike.tweet.v1.Tweet tweet = 4;
   google.protobuf.Timestamp create_time = 5;
   bool read = 6;
+  // LIST_MEMBER_ADDED 時才有。
+  twitterlike.list.v1.List list = 7;
+  // REPORT_RESOLVED、MODERATION_ACTION 時才有。
+  ModerationNotice moderation = 8;
+}
+
+message ModerationNotice {
+  // REPORT_RESOLVED：DISMISS（未發現違規）、REMOVE_TWEET、SUSPEND_USER；MODERATION_ACTION：REMOVE_TWEET 或 SUSPEND_USER。
+  twitterlike.moderation.v1.ModerationAction action = 1;
+  // 被檢舉的是貼文（否則是帳號）。
+  bool about_tweet = 2;
+  // about_tweet 時，貼文第一次被檢舉時的文字（貼文之後可能被編輯或移除）。
+  string tweet_text = 3;
 }
 
 message ListNotificationsRequest {

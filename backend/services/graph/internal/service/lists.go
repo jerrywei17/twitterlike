@@ -10,6 +10,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
 
 	"github.com/twitterlike/backend/libs/tombstone"
 	"github.com/twitterlike/backend/services/graph/internal/store"
@@ -118,18 +122,18 @@ func (s *Service) GetList(ctx context.Context, viewer, listID int64) (List, erro
 }
 
 // ownList 鎖住 viewer 自己的列表（修改用）。
-func ownList(ctx context.Context, q *store.Queries, viewer, listID int64) error {
+func ownList(ctx context.Context, q *store.Queries, viewer, listID int64) (store.List, error) {
 	l, err := q.LockList(ctx, listID)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && l.Private && l.OwnerID != viewer) {
-		return ErrListNotFound
+		return store.List{}, ErrListNotFound
 	}
 	if err != nil {
-		return fmt.Errorf("lock list: %w", err)
+		return store.List{}, fmt.Errorf("lock list: %w", err)
 	}
 	if l.OwnerID != viewer {
-		return ErrNotListOwner
+		return store.List{}, ErrNotListOwner
 	}
-	return nil
+	return l, nil
 }
 
 // UpdateList 修改 viewer 自己的列表。
@@ -152,12 +156,22 @@ func (s *Service) UpdateList(ctx context.Context, viewer, listID int64, u ListUp
 	if u.Private != nil {
 		params.Private = pgtype.Bool{Bool: *u.Private, Valid: true}
 	}
+	now := s.now().UTC().Truncate(time.Microsecond)
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := store.New(tx)
-		if err := ownList(ctx, q, viewer, listID); err != nil {
+		l, err := ownList(ctx, q, viewer, listID)
+		if err != nil {
 			return err
 		}
-		return q.UpdateList(ctx, params)
+		if err := q.UpdateList(ctx, params); err != nil {
+			return err
+		}
+		if u.Private == nil || *u.Private == l.Private {
+			return nil
+		}
+		return s.enqueue(ctx, tx, viewer, func(eventID int64) proto.Message {
+			return &eventsv1.ListPrivacyChanged{EventId: eventID, ListId: listID, OwnerId: viewer, Private: *u.Private, CreateTime: timestamppb.New(now)}
+		})
 	})
 	if err != nil {
 		return List{}, err
@@ -167,12 +181,18 @@ func (s *Service) UpdateList(ctx context.Context, viewer, listID int64, u ListUp
 
 // DeleteList 刪除 viewer 自己的列表（成員一併刪除）。
 func (s *Service) DeleteList(ctx context.Context, viewer, listID int64) error {
+	now := s.now().UTC().Truncate(time.Microsecond)
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := store.New(tx)
-		if err := ownList(ctx, q, viewer, listID); err != nil {
+		if _, err := ownList(ctx, q, viewer, listID); err != nil {
 			return err
 		}
-		return q.DeleteList(ctx, listID)
+		if err := q.DeleteList(ctx, listID); err != nil {
+			return err
+		}
+		return s.enqueue(ctx, tx, viewer, func(eventID int64) proto.Message {
+			return &eventsv1.ListDeleted{EventId: eventID, ListId: listID, OwnerId: viewer, CreateTime: timestamppb.New(now)}
+		})
 	})
 }
 
@@ -231,7 +251,8 @@ func (s *Service) AddListMember(ctx context.Context, viewer, listID, userID int6
 			return err
 		}
 		q := store.New(tx)
-		if err := ownList(ctx, q, viewer, listID); err != nil {
+		l, err := ownList(ctx, q, viewer, listID)
+		if err != nil {
 			return err
 		}
 		if err := s.requireKnown(ctx, q, userID); err != nil {
@@ -258,19 +279,55 @@ func (s *Service) AddListMember(ctx context.Context, viewer, listID, userID int6
 		} else if n >= MaxListMembers {
 			return ErrListFull
 		}
-		return q.InsertListMember(ctx, store.InsertListMemberParams{ListID: listID, UserID: userID, ID: id, CreatedAt: now})
+		if err := q.InsertListMember(ctx, store.InsertListMemberParams{ListID: listID, UserID: userID, ID: id, CreatedAt: now}); err != nil {
+			return err
+		}
+		return s.enqueue(ctx, tx, viewer, func(eventID int64) proto.Message {
+			return &eventsv1.ListMemberAdded{
+				EventId: eventID, ListId: listID, OwnerId: viewer, UserId: userID, Private: l.Private, CreateTime: timestamppb.New(now),
+			}
+		})
 	})
 }
 
 // RemoveListMember 從 viewer 自己的列表移除 userID。
 func (s *Service) RemoveListMember(ctx context.Context, viewer, listID, userID int64) error {
+	now := s.now().UTC().Truncate(time.Microsecond)
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := store.New(tx)
-		if err := ownList(ctx, q, viewer, listID); err != nil {
+		if _, err := ownList(ctx, q, viewer, listID); err != nil {
 			return err
 		}
-		return q.DeleteListMember(ctx, store.DeleteListMemberParams{ListID: listID, UserID: userID})
+		n, err := q.DeleteListMember(ctx, store.DeleteListMemberParams{ListID: listID, UserID: userID})
+		if err != nil || n == 0 {
+			return err
+		}
+		return s.enqueue(ctx, tx, viewer, func(eventID int64) proto.Message {
+			return &eventsv1.ListMemberRemoved{EventId: eventID, ListId: listID, OwnerId: viewer, UserId: userID, CreateTime: timestamppb.New(now)}
+		})
 	})
+}
+
+// MaxBatchGetLists 是 BatchGetLists 一次最多的 ID 數。
+const MaxBatchGetLists = 100
+
+// BatchGetLists 依 ID 取得列表（內部服務用：含私人列表），不存在的略過。
+func (s *Service) BatchGetLists(ctx context.Context, ids []int64) ([]List, error) {
+	if len(ids) > MaxBatchGetLists {
+		return nil, fmt.Errorf("%w: at most %d list_ids", ErrInvalidArgument, MaxBatchGetLists)
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	rows, err := store.New(s.pool).BatchGetLists(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("batch get lists: %w", err)
+	}
+	out := make([]List, len(rows))
+	for i, r := range rows {
+		out[i] = listFromRow(store.GetListRow(r))
+	}
+	return out, nil
 }
 
 // ListMembers 列出 viewer 看得到的列表的成員，最近加入的在前。

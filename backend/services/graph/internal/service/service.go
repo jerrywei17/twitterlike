@@ -116,18 +116,25 @@ func (s *Service) FollowOrRequest(ctx context.Context, follower, followee int64)
 				return nil
 			}
 			requested = true
-			if _, err := q.InsertFollowRequest(ctx, store.InsertFollowRequestParams{RequesterID: follower, TargetID: followee, ID: id, CreatedAt: now}); err != nil {
+			n, err := q.InsertFollowRequest(ctx, store.InsertFollowRequestParams{RequesterID: follower, TargetID: followee, ID: id, CreatedAt: now})
+			if err != nil {
 				return fmt.Errorf("insert follow request: %w", err)
 			}
-			return nil
+			if n == 0 {
+				return nil // 已送出
+			}
+			return s.enqueue(ctx, tx, follower, func(eventID int64) proto.Message {
+				return &eventsv1.FollowRequested{EventId: eventID, RequesterId: follower, TargetId: followee, CreateTime: timestamppb.New(now)}
+			})
 		}
-		return s.follow(ctx, tx, follower, followee, id, now)
+		return s.follow(ctx, tx, follower, followee, id, now, false)
 	})
 	return requested, err
 }
 
 // follow 在 tx 中建立追蹤關係、更新計數並發出 UserFollowed；已追蹤時不動作。呼叫者須已檢查封鎖並持有這對使用者的鎖。
-func (s *Service) follow(ctx context.Context, tx pgx.Tx, follower, followee, id int64, now time.Time) error {
+// fromRequest：由核准追蹤請求而建立。
+func (s *Service) follow(ctx context.Context, tx pgx.Tx, follower, followee, id int64, now time.Time, fromRequest bool) error {
 	q := store.New(tx)
 	n, err := q.InsertFollow(ctx, store.InsertFollowParams{FollowerID: follower, FolloweeID: followee, ID: id, CreatedAt: now})
 	if err != nil {
@@ -140,7 +147,9 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, follower, followee, id 
 		return err
 	}
 	return s.enqueue(ctx, tx, follower, func(eventID int64) proto.Message {
-		return &eventsv1.UserFollowed{EventId: eventID, FollowerId: follower, FolloweeId: followee, CreateTime: timestamppb.New(now)}
+		return &eventsv1.UserFollowed{
+			EventId: eventID, FollowerId: follower, FolloweeId: followee, CreateTime: timestamppb.New(now), FromRequest: fromRequest,
+		}
 	})
 }
 
@@ -151,8 +160,8 @@ func (s *Service) Unfollow(ctx context.Context, follower, followee int64) error 
 		if err := tombstone.Guard(ctx, tx, follower); err != nil {
 			return err
 		}
-		if _, err := store.New(tx).DeleteFollowRequest(ctx, store.DeleteFollowRequestParams{RequesterID: follower, TargetID: followee}); err != nil {
-			return fmt.Errorf("delete follow request: %w", err)
+		if err := s.removeFollowRequest(ctx, tx, follower, followee, now); err != nil {
+			return err
 		}
 		return s.unfollow(ctx, tx, follower, followee, now)
 	})
@@ -206,7 +215,8 @@ func adjustCounts(ctx context.Context, q *store.Queries, follower, followee, del
 	return nil
 }
 
-func (s *Service) enqueue(ctx context.Context, tx pgx.Tx, follower int64, build func(eventID int64) proto.Message) error {
+// enqueue 寫入 graph 事件；key 是 Kafka partition key（通常是行為者）。
+func (s *Service) enqueue(ctx context.Context, tx pgx.Tx, key int64, build func(eventID int64) proto.Message) error {
 	eventID, err := s.ids.Next()
 	if err != nil {
 		return err
@@ -214,7 +224,7 @@ func (s *Service) enqueue(ctx context.Context, tx pgx.Tx, follower int64, build 
 	return outbox.Enqueue(ctx, tx, outbox.Message{
 		ID:    eventID,
 		Topic: TopicGraphEvents,
-		Key:   []byte(strconv.FormatInt(follower, 10)),
+		Key:   []byte(strconv.FormatInt(key, 10)),
 		Event: build(eventID),
 	})
 }

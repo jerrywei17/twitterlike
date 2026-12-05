@@ -7,6 +7,8 @@
 package notificationv1
 
 import (
+	v12 "github.com/twitterlike/backend/gen/twitterlike/list/v1"
+	v13 "github.com/twitterlike/backend/gen/twitterlike/moderation/v1"
 	v11 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
 	v1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -40,27 +42,51 @@ const (
 	NotificationType_NOTIFICATION_TYPE_MENTION NotificationType = 5
 	// actor 引用了你的 tweet；tweet 是引用的貼文本身（quoted_tweet 為你的貼文）。同時提及你時只會收到 QUOTE。
 	NotificationType_NOTIFICATION_TYPE_QUOTE NotificationType = 6
+	// actor 請求追蹤你（你的帳號受保護）。核准、拒絕或對方取消後移除。
+	NotificationType_NOTIFICATION_TYPE_FOLLOW_REQUEST NotificationType = 7
+	// actor 核准了你的追蹤請求（包含對方改為公開帳號時自動核准）。
+	NotificationType_NOTIFICATION_TYPE_FOLLOW_REQUEST_ACCEPTED NotificationType = 8
+	// actor 把你加入公開列表 list。被移出、列表刪除或改為私人時移除。
+	NotificationType_NOTIFICATION_TYPE_LIST_MEMBER_ADDED NotificationType = 9
+	// tweet 的投票已結束（你是作者或投過票）。actor 是貼文作者，自己的投票時就是你。
+	NotificationType_NOTIFICATION_TYPE_POLL_ENDED NotificationType = 10
+	// 你的檢舉已處理，結果見 moderation。沒有 actor。
+	NotificationType_NOTIFICATION_TYPE_REPORT_RESOLVED NotificationType = 11
+	// 管理者因違反規則處置了你：移除你的貼文或停權你的帳號，見 moderation。沒有 actor。
+	NotificationType_NOTIFICATION_TYPE_MODERATION_ACTION NotificationType = 12
 )
 
 // Enum value maps for NotificationType.
 var (
 	NotificationType_name = map[int32]string{
-		0: "NOTIFICATION_TYPE_UNSPECIFIED",
-		1: "NOTIFICATION_TYPE_FOLLOW",
-		2: "NOTIFICATION_TYPE_LIKE",
-		3: "NOTIFICATION_TYPE_RETWEET",
-		4: "NOTIFICATION_TYPE_REPLY",
-		5: "NOTIFICATION_TYPE_MENTION",
-		6: "NOTIFICATION_TYPE_QUOTE",
+		0:  "NOTIFICATION_TYPE_UNSPECIFIED",
+		1:  "NOTIFICATION_TYPE_FOLLOW",
+		2:  "NOTIFICATION_TYPE_LIKE",
+		3:  "NOTIFICATION_TYPE_RETWEET",
+		4:  "NOTIFICATION_TYPE_REPLY",
+		5:  "NOTIFICATION_TYPE_MENTION",
+		6:  "NOTIFICATION_TYPE_QUOTE",
+		7:  "NOTIFICATION_TYPE_FOLLOW_REQUEST",
+		8:  "NOTIFICATION_TYPE_FOLLOW_REQUEST_ACCEPTED",
+		9:  "NOTIFICATION_TYPE_LIST_MEMBER_ADDED",
+		10: "NOTIFICATION_TYPE_POLL_ENDED",
+		11: "NOTIFICATION_TYPE_REPORT_RESOLVED",
+		12: "NOTIFICATION_TYPE_MODERATION_ACTION",
 	}
 	NotificationType_value = map[string]int32{
-		"NOTIFICATION_TYPE_UNSPECIFIED": 0,
-		"NOTIFICATION_TYPE_FOLLOW":      1,
-		"NOTIFICATION_TYPE_LIKE":        2,
-		"NOTIFICATION_TYPE_RETWEET":     3,
-		"NOTIFICATION_TYPE_REPLY":       4,
-		"NOTIFICATION_TYPE_MENTION":     5,
-		"NOTIFICATION_TYPE_QUOTE":       6,
+		"NOTIFICATION_TYPE_UNSPECIFIED":             0,
+		"NOTIFICATION_TYPE_FOLLOW":                  1,
+		"NOTIFICATION_TYPE_LIKE":                    2,
+		"NOTIFICATION_TYPE_RETWEET":                 3,
+		"NOTIFICATION_TYPE_REPLY":                   4,
+		"NOTIFICATION_TYPE_MENTION":                 5,
+		"NOTIFICATION_TYPE_QUOTE":                   6,
+		"NOTIFICATION_TYPE_FOLLOW_REQUEST":          7,
+		"NOTIFICATION_TYPE_FOLLOW_REQUEST_ACCEPTED": 8,
+		"NOTIFICATION_TYPE_LIST_MEMBER_ADDED":       9,
+		"NOTIFICATION_TYPE_POLL_ENDED":              10,
+		"NOTIFICATION_TYPE_REPORT_RESOLVED":         11,
+		"NOTIFICATION_TYPE_MODERATION_ACTION":       12,
 	}
 )
 
@@ -95,11 +121,16 @@ type Notification struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	Type  NotificationType       `protobuf:"varint,2,opt,name=type,proto3,enum=twitterlike.notification.v1.NotificationType" json:"type,omitempty"`
-	Actor *v1.Profile            `protobuf:"bytes,3,opt,name=actor,proto3" json:"actor,omitempty"`
-	// FOLLOW 時為空。
-	Tweet         *v11.Tweet             `protobuf:"bytes,4,opt,name=tweet,proto3" json:"tweet,omitempty"`
-	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	Read          bool                   `protobuf:"varint,6,opt,name=read,proto3" json:"read,omitempty"`
+	// REPORT_RESOLVED、MODERATION_ACTION 時為空。
+	Actor *v1.Profile `protobuf:"bytes,3,opt,name=actor,proto3" json:"actor,omitempty"`
+	// LIKE、RETWEET、REPLY、MENTION、QUOTE、POLL_ENDED 時才有。
+	Tweet      *v11.Tweet             `protobuf:"bytes,4,opt,name=tweet,proto3" json:"tweet,omitempty"`
+	CreateTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	Read       bool                   `protobuf:"varint,6,opt,name=read,proto3" json:"read,omitempty"`
+	// LIST_MEMBER_ADDED 時才有。
+	List *v12.List `protobuf:"bytes,7,opt,name=list,proto3" json:"list,omitempty"`
+	// REPORT_RESOLVED、MODERATION_ACTION 時才有。
+	Moderation    *ModerationNotice `protobuf:"bytes,8,opt,name=moderation,proto3" json:"moderation,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -176,6 +207,83 @@ func (x *Notification) GetRead() bool {
 	return false
 }
 
+func (x *Notification) GetList() *v12.List {
+	if x != nil {
+		return x.List
+	}
+	return nil
+}
+
+func (x *Notification) GetModeration() *ModerationNotice {
+	if x != nil {
+		return x.Moderation
+	}
+	return nil
+}
+
+type ModerationNotice struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// REPORT_RESOLVED：DISMISS（未發現違規）、REMOVE_TWEET、SUSPEND_USER；MODERATION_ACTION：REMOVE_TWEET 或 SUSPEND_USER。
+	Action v13.ModerationAction `protobuf:"varint,1,opt,name=action,proto3,enum=twitterlike.moderation.v1.ModerationAction" json:"action,omitempty"`
+	// 被檢舉的是貼文（否則是帳號）。
+	AboutTweet bool `protobuf:"varint,2,opt,name=about_tweet,json=aboutTweet,proto3" json:"about_tweet,omitempty"`
+	// about_tweet 時，貼文第一次被檢舉時的文字（貼文之後可能被編輯或移除）。
+	TweetText     string `protobuf:"bytes,3,opt,name=tweet_text,json=tweetText,proto3" json:"tweet_text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModerationNotice) Reset() {
+	*x = ModerationNotice{}
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModerationNotice) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModerationNotice) ProtoMessage() {}
+
+func (x *ModerationNotice) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModerationNotice.ProtoReflect.Descriptor instead.
+func (*ModerationNotice) Descriptor() ([]byte, []int) {
+	return file_twitterlike_notification_v1_notification_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ModerationNotice) GetAction() v13.ModerationAction {
+	if x != nil {
+		return x.Action
+	}
+	return v13.ModerationAction(0)
+}
+
+func (x *ModerationNotice) GetAboutTweet() bool {
+	if x != nil {
+		return x.AboutTweet
+	}
+	return false
+}
+
+func (x *ModerationNotice) GetTweetText() string {
+	if x != nil {
+		return x.TweetText
+	}
+	return ""
+}
+
 type ListNotificationsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 1–100，預設 20。
@@ -187,7 +295,7 @@ type ListNotificationsRequest struct {
 
 func (x *ListNotificationsRequest) Reset() {
 	*x = ListNotificationsRequest{}
-	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[1]
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -199,7 +307,7 @@ func (x *ListNotificationsRequest) String() string {
 func (*ListNotificationsRequest) ProtoMessage() {}
 
 func (x *ListNotificationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[1]
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -212,7 +320,7 @@ func (x *ListNotificationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNotificationsRequest.ProtoReflect.Descriptor instead.
 func (*ListNotificationsRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_notification_v1_notification_proto_rawDescGZIP(), []int{1}
+	return file_twitterlike_notification_v1_notification_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ListNotificationsRequest) GetPageSize() int32 {
@@ -239,7 +347,7 @@ type ListNotificationsResponse struct {
 
 func (x *ListNotificationsResponse) Reset() {
 	*x = ListNotificationsResponse{}
-	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[2]
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -251,7 +359,7 @@ func (x *ListNotificationsResponse) String() string {
 func (*ListNotificationsResponse) ProtoMessage() {}
 
 func (x *ListNotificationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[2]
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -264,7 +372,7 @@ func (x *ListNotificationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNotificationsResponse.ProtoReflect.Descriptor instead.
 func (*ListNotificationsResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_notification_v1_notification_proto_rawDescGZIP(), []int{2}
+	return file_twitterlike_notification_v1_notification_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListNotificationsResponse) GetNotifications() []*Notification {
@@ -289,7 +397,7 @@ type GetUnreadNotificationCountRequest struct {
 
 func (x *GetUnreadNotificationCountRequest) Reset() {
 	*x = GetUnreadNotificationCountRequest{}
-	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[3]
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -301,7 +409,7 @@ func (x *GetUnreadNotificationCountRequest) String() string {
 func (*GetUnreadNotificationCountRequest) ProtoMessage() {}
 
 func (x *GetUnreadNotificationCountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[3]
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -314,7 +422,7 @@ func (x *GetUnreadNotificationCountRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetUnreadNotificationCountRequest.ProtoReflect.Descriptor instead.
 func (*GetUnreadNotificationCountRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_notification_v1_notification_proto_rawDescGZIP(), []int{3}
+	return file_twitterlike_notification_v1_notification_proto_rawDescGZIP(), []int{4}
 }
 
 type GetUnreadNotificationCountResponse struct {
@@ -326,7 +434,7 @@ type GetUnreadNotificationCountResponse struct {
 
 func (x *GetUnreadNotificationCountResponse) Reset() {
 	*x = GetUnreadNotificationCountResponse{}
-	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[4]
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -338,7 +446,7 @@ func (x *GetUnreadNotificationCountResponse) String() string {
 func (*GetUnreadNotificationCountResponse) ProtoMessage() {}
 
 func (x *GetUnreadNotificationCountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[4]
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -351,7 +459,7 @@ func (x *GetUnreadNotificationCountResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use GetUnreadNotificationCountResponse.ProtoReflect.Descriptor instead.
 func (*GetUnreadNotificationCountResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_notification_v1_notification_proto_rawDescGZIP(), []int{4}
+	return file_twitterlike_notification_v1_notification_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetUnreadNotificationCountResponse) GetCount() int64 {
@@ -370,7 +478,7 @@ type MarkNotificationsReadRequest struct {
 
 func (x *MarkNotificationsReadRequest) Reset() {
 	*x = MarkNotificationsReadRequest{}
-	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[5]
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -382,7 +490,7 @@ func (x *MarkNotificationsReadRequest) String() string {
 func (*MarkNotificationsReadRequest) ProtoMessage() {}
 
 func (x *MarkNotificationsReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[5]
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -395,7 +503,7 @@ func (x *MarkNotificationsReadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkNotificationsReadRequest.ProtoReflect.Descriptor instead.
 func (*MarkNotificationsReadRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_notification_v1_notification_proto_rawDescGZIP(), []int{5}
+	return file_twitterlike_notification_v1_notification_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *MarkNotificationsReadRequest) GetUpToId() int64 {
@@ -413,7 +521,7 @@ type MarkNotificationsReadResponse struct {
 
 func (x *MarkNotificationsReadResponse) Reset() {
 	*x = MarkNotificationsReadResponse{}
-	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[6]
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -425,7 +533,7 @@ func (x *MarkNotificationsReadResponse) String() string {
 func (*MarkNotificationsReadResponse) ProtoMessage() {}
 
 func (x *MarkNotificationsReadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[6]
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -438,7 +546,7 @@ func (x *MarkNotificationsReadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkNotificationsReadResponse.ProtoReflect.Descriptor instead.
 func (*MarkNotificationsReadResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_notification_v1_notification_proto_rawDescGZIP(), []int{6}
+	return file_twitterlike_notification_v1_notification_proto_rawDescGZIP(), []int{7}
 }
 
 type WatchUnreadNotificationCountRequest struct {
@@ -449,7 +557,7 @@ type WatchUnreadNotificationCountRequest struct {
 
 func (x *WatchUnreadNotificationCountRequest) Reset() {
 	*x = WatchUnreadNotificationCountRequest{}
-	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[7]
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -461,7 +569,7 @@ func (x *WatchUnreadNotificationCountRequest) String() string {
 func (*WatchUnreadNotificationCountRequest) ProtoMessage() {}
 
 func (x *WatchUnreadNotificationCountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[7]
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -474,7 +582,7 @@ func (x *WatchUnreadNotificationCountRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use WatchUnreadNotificationCountRequest.ProtoReflect.Descriptor instead.
 func (*WatchUnreadNotificationCountRequest) Descriptor() ([]byte, []int) {
-	return file_twitterlike_notification_v1_notification_proto_rawDescGZIP(), []int{7}
+	return file_twitterlike_notification_v1_notification_proto_rawDescGZIP(), []int{8}
 }
 
 type WatchUnreadNotificationCountResponse struct {
@@ -487,7 +595,7 @@ type WatchUnreadNotificationCountResponse struct {
 
 func (x *WatchUnreadNotificationCountResponse) Reset() {
 	*x = WatchUnreadNotificationCountResponse{}
-	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[8]
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -499,7 +607,7 @@ func (x *WatchUnreadNotificationCountResponse) String() string {
 func (*WatchUnreadNotificationCountResponse) ProtoMessage() {}
 
 func (x *WatchUnreadNotificationCountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[8]
+	mi := &file_twitterlike_notification_v1_notification_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -512,7 +620,7 @@ func (x *WatchUnreadNotificationCountResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use WatchUnreadNotificationCountResponse.ProtoReflect.Descriptor instead.
 func (*WatchUnreadNotificationCountResponse) Descriptor() ([]byte, []int) {
-	return file_twitterlike_notification_v1_notification_proto_rawDescGZIP(), []int{8}
+	return file_twitterlike_notification_v1_notification_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *WatchUnreadNotificationCountResponse) GetCount() int64 {
@@ -526,7 +634,7 @@ var File_twitterlike_notification_v1_notification_proto protoreflect.FileDescrip
 
 const file_twitterlike_notification_v1_notification_proto_rawDesc = "" +
 	"\n" +
-	".twitterlike/notification/v1/notification.proto\x12\x1btwitterlike.notification.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a twitterlike/tweet/v1/tweet.proto\x1a\x1etwitterlike/user/v1/user.proto\"\x99\x02\n" +
+	".twitterlike/notification/v1/notification.proto\x12\x1btwitterlike.notification.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1etwitterlike/list/v1/list.proto\x1a*twitterlike/moderation/v1/moderation.proto\x1a twitterlike/tweet/v1/tweet.proto\x1a\x1etwitterlike/user/v1/user.proto\"\x97\x03\n" +
 	"\fNotification\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12A\n" +
 	"\x04type\x18\x02 \x01(\x0e2-.twitterlike.notification.v1.NotificationTypeR\x04type\x122\n" +
@@ -534,7 +642,17 @@ const file_twitterlike_notification_v1_notification_proto_rawDesc = "" +
 	"\x05tweet\x18\x04 \x01(\v2\x1b.twitterlike.tweet.v1.TweetR\x05tweet\x12;\n" +
 	"\vcreate_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"createTime\x12\x12\n" +
-	"\x04read\x18\x06 \x01(\bR\x04read\"V\n" +
+	"\x04read\x18\x06 \x01(\bR\x04read\x12-\n" +
+	"\x04list\x18\a \x01(\v2\x19.twitterlike.list.v1.ListR\x04list\x12M\n" +
+	"\n" +
+	"moderation\x18\b \x01(\v2-.twitterlike.notification.v1.ModerationNoticeR\n" +
+	"moderation\"\x97\x01\n" +
+	"\x10ModerationNotice\x12C\n" +
+	"\x06action\x18\x01 \x01(\x0e2+.twitterlike.moderation.v1.ModerationActionR\x06action\x12\x1f\n" +
+	"\vabout_tweet\x18\x02 \x01(\bR\n" +
+	"aboutTweet\x12\x1d\n" +
+	"\n" +
+	"tweet_text\x18\x03 \x01(\tR\ttweetText\"V\n" +
 	"\x18ListNotificationsRequest\x12\x1b\n" +
 	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
@@ -550,7 +668,7 @@ const file_twitterlike_notification_v1_notification_proto_rawDesc = "" +
 	"\x1dMarkNotificationsReadResponse\"%\n" +
 	"#WatchUnreadNotificationCountRequest\"<\n" +
 	"$WatchUnreadNotificationCountResponse\x12\x14\n" +
-	"\x05count\x18\x01 \x01(\x03R\x05count*\xe7\x01\n" +
+	"\x05count\x18\x01 \x01(\x03R\x05count*\xd7\x03\n" +
 	"\x10NotificationType\x12!\n" +
 	"\x1dNOTIFICATION_TYPE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18NOTIFICATION_TYPE_FOLLOW\x10\x01\x12\x1a\n" +
@@ -558,7 +676,14 @@ const file_twitterlike_notification_v1_notification_proto_rawDesc = "" +
 	"\x19NOTIFICATION_TYPE_RETWEET\x10\x03\x12\x1b\n" +
 	"\x17NOTIFICATION_TYPE_REPLY\x10\x04\x12\x1d\n" +
 	"\x19NOTIFICATION_TYPE_MENTION\x10\x05\x12\x1b\n" +
-	"\x17NOTIFICATION_TYPE_QUOTE\x10\x062\x87\x05\n" +
+	"\x17NOTIFICATION_TYPE_QUOTE\x10\x06\x12$\n" +
+	" NOTIFICATION_TYPE_FOLLOW_REQUEST\x10\a\x12-\n" +
+	")NOTIFICATION_TYPE_FOLLOW_REQUEST_ACCEPTED\x10\b\x12'\n" +
+	"#NOTIFICATION_TYPE_LIST_MEMBER_ADDED\x10\t\x12 \n" +
+	"\x1cNOTIFICATION_TYPE_POLL_ENDED\x10\n" +
+	"\x12%\n" +
+	"!NOTIFICATION_TYPE_REPORT_RESOLVED\x10\v\x12'\n" +
+	"#NOTIFICATION_TYPE_MODERATION_ACTION\x10\f2\x87\x05\n" +
 	"\x13NotificationService\x12\x87\x01\n" +
 	"\x11ListNotifications\x125.twitterlike.notification.v1.ListNotificationsRequest\x1a6.twitterlike.notification.v1.ListNotificationsResponse\"\x03\x90\x02\x01\x12\xa2\x01\n" +
 	"\x1aGetUnreadNotificationCount\x12>.twitterlike.notification.v1.GetUnreadNotificationCountRequest\x1a?.twitterlike.notification.v1.GetUnreadNotificationCountResponse\"\x03\x90\x02\x01\x12\x93\x01\n" +
@@ -579,41 +704,47 @@ func file_twitterlike_notification_v1_notification_proto_rawDescGZIP() []byte {
 }
 
 var file_twitterlike_notification_v1_notification_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_twitterlike_notification_v1_notification_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_twitterlike_notification_v1_notification_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_twitterlike_notification_v1_notification_proto_goTypes = []any{
 	(NotificationType)(0),                        // 0: twitterlike.notification.v1.NotificationType
 	(*Notification)(nil),                         // 1: twitterlike.notification.v1.Notification
-	(*ListNotificationsRequest)(nil),             // 2: twitterlike.notification.v1.ListNotificationsRequest
-	(*ListNotificationsResponse)(nil),            // 3: twitterlike.notification.v1.ListNotificationsResponse
-	(*GetUnreadNotificationCountRequest)(nil),    // 4: twitterlike.notification.v1.GetUnreadNotificationCountRequest
-	(*GetUnreadNotificationCountResponse)(nil),   // 5: twitterlike.notification.v1.GetUnreadNotificationCountResponse
-	(*MarkNotificationsReadRequest)(nil),         // 6: twitterlike.notification.v1.MarkNotificationsReadRequest
-	(*MarkNotificationsReadResponse)(nil),        // 7: twitterlike.notification.v1.MarkNotificationsReadResponse
-	(*WatchUnreadNotificationCountRequest)(nil),  // 8: twitterlike.notification.v1.WatchUnreadNotificationCountRequest
-	(*WatchUnreadNotificationCountResponse)(nil), // 9: twitterlike.notification.v1.WatchUnreadNotificationCountResponse
-	(*v1.Profile)(nil),                           // 10: twitterlike.user.v1.Profile
-	(*v11.Tweet)(nil),                            // 11: twitterlike.tweet.v1.Tweet
-	(*timestamppb.Timestamp)(nil),                // 12: google.protobuf.Timestamp
+	(*ModerationNotice)(nil),                     // 2: twitterlike.notification.v1.ModerationNotice
+	(*ListNotificationsRequest)(nil),             // 3: twitterlike.notification.v1.ListNotificationsRequest
+	(*ListNotificationsResponse)(nil),            // 4: twitterlike.notification.v1.ListNotificationsResponse
+	(*GetUnreadNotificationCountRequest)(nil),    // 5: twitterlike.notification.v1.GetUnreadNotificationCountRequest
+	(*GetUnreadNotificationCountResponse)(nil),   // 6: twitterlike.notification.v1.GetUnreadNotificationCountResponse
+	(*MarkNotificationsReadRequest)(nil),         // 7: twitterlike.notification.v1.MarkNotificationsReadRequest
+	(*MarkNotificationsReadResponse)(nil),        // 8: twitterlike.notification.v1.MarkNotificationsReadResponse
+	(*WatchUnreadNotificationCountRequest)(nil),  // 9: twitterlike.notification.v1.WatchUnreadNotificationCountRequest
+	(*WatchUnreadNotificationCountResponse)(nil), // 10: twitterlike.notification.v1.WatchUnreadNotificationCountResponse
+	(*v1.Profile)(nil),                           // 11: twitterlike.user.v1.Profile
+	(*v11.Tweet)(nil),                            // 12: twitterlike.tweet.v1.Tweet
+	(*timestamppb.Timestamp)(nil),                // 13: google.protobuf.Timestamp
+	(*v12.List)(nil),                             // 14: twitterlike.list.v1.List
+	(v13.ModerationAction)(0),                    // 15: twitterlike.moderation.v1.ModerationAction
 }
 var file_twitterlike_notification_v1_notification_proto_depIdxs = []int32{
 	0,  // 0: twitterlike.notification.v1.Notification.type:type_name -> twitterlike.notification.v1.NotificationType
-	10, // 1: twitterlike.notification.v1.Notification.actor:type_name -> twitterlike.user.v1.Profile
-	11, // 2: twitterlike.notification.v1.Notification.tweet:type_name -> twitterlike.tweet.v1.Tweet
-	12, // 3: twitterlike.notification.v1.Notification.create_time:type_name -> google.protobuf.Timestamp
-	1,  // 4: twitterlike.notification.v1.ListNotificationsResponse.notifications:type_name -> twitterlike.notification.v1.Notification
-	2,  // 5: twitterlike.notification.v1.NotificationService.ListNotifications:input_type -> twitterlike.notification.v1.ListNotificationsRequest
-	4,  // 6: twitterlike.notification.v1.NotificationService.GetUnreadNotificationCount:input_type -> twitterlike.notification.v1.GetUnreadNotificationCountRequest
-	6,  // 7: twitterlike.notification.v1.NotificationService.MarkNotificationsRead:input_type -> twitterlike.notification.v1.MarkNotificationsReadRequest
-	8,  // 8: twitterlike.notification.v1.NotificationService.WatchUnreadNotificationCount:input_type -> twitterlike.notification.v1.WatchUnreadNotificationCountRequest
-	3,  // 9: twitterlike.notification.v1.NotificationService.ListNotifications:output_type -> twitterlike.notification.v1.ListNotificationsResponse
-	5,  // 10: twitterlike.notification.v1.NotificationService.GetUnreadNotificationCount:output_type -> twitterlike.notification.v1.GetUnreadNotificationCountResponse
-	7,  // 11: twitterlike.notification.v1.NotificationService.MarkNotificationsRead:output_type -> twitterlike.notification.v1.MarkNotificationsReadResponse
-	9,  // 12: twitterlike.notification.v1.NotificationService.WatchUnreadNotificationCount:output_type -> twitterlike.notification.v1.WatchUnreadNotificationCountResponse
-	9,  // [9:13] is the sub-list for method output_type
-	5,  // [5:9] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	11, // 1: twitterlike.notification.v1.Notification.actor:type_name -> twitterlike.user.v1.Profile
+	12, // 2: twitterlike.notification.v1.Notification.tweet:type_name -> twitterlike.tweet.v1.Tweet
+	13, // 3: twitterlike.notification.v1.Notification.create_time:type_name -> google.protobuf.Timestamp
+	14, // 4: twitterlike.notification.v1.Notification.list:type_name -> twitterlike.list.v1.List
+	2,  // 5: twitterlike.notification.v1.Notification.moderation:type_name -> twitterlike.notification.v1.ModerationNotice
+	15, // 6: twitterlike.notification.v1.ModerationNotice.action:type_name -> twitterlike.moderation.v1.ModerationAction
+	1,  // 7: twitterlike.notification.v1.ListNotificationsResponse.notifications:type_name -> twitterlike.notification.v1.Notification
+	3,  // 8: twitterlike.notification.v1.NotificationService.ListNotifications:input_type -> twitterlike.notification.v1.ListNotificationsRequest
+	5,  // 9: twitterlike.notification.v1.NotificationService.GetUnreadNotificationCount:input_type -> twitterlike.notification.v1.GetUnreadNotificationCountRequest
+	7,  // 10: twitterlike.notification.v1.NotificationService.MarkNotificationsRead:input_type -> twitterlike.notification.v1.MarkNotificationsReadRequest
+	9,  // 11: twitterlike.notification.v1.NotificationService.WatchUnreadNotificationCount:input_type -> twitterlike.notification.v1.WatchUnreadNotificationCountRequest
+	4,  // 12: twitterlike.notification.v1.NotificationService.ListNotifications:output_type -> twitterlike.notification.v1.ListNotificationsResponse
+	6,  // 13: twitterlike.notification.v1.NotificationService.GetUnreadNotificationCount:output_type -> twitterlike.notification.v1.GetUnreadNotificationCountResponse
+	8,  // 14: twitterlike.notification.v1.NotificationService.MarkNotificationsRead:output_type -> twitterlike.notification.v1.MarkNotificationsReadResponse
+	10, // 15: twitterlike.notification.v1.NotificationService.WatchUnreadNotificationCount:output_type -> twitterlike.notification.v1.WatchUnreadNotificationCountResponse
+	12, // [12:16] is the sub-list for method output_type
+	8,  // [8:12] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_notification_v1_notification_proto_init() }
@@ -627,7 +758,7 @@ func file_twitterlike_notification_v1_notification_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_notification_v1_notification_proto_rawDesc), len(file_twitterlike_notification_v1_notification_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   9,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

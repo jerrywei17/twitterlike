@@ -12,6 +12,50 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const batchGetLists = `-- name: BatchGetLists :many
+SELECT l.id, l.owner_id, l.name, l.description, l.private, l.created_at,
+       (SELECT count(*) FROM list_members m WHERE m.list_id = l.id)::INT AS member_count
+FROM lists l WHERE l.id = ANY($1::BIGINT[])
+`
+
+type BatchGetListsRow struct {
+	ID          int64
+	OwnerID     int64
+	Name        string
+	Description string
+	Private     bool
+	CreatedAt   time.Time
+	MemberCount int32
+}
+
+func (q *Queries) BatchGetLists(ctx context.Context, ids []int64) ([]BatchGetListsRow, error) {
+	rows, err := q.db.Query(ctx, batchGetLists, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []BatchGetListsRow
+	for rows.Next() {
+		var i BatchGetListsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OwnerID,
+			&i.Name,
+			&i.Description,
+			&i.Private,
+			&i.CreatedAt,
+			&i.MemberCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countListMembers = `-- name: CountListMembers :one
 SELECT count(*)::INT FROM list_members WHERE list_id = $1
 `
@@ -43,7 +87,7 @@ func (q *Queries) DeleteList(ctx context.Context, id int64) error {
 	return err
 }
 
-const deleteListMember = `-- name: DeleteListMember :exec
+const deleteListMember = `-- name: DeleteListMember :execrows
 DELETE FROM list_members WHERE list_id = $1 AND user_id = $2
 `
 
@@ -52,9 +96,12 @@ type DeleteListMemberParams struct {
 	UserID int64
 }
 
-func (q *Queries) DeleteListMember(ctx context.Context, arg DeleteListMemberParams) error {
-	_, err := q.db.Exec(ctx, deleteListMember, arg.ListID, arg.UserID)
-	return err
+func (q *Queries) DeleteListMember(ctx context.Context, arg DeleteListMemberParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteListMember, arg.ListID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deleteListMembershipsBetween = `-- name: DeleteListMembershipsBetween :exec

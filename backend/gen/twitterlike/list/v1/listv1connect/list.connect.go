@@ -56,6 +56,9 @@ const (
 	// ListServiceListListMembersProcedure is the fully-qualified name of the ListService's
 	// ListListMembers RPC.
 	ListServiceListListMembersProcedure = "/twitterlike.list.v1.ListService/ListListMembers"
+	// ListServiceBatchGetListsProcedure is the fully-qualified name of the ListService's BatchGetLists
+	// RPC.
+	ListServiceBatchGetListsProcedure = "/twitterlike.list.v1.ListService/BatchGetLists"
 )
 
 // ListServiceClient is a client for the twitterlike.list.v1.ListService service.
@@ -78,6 +81,8 @@ type ListServiceClient interface {
 	RemoveListMember(context.Context, *v1.RemoveListMemberRequest) (*v1.RemoveListMemberResponse, error)
 	// 列表成員，最近加入的在前。
 	ListListMembers(context.Context, *v1.ListListMembersRequest) (*v1.ListListMembersResponse, error)
+	// 內部服務用（不經 gateway 開放）：依 ID 取得列表，含私人列表（呼叫端自行過濾），不存在的略過。
+	BatchGetLists(context.Context, *v1.BatchGetListsRequest) (*v1.BatchGetListsResponse, error)
 }
 
 // NewListServiceClient constructs a client for the twitterlike.list.v1.ListService service. By
@@ -150,6 +155,13 @@ func NewListServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		batchGetLists: connect.NewClient[v1.BatchGetListsRequest, v1.BatchGetListsResponse](
+			httpClient,
+			baseURL+ListServiceBatchGetListsProcedure,
+			connect.WithSchema(listServiceMethods.ByName("BatchGetLists")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -164,6 +176,7 @@ type listServiceClient struct {
 	addListMember       *connect.Client[v1.AddListMemberRequest, v1.AddListMemberResponse]
 	removeListMember    *connect.Client[v1.RemoveListMemberRequest, v1.RemoveListMemberResponse]
 	listListMembers     *connect.Client[v1.ListListMembersRequest, v1.ListListMembersResponse]
+	batchGetLists       *connect.Client[v1.BatchGetListsRequest, v1.BatchGetListsResponse]
 }
 
 // CreateList calls twitterlike.list.v1.ListService.CreateList.
@@ -247,6 +260,15 @@ func (c *listServiceClient) ListListMembers(ctx context.Context, req *v1.ListLis
 	return nil, err
 }
 
+// BatchGetLists calls twitterlike.list.v1.ListService.BatchGetLists.
+func (c *listServiceClient) BatchGetLists(ctx context.Context, req *v1.BatchGetListsRequest) (*v1.BatchGetListsResponse, error) {
+	response, err := c.batchGetLists.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // ListServiceHandler is an implementation of the twitterlike.list.v1.ListService service.
 type ListServiceHandler interface {
 	// 建立列表（需登入且 email 已驗證）。已有 20 個：FAILED_PRECONDITION，ErrorInfo reason 為 LIST_LIMIT_REACHED。
@@ -267,6 +289,8 @@ type ListServiceHandler interface {
 	RemoveListMember(context.Context, *v1.RemoveListMemberRequest) (*v1.RemoveListMemberResponse, error)
 	// 列表成員，最近加入的在前。
 	ListListMembers(context.Context, *v1.ListListMembersRequest) (*v1.ListListMembersResponse, error)
+	// 內部服務用（不經 gateway 開放）：依 ID 取得列表，含私人列表（呼叫端自行過濾），不存在的略過。
+	BatchGetLists(context.Context, *v1.BatchGetListsRequest) (*v1.BatchGetListsResponse, error)
 }
 
 // NewListServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -335,6 +359,13 @@ func NewListServiceHandler(svc ListServiceHandler, opts ...connect.HandlerOption
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	listServiceBatchGetListsHandler := connect.NewUnaryHandlerSimple(
+		ListServiceBatchGetListsProcedure,
+		svc.BatchGetLists,
+		connect.WithSchema(listServiceMethods.ByName("BatchGetLists")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.list.v1.ListService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ListServiceCreateListProcedure:
@@ -355,6 +386,8 @@ func NewListServiceHandler(svc ListServiceHandler, opts ...connect.HandlerOption
 			listServiceRemoveListMemberHandler.ServeHTTP(w, r)
 		case ListServiceListListMembersProcedure:
 			listServiceListListMembersHandler.ServeHTTP(w, r)
+		case ListServiceBatchGetListsProcedure:
+			listServiceBatchGetListsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -398,4 +431,8 @@ func (UnimplementedListServiceHandler) RemoveListMember(context.Context, *v1.Rem
 
 func (UnimplementedListServiceHandler) ListListMembers(context.Context, *v1.ListListMembersRequest) (*v1.ListListMembersResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.list.v1.ListService.ListListMembers is not implemented"))
+}
+
+func (UnimplementedListServiceHandler) BatchGetLists(context.Context, *v1.BatchGetListsRequest) (*v1.BatchGetListsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.list.v1.ListService.BatchGetLists is not implemented"))
 }

@@ -37,6 +37,10 @@ service ListService {
   rpc ListListMembers(ListListMembersRequest) returns (ListListMembersResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 內部服務用（不經 gateway 開放）：依 ID 取得列表，含私人列表（呼叫端自行過濾），不存在的略過。
+  rpc BatchGetLists(BatchGetListsRequest) returns (BatchGetListsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message List {
@@ -132,4 +136,14 @@ message ListListMembersRequest {
 message ListListMembersResponse {
   repeated int64 user_ids = 1;
   string next_page_token = 2;
+}
+
+message BatchGetListsRequest {
+  // 最多 100 個。
+  repeated int64 list_ids = 1;
+}
+
+message BatchGetListsResponse {
+  // 不保證順序。
+  repeated List lists = 1;
 }
