@@ -10,6 +10,8 @@ import { forwardSession, isSameOrigin } from "@/lib/session/request";
 // 即時更新（Server-Sent Events）：把後端的串流 RPC 轉成瀏覽器 EventSource 可讀的格式，一個分頁一條連線。
 // - event: unread  data: {"count":N}            未讀通知數（WatchUnreadNotificationCount）
 // - event: home    data: {"newItemCount":N}     有 home_since 時：首頁比它新的項目數（WatchHomeTimeline，20 表示 20 以上）
+// - event: list    data: {"newItemCount":N}     有 list 與 list_since 時：該列表 timeline 比它新的項目數（WatchListTimeline）
+// - event: list-closed                         列表串流失敗（例如看不到列表）：只停止這一項
 // - event: inbox   data: {"unread":N,"latestMessageId":"…","readVersion":"…"}  私訊收件匣（WatchInbox；ID 為字串）
 // - event: inbox-closed                        私訊串流失敗：只停止這一項（客戶端改用輪詢），不中斷其他即時更新
 // 後端約 4 分鐘後正常結束串流，這裡隨之結束回應；EventSource 自動重新連線（此時續期 access token）。
@@ -31,6 +33,14 @@ export async function GET(req: NextRequest) {
   if (homeParam !== null) {
     if (!/^\d{1,19}$/.test(homeParam)) return error(400, "invalid home_since");
     homeSince = BigInt(homeParam);
+  }
+
+  const listParam = req.nextUrl.searchParams.get("list");
+  const listSinceParam = req.nextUrl.searchParams.get("list_since");
+  let list: { id: bigint; since: bigint } | null = null;
+  if (listParam !== null || listSinceParam !== null) {
+    if (!/^\d{1,19}$/.test(listParam ?? "") || !/^\d{1,19}$/.test(listSinceParam ?? "")) return error(400, "invalid list or list_since");
+    list = { id: BigInt(listParam!), since: BigInt(listSinceParam!) };
   }
 
   const session = await forwardSession(req);
@@ -116,6 +126,16 @@ export async function GET(req: NextRequest) {
       if (homeSince !== null) {
         const home = serverClient(TimelineService, client).watchHomeTimeline({ sinceTweetId: homeSince }, opts)[Symbol.asyncIterator]();
         void pump(home, (m) => send("home", { newItemCount: m.newItemCount }));
+      }
+      if (list !== null) {
+        const it = serverClient(TimelineService, client)
+          .watchListTimeline({ listId: list.id, sinceTweetId: list.since }, opts)
+          [Symbol.asyncIterator]();
+        void pump(
+          it,
+          (m) => send("list", { newItemCount: m.newItemCount }),
+          () => send("list-closed", {}),
+        );
       }
     },
     cancel() {

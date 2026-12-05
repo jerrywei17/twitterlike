@@ -6,6 +6,7 @@ import { useEffect, useSyncExternalStore } from "react";
  * 即時更新：每個分頁一條 EventSource（/api/events），由需要它的元件共用（參照計數）。
  * - 未讀通知數：useRealtime().unread
  * - 首頁新貼文數：useHomeNewCount(sinceId)，在首頁時才訂閱（連線網址帶 home_since，改變時重新連線）
+ * - 列表新貼文數：useListNewCount(listId, sinceId)，在列表頁時才訂閱（連線網址帶 list、list_since）
  * - 私訊收件匣：useRealtime().inbox（私訊串流失敗時為 null，呼叫端改用輪詢）
  * 連不上（未登入、後端故障、瀏覽器不支援）時 connected 為 false，呼叫端改用輪詢。
  */
@@ -15,13 +16,15 @@ export type RealtimeState = {
   unread: number | null;
   /** 首頁比 sinceId 新的項目數；20 表示 20 以上。 */
   homeNew: number;
+  /** 目前訂閱的列表比 sinceId 新的項目數；20 表示 20 以上。 */
+  listNew: number;
   inbox: InboxState | null;
 };
 
 /** 私訊收件匣：latestMessageId、readVersion 改變時重新取得對話列表與目前的對話。 */
 export type InboxState = { unread: number; latestMessageId: string; readVersion: string };
 
-const INITIAL: RealtimeState = { connected: false, unread: null, homeNew: 0, inbox: null };
+const INITIAL: RealtimeState = { connected: false, unread: null, homeNew: 0, listNew: 0, inbox: null };
 const MIN_BACKOFF_MS = 5_000;
 const MAX_BACKOFF_MS = 60_000;
 
@@ -30,6 +33,7 @@ const listeners = new Set<() => void>();
 let users = 0;
 let homeSince: bigint | null = null;
 let homeWatchers = 0;
+let listWatch: { id: bigint; since: bigint } | null = null;
 let es: EventSource | null = null;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 let backoff = MIN_BACKOFF_MS;
@@ -40,7 +44,14 @@ function set(patch: Partial<RealtimeState>) {
 }
 
 function url() {
-  return homeSince === null ? "/api/events" : `/api/events?home_since=${homeSince}`;
+  const params = new URLSearchParams();
+  if (homeSince !== null) params.set("home_since", String(homeSince));
+  if (listWatch !== null) {
+    params.set("list", String(listWatch.id));
+    params.set("list_since", String(listWatch.since));
+  }
+  const q = params.toString();
+  return q ? `/api/events?${q}` : "/api/events";
 }
 
 let connectQueued = false;
@@ -66,6 +77,9 @@ function connect() {
   };
   source.addEventListener("unread", (e) => set({ unread: (JSON.parse(e.data) as { count: number }).count }));
   source.addEventListener("home", (e) => set({ homeNew: (JSON.parse(e.data) as { newItemCount: number }).newItemCount }));
+  source.addEventListener("list", (e) => set({ listNew: (JSON.parse(e.data) as { newItemCount: number }).newItemCount }));
+  // 列表串流失敗（例如看不到列表）：不顯示新貼文數，其他即時更新照常
+  source.addEventListener("list-closed", () => set({ listNew: 0 }));
   source.addEventListener("inbox", (e) => set({ inbox: JSON.parse(e.data) as InboxState }));
   source.addEventListener("inbox-closed", () => set({ inbox: null }));
   source.onerror = () => {
@@ -130,4 +144,27 @@ export function useHomeNewCount(sinceId: bigint | undefined): number {
     };
   }, [sinceId]);
   return sinceId === undefined ? 0 : homeNew;
+}
+
+/**
+ * 列表新貼文數。sinceId 是目前顯示的最新一則（沒有貼文時為 0n）；undefined 表示還沒載入或未登入，不訂閱。
+ * 同一時間只訂閱一個列表；listId 或 sinceId 改變時重新連線，數量歸零。
+ */
+export function useListNewCount(listId: bigint, sinceId: bigint | undefined): number {
+  const { listNew } = useRealtime(sinceId !== undefined);
+  useEffect(() => {
+    if (sinceId === undefined) return;
+    const watch = { id: listId, since: sinceId };
+    listWatch = watch;
+    set({ listNew: 0 });
+    scheduleConnect();
+    return () => {
+      if (listWatch === watch) {
+        listWatch = null;
+        set({ listNew: 0 });
+        if (users > 0) scheduleConnect();
+      }
+    };
+  }, [listId, sinceId]);
+  return sinceId === undefined ? 0 : listNew;
 }

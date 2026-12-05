@@ -9,7 +9,7 @@ vi.mock("@/lib/session/refresh", () => ({ refreshTokens: (...a: unknown[]) => re
 
 type Stream = (input: unknown, opts: { signal: AbortSignal }) => AsyncIterable<unknown>;
 const empty: Stream = () => (async function* () {})();
-const streams: { unread: Stream; home: Stream; inbox: Stream } = { unread: empty, home: empty, inbox: empty };
+const streams: { unread: Stream; home: Stream; inbox: Stream; list: Stream } = { unread: empty, home: empty, inbox: empty, list: empty };
 /** 送出 values 後保持開啟，直到請求結束。 */
 const openStream =
   (...values: unknown[]): Stream =>
@@ -28,6 +28,10 @@ vi.mock("@/lib/api/server", () => ({
     watchHomeTimeline: (input: unknown, o: { signal: AbortSignal }) => {
       calls.push({ method: "home", input, token: opts.accessToken });
       return streams.home(input, o);
+    },
+    watchListTimeline: (input: unknown, o: { signal: AbortSignal }) => {
+      calls.push({ method: "list", input, token: opts.accessToken });
+      return streams.list(input, o);
     },
     watchInbox: (input: unknown, o: { signal: AbortSignal }) => {
       calls.push({ method: "inbox", input, token: opts.accessToken });
@@ -127,6 +131,42 @@ describe("串流", () => {
     const text = await readAll(await get("?home_since=123456789012345678"));
     expect(text).toContain('event: home\ndata: {"newItemCount":2}\n\n');
     expect(calls[2]).toEqual({ method: "home", input: { sinceTweetId: 123456789012345678n }, token: TOKEN });
+  });
+
+  it("list 與 list_since 要一起給且是數字：否則 400", async () => {
+    expect((await get("?list=5")).status).toBe(400);
+    expect((await get("?list_since=5")).status).toBe(400);
+    expect((await get("?list=x&list_since=5")).status).toBe(400);
+  });
+
+  it("有 list 時轉發列表新貼文數", async () => {
+    streams.unread = openStream({ count: 0n });
+    streams.list = () =>
+      (async function* () {
+        yield { newItemCount: 3 };
+      })();
+    const text = await readAll(await get("?list=42&list_since=123456789012345678"));
+    expect(text).toContain('event: list\ndata: {"newItemCount":3}\n\n');
+    expect(calls.find((c) => c.method === "list")).toEqual({
+      method: "list",
+      input: { listId: 42n, sinceTweetId: 123456789012345678n },
+      token: TOKEN,
+    });
+  });
+
+  it("列表串流失敗（看不到列表）：只送 list-closed，不中斷其他項目", async () => {
+    streams.unread = openStream({ count: 0n });
+    streams.inbox = () =>
+      (async function* () {
+        yield { unreadConversationCount: 1n, latestMessageId: 1n, readVersion: 1n };
+      })();
+    streams.list = () =>
+      (async function* () {
+        throw new ConnectError("no list", Code.NotFound);
+      })();
+    const text = await readAll(await get("?list=42&list_since=0"));
+    expect(text).toContain("event: list-closed");
+    expect(text).toContain("event: inbox");
   });
 
   it("轉發私訊收件匣（ID 為字串）", async () => {

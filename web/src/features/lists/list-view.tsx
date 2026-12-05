@@ -5,6 +5,7 @@ import { useInfiniteQuery, useMutation, useQuery } from "@connectrpc/connect-que
 import { Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { ListService, type List } from "@/gen/twitterlike/list/v1/list_pb";
@@ -16,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { LoadMore } from "@/components/load-more";
 import { useOptionalCurrentUser } from "@/features/session/current-user";
+import { useListNewCount } from "@/features/realtime/realtime";
+import { NewItemsButton } from "@/features/timeline/new-items-button";
 import { TweetCard, TweetSkeleton } from "@/features/tweet/tweet-card";
 import { ListFormDialog } from "@/features/lists/list-form-dialog";
 import { useInvalidateLists } from "@/features/lists/lists";
@@ -100,17 +103,34 @@ export function ListHeader({ list }: { list: List }) {
 }
 
 function ListTimeline({ listId }: { listId: bigint }) {
+  const viewer = useOptionalCurrentUser();
+  const queryClient = useQueryClient();
   const q = useInfiniteQuery(
     TimelineService.method.getListTimeline,
     { listId, pageSize: 20, pageToken: "" },
     { pageParamKey: "pageToken", getNextPageParam: (last) => last.nextPageToken || undefined },
   );
+  // 已登入時即時顯示新貼文數（目前顯示的最新一則；載入完成前不訂閱）
+  const sinceId = viewer && q.isSuccess ? (q.data.pages[0]?.items[0]?.tweet?.id ?? 0n) : undefined;
+  const newCount = useListNewCount(listId, sinceId);
+  // reset：只重新取得第一頁
+  const showNew = () =>
+    void queryClient.resetQueries({
+      predicate: (k) => (k.queryKey[1] as { methodName?: string } | undefined)?.methodName === "GetListTimeline",
+    });
   if (q.isPending) return <TweetSkeleton />;
   if (q.isError) return <p className="p-8 text-center text-body text-muted-foreground">{errorMessage(q.error)}</p>;
   const items = q.data.pages.flatMap((p) => p.items);
-  if (items.length === 0) return <p className="p-8 text-center text-body text-muted-foreground">列表成員的貼文會出現在這裡。</p>;
+  if (items.length === 0)
+    return (
+      <div>
+        <NewItemsButton count={newCount} onShow={showNew} />
+        <p className="p-8 text-center text-body text-muted-foreground">列表成員的貼文會出現在這裡。</p>
+      </div>
+    );
   return (
     <div>
+      <NewItemsButton count={newCount} onShow={showNew} />
       {items.map((it) => (
         <TweetCard
           key={String(it.tweet?.id)}

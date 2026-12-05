@@ -48,6 +48,17 @@ test("列表", async ({ browser }, testInfo) => {
   await expect(visible(a.locator("article").filter({ hasText: text }))).toHaveCount(1);
   await expect(visible(a.locator("main")).getByRole("link", { name: /1 位成員/ })).toBeVisible();
 
+  // 即時更新：A 開著列表頁時 B 發文 → 出現「顯示 1 則新貼文」，按下後顯示
+  const live = `列表即時貼文 ${Date.now()}`;
+  await b.getByLabel("貼文內容").fill(live);
+  await b.getByRole("button", { name: "發佈" }).click();
+  await expect(visible(b.locator("article").filter({ hasText: live }))).toHaveCount(1);
+  const showNew = visible(a.getByRole("button", { name: /顯示 \d+\+? 則新貼文/ }));
+  await expect(showNew).toHaveText(/顯示 1 則新貼文/, { timeout: 15_000 });
+  await showNew.click();
+  await expect(visible(a.locator("article").filter({ hasText: live }))).toHaveCount(1);
+  await expect(showNew).toHaveCount(0);
+
   // 公開列表：未登入也看得到
   await anon.goto(listUrl);
   await expect(visible(anon.locator("article").filter({ hasText: text }))).toHaveCount(1);
