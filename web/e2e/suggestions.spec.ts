@@ -54,3 +54,39 @@ test("推薦追蹤", async ({ browser }, testInfo) => {
   ).toBeVisible();
   await expect(main.getByRole("button", { name: `追蹤 @${userC.handle}` })).toHaveCount(0);
 });
+
+// A 追蹤 B、B 追蹤 C：C 出現在 A 的推薦；略過後立即消失，重新整理後也不再推薦。
+test("略過推薦", async ({ browser }, testInfo) => {
+  test.setTimeout(60_000);
+  const a = await (await browser.newContext()).newPage();
+  const b = await (await browser.newContext()).newPage();
+  const c = await (await browser.newContext()).newPage();
+  const userB = await signUp(b, testInfo, "db");
+  const userC = await signUp(c, testInfo, "dc");
+  await b.goto(`/${userC.handle}`);
+  await b.getByRole("button", { name: "追蹤", exact: true }).click();
+  await expect(b.getByRole("button", { name: "追蹤中", exact: true })).toBeVisible();
+
+  await signUp(a, testInfo, "da");
+  await a.goto(`/${userB.handle}`);
+  await a.getByRole("button", { name: "追蹤", exact: true }).click();
+  await expect(a.getByRole("button", { name: "追蹤中", exact: true })).toBeVisible();
+
+  await a.goto("/connect");
+  const main = a.locator("main");
+  await expect(main.getByRole("button", { name: `追蹤 @${userC.handle}` })).toBeVisible();
+  await main.getByRole("button", { name: `略過推薦 @${userC.handle}` }).click();
+  await expect(main.getByRole("button", { name: `追蹤 @${userC.handle}` })).toHaveCount(0);
+  await expect(main.getByText(`已略過 @${userC.handle}，之後不會再推薦`)).toHaveCount(1);
+  // 焦點留在推薦區塊內（下一列的略過按鈕，或區塊本身）
+  await expect(main.getByRole("region", { name: "推薦追蹤" }).locator(":focus").or(main.locator("section:focus"))).toHaveCount(1);
+
+  await a.reload();
+  await expect(
+    main
+      .getByRole("button", { name: /^(追蹤|回追) @/ })
+      .or(main.getByText("目前沒有可推薦的人。"))
+      .first(),
+  ).toBeVisible();
+  await expect(main.getByRole("button", { name: `追蹤 @${userC.handle}` })).toHaveCount(0);
+});
