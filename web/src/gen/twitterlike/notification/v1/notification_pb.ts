@@ -6,6 +6,10 @@ import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobu
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
+import type { List } from "../../list/v1/list_pb";
+import { file_twitterlike_list_v1_list } from "../../list/v1/list_pb";
+import type { ModerationAction } from "../../moderation/v1/moderation_pb";
+import { file_twitterlike_moderation_v1_moderation } from "../../moderation/v1/moderation_pb";
 import type { Tweet } from "../../tweet/v1/tweet_pb";
 import { file_twitterlike_tweet_v1_tweet } from "../../tweet/v1/tweet_pb";
 import type { Profile } from "../../user/v1/user_pb";
@@ -16,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file twitterlike/notification/v1/notification.proto.
  */
 export const file_twitterlike_notification_v1_notification: GenFile = /*@__PURE__*/
-  fileDesc("Ci50d2l0dGVybGlrZS9ub3RpZmljYXRpb24vdjEvbm90aWZpY2F0aW9uLnByb3RvEht0d2l0dGVybGlrZS5ub3RpZmljYXRpb24udjEi7wEKDE5vdGlmaWNhdGlvbhIKCgJpZBgBIAEoAxI7CgR0eXBlGAIgASgOMi0udHdpdHRlcmxpa2Uubm90aWZpY2F0aW9uLnYxLk5vdGlmaWNhdGlvblR5cGUSKwoFYWN0b3IYAyABKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUSKgoFdHdlZXQYBCABKAsyGy50d2l0dGVybGlrZS50d2VldC52MS5Ud2VldBIvCgtjcmVhdGVfdGltZRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEcmVhZBgGIAEoCCJBChhMaXN0Tm90aWZpY2F0aW9uc1JlcXVlc3QSEQoJcGFnZV9zaXplGAEgASgFEhIKCnBhZ2VfdG9rZW4YAiABKAkidgoZTGlzdE5vdGlmaWNhdGlvbnNSZXNwb25zZRJACg1ub3RpZmljYXRpb25zGAEgAygLMikudHdpdHRlcmxpa2Uubm90aWZpY2F0aW9uLnYxLk5vdGlmaWNhdGlvbhIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiIwohR2V0VW5yZWFkTm90aWZpY2F0aW9uQ291bnRSZXF1ZXN0IjMKIkdldFVucmVhZE5vdGlmaWNhdGlvbkNvdW50UmVzcG9uc2USDQoFY291bnQYASABKAMiMAocTWFya05vdGlmaWNhdGlvbnNSZWFkUmVxdWVzdBIQCgh1cF90b19pZBgBIAEoAyIfCh1NYXJrTm90aWZpY2F0aW9uc1JlYWRSZXNwb25zZSIlCiNXYXRjaFVucmVhZE5vdGlmaWNhdGlvbkNvdW50UmVxdWVzdCI1CiRXYXRjaFVucmVhZE5vdGlmaWNhdGlvbkNvdW50UmVzcG9uc2USDQoFY291bnQYASABKAMq5wEKEE5vdGlmaWNhdGlvblR5cGUSIQodTk9USUZJQ0FUSU9OX1RZUEVfVU5TUEVDSUZJRUQQABIcChhOT1RJRklDQVRJT05fVFlQRV9GT0xMT1cQARIaChZOT1RJRklDQVRJT05fVFlQRV9MSUtFEAISHQoZTk9USUZJQ0FUSU9OX1RZUEVfUkVUV0VFVBADEhsKF05PVElGSUNBVElPTl9UWVBFX1JFUExZEAQSHQoZTk9USUZJQ0FUSU9OX1RZUEVfTUVOVElPThAFEhsKF05PVElGSUNBVElPTl9UWVBFX1FVT1RFEAYyhwUKE05vdGlmaWNhdGlvblNlcnZpY2UShwEKEUxpc3ROb3RpZmljYXRpb25zEjUudHdpdHRlcmxpa2Uubm90aWZpY2F0aW9uLnYxLkxpc3ROb3RpZmljYXRpb25zUmVxdWVzdBo2LnR3aXR0ZXJsaWtlLm5vdGlmaWNhdGlvbi52MS5MaXN0Tm90aWZpY2F0aW9uc1Jlc3BvbnNlIgOQAgESogEKGkdldFVucmVhZE5vdGlmaWNhdGlvbkNvdW50Ej4udHdpdHRlcmxpa2Uubm90aWZpY2F0aW9uLnYxLkdldFVucmVhZE5vdGlmaWNhdGlvbkNvdW50UmVxdWVzdBo/LnR3aXR0ZXJsaWtlLm5vdGlmaWNhdGlvbi52MS5HZXRVbnJlYWROb3RpZmljYXRpb25Db3VudFJlc3BvbnNlIgOQAgESkwEKFU1hcmtOb3RpZmljYXRpb25zUmVhZBI5LnR3aXR0ZXJsaWtlLm5vdGlmaWNhdGlvbi52MS5NYXJrTm90aWZpY2F0aW9uc1JlYWRSZXF1ZXN0GjoudHdpdHRlcmxpa2Uubm90aWZpY2F0aW9uLnYxLk1hcmtOb3RpZmljYXRpb25zUmVhZFJlc3BvbnNlIgOQAgISqgEKHFdhdGNoVW5yZWFkTm90aWZpY2F0aW9uQ291bnQSQC50d2l0dGVybGlrZS5ub3RpZmljYXRpb24udjEuV2F0Y2hVbnJlYWROb3RpZmljYXRpb25Db3VudFJlcXVlc3QaQS50d2l0dGVybGlrZS5ub3RpZmljYXRpb24udjEuV2F0Y2hVbnJlYWROb3RpZmljYXRpb25Db3VudFJlc3BvbnNlIgOQAgEwAWIGcHJvdG8z", [file_google_protobuf_timestamp, file_twitterlike_tweet_v1_tweet, file_twitterlike_user_v1_user]);
+  fileDesc("Ci50d2l0dGVybGlrZS9ub3RpZmljYXRpb24vdjEvbm90aWZpY2F0aW9uLnByb3RvEht0d2l0dGVybGlrZS5ub3RpZmljYXRpb24udjEi2wIKDE5vdGlmaWNhdGlvbhIKCgJpZBgBIAEoAxI7CgR0eXBlGAIgASgOMi0udHdpdHRlcmxpa2Uubm90aWZpY2F0aW9uLnYxLk5vdGlmaWNhdGlvblR5cGUSKwoFYWN0b3IYAyABKAsyHC50d2l0dGVybGlrZS51c2VyLnYxLlByb2ZpbGUSKgoFdHdlZXQYBCABKAsyGy50d2l0dGVybGlrZS50d2VldC52MS5Ud2VldBIvCgtjcmVhdGVfdGltZRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEcmVhZBgGIAEoCBInCgRsaXN0GAcgASgLMhkudHdpdHRlcmxpa2UubGlzdC52MS5MaXN0EkEKCm1vZGVyYXRpb24YCCABKAsyLS50d2l0dGVybGlrZS5ub3RpZmljYXRpb24udjEuTW9kZXJhdGlvbk5vdGljZSJ4ChBNb2RlcmF0aW9uTm90aWNlEjsKBmFjdGlvbhgBIAEoDjIrLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuTW9kZXJhdGlvbkFjdGlvbhITCgthYm91dF90d2VldBgCIAEoCBISCgp0d2VldF90ZXh0GAMgASgJIkEKGExpc3ROb3RpZmljYXRpb25zUmVxdWVzdBIRCglwYWdlX3NpemUYASABKAUSEgoKcGFnZV90b2tlbhgCIAEoCSJ2ChlMaXN0Tm90aWZpY2F0aW9uc1Jlc3BvbnNlEkAKDW5vdGlmaWNhdGlvbnMYASADKAsyKS50d2l0dGVybGlrZS5ub3RpZmljYXRpb24udjEuTm90aWZpY2F0aW9uEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSIjCiFHZXRVbnJlYWROb3RpZmljYXRpb25Db3VudFJlcXVlc3QiMwoiR2V0VW5yZWFkTm90aWZpY2F0aW9uQ291bnRSZXNwb25zZRINCgVjb3VudBgBIAEoAyIwChxNYXJrTm90aWZpY2F0aW9uc1JlYWRSZXF1ZXN0EhAKCHVwX3RvX2lkGAEgASgDIh8KHU1hcmtOb3RpZmljYXRpb25zUmVhZFJlc3BvbnNlIiUKI1dhdGNoVW5yZWFkTm90aWZpY2F0aW9uQ291bnRSZXF1ZXN0IjUKJFdhdGNoVW5yZWFkTm90aWZpY2F0aW9uQ291bnRSZXNwb25zZRINCgVjb3VudBgBIAEoAyrXAwoQTm90aWZpY2F0aW9uVHlwZRIhCh1OT1RJRklDQVRJT05fVFlQRV9VTlNQRUNJRklFRBAAEhwKGE5PVElGSUNBVElPTl9UWVBFX0ZPTExPVxABEhoKFk5PVElGSUNBVElPTl9UWVBFX0xJS0UQAhIdChlOT1RJRklDQVRJT05fVFlQRV9SRVRXRUVUEAMSGwoXTk9USUZJQ0FUSU9OX1RZUEVfUkVQTFkQBBIdChlOT1RJRklDQVRJT05fVFlQRV9NRU5USU9OEAUSGwoXTk9USUZJQ0FUSU9OX1RZUEVfUVVPVEUQBhIkCiBOT1RJRklDQVRJT05fVFlQRV9GT0xMT1dfUkVRVUVTVBAHEi0KKU5PVElGSUNBVElPTl9UWVBFX0ZPTExPV19SRVFVRVNUX0FDQ0VQVEVEEAgSJwojTk9USUZJQ0FUSU9OX1RZUEVfTElTVF9NRU1CRVJfQURERUQQCRIgChxOT1RJRklDQVRJT05fVFlQRV9QT0xMX0VOREVEEAoSJQohTk9USUZJQ0FUSU9OX1RZUEVfUkVQT1JUX1JFU09MVkVEEAsSJwojTk9USUZJQ0FUSU9OX1RZUEVfTU9ERVJBVElPTl9BQ1RJT04QDDKHBQoTTm90aWZpY2F0aW9uU2VydmljZRKHAQoRTGlzdE5vdGlmaWNhdGlvbnMSNS50d2l0dGVybGlrZS5ub3RpZmljYXRpb24udjEuTGlzdE5vdGlmaWNhdGlvbnNSZXF1ZXN0GjYudHdpdHRlcmxpa2Uubm90aWZpY2F0aW9uLnYxLkxpc3ROb3RpZmljYXRpb25zUmVzcG9uc2UiA5ACARKiAQoaR2V0VW5yZWFkTm90aWZpY2F0aW9uQ291bnQSPi50d2l0dGVybGlrZS5ub3RpZmljYXRpb24udjEuR2V0VW5yZWFkTm90aWZpY2F0aW9uQ291bnRSZXF1ZXN0Gj8udHdpdHRlcmxpa2Uubm90aWZpY2F0aW9uLnYxLkdldFVucmVhZE5vdGlmaWNhdGlvbkNvdW50UmVzcG9uc2UiA5ACARKTAQoVTWFya05vdGlmaWNhdGlvbnNSZWFkEjkudHdpdHRlcmxpa2Uubm90aWZpY2F0aW9uLnYxLk1hcmtOb3RpZmljYXRpb25zUmVhZFJlcXVlc3QaOi50d2l0dGVybGlrZS5ub3RpZmljYXRpb24udjEuTWFya05vdGlmaWNhdGlvbnNSZWFkUmVzcG9uc2UiA5ACAhKqAQocV2F0Y2hVbnJlYWROb3RpZmljYXRpb25Db3VudBJALnR3aXR0ZXJsaWtlLm5vdGlmaWNhdGlvbi52MS5XYXRjaFVucmVhZE5vdGlmaWNhdGlvbkNvdW50UmVxdWVzdBpBLnR3aXR0ZXJsaWtlLm5vdGlmaWNhdGlvbi52MS5XYXRjaFVucmVhZE5vdGlmaWNhdGlvbkNvdW50UmVzcG9uc2UiA5ACATABYgZwcm90bzM", [file_google_protobuf_timestamp, file_twitterlike_list_v1_list, file_twitterlike_moderation_v1_moderation, file_twitterlike_tweet_v1_tweet, file_twitterlike_user_v1_user]);
 
 /**
  * @generated from message twitterlike.notification.v1.Notification
@@ -33,12 +37,14 @@ export type Notification = Message<"twitterlike.notification.v1.Notification"> &
   type: NotificationType;
 
   /**
+   * REPORT_RESOLVED、MODERATION_ACTION 時為空。
+   *
    * @generated from field: twitterlike.user.v1.Profile actor = 3;
    */
   actor?: Profile | undefined;
 
   /**
-   * FOLLOW 時為空。
+   * LIKE、RETWEET、REPLY、MENTION、QUOTE、POLL_ENDED 時才有。
    *
    * @generated from field: twitterlike.tweet.v1.Tweet tweet = 4;
    */
@@ -53,6 +59,20 @@ export type Notification = Message<"twitterlike.notification.v1.Notification"> &
    * @generated from field: bool read = 6;
    */
   read: boolean;
+
+  /**
+   * LIST_MEMBER_ADDED 時才有。
+   *
+   * @generated from field: twitterlike.list.v1.List list = 7;
+   */
+  list?: List | undefined;
+
+  /**
+   * REPORT_RESOLVED、MODERATION_ACTION 時才有。
+   *
+   * @generated from field: twitterlike.notification.v1.ModerationNotice moderation = 8;
+   */
+  moderation?: ModerationNotice | undefined;
 };
 
 /**
@@ -61,6 +81,39 @@ export type Notification = Message<"twitterlike.notification.v1.Notification"> &
  */
 export const NotificationSchema: GenMessage<Notification> = /*@__PURE__*/
   messageDesc(file_twitterlike_notification_v1_notification, 0);
+
+/**
+ * @generated from message twitterlike.notification.v1.ModerationNotice
+ */
+export type ModerationNotice = Message<"twitterlike.notification.v1.ModerationNotice"> & {
+  /**
+   * REPORT_RESOLVED：DISMISS（未發現違規）、REMOVE_TWEET、SUSPEND_USER；MODERATION_ACTION：REMOVE_TWEET 或 SUSPEND_USER。
+   *
+   * @generated from field: twitterlike.moderation.v1.ModerationAction action = 1;
+   */
+  action: ModerationAction;
+
+  /**
+   * 被檢舉的是貼文（否則是帳號）。
+   *
+   * @generated from field: bool about_tweet = 2;
+   */
+  aboutTweet: boolean;
+
+  /**
+   * about_tweet 時，貼文第一次被檢舉時的文字（貼文之後可能被編輯或移除）。
+   *
+   * @generated from field: string tweet_text = 3;
+   */
+  tweetText: string;
+};
+
+/**
+ * Describes the message twitterlike.notification.v1.ModerationNotice.
+ * Use `create(ModerationNoticeSchema)` to create a new message.
+ */
+export const ModerationNoticeSchema: GenMessage<ModerationNotice> = /*@__PURE__*/
+  messageDesc(file_twitterlike_notification_v1_notification, 1);
 
 /**
  * @generated from message twitterlike.notification.v1.ListNotificationsRequest
@@ -84,7 +137,7 @@ export type ListNotificationsRequest = Message<"twitterlike.notification.v1.List
  * Use `create(ListNotificationsRequestSchema)` to create a new message.
  */
 export const ListNotificationsRequestSchema: GenMessage<ListNotificationsRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_notification_v1_notification, 1);
+  messageDesc(file_twitterlike_notification_v1_notification, 2);
 
 /**
  * @generated from message twitterlike.notification.v1.ListNotificationsResponse
@@ -106,7 +159,7 @@ export type ListNotificationsResponse = Message<"twitterlike.notification.v1.Lis
  * Use `create(ListNotificationsResponseSchema)` to create a new message.
  */
 export const ListNotificationsResponseSchema: GenMessage<ListNotificationsResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_notification_v1_notification, 2);
+  messageDesc(file_twitterlike_notification_v1_notification, 3);
 
 /**
  * @generated from message twitterlike.notification.v1.GetUnreadNotificationCountRequest
@@ -119,7 +172,7 @@ export type GetUnreadNotificationCountRequest = Message<"twitterlike.notificatio
  * Use `create(GetUnreadNotificationCountRequestSchema)` to create a new message.
  */
 export const GetUnreadNotificationCountRequestSchema: GenMessage<GetUnreadNotificationCountRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_notification_v1_notification, 3);
+  messageDesc(file_twitterlike_notification_v1_notification, 4);
 
 /**
  * @generated from message twitterlike.notification.v1.GetUnreadNotificationCountResponse
@@ -136,7 +189,7 @@ export type GetUnreadNotificationCountResponse = Message<"twitterlike.notificati
  * Use `create(GetUnreadNotificationCountResponseSchema)` to create a new message.
  */
 export const GetUnreadNotificationCountResponseSchema: GenMessage<GetUnreadNotificationCountResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_notification_v1_notification, 4);
+  messageDesc(file_twitterlike_notification_v1_notification, 5);
 
 /**
  * @generated from message twitterlike.notification.v1.MarkNotificationsReadRequest
@@ -153,7 +206,7 @@ export type MarkNotificationsReadRequest = Message<"twitterlike.notification.v1.
  * Use `create(MarkNotificationsReadRequestSchema)` to create a new message.
  */
 export const MarkNotificationsReadRequestSchema: GenMessage<MarkNotificationsReadRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_notification_v1_notification, 5);
+  messageDesc(file_twitterlike_notification_v1_notification, 6);
 
 /**
  * @generated from message twitterlike.notification.v1.MarkNotificationsReadResponse
@@ -166,7 +219,7 @@ export type MarkNotificationsReadResponse = Message<"twitterlike.notification.v1
  * Use `create(MarkNotificationsReadResponseSchema)` to create a new message.
  */
 export const MarkNotificationsReadResponseSchema: GenMessage<MarkNotificationsReadResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_notification_v1_notification, 6);
+  messageDesc(file_twitterlike_notification_v1_notification, 7);
 
 /**
  * @generated from message twitterlike.notification.v1.WatchUnreadNotificationCountRequest
@@ -179,7 +232,7 @@ export type WatchUnreadNotificationCountRequest = Message<"twitterlike.notificat
  * Use `create(WatchUnreadNotificationCountRequestSchema)` to create a new message.
  */
 export const WatchUnreadNotificationCountRequestSchema: GenMessage<WatchUnreadNotificationCountRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_notification_v1_notification, 7);
+  messageDesc(file_twitterlike_notification_v1_notification, 8);
 
 /**
  * @generated from message twitterlike.notification.v1.WatchUnreadNotificationCountResponse
@@ -198,7 +251,7 @@ export type WatchUnreadNotificationCountResponse = Message<"twitterlike.notifica
  * Use `create(WatchUnreadNotificationCountResponseSchema)` to create a new message.
  */
 export const WatchUnreadNotificationCountResponseSchema: GenMessage<WatchUnreadNotificationCountResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_notification_v1_notification, 8);
+  messageDesc(file_twitterlike_notification_v1_notification, 9);
 
 /**
  * @generated from enum twitterlike.notification.v1.NotificationType
@@ -250,6 +303,48 @@ export enum NotificationType {
    * @generated from enum value: NOTIFICATION_TYPE_QUOTE = 6;
    */
   QUOTE = 6,
+
+  /**
+   * actor 請求追蹤你（你的帳號受保護）。核准、拒絕或對方取消後移除。
+   *
+   * @generated from enum value: NOTIFICATION_TYPE_FOLLOW_REQUEST = 7;
+   */
+  FOLLOW_REQUEST = 7,
+
+  /**
+   * actor 核准了你的追蹤請求（包含對方改為公開帳號時自動核准）。
+   *
+   * @generated from enum value: NOTIFICATION_TYPE_FOLLOW_REQUEST_ACCEPTED = 8;
+   */
+  FOLLOW_REQUEST_ACCEPTED = 8,
+
+  /**
+   * actor 把你加入公開列表 list。被移出、列表刪除或改為私人時移除。
+   *
+   * @generated from enum value: NOTIFICATION_TYPE_LIST_MEMBER_ADDED = 9;
+   */
+  LIST_MEMBER_ADDED = 9,
+
+  /**
+   * tweet 的投票已結束（你是作者或投過票）。actor 是貼文作者，自己的投票時就是你。
+   *
+   * @generated from enum value: NOTIFICATION_TYPE_POLL_ENDED = 10;
+   */
+  POLL_ENDED = 10,
+
+  /**
+   * 你的檢舉已處理，結果見 moderation。沒有 actor。
+   *
+   * @generated from enum value: NOTIFICATION_TYPE_REPORT_RESOLVED = 11;
+   */
+  REPORT_RESOLVED = 11,
+
+  /**
+   * 管理者因違反規則處置了你：移除你的貼文或停權你的帳號，見 moderation。沒有 actor。
+   *
+   * @generated from enum value: NOTIFICATION_TYPE_MODERATION_ACTION = 12;
+   */
+  MODERATION_ACTION = 12,
 }
 
 /**
