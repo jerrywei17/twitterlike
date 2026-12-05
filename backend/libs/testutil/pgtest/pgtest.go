@@ -14,10 +14,12 @@ import (
 	"net/url"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/testcontainers/testcontainers-go"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
+	"github.com/testcontainers/testcontainers-go/wait"
 
 	"github.com/twitterlike/backend/libs/pgxutil"
 )
@@ -75,10 +77,24 @@ func New(t *testing.T, migrations fs.FS) *pgxpool.Pool {
 	return pool
 }
 
+// start 啟動 Postgres 並確認連得上。負載高時（Docker Desktop）容器已就緒，host 端的 port 轉發卻可能一直連不上：
+// 這時換一個新容器重試，而不是一直等同一個。
 func start(ctx context.Context) (*server, error) {
+	var err error
+	for range 3 {
+		var s *server
+		if s, err = startContainer(ctx); err == nil {
+			return s, nil
+		}
+	}
+	return nil, err
+}
+
+func startContainer(ctx context.Context) (*server, error) {
 	ctr, err := tcpostgres.Run(ctx, "postgres:17",
 		tcpostgres.WithDatabase("postgres"),
-		tcpostgres.BasicWaitStrategies(),
+		// 只等 log（初始化完成後重啟，出現兩次）；能否從 host 連線由下面自行確認
+		testcontainers.WithWaitStrategy(wait.ForLog("database system is ready to accept connections").WithOccurrence(2).WithStartupTimeout(2*time.Minute)),
 		// 所有測試共用一個伺服器；fsync 關閉只為了加速，測試資料不需要耐久。
 		testcontainers.WithCmd("postgres", "-c", "fsync=off", "-c", "max_connections=300"),
 	)
@@ -89,11 +105,21 @@ func start(ctx context.Context) (*server, error) {
 		return nil, err
 	}
 	s := &server{ctr: ctr}
-	if s.admin, err = s.connect(ctx, "postgres"); err != nil {
-		_ = ctr.Terminate(ctx)
-		return nil, err
+	deadline := time.Now().Add(20 * time.Second)
+	for {
+		// 每次嘗試都有逾時：port 轉發不通時連線可能一直卡住
+		attempt, cancel := context.WithTimeout(ctx, 3*time.Second)
+		s.admin, err = s.connect(attempt, "postgres")
+		cancel()
+		if err == nil {
+			return s, nil
+		}
+		if time.Now().After(deadline) {
+			_ = ctr.Terminate(ctx)
+			return nil, fmt.Errorf("postgres not reachable: %w", err)
+		}
+		time.Sleep(200 * time.Millisecond)
 	}
-	return s, nil
 }
 
 func (s *server) connect(ctx context.Context, db string) (*pgxpool.Pool, error) {

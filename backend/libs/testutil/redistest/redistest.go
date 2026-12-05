@@ -9,6 +9,7 @@ package redistest
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -68,16 +69,25 @@ func New(t *testing.T) *redis.Client {
 	return rdb
 }
 
+// start 啟動 Redis 並確認連得上。負載高時（Docker Desktop）容器已就緒，host 端的 port 轉發卻可能一直連不上：
+// 這時換一個新容器重試，而不是一直等同一個。
 func start(ctx context.Context) (string, error) {
+	var err error
+	for range 3 {
+		var endpoint string
+		if endpoint, err = startContainer(ctx); err == nil {
+			return endpoint, nil
+		}
+	}
+	return "", err
+}
+
+func startContainer(ctx context.Context) (string, error) {
 	ctr, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
 		ContainerRequest: testcontainers.ContainerRequest{
 			Image:        image,
 			ExposedPorts: []string{"6379/tcp"},
-			// 只等 log 不夠：負載高時 host 端的 port 轉發可能還沒就緒，連線會被拒。
-			WaitingFor: wait.ForAll(
-				wait.ForLog("Ready to accept connections"),
-				wait.ForListeningPort("6379/tcp"),
-			).WithDeadline(2 * time.Minute),
+			WaitingFor:   wait.ForLog("Ready to accept connections").WithStartupTimeout(2 * time.Minute),
 		},
 		Started: true,
 	})
@@ -89,19 +99,20 @@ func start(ctx context.Context) (string, error) {
 	}
 	endpoint, err := ctr.PortEndpoint(ctx, "6379/tcp", "")
 	if err != nil {
+		_ = ctr.Terminate(ctx)
 		return "", err
 	}
-	// 確認 client 真的連得上。
 	rdb := redis.NewClient(&redis.Options{Addr: endpoint})
 	defer rdb.Close()
-	deadline := time.Now().Add(30 * time.Second)
+	deadline := time.Now().Add(20 * time.Second)
 	for {
 		err := rdb.Ping(ctx).Err()
 		if err == nil {
 			return endpoint, nil
 		}
 		if time.Now().After(deadline) {
-			return "", err
+			_ = ctr.Terminate(ctx)
+			return "", fmt.Errorf("redis at %s not reachable: %w", endpoint, err)
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
