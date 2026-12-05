@@ -3,10 +3,14 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
 	"testing"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
 
+	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
 	mediav1 "github.com/twitterlike/backend/gen/twitterlike/media/v1"
 )
 
@@ -94,5 +98,96 @@ func TestSetBanner(t *testing.T) {
 	}
 	if p, err = svc.RemoveBanner(ctx, 1); err != nil || p.BannerUrl != "" {
 		t.Fatalf("RemoveBanner = %q, %v", p.BannerUrl, err)
+	}
+}
+
+// releasedEvents 回傳 outbox 中 ProfileMediaReleased 的 (user_id, media_id)，依事件順序。
+func releasedEvents(t *testing.T, svc *Service) [][2]int64 {
+	t.Helper()
+	rows, err := svc.pool.Query(context.Background(),
+		`SELECT topic, payload FROM outbox WHERE event_type = $1 ORDER BY id`,
+		string(proto.MessageName(&eventsv1.ProfileMediaReleased{})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var got [][2]int64
+	for rows.Next() {
+		var topic string
+		var payload []byte
+		if err := rows.Scan(&topic, &payload); err != nil {
+			t.Fatal(err)
+		}
+		if topic != TopicUserEvents {
+			t.Errorf("topic = %q", topic)
+		}
+		var ev eventsv1.ProfileMediaReleased
+		if err := proto.Unmarshal(payload, &ev); err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, [2]int64{ev.GetUserId(), ev.GetMediaId()})
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return got
+}
+
+func TestReplacedProfileMediaReleased(t *testing.T) {
+	svc, ctx := setup(t)
+	media := fakeMedia{}
+	add := func(id int64, purpose mediav1.MediaPurpose) {
+		media[id] = &mediav1.Media{
+			MediaId: id, OwnerId: 1, Purpose: purpose, State: mediav1.MediaState_MEDIA_STATE_READY,
+			Url: fmt.Sprintf("https://cdn.example/m/%d.jpg", id),
+		}
+	}
+	for _, id := range []int64{10, 11} {
+		add(id, mediav1.MediaPurpose_MEDIA_PURPOSE_AVATAR)
+	}
+	for _, id := range []int64{20, 21} {
+		add(id, mediav1.MediaPurpose_MEDIA_PURPOSE_PROFILE_BANNER)
+	}
+	svc.WithMedia(media)
+	must := func(_ any, err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	must(svc.SetAvatar(ctx, 1, 10)) // 原本沒有頭像：不釋出
+	must(svc.SetAvatar(ctx, 1, 10)) // 設定成同一個：不釋出
+	must(svc.SetAvatar(ctx, 1, 11)) // 換掉 10
+	must(svc.SetBanner(ctx, 1, 20))
+	must(svc.SetBanner(ctx, 1, 21)) // 換掉 20
+	must(svc.RemoveAvatar(ctx, 1))  // 移除 11
+	must(svc.RemoveAvatar(ctx, 1))  // 已沒有頭像：不釋出
+	must(svc.RemoveBanner(ctx, 1))  // 移除 21
+
+	want := [][2]int64{{1, 10}, {1, 20}, {1, 11}, {1, 21}}
+	if got := releasedEvents(t, svc); !slices.Equal(got, want) {
+		t.Errorf("released = %v, want %v", got, want)
+	}
+	// 已釋出（檔案將被刪除）的媒體不能再設定回來
+	if _, err := svc.SetAvatar(ctx, 1, 10); !errors.Is(err, ErrMediaNotFound) {
+		t.Errorf("SetAvatar(released) err = %v, want ErrMediaNotFound", err)
+	}
+	if _, err := svc.SetBanner(ctx, 1, 21); !errors.Is(err, ErrMediaNotFound) {
+		t.Errorf("SetBanner(released) err = %v, want ErrMediaNotFound", err)
+	}
+}
+
+func TestExternalAvatarNotReleased(t *testing.T) {
+	svc, ctx := setup(t)
+	// 註冊時帶入的外部頭像（Google）沒有媒體 ID
+	if _, err := svc.pool.Exec(ctx, `UPDATE profiles SET avatar_url = 'https://lh3.googleusercontent.com/a/x' WHERE user_id = 1`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.RemoveAvatar(ctx, 1); err != nil {
+		t.Fatal(err)
+	}
+	if got := releasedEvents(t, svc); len(got) != 0 {
+		t.Errorf("released = %v, want none", got)
 	}
 }

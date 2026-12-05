@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package twitterlike.events.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Kafka topic：user.events.v1，key = user_id，同一使用者的事件保序。
+// 消費端須以 Kafka header event-id 去重（at-least-once 投遞）。
+
+// 個人檔案不再使用某個媒體：頭像或封面被換掉、移除。media 服務據此刪除該檔案。
+// 只針對以 SetAvatar／SetBanner 設定的媒體；註冊時帶入的外部頭像網址不會發出。
+message ProfileMediaReleased {
+  int64 event_id = 1;
+  int64 user_id = 2;
+  // 不再使用的媒體（擁有者為 user_id）。
+  int64 media_id = 3;
+  google.protobuf.Timestamp create_time = 4;
+}

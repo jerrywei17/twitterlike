@@ -457,3 +457,47 @@ func TestTweetImageLifecycle(t *testing.T) {
 		t.Errorf("avatar GET = %d, want 200", code)
 	}
 }
+
+func TestDeleteProfileMedia(t *testing.T) {
+	svc, ctx, _ := setup(t)
+	upload := func(owner int64, purpose int16, w, h int) store.Media {
+		t.Helper()
+		up, err := svc.CreateUpload(ctx, owner, purpose)
+		if err != nil {
+			t.Fatal(err)
+		}
+		post(t, up, photo(t, w, h))
+		m, err := svc.CompleteUpload(ctx, owner, up.Media.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	avatar := upload(1, PurposeAvatar, 50, 50)
+	banner := upload(1, PurposeBanner, 300, 100)
+	image := readyImage(t, svc, ctx, 1, 50, 50)
+
+	// 別人的事件、不是頭像或封面的媒體：不動作
+	for _, c := range []struct{ owner, id int64 }{{2, avatar.ID}, {1, image.ID}, {1, 424242}} {
+		if ok, err := svc.DeleteProfileMedia(ctx, c.owner, c.id); err != nil || ok {
+			t.Errorf("DeleteProfileMedia(%d, %d) = %v, %v; want no-op", c.owner, c.id, ok, err)
+		}
+	}
+	if code := publicStatus(t, svc.URL(image)); code != http.StatusOK {
+		t.Errorf("tweet image GET = %d, want 200", code)
+	}
+	for _, m := range []store.Media{avatar, banner} {
+		// 可重複執行（at-least-once）
+		for i, want := range []bool{true, false} {
+			if ok, err := svc.DeleteProfileMedia(ctx, 1, m.ID); err != nil || ok != want {
+				t.Errorf("delete media %d #%d = %v, %v; want %v", m.ID, i, ok, err, want)
+			}
+		}
+		if _, err := svc.Get(ctx, m.ID); !errors.Is(err, ErrNotFound) {
+			t.Errorf("media %d: err = %v, want ErrNotFound", m.ID, err)
+		}
+		if code := publicStatus(t, svc.URL(m)); code == http.StatusOK {
+			t.Errorf("media %d still served", m.ID)
+		}
+	}
+}

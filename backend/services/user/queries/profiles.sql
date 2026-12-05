@@ -38,11 +38,24 @@ DELETE FROM profiles WHERE user_id = $1;
 -- name: GetProfilesByHandles :many
 SELECT * FROM profiles WHERE lower(handle) = ANY(@handles::TEXT[]);
 
+-- 鎖住個人檔案並取得目前的頭像、封面媒體（換掉時要釋出舊的）。
+-- name: LockProfileMedia :one
+SELECT avatar_media_id, banner_media_id FROM profiles WHERE user_id = $1 FOR UPDATE;
+
 -- name: SetAvatar :one
 UPDATE profiles
-SET avatar_url = @avatar_url, updated_at = @updated_at
+SET avatar_url = @avatar_url, avatar_media_id = sqlc.narg('media_id'), updated_at = @updated_at
 WHERE user_id = @user_id
 RETURNING *;
+
+-- name: InsertReleasedMedia :exec
+INSERT INTO released_media (media_id, user_id) VALUES (@media_id, @user_id) ON CONFLICT DO NOTHING;
+
+-- name: IsReleasedMedia :one
+SELECT EXISTS (SELECT 1 FROM released_media WHERE media_id = $1);
+
+-- name: DeleteReleasedMediaOfUser :exec
+DELETE FROM released_media WHERE user_id = $1;
 
 -- 搜尋：@pattern 為已跳脫的 '%term%'（小寫），@term 為小寫的原詞。依相符程度排序後以 offset 分頁。
 -- name: SearchProfiles :many
@@ -66,6 +79,6 @@ UPDATE profiles SET suspended = @suspended WHERE user_id = @user_id;
 
 -- name: SetBanner :one
 UPDATE profiles
-SET banner_url = @banner_url, updated_at = @updated_at
+SET banner_url = @banner_url, banner_media_id = sqlc.narg('media_id'), updated_at = @updated_at
 WHERE user_id = @user_id
 RETURNING *;

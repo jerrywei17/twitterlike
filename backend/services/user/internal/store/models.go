@@ -6,7 +6,19 @@ package store
 
 import (
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type Outbox struct {
+	ID          int64
+	Topic       string
+	Key         []byte
+	EventType   string
+	Payload     []byte
+	CreatedAt   time.Time
+	PublishedAt pgtype.Timestamptz
+}
 
 type ProcessedEvent struct {
 	Consumer    string
@@ -15,16 +27,23 @@ type ProcessedEvent struct {
 }
 
 type Profile struct {
-	UserID      int64
-	Handle      string
-	DisplayName string
-	Bio         string
-	AvatarUrl   string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-	Protected   bool
-	Location    string
-	Website     string
-	BannerUrl   string
-	Suspended   bool
+	UserID        int64
+	Handle        string
+	DisplayName   string
+	Bio           string
+	AvatarUrl     string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	Protected     bool
+	Location      string
+	Website       string
+	BannerUrl     string
+	Suspended     bool
+	AvatarMediaID pgtype.Int8
+	BannerMediaID pgtype.Int8
+}
+
+type ReleasedMedium struct {
+	MediaID int64
+	UserID  int64
 }

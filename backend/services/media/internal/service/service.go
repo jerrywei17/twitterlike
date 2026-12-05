@@ -343,6 +343,25 @@ func (s *Service) DeleteTweetMedia(ctx context.Context, ownerID, tweetID int64) 
 	return len(ids), nil
 }
 
+// DeleteProfileMedia 刪除個人檔案不再使用的頭像或封面（ProfileMediaReleased 事件）：先刪物件再刪資料列，失敗時可重試。
+// 不是 ownerID 的、不是頭像或封面的、已刪除的媒體不動作。
+func (s *Service) DeleteProfileMedia(ctx context.Context, ownerID, mediaID int64) (bool, error) {
+	m, err := store.New(s.pool).GetProfileMedia(ctx, store.GetProfileMediaParams{ID: mediaID, OwnerID: ownerID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("get media: %w", err)
+	}
+	if err := s.store.Remove(ctx, publicKeys(m.ID, m.Purpose)...); err != nil {
+		return false, err
+	}
+	if err := store.New(s.pool).DeleteMedia(ctx, []int64{m.ID}); err != nil {
+		return false, fmt.Errorf("delete media: %w", err)
+	}
+	return true, nil
+}
+
 // PurgeUser 在帳號刪除時清除該使用者的所有媒體（物件與資料列）。先寫入墓碑，之後他的寫入一律被拒；可重複執行。
 func (s *Service) PurgeUser(ctx context.Context, ownerID int64) (int, error) {
 	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return tombstone.Bury(ctx, tx, ownerID) }); err != nil {

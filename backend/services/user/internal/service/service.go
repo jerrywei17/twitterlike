@@ -33,15 +33,24 @@ var (
 	ErrHandleTaken     = errors.New("handle is already taken")
 )
 
+// TopicUserEvents 是 user 服務以 outbox 發出的事件（ProfileMediaReleased）。
+const TopicUserEvents = "user.events.v1"
+
+// IDGenerator 產生事件 ID。
+type IDGenerator interface {
+	Next() (int64, error)
+}
+
 type Service struct {
 	pool       *pgxpool.Pool
+	ids        IDGenerator
 	now        func() time.Time
 	randHandle func() string
 	media      MediaClient
 }
 
-func New(pool *pgxpool.Pool) *Service {
-	return &Service{pool: pool, now: time.Now, randHandle: randomHandle}
+func New(pool *pgxpool.Pool, ids IDGenerator) *Service {
+	return &Service{pool: pool, ids: ids, now: time.Now, randHandle: randomHandle}
 }
 
 // CreateFromRegistration 為新註冊的使用者建立個人檔案（handle 隨機產生）。在事件處理的交易中呼叫；
@@ -83,9 +92,13 @@ func (s *Service) SetSuspended(ctx context.Context, tx pgx.Tx, userID int64, sus
 	return nil
 }
 
-// DeleteUser 刪除個人檔案（冪等）。
+// DeleteUser 刪除個人檔案（冪等）。媒體檔由 media 服務處理 UserDeleted 時一併清除，不另外釋出。
 func (s *Service) DeleteUser(ctx context.Context, tx pgx.Tx, userID int64) error {
-	return store.New(tx).DeleteProfile(ctx, userID)
+	q := store.New(tx)
+	if err := q.DeleteReleasedMediaOfUser(ctx, userID); err != nil {
+		return fmt.Errorf("delete released media: %w", err)
+	}
+	return q.DeleteProfile(ctx, userID)
 }
 
 // GetMe 取得自己的個人檔案；尚未由事件建立時回傳 ErrProfileNotReady。

@@ -13,10 +13,14 @@ import (
 
 	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
 	"github.com/twitterlike/backend/libs/consumer"
+	"github.com/twitterlike/backend/libs/idgen"
 	"github.com/twitterlike/backend/libs/testutil/pgtest"
 	"github.com/twitterlike/backend/services/user/internal/service"
 	"github.com/twitterlike/backend/services/user/migrations"
 )
+
+// ids 產生測試中 outbox 事件的 ID。
+var ids, _ = idgen.New(1)
 
 func ev(t *testing.T, id int64, m proto.Message) consumer.Event {
 	t.Helper()
@@ -29,7 +33,7 @@ func ev(t *testing.T, id int64, m proto.Message) consumer.Event {
 
 func TestEventHandlers(t *testing.T) {
 	pool := pgtest.New(t, migrations.FS)
-	svc := service.New(pool)
+	svc := service.New(pool, ids)
 	hs := Handlers(pool, svc)
 	ctx := context.Background()
 	handle := func(e consumer.Event) error { return hs[e.Type](ctx, e) }
@@ -139,7 +143,7 @@ func TestEventHandlers(t *testing.T) {
 
 func TestHandleCollisionRetries(t *testing.T) {
 	pool := pgtest.New(t, migrations.FS)
-	svc := service.New(pool)
+	svc := service.New(pool, ids)
 	hs := Handlers(pool, svc)
 	ctx := context.Background()
 

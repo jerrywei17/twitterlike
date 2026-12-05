@@ -79,12 +79,13 @@ type UserServiceClient interface {
 	ChangeHandle(context.Context, *v1.ChangeHandleRequest) (*v1.ChangeHandleResponse, error)
 	// 以處理完成的頭像媒體（MediaService.CompleteUpload，用途 AVATAR）設定頭像（需登入且 email 已驗證）。
 	// 媒體不存在或不是自己的：NOT_FOUND；用途不是頭像或尚未處理完成：FAILED_PRECONDITION。
+	// 換掉的舊頭像檔隨後刪除（舊網址失效）；同一個媒體只能使用一次，換掉後不能再設定回來。
 	SetAvatar(context.Context, *v1.SetAvatarRequest) (*v1.SetAvatarResponse, error)
-	// 移除頭像（需登入且 email 已驗證）。
+	// 移除頭像（需登入且 email 已驗證）；頭像檔隨後刪除。
 	RemoveAvatar(context.Context, *v1.RemoveAvatarRequest) (*v1.RemoveAvatarResponse, error)
 	// 以已處理完成的封面圖媒體（MEDIA_PURPOSE_PROFILE_BANNER）設定個人頁封面（需登入且 email 已驗證）。錯誤同 SetAvatar。
 	SetBanner(context.Context, *v1.SetBannerRequest) (*v1.SetBannerResponse, error)
-	// 移除封面（需登入且 email 已驗證）。
+	// 移除封面（需登入且 email 已驗證）；封面檔隨後刪除。
 	RemoveBanner(context.Context, *v1.RemoveBannerRequest) (*v1.RemoveBannerResponse, error)
 	// 檢查 handle 是否可用。
 	CheckHandleAvailability(context.Context, *v1.CheckHandleAvailabilityRequest) (*v1.CheckHandleAvailabilityResponse, error)
@@ -344,12 +345,13 @@ type UserServiceHandler interface {
 	ChangeHandle(context.Context, *v1.ChangeHandleRequest) (*v1.ChangeHandleResponse, error)
 	// 以處理完成的頭像媒體（MediaService.CompleteUpload，用途 AVATAR）設定頭像（需登入且 email 已驗證）。
 	// 媒體不存在或不是自己的：NOT_FOUND；用途不是頭像或尚未處理完成：FAILED_PRECONDITION。
+	// 換掉的舊頭像檔隨後刪除（舊網址失效）；同一個媒體只能使用一次，換掉後不能再設定回來。
 	SetAvatar(context.Context, *v1.SetAvatarRequest) (*v1.SetAvatarResponse, error)
-	// 移除頭像（需登入且 email 已驗證）。
+	// 移除頭像（需登入且 email 已驗證）；頭像檔隨後刪除。
 	RemoveAvatar(context.Context, *v1.RemoveAvatarRequest) (*v1.RemoveAvatarResponse, error)
 	// 以已處理完成的封面圖媒體（MEDIA_PURPOSE_PROFILE_BANNER）設定個人頁封面（需登入且 email 已驗證）。錯誤同 SetAvatar。
 	SetBanner(context.Context, *v1.SetBannerRequest) (*v1.SetBannerResponse, error)
-	// 移除封面（需登入且 email 已驗證）。
+	// 移除封面（需登入且 email 已驗證）；封面檔隨後刪除。
 	RemoveBanner(context.Context, *v1.RemoveBannerRequest) (*v1.RemoveBannerResponse, error)
 	// 檢查 handle 是否可用。
 	CheckHandleAvailability(context.Context, *v1.CheckHandleAvailabilityRequest) (*v1.CheckHandleAvailabilityResponse, error)

@@ -1,8 +1,9 @@
-// user 服務：公開個人檔案與 handle。消費 auth 事件建立／刪除個人檔案。
+// user 服務：公開個人檔案與 handle。消費 auth 事件建立／刪除個人檔案；以 outbox 發出換掉的頭像、封面媒體。
 package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -19,9 +20,11 @@ import (
 	"github.com/twitterlike/backend/libs/authctx"
 	"github.com/twitterlike/backend/libs/config"
 	"github.com/twitterlike/backend/libs/consumer"
+	"github.com/twitterlike/backend/libs/idgen"
 	"github.com/twitterlike/backend/libs/inbox"
 	"github.com/twitterlike/backend/libs/kafkax"
 	"github.com/twitterlike/backend/libs/observability"
+	"github.com/twitterlike/backend/libs/outbox"
 	"github.com/twitterlike/backend/libs/pgxutil"
 	"github.com/twitterlike/backend/libs/rpcclient"
 	"github.com/twitterlike/backend/libs/server"
@@ -37,6 +40,7 @@ type Config struct {
 	MigrateOnBoot bool   `env:"MIGRATE_ON_BOOT" envDefault:"false"`
 	Kafka         kafkax.Config
 	ConsumerGroup string `env:"KAFKA_CONSUMER_GROUP" envDefault:"user"`
+	NodeID        int64  `env:"NODE_ID" envDefault:"0"`
 	// 去重紀錄保留期，須長於 Kafka 事件保留期。
 	InboxRetention time.Duration `env:"INBOX_RETENTION" envDefault:"336h"`
 	// media 服務（設定頭像時確認媒體）。
@@ -76,7 +80,18 @@ func run() error {
 	}
 
 	media := mediav1connect.NewMediaServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.MediaURL, connect.WithGRPC())
-	svc := service.New(pool).WithMedia(media)
+	ids, err := idgen.New(cfg.NodeID)
+	if err != nil {
+		return fmt.Errorf("idgen: %w", err)
+	}
+	svc := service.New(pool, ids).WithMedia(media)
+
+	producer, err := kafkax.NewClient(ctx, cfg.Kafka, cfg.ServiceName)
+	if err != nil {
+		return err
+	}
+	defer producer.Close()
+	relay := outbox.NewRelay(pool, producer)
 
 	cons, err := consumer.New(ctx, cfg.Kafka, cfg.ServiceName, consumer.Config{
 		Group:    cfg.ConsumerGroup,
@@ -96,6 +111,7 @@ func run() error {
 
 	g, ctx := errgroup.WithContext(ctx)
 	g.Go(func() error { return cons.Run(ctx) })
+	g.Go(func() error { return relay.Run(ctx) })
 	g.Go(func() error { return inboxCleanupLoop(ctx, pool, cfg.InboxRetention) })
 	g.Go(func() error {
 		return server.Run(ctx, server.Options{Addr: cfg.HTTPAddr, Handler: mux, Ready: []server.Check{pool.Ping}})

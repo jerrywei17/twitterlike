@@ -99,7 +99,7 @@ func run() error {
 
 	cons, err := consumer.New(ctx, cfg.Kafka, cfg.ServiceName, consumer.Config{
 		Group:    cfg.ConsumerGroup,
-		Topics:   []string{events.TopicAuthEvents, events.TopicTweetEvents},
+		Topics:   []string{events.TopicAuthEvents, events.TopicTweetEvents, events.TopicUserEvents},
 		Handlers: events.Handlers(svc),
 	})
 	if err != nil {

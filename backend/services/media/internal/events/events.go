@@ -16,6 +16,7 @@ import (
 const (
 	TopicAuthEvents  = "auth.events.v1"
 	TopicTweetEvents = "tweet.events.v1"
+	TopicUserEvents  = "user.events.v1"
 )
 
 // Handlers 回傳事件類型 → 處理函式。每個處理都可重複執行，不需另外去重。
@@ -32,6 +33,14 @@ func Handlers(svc *service.Service) map[string]consumer.Handler {
 			}
 			slog.InfoContext(ctx, "purged deleted user", "user_id", ev.GetUserId(), "media", n)
 			return nil
+		},
+		string(proto.MessageName(&eventsv1.ProfileMediaReleased{})): func(ctx context.Context, e consumer.Event) error {
+			var ev eventsv1.ProfileMediaReleased
+			if err := proto.Unmarshal(e.Payload, &ev); err != nil {
+				return consumer.Permanent(fmt.Errorf("decode ProfileMediaReleased: %w", err))
+			}
+			_, err := svc.DeleteProfileMedia(ctx, ev.GetUserId(), ev.GetMediaId())
+			return err
 		},
 		string(proto.MessageName(&eventsv1.TweetCreated{})): func(ctx context.Context, e consumer.Event) error {
 			var ev eventsv1.TweetCreated

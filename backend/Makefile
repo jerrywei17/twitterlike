@@ -67,7 +67,7 @@ run-gateway:
 
 run-user:
 	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/user?sslmode=disable \
-	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8083 MEDIA_URL=http://localhost:8088 \
+	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8083 KAFKA_AUTO_CREATE_TOPICS=true MEDIA_URL=http://localhost:8088 \
 	go run ./services/user/cmd/user
 
 run-graph:

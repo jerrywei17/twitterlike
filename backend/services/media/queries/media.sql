@@ -45,6 +45,10 @@ WHERE id = ANY(@ids::BIGINT[]) AND owner_id = @owner_id AND purpose IN (2, 3, 4)
 -- name: ListMediaOfTweet :many
 SELECT id, purpose FROM media WHERE tweet_id = @tweet_id AND owner_id = @owner_id;
 
+-- 個人檔案用的媒體（頭像、封面）：確認擁有者與用途後才刪除。
+-- name: GetProfileMedia :one
+SELECT id, purpose FROM media WHERE id = @id AND owner_id = @owner_id AND purpose IN (1, 5);
+
 -- name: DeleteMedia :exec
 DELETE FROM media WHERE id = ANY(@ids::BIGINT[]);
 

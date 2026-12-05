@@ -9,9 +9,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/twitterlike/backend/libs/idgen"
 	"github.com/twitterlike/backend/libs/testutil/pgtest"
 	"github.com/twitterlike/backend/services/user/migrations"
 )
+
+// ids 產生測試中 outbox 事件的 ID。
+var ids, _ = idgen.New(1)
 
 func TestValidateHandle(t *testing.T) {
 	tests := map[string]string{
@@ -44,7 +48,7 @@ func TestValidateHandle(t *testing.T) {
 func setup(t *testing.T) (*Service, context.Context) {
 	t.Helper()
 	pool := pgtest.New(t, migrations.FS)
-	svc := New(pool)
+	svc := New(pool, ids)
 	ctx := context.Background()
 	for i, h := range []string{"alice_h", "bob_h"} {
 		id := int64(i + 1)

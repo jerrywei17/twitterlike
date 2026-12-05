@@ -156,6 +156,28 @@ func (q *Queries) GetMedia(ctx context.Context, id int64) (Media, error) {
 	return i, err
 }
 
+const getProfileMedia = `-- name: GetProfileMedia :one
+SELECT id, purpose FROM media WHERE id = $1 AND owner_id = $2 AND purpose IN (1, 5)
+`
+
+type GetProfileMediaParams struct {
+	ID      int64
+	OwnerID int64
+}
+
+type GetProfileMediaRow struct {
+	ID      int64
+	Purpose int16
+}
+
+// 個人檔案用的媒體（頭像、封面）：確認擁有者與用途後才刪除。
+func (q *Queries) GetProfileMedia(ctx context.Context, arg GetProfileMediaParams) (GetProfileMediaRow, error) {
+	row := q.db.QueryRow(ctx, getProfileMedia, arg.ID, arg.OwnerID)
+	var i GetProfileMediaRow
+	err := row.Scan(&i.ID, &i.Purpose)
+	return i, err
+}
+
 const listExpired = `-- name: ListExpired :many
 SELECT id FROM media
 WHERE created_at < $1 AND (state <> 2 OR (purpose IN (2, 3, 4) AND tweet_id IS NULL))
