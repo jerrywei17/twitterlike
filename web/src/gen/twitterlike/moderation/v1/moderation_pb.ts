@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file twitterlike/moderation/v1/moderation.proto.
  */
 export const file_twitterlike_moderation_v1_moderation: GenFile = /*@__PURE__*/
-  fileDesc("Cip0d2l0dGVybGlrZS9tb2RlcmF0aW9uL3YxL21vZGVyYXRpb24ucHJvdG8SGXR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEicAoSUmVwb3J0VHdlZXRSZXF1ZXN0EhAKCHR3ZWV0X2lkGAEgASgDEjcKBnJlYXNvbhgCIAEoDjInLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0UmVhc29uEg8KB2NvbW1lbnQYAyABKAkiFQoTUmVwb3J0VHdlZXRSZXNwb25zZSJuChFSZXBvcnRVc2VyUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEjcKBnJlYXNvbhgCIAEoDjInLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0UmVhc29uEg8KB2NvbW1lbnQYAyABKAkiFAoSUmVwb3J0VXNlclJlc3BvbnNlIpgBCgZSZXBvcnQSEwoLcmVwb3J0ZXJfaWQYASABKAMSNwoGcmVhc29uGAIgASgOMicudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5SZXBvcnRSZWFzb24SDwoHY29tbWVudBgDIAEoCRIvCgtjcmVhdGVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAikQMKClJlcG9ydENhc2USCgoCaWQYASABKAMSEAoIdHdlZXRfaWQYAiABKAMSDwoHdXNlcl9pZBgDIAEoAxISCgp0d2VldF90ZXh0GAQgASgJEhQKDHJlcG9ydF9jb3VudBgFIAEoBRI5Cg5yZWNlbnRfcmVwb3J0cxgGIAMoCzIhLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0EjQKEGxhc3RfcmVwb3J0X3RpbWUYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjUKBnN0YXR1cxgIIAEoDjIlLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuQ2FzZVN0YXR1cxI7CgZhY3Rpb24YCSABKA4yKy50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLk1vZGVyYXRpb25BY3Rpb24SEwoLcmVzb2x2ZWRfYnkYCiABKAMSMAoMcmVzb2x2ZV90aW1lGAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJ2ChZMaXN0UmVwb3J0Q2FzZXNSZXF1ZXN0EjUKBnN0YXR1cxgBIAEoDjIlLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuQ2FzZVN0YXR1cxIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCSJoChdMaXN0UmVwb3J0Q2FzZXNSZXNwb25zZRI0CgVjYXNlcxgBIAMoCzIlLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0Q2FzZRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiaAoYUmVzb2x2ZVJlcG9ydENhc2VSZXF1ZXN0Eg8KB2Nhc2VfaWQYASABKAMSOwoGYWN0aW9uGAIgASgOMisudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5Nb2RlcmF0aW9uQWN0aW9uIlAKGVJlc29sdmVSZXBvcnRDYXNlUmVzcG9uc2USMwoEY2FzZRgBIAEoCzIlLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0Q2FzZSInChRVbnN1c3BlbmRVc2VyUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIhcKFVVuc3VzcGVuZFVzZXJSZXNwb25zZSqzAQoMUmVwb3J0UmVhc29uEh0KGVJFUE9SVF9SRUFTT05fVU5TUEVDSUZJRUQQABIWChJSRVBPUlRfUkVBU09OX1NQQU0QARIXChNSRVBPUlRfUkVBU09OX0FCVVNFEAISGQoVUkVQT1JUX1JFQVNPTl9IQVJNRlVMEAMSHwobUkVQT1JUX1JFQVNPTl9JTVBFUlNPTkFUSU9OEAQSFwoTUkVQT1JUX1JFQVNPTl9PVEhFUhAFKlkKCkNhc2VTdGF0dXMSGwoXQ0FTRV9TVEFUVVNfVU5TUEVDSUZJRUQQABIUChBDQVNFX1NUQVRVU19PUEVOEAESGAoUQ0FTRV9TVEFUVVNfUkVTT0xWRUQQAiqcAQoQTW9kZXJhdGlvbkFjdGlvbhIhCh1NT0RFUkFUSU9OX0FDVElPTl9VTlNQRUNJRklFRBAAEh0KGU1PREVSQVRJT05fQUNUSU9OX0RJU01JU1MQARIiCh5NT0RFUkFUSU9OX0FDVElPTl9SRU1PVkVfVFdFRVQQAhIiCh5NT0RFUkFUSU9OX0FDVElPTl9TVVNQRU5EX1VTRVIQAzL0BAoRTW9kZXJhdGlvblNlcnZpY2UScQoLUmVwb3J0VHdlZXQSLS50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLlJlcG9ydFR3ZWV0UmVxdWVzdBouLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0VHdlZXRSZXNwb25zZSIDkAICEm4KClJlcG9ydFVzZXISLC50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLlJlcG9ydFVzZXJSZXF1ZXN0Gi0udHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5SZXBvcnRVc2VyUmVzcG9uc2UiA5ACAhJ9Cg9MaXN0UmVwb3J0Q2FzZXMSMS50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLkxpc3RSZXBvcnRDYXNlc1JlcXVlc3QaMi50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLkxpc3RSZXBvcnRDYXNlc1Jlc3BvbnNlIgOQAgESgwEKEVJlc29sdmVSZXBvcnRDYXNlEjMudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5SZXNvbHZlUmVwb3J0Q2FzZVJlcXVlc3QaNC50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLlJlc29sdmVSZXBvcnRDYXNlUmVzcG9uc2UiA5ACAhJ3Cg1VbnN1c3BlbmRVc2VyEi8udHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5VbnN1c3BlbmRVc2VyUmVxdWVzdBowLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuVW5zdXNwZW5kVXNlclJlc3BvbnNlIgOQAgJiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("Cip0d2l0dGVybGlrZS9tb2RlcmF0aW9uL3YxL21vZGVyYXRpb24ucHJvdG8SGXR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEicAoSUmVwb3J0VHdlZXRSZXF1ZXN0EhAKCHR3ZWV0X2lkGAEgASgDEjcKBnJlYXNvbhgCIAEoDjInLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0UmVhc29uEg8KB2NvbW1lbnQYAyABKAkiFQoTUmVwb3J0VHdlZXRSZXNwb25zZSJuChFSZXBvcnRVc2VyUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEjcKBnJlYXNvbhgCIAEoDjInLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0UmVhc29uEg8KB2NvbW1lbnQYAyABKAkiFAoSUmVwb3J0VXNlclJlc3BvbnNlIpgBCgZSZXBvcnQSEwoLcmVwb3J0ZXJfaWQYASABKAMSNwoGcmVhc29uGAIgASgOMicudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5SZXBvcnRSZWFzb24SDwoHY29tbWVudBgDIAEoCRIvCgtjcmVhdGVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAikQMKClJlcG9ydENhc2USCgoCaWQYASABKAMSEAoIdHdlZXRfaWQYAiABKAMSDwoHdXNlcl9pZBgDIAEoAxISCgp0d2VldF90ZXh0GAQgASgJEhQKDHJlcG9ydF9jb3VudBgFIAEoBRI5Cg5yZWNlbnRfcmVwb3J0cxgGIAMoCzIhLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0EjQKEGxhc3RfcmVwb3J0X3RpbWUYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjUKBnN0YXR1cxgIIAEoDjIlLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuQ2FzZVN0YXR1cxI7CgZhY3Rpb24YCSABKA4yKy50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLk1vZGVyYXRpb25BY3Rpb24SEwoLcmVzb2x2ZWRfYnkYCiABKAMSMAoMcmVzb2x2ZV90aW1lGAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJ2ChZMaXN0UmVwb3J0Q2FzZXNSZXF1ZXN0EjUKBnN0YXR1cxgBIAEoDjIlLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuQ2FzZVN0YXR1cxIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCSJoChdMaXN0UmVwb3J0Q2FzZXNSZXNwb25zZRI0CgVjYXNlcxgBIAMoCzIlLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0Q2FzZRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiaAoYUmVzb2x2ZVJlcG9ydENhc2VSZXF1ZXN0Eg8KB2Nhc2VfaWQYASABKAMSOwoGYWN0aW9uGAIgASgOMisudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5Nb2RlcmF0aW9uQWN0aW9uIlAKGVJlc29sdmVSZXBvcnRDYXNlUmVzcG9uc2USMwoEY2FzZRgBIAEoCzIlLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0Q2FzZSInChRVbnN1c3BlbmRVc2VyUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIhcKFVVuc3VzcGVuZFVzZXJSZXNwb25zZSLsAQoWTW9kZXJhdGlvbkFjdGlvblJlY29yZBIKCgJpZBgBIAEoAxIQCghhZG1pbl9pZBgCIAEoAxI7CgZhY3Rpb24YAyABKA4yKy50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLk1vZGVyYXRpb25BY3Rpb24SDwoHdXNlcl9pZBgEIAEoAxIQCgh0d2VldF9pZBgFIAEoAxIPCgdjYXNlX2lkGAYgASgDEhIKCnR3ZWV0X3RleHQYByABKAkSLwoLY3JlYXRlX3RpbWUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIlYKHExpc3RNb2RlcmF0aW9uQWN0aW9uc1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAxIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCSJ8Ch1MaXN0TW9kZXJhdGlvbkFjdGlvbnNSZXNwb25zZRJCCgdhY3Rpb25zGAEgAygLMjEudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5Nb2RlcmF0aW9uQWN0aW9uUmVjb3JkEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSqzAQoMUmVwb3J0UmVhc29uEh0KGVJFUE9SVF9SRUFTT05fVU5TUEVDSUZJRUQQABIWChJSRVBPUlRfUkVBU09OX1NQQU0QARIXChNSRVBPUlRfUkVBU09OX0FCVVNFEAISGQoVUkVQT1JUX1JFQVNPTl9IQVJNRlVMEAMSHwobUkVQT1JUX1JFQVNPTl9JTVBFUlNPTkFUSU9OEAQSFwoTUkVQT1JUX1JFQVNPTl9PVEhFUhAFKlkKCkNhc2VTdGF0dXMSGwoXQ0FTRV9TVEFUVVNfVU5TUEVDSUZJRUQQABIUChBDQVNFX1NUQVRVU19PUEVOEAESGAoUQ0FTRV9TVEFUVVNfUkVTT0xWRUQQAirCAQoQTW9kZXJhdGlvbkFjdGlvbhIhCh1NT0RFUkFUSU9OX0FDVElPTl9VTlNQRUNJRklFRBAAEh0KGU1PREVSQVRJT05fQUNUSU9OX0RJU01JU1MQARIiCh5NT0RFUkFUSU9OX0FDVElPTl9SRU1PVkVfVFdFRVQQAhIiCh5NT0RFUkFUSU9OX0FDVElPTl9TVVNQRU5EX1VTRVIQAxIkCiBNT0RFUkFUSU9OX0FDVElPTl9VTlNVU1BFTkRfVVNFUhAEMoYGChFNb2RlcmF0aW9uU2VydmljZRJxCgtSZXBvcnRUd2VldBItLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0VHdlZXRSZXF1ZXN0Gi4udHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5SZXBvcnRUd2VldFJlc3BvbnNlIgOQAgISbgoKUmVwb3J0VXNlchIsLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0VXNlclJlcXVlc3QaLS50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLlJlcG9ydFVzZXJSZXNwb25zZSIDkAICEn0KD0xpc3RSZXBvcnRDYXNlcxIxLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuTGlzdFJlcG9ydENhc2VzUmVxdWVzdBoyLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuTGlzdFJlcG9ydENhc2VzUmVzcG9uc2UiA5ACARKDAQoRUmVzb2x2ZVJlcG9ydENhc2USMy50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLlJlc29sdmVSZXBvcnRDYXNlUmVxdWVzdBo0LnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVzb2x2ZVJlcG9ydENhc2VSZXNwb25zZSIDkAICEncKDVVuc3VzcGVuZFVzZXISLy50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLlVuc3VzcGVuZFVzZXJSZXF1ZXN0GjAudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5VbnN1c3BlbmRVc2VyUmVzcG9uc2UiA5ACAhKPAQoVTGlzdE1vZGVyYXRpb25BY3Rpb25zEjcudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5MaXN0TW9kZXJhdGlvbkFjdGlvbnNSZXF1ZXN0GjgudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5MaXN0TW9kZXJhdGlvbkFjdGlvbnNSZXNwb25zZSIDkAIBYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message twitterlike.moderation.v1.ReportTweetRequest
@@ -328,6 +328,121 @@ export const UnsuspendUserResponseSchema: GenMessage<UnsuspendUserResponse> = /*
   messageDesc(file_twitterlike_moderation_v1_moderation, 11);
 
 /**
+ * @generated from message twitterlike.moderation.v1.ModerationActionRecord
+ */
+export type ModerationActionRecord = Message<"twitterlike.moderation.v1.ModerationActionRecord"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * 執行的管理者。
+   *
+   * @generated from field: int64 admin_id = 2;
+   */
+  adminId: bigint;
+
+  /**
+   * @generated from field: twitterlike.moderation.v1.ModerationAction action = 3;
+   */
+  action: ModerationAction;
+
+  /**
+   * 被處置的帳號（貼文案件為作者）。
+   *
+   * @generated from field: int64 user_id = 4;
+   */
+  userId: bigint;
+
+  /**
+   * 貼文案件時非 0。
+   *
+   * @generated from field: int64 tweet_id = 5;
+   */
+  tweetId: bigint;
+
+  /**
+   * 處理案件時非 0（解除停權為 0）。
+   *
+   * @generated from field: int64 case_id = 6;
+   */
+  caseId: bigint;
+
+  /**
+   * 貼文案件第一次被檢舉時的貼文文字（案件已因帳號刪除而移除時為空）。
+   *
+   * @generated from field: string tweet_text = 7;
+   */
+  tweetText: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp create_time = 8;
+   */
+  createTime?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message twitterlike.moderation.v1.ModerationActionRecord.
+ * Use `create(ModerationActionRecordSchema)` to create a new message.
+ */
+export const ModerationActionRecordSchema: GenMessage<ModerationActionRecord> = /*@__PURE__*/
+  messageDesc(file_twitterlike_moderation_v1_moderation, 12);
+
+/**
+ * @generated from message twitterlike.moderation.v1.ListModerationActionsRequest
+ */
+export type ListModerationActionsRequest = Message<"twitterlike.moderation.v1.ListModerationActionsRequest"> & {
+  /**
+   * 非 0 時只列出針對這個帳號的紀錄。
+   *
+   * @generated from field: int64 user_id = 1;
+   */
+  userId: bigint;
+
+  /**
+   * 1–50，預設 20。
+   *
+   * @generated from field: int32 page_size = 2;
+   */
+  pageSize: number;
+
+  /**
+   * @generated from field: string page_token = 3;
+   */
+  pageToken: string;
+};
+
+/**
+ * Describes the message twitterlike.moderation.v1.ListModerationActionsRequest.
+ * Use `create(ListModerationActionsRequestSchema)` to create a new message.
+ */
+export const ListModerationActionsRequestSchema: GenMessage<ListModerationActionsRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_moderation_v1_moderation, 13);
+
+/**
+ * @generated from message twitterlike.moderation.v1.ListModerationActionsResponse
+ */
+export type ListModerationActionsResponse = Message<"twitterlike.moderation.v1.ListModerationActionsResponse"> & {
+  /**
+   * @generated from field: repeated twitterlike.moderation.v1.ModerationActionRecord actions = 1;
+   */
+  actions: ModerationActionRecord[];
+
+  /**
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
+};
+
+/**
+ * Describes the message twitterlike.moderation.v1.ListModerationActionsResponse.
+ * Use `create(ListModerationActionsResponseSchema)` to create a new message.
+ */
+export const ListModerationActionsResponseSchema: GenMessage<ListModerationActionsResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_moderation_v1_moderation, 14);
+
+/**
  * @generated from enum twitterlike.moderation.v1.ReportReason
  */
 export enum ReportReason {
@@ -427,6 +542,13 @@ export enum ModerationAction {
    * @generated from enum value: MODERATION_ACTION_SUSPEND_USER = 3;
    */
   SUSPEND_USER = 3,
+
+  /**
+   * 解除停權：只出現在稽核紀錄，不能用於 ResolveReportCase。
+   *
+   * @generated from enum value: MODERATION_ACTION_UNSUSPEND_USER = 4;
+   */
+  UNSUSPEND_USER = 4,
 }
 
 /**
@@ -496,6 +618,17 @@ export const ModerationService: GenService<{
     methodKind: "unary";
     input: typeof UnsuspendUserRequestSchema;
     output: typeof UnsuspendUserResponseSchema;
+  },
+  /**
+   * 稽核紀錄：管理者做過的處置（處理案件、解除停權），最新在前。user_id 非 0 時只列出針對該帳號的。
+   * 停權時一併結案的其他案件不另外記錄。帳號刪除後，針對他的紀錄仍保留。
+   *
+   * @generated from rpc twitterlike.moderation.v1.ModerationService.ListModerationActions
+   */
+  listModerationActions: {
+    methodKind: "unary";
+    input: typeof ListModerationActionsRequestSchema;
+    output: typeof ListModerationActionsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_twitterlike_moderation_v1_moderation, 0);
