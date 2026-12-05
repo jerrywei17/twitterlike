@@ -6,6 +6,8 @@ import { useMutation, useQuery } from "@connectrpc/connect-query";
 import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { markPoll, newerPoll, useLatestPoll } from "@/features/poll/latest";
+
 import { PollSchema, TweetService, type Poll, type Tweet } from "@/gen/twitterlike/tweet/v1/tweet_pb";
 import { errorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
@@ -51,14 +53,13 @@ function usePollNow(poll: Poll): number {
 
 /**
  * 貼文的投票：可以投票時顯示選項按鈕；投過、作者本人或已結束時顯示各選項的比例。
- * 投票結果放在元件狀態（同一則貼文在其他地方要重新取得才會更新）。
+ * 投票結果與重新取得的狀態記在 latest.ts，同一則貼文的其他卡片也跟著更新。
  * 結束時間一到就不再顯示投票按鈕；結果原本隱藏時重新取得貼文以顯示結果。
  */
 export function TweetPoll({ tweet }: { tweet: Tweet }) {
   const viewer = useOptionalCurrentUser();
-  const [updated, setUpdated] = useState<Poll | null>(null);
-  const vote = useMutation(TweetService.method.votePoll, { onSuccess: (res) => res.poll && setUpdated(res.poll) });
-  const original = updated ?? tweet.poll;
+  const vote = useMutation(TweetService.method.votePoll, { onSuccess: (res) => res.poll && markPoll(tweet.id, res.poll) });
+  const original = useLatestPoll(tweet.id, tweet.poll);
   const now = usePollNow(original ?? EMPTY);
   const ended = !!original && pollEnded(original, now);
   // 時間到了但手上的資料是結束前的：結果隱藏時重新取得（伺服器結束後才公開結果）
@@ -71,7 +72,11 @@ export function TweetPoll({ tweet }: { tweet: Tweet }) {
       refetchInterval: (q) => (q.state.data?.tweet?.poll?.closed === false ? 2_000 : false),
     },
   );
-  const poll = (ended && !original?.closed && refetch.data?.tweet?.poll) || original;
+  const refetched = ended && !original?.closed ? refetch.data?.tweet?.poll : undefined;
+  useEffect(() => {
+    if (refetched) markPoll(tweet.id, refetched);
+  }, [refetched, tweet.id]);
+  const poll = refetched && original ? newerPoll(original, refetched) : original;
   if (!poll) return null;
 
   const isAuthor = viewer?.profile.userId === tweet.authorId;

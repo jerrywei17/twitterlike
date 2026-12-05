@@ -65,3 +65,56 @@ test("投票", async ({ browser }, testInfo) => {
   await expect(open.getByRole("button")).toHaveCount(0);
   await expect(open).toContainText("1 票 · 已結束");
 });
+
+// 同一則投票出現在多張卡片：在其中一張投票後，其他卡片（引用的摘要）不重新整理也跟著更新。
+test("投票結果同步到同一則貼文的其他卡片", async ({ browser }, testInfo) => {
+  test.setTimeout(60_000);
+  const a = await (await browser.newContext()).newPage();
+  const b = await (await browser.newContext()).newPage();
+  const userA = await signUp(a, testInfo, "psa");
+  await signUp(b, testInfo, "psb");
+
+  // A 發投票
+  const question = `同步投票 ${Date.now()}`;
+  const composer = a.locator("form").filter({ has: a.getByLabel("貼文內容") });
+  await composer.getByLabel("貼文內容").fill(question);
+  await composer.getByRole("button", { name: "加入投票" }).click();
+  const editor = composer.getByRole("group", { name: "投票" });
+  await editor.getByLabel("選項 1", { exact: true }).fill("是");
+  await editor.getByLabel("選項 2", { exact: true }).fill("否");
+  await composer.getByRole("button", { name: "發佈" }).click();
+  await expect(editor).toBeHidden();
+  const mine = a.locator("article").filter({ hasText: question, visible: true });
+  await mine.getByText(question).click();
+  await expect(a).toHaveURL(/\/status\/\d+$/);
+  const statusUrl = a.url();
+
+  // B 追蹤 A，並引用這則投票
+  await b.goto(`/${userA.handle}`);
+  await b.getByRole("button", { name: "追蹤", exact: true }).click();
+  await expect(b.getByRole("button", { name: "追蹤中", exact: true })).toBeVisible();
+  await b.goto(statusUrl);
+  await b.getByRole("button", { name: "轉推或引用" }).click();
+  await b.getByRole("menuitem", { name: "引用" }).click();
+  const dialog = b.getByRole("dialog", { name: "引用貼文" });
+  const comment = `我的引用 ${Date.now()}`;
+  await dialog.getByLabel("引用內容").fill(comment);
+  await dialog.getByRole("button", { name: "發佈" }).click();
+  await expect(b.getByRole("dialog", { name: "已發佈" })).toBeVisible();
+
+  // B 的首頁：投票卡片與引用卡片都在
+  await b.goto("/home");
+  const pollCard = b
+    .locator("article")
+    .filter({ hasText: question, hasNot: b.getByText(comment) })
+    .filter({ visible: true });
+  const quoteSummary = b
+    .locator("article")
+    .filter({ hasText: comment, visible: true })
+    .getByRole("group", { name: /引用的貼文/ });
+  await expect(quoteSummary).toContainText("投票 · 0 票");
+  await pollCard.getByRole("group", { name: "投票" }).getByRole("button", { name: "是", exact: true }).click();
+  await expect(pollCard.getByLabel("是：100%")).toBeVisible();
+  // 不重新整理：引用卡片的摘要也更新
+  await expect(quoteSummary).toContainText("投票 · 1 票");
+});

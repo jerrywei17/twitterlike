@@ -11,6 +11,7 @@ import { fullTime, shortTime, tweetHref } from "@/features/tweet/format";
 import { TweetMedia } from "@/features/tweet/tweet-media";
 import { TweetText } from "@/features/tweet/tweet-text";
 import { pollTimeLeft } from "@/features/poll/tweet-poll";
+import { useLatestPoll } from "@/features/poll/latest";
 import { useAuthors } from "@/features/tweet/use-authors";
 
 /**
@@ -30,6 +31,7 @@ export function QuotedTweet({
 }) {
   const router = useRouter();
   const authors = useAuthors(given ? [given] : [], tweet ? [tweet.authorId] : []);
+  const poll = useLatestPoll(tweet?.id ?? 0n, tweet?.poll);
   const box = cn("mt-3 block rounded-xl border", className);
   if (!tweet) return <p className={cn(box, "px-3 py-3 text-body-sm text-muted-foreground")}>無法顯示這則貼文。</p>;
   const author = authors.get(tweet.authorId);
@@ -64,9 +66,9 @@ export function QuotedTweet({
           </Link>
         </header>
         <TweetText text={tweet.text} mentions={tweet.mentions} hashtags={tweet.hashtags} className="mt-1 line-clamp-6" />
-        {tweet.poll && (
+        {poll && (
           <p className="mt-1 text-body-sm text-muted-foreground">
-            投票 · {tweet.poll.totalVotes.toString()} 票 · {pollTimeLeft(tweet.poll)}
+            投票 · {poll.totalVotes.toString()} 票 · {pollTimeLeft(poll)}
           </p>
         )}
       </div>
