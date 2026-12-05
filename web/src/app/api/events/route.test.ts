@@ -1,3 +1,4 @@
+import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -158,7 +159,7 @@ describe("串流", () => {
     streams.unread = openStream({ count: 0n });
     streams.inbox = () =>
       (async function* () {
-        yield { unreadConversationCount: 1n, latestMessageId: 1n, readVersion: 1n };
+        yield { unreadConversationCount: 1n, latestMessageId: 1n, readVersion: 1n, typing: [] };
       })();
     streams.list = () =>
       (async function* () {
@@ -169,15 +170,47 @@ describe("串流", () => {
     expect(text).toContain("event: inbox");
   });
 
+  it("正在輸入以剩餘毫秒數轉發，已過期的略過", async () => {
+    streams.unread = openStream({ count: 0n });
+    const now = Date.now();
+    streams.inbox = () =>
+      (async function* () {
+        yield {
+          unreadConversationCount: 0n,
+          latestMessageId: 0n,
+          readVersion: 0n,
+          changeVersion: 0n,
+          requestCount: 0n,
+          typing: [
+            { userId: 7n, expireTime: timestampFromMs(now + 7_000) },
+            { userId: 8n, expireTime: timestampFromMs(now - 1_000) },
+          ],
+        };
+      })();
+    const text = await readAll(await get());
+    const data = JSON.parse(/event: inbox\ndata: (.*)\n/.exec(text)![1]!) as { typing: { userId: string; ttlMs: number }[] };
+    expect(data.typing).toHaveLength(1);
+    expect(data.typing[0]!.userId).toBe("7");
+    expect(data.typing[0]!.ttlMs).toBeGreaterThan(5_000);
+    expect(data.typing[0]!.ttlMs).toBeLessThanOrEqual(7_000);
+  });
+
   it("轉發私訊收件匣（ID 為字串）", async () => {
     streams.unread = openStream({ count: 0n });
     streams.inbox = () =>
       (async function* () {
-        yield { unreadConversationCount: 2n, latestMessageId: 123456789012345678n, readVersion: 5n, changeVersion: 7n, requestCount: 3n };
+        yield {
+          unreadConversationCount: 2n,
+          latestMessageId: 123456789012345678n,
+          readVersion: 5n,
+          changeVersion: 7n,
+          requestCount: 3n,
+          typing: [],
+        };
       })();
     const text = await readAll(await get());
     expect(text).toContain(
-      'event: inbox\ndata: {"unread":2,"latestMessageId":"123456789012345678","readVersion":"5","changeVersion":"7","requests":3}\n\n',
+      'event: inbox\ndata: {"unread":2,"latestMessageId":"123456789012345678","readVersion":"5","changeVersion":"7","requests":3,"typing":[]}\n\n',
     );
   });
 

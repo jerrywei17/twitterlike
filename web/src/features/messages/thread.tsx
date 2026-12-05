@@ -27,7 +27,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/input";
 import { MoreMenu } from "@/components/ui/menu";
-import { invalidateDm, useInboxSync } from "@/features/messages/inbox";
+import { invalidateDm, useInboxSync, usePeerTyping, useTypingSignal } from "@/features/messages/inbox";
 import { ReportDialog } from "@/features/moderation/report-dialog";
 import { useCurrentUser } from "@/features/session/current-user";
 import { AppShell } from "@/features/shell/app-shell";
@@ -100,6 +100,7 @@ function Thread({ peer }: { peer: Profile }) {
   const lastMine = [...messages].reverse().find((m) => m.senderId === me.userId);
   const seen = !!lastMine && !!first && first.peerLastReadMessageId >= lastMine.id;
   const name = peer.displayName || peer.handle;
+  const typing = <TypingStatus peerUserId={peer.userId} name={name} />;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -130,6 +131,7 @@ function Thread({ peer }: { peer: Profile }) {
             ))}
           </ol>
         )}
+        {typing}
         <div ref={end} />
       </div>
       <div className="sticky bottom-14 border-t bg-background sm:bottom-0">
@@ -374,6 +376,16 @@ function deniedText(r: DmDeniedReason): string {
   }
 }
 
+/** 對方正在輸入時顯示（螢幕閱讀器以 status 播報）。 */
+function TypingStatus({ peerUserId, name }: { peerUserId: bigint; name: string }) {
+  const typing = usePeerTyping(peerUserId);
+  return (
+    <p role="status" className="mt-2 min-h-5 text-body-sm text-muted-foreground">
+      {typing && `${name} 正在輸入…`}
+    </p>
+  );
+}
+
 /** 看到對方新的訊息就標示為已讀（分頁在背景時等切回來）。 */
 function useMarkRead(peerUserId: bigint, messages: DirectMessage[], myId: bigint) {
   const queryClient = useQueryClient();
@@ -406,9 +418,12 @@ function useScrollToNewest(newestId: bigint | undefined) {
 function MessageComposer({ peerUserId, textOnly = false }: { peerUserId: bigint; textOnly?: boolean }) {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
+  // 訊息請求尚未被接受時對方看不到（後端也會略過），不送
+  const typingSignal = useTypingSignal(peerUserId, text, !textOnly);
   const attachments = useAttachments([], { imagePurpose: MediaPurpose.DM_IMAGE, unit: "訊息" });
   const send = useMutation(DirectMessageService.method.sendDirectMessage, {
     onSuccess: () => {
+      typingSignal.sent();
       setText("");
       attachments.reset();
       void invalidateDm(queryClient);

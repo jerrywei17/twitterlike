@@ -22,7 +22,17 @@ export type RealtimeState = {
 };
 
 /** 私訊收件匣：latestMessageId、readVersion、changeVersion 改變時重新取得對話列表與目前的對話。 */
-export type InboxState = { unread: number; latestMessageId: string; readVersion: string; changeVersion: string; requests: number };
+export type InboxState = {
+  unread: number;
+  latestMessageId: string;
+  readVersion: string;
+  changeVersion: string;
+  requests: number;
+  /** 正在輸入給你的人；expireAt 是本機時間（收到時加上剩餘毫秒數）。 */
+  typing: { userId: string; expireAt: number }[];
+};
+
+type InboxWire = Omit<InboxState, "typing"> & { typing?: { userId: string; ttlMs: number }[] };
 
 const INITIAL: RealtimeState = { connected: false, unread: null, homeNew: 0, listNew: 0, inbox: null };
 const MIN_BACKOFF_MS = 5_000;
@@ -80,7 +90,11 @@ function connect() {
   source.addEventListener("list", (e) => set({ listNew: (JSON.parse(e.data) as { newItemCount: number }).newItemCount }));
   // 列表串流失敗（例如看不到列表）：不顯示新貼文數，其他即時更新照常
   source.addEventListener("list-closed", () => set({ listNew: 0 }));
-  source.addEventListener("inbox", (e) => set({ inbox: JSON.parse(e.data) as InboxState }));
+  source.addEventListener("inbox", (e) => {
+    const { typing = [], ...rest } = JSON.parse(e.data) as InboxWire;
+    const now = Date.now();
+    set({ inbox: { ...rest, typing: typing.map((t) => ({ userId: t.userId, expireAt: now + t.ttlMs })) } });
+  });
   source.addEventListener("inbox-closed", () => set({ inbox: null }));
   source.onerror = () => {
     // CONNECTING：串流正常結束或斷線，瀏覽器自動重連（保持 connected，避免輪詢來回切換）。

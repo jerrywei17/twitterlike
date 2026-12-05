@@ -1,8 +1,8 @@
 "use client";
 
-import { useQuery } from "@connectrpc/connect-query";
+import { useMutation, useQuery } from "@connectrpc/connect-query";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { DirectMessageService } from "@/gen/twitterlike/dm/v1/dm_pb";
 import { useRealtime } from "@/features/realtime/realtime";
@@ -59,4 +59,50 @@ export function invalidateDm(queryClient: QueryClient) {
       return q.queryKey[0] === "connect-query" && !!k?.methodName && DM_METHODS.has(k.methodName);
     },
   });
+}
+
+/** 對方是否正在輸入要給你的訊息（只在即時更新連線中時有）。到期後自動變回 false。 */
+export function usePeerTyping(peerUserId: bigint): boolean {
+  const rt = useRealtime(true);
+  const entry = rt.inbox?.typing.find((t) => t.userId === String(peerUserId));
+  const expireAt = entry?.expireAt ?? 0;
+  // 到期時記下是哪一次（新的 expireAt 不同，自然重新顯示）
+  const [expired, setExpired] = useState(0);
+  useEffect(() => {
+    if (!expireAt) return;
+    const id = setTimeout(() => setExpired(expireAt), Math.max(0, expireAt - Date.now()) + 50);
+    return () => clearTimeout(id);
+  }, [expireAt]);
+  return expireAt !== 0 && expired !== expireAt;
+}
+
+/** 對方能看到「正在輸入」的間隔：持續輸入時最多每 TYPING_REFRESH_MS 告知一次（後端有效 7 秒）。 */
+export const TYPING_REFRESH_MS = 4_000;
+
+/**
+ * 輸入框使用：有內容且持續輸入時告知對方「正在輸入」；清空、停用或離開時清除。
+ * 呼叫 sent() 表示訊息已送出（後端已清除，下次輸入重新告知）。失敗不影響輸入。
+ */
+export function useTypingSignal(peerUserId: bigint, text: string, enabled: boolean): { sent: () => void } {
+  const { mutate } = useMutation(DirectMessageService.method.setTyping);
+  const last = useRef(0); // 上次告知「正在輸入」的時間；0 表示目前沒有
+  const active = enabled && text.trim() !== "";
+  useEffect(() => {
+    if (active) {
+      if (Date.now() - last.current >= TYPING_REFRESH_MS) {
+        last.current = Date.now();
+        mutate({ peerUserId, typing: true });
+      }
+    } else if (last.current !== 0) {
+      last.current = 0;
+      mutate({ peerUserId, typing: false });
+    }
+  }, [active, text, peerUserId, mutate]);
+  useEffect(
+    () => () => {
+      if (last.current !== 0) mutate({ peerUserId, typing: false });
+    },
+    [peerUserId, mutate],
+  );
+  return { sent: () => (last.current = 0) };
 }
