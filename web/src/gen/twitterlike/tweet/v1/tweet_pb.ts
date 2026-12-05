@@ -112,7 +112,9 @@ export type Tweet = Message<"twitterlike.tweet.v1.Tweet"> & {
   retweeted: boolean;
 
   /**
-   * text 中連結到使用者的 @提及，依出現順序（最多 10 個不同的使用者；找不到的 handle 不列出）。
+   * text 中連結到使用者的 @提及，依出現順序（只看前 10 個不同的 handle；目前沒有對應使用者的 handle 不列出）。
+   * 讀取時以 handle 目前的擁有者解析：之後才註冊或改名成該 handle 的使用者也會連結，改掉 handle 的使用者不再連到舊文字。
+   * 結果最多延遲約 30 秒；user 服務暫時無法使用時，退回發文（或最後一次編輯）時的解析結果。通知只在發文、編輯時依當時的結果發出。
    *
    * @generated from field: repeated twitterlike.tweet.v1.Mention mentions = 16;
    */
@@ -612,7 +614,7 @@ export const MediaInputSchema: GenMessage<MediaInput> = /*@__PURE__*/
 
 /**
  * text 中的一個 @提及。start、end 以 Unicode code point 計算，[start, end) 含開頭的 @。
- * 使用者之後改 handle 時，text 仍是當時的 handle，請以 user_id 連結。
+ * user_id 是讀取時擁有該 handle 的使用者（見 Tweet.mentions）。
  *
  * @generated from message twitterlike.tweet.v1.Mention
  */
