@@ -72,6 +72,9 @@ const (
 	// GraphServiceListSuggestedUsersProcedure is the fully-qualified name of the GraphService's
 	// ListSuggestedUsers RPC.
 	GraphServiceListSuggestedUsersProcedure = "/twitterlike.graph.v1.GraphService/ListSuggestedUsers"
+	// GraphServiceDismissSuggestionProcedure is the fully-qualified name of the GraphService's
+	// DismissSuggestion RPC.
+	GraphServiceDismissSuggestionProcedure = "/twitterlike.graph.v1.GraphService/DismissSuggestion"
 	// GraphServiceGetPrivacySettingsProcedure is the fully-qualified name of the GraphService's
 	// GetPrivacySettings RPC.
 	GraphServiceGetPrivacySettingsProcedure = "/twitterlike.graph.v1.GraphService/GetPrivacySettings"
@@ -129,8 +132,11 @@ type GraphServiceClient interface {
 	// user_ids 當中，user_id 不應在首頁等動態中看到的人：user_id 封鎖或靜音的人、封鎖 user_id 的人（內部服務用）。
 	FilterHiddenUsers(context.Context, *v1.FilterHiddenUsersRequest) (*v1.FilterHiddenUsersResponse, error)
 	// 推薦目前使用者追蹤的人（需登入），依序：你追蹤的人也在追蹤的（人數多的在前）、追蹤你但你還沒回追的、追蹤者最多的帳號。
-	// 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的、已停權的人。結果隨追蹤關係改變，不分頁。
+	// 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的、已停權的人，以及你略過的人。結果隨追蹤關係改變，不分頁。
 	ListSuggestedUsers(context.Context, *v1.ListSuggestedUsersRequest) (*v1.ListSuggestedUsersResponse, error)
+	// 略過推薦（需登入且 email 已驗證）：之後不再推薦 user_id（不論推薦原因；不影響追蹤、搜尋等其他功能）。已略過時視為成功。
+	// 每人保留最近略過的 1000 位，更早略過的可能再次被推薦。略過自己：INVALID_ARGUMENT；對象不存在：NOT_FOUND。
+	DismissSuggestion(context.Context, *v1.DismissSuggestionRequest) (*v1.DismissSuggestionResponse, error)
 	// 目前使用者的隱私設定（需登入）。
 	GetPrivacySettings(context.Context, *v1.GetPrivacySettingsRequest) (*v1.GetPrivacySettingsResponse, error)
 	// 設定是否保護貼文（需登入且 email 已驗證）。改為公開時，所有尚未處理的追蹤請求自動核准。
@@ -259,6 +265,13 @@ func NewGraphServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		dismissSuggestion: connect.NewClient[v1.DismissSuggestionRequest, v1.DismissSuggestionResponse](
+			httpClient,
+			baseURL+GraphServiceDismissSuggestionProcedure,
+			connect.WithSchema(graphServiceMethods.ByName("DismissSuggestion")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 		getPrivacySettings: connect.NewClient[v1.GetPrivacySettingsRequest, v1.GetPrivacySettingsResponse](
 			httpClient,
 			baseURL+GraphServiceGetPrivacySettingsProcedure,
@@ -326,6 +339,7 @@ type graphServiceClient struct {
 	listMutedUsers        *connect.Client[v1.ListMutedUsersRequest, v1.ListMutedUsersResponse]
 	filterHiddenUsers     *connect.Client[v1.FilterHiddenUsersRequest, v1.FilterHiddenUsersResponse]
 	listSuggestedUsers    *connect.Client[v1.ListSuggestedUsersRequest, v1.ListSuggestedUsersResponse]
+	dismissSuggestion     *connect.Client[v1.DismissSuggestionRequest, v1.DismissSuggestionResponse]
 	getPrivacySettings    *connect.Client[v1.GetPrivacySettingsRequest, v1.GetPrivacySettingsResponse]
 	updatePrivacySettings *connect.Client[v1.UpdatePrivacySettingsRequest, v1.UpdatePrivacySettingsResponse]
 	listFollowerIds       *connect.Client[v1.ListFollowerIdsRequest, v1.ListFollowerIdsResponse]
@@ -470,6 +484,15 @@ func (c *graphServiceClient) ListSuggestedUsers(ctx context.Context, req *v1.Lis
 	return nil, err
 }
 
+// DismissSuggestion calls twitterlike.graph.v1.GraphService.DismissSuggestion.
+func (c *graphServiceClient) DismissSuggestion(ctx context.Context, req *v1.DismissSuggestionRequest) (*v1.DismissSuggestionResponse, error) {
+	response, err := c.dismissSuggestion.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // GetPrivacySettings calls twitterlike.graph.v1.GraphService.GetPrivacySettings.
 func (c *graphServiceClient) GetPrivacySettings(ctx context.Context, req *v1.GetPrivacySettingsRequest) (*v1.GetPrivacySettingsResponse, error) {
 	response, err := c.getPrivacySettings.CallUnary(ctx, connect.NewRequest(req))
@@ -567,8 +590,11 @@ type GraphServiceHandler interface {
 	// user_ids 當中，user_id 不應在首頁等動態中看到的人：user_id 封鎖或靜音的人、封鎖 user_id 的人（內部服務用）。
 	FilterHiddenUsers(context.Context, *v1.FilterHiddenUsersRequest) (*v1.FilterHiddenUsersResponse, error)
 	// 推薦目前使用者追蹤的人（需登入），依序：你追蹤的人也在追蹤的（人數多的在前）、追蹤你但你還沒回追的、追蹤者最多的帳號。
-	// 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的、已停權的人。結果隨追蹤關係改變，不分頁。
+	// 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的、已停權的人，以及你略過的人。結果隨追蹤關係改變，不分頁。
 	ListSuggestedUsers(context.Context, *v1.ListSuggestedUsersRequest) (*v1.ListSuggestedUsersResponse, error)
+	// 略過推薦（需登入且 email 已驗證）：之後不再推薦 user_id（不論推薦原因；不影響追蹤、搜尋等其他功能）。已略過時視為成功。
+	// 每人保留最近略過的 1000 位，更早略過的可能再次被推薦。略過自己：INVALID_ARGUMENT；對象不存在：NOT_FOUND。
+	DismissSuggestion(context.Context, *v1.DismissSuggestionRequest) (*v1.DismissSuggestionResponse, error)
 	// 目前使用者的隱私設定（需登入）。
 	GetPrivacySettings(context.Context, *v1.GetPrivacySettingsRequest) (*v1.GetPrivacySettingsResponse, error)
 	// 設定是否保護貼文（需登入且 email 已驗證）。改為公開時，所有尚未處理的追蹤請求自動核准。
@@ -693,6 +719,13 @@ func NewGraphServiceHandler(svc GraphServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	graphServiceDismissSuggestionHandler := connect.NewUnaryHandlerSimple(
+		GraphServiceDismissSuggestionProcedure,
+		svc.DismissSuggestion,
+		connect.WithSchema(graphServiceMethods.ByName("DismissSuggestion")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	graphServiceGetPrivacySettingsHandler := connect.NewUnaryHandlerSimple(
 		GraphServiceGetPrivacySettingsProcedure,
 		svc.GetPrivacySettings,
@@ -772,6 +805,8 @@ func NewGraphServiceHandler(svc GraphServiceHandler, opts ...connect.HandlerOpti
 			graphServiceFilterHiddenUsersHandler.ServeHTTP(w, r)
 		case GraphServiceListSuggestedUsersProcedure:
 			graphServiceListSuggestedUsersHandler.ServeHTTP(w, r)
+		case GraphServiceDismissSuggestionProcedure:
+			graphServiceDismissSuggestionHandler.ServeHTTP(w, r)
 		case GraphServiceGetPrivacySettingsProcedure:
 			graphServiceGetPrivacySettingsHandler.ServeHTTP(w, r)
 		case GraphServiceUpdatePrivacySettingsProcedure:
@@ -853,6 +888,10 @@ func (UnimplementedGraphServiceHandler) FilterHiddenUsers(context.Context, *v1.F
 
 func (UnimplementedGraphServiceHandler) ListSuggestedUsers(context.Context, *v1.ListSuggestedUsersRequest) (*v1.ListSuggestedUsersResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.ListSuggestedUsers is not implemented"))
+}
+
+func (UnimplementedGraphServiceHandler) DismissSuggestion(context.Context, *v1.DismissSuggestionRequest) (*v1.DismissSuggestionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.graph.v1.GraphService.DismissSuggestion is not implemented"))
 }
 
 func (UnimplementedGraphServiceHandler) GetPrivacySettings(context.Context, *v1.GetPrivacySettingsRequest) (*v1.GetPrivacySettingsResponse, error) {

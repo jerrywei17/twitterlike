@@ -56,9 +56,14 @@ service GraphService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // 推薦目前使用者追蹤的人（需登入），依序：你追蹤的人也在追蹤的（人數多的在前）、追蹤你但你還沒回追的、追蹤者最多的帳號。
-  // 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的、已停權的人。結果隨追蹤關係改變，不分頁。
+  // 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的、已停權的人，以及你略過的人。結果隨追蹤關係改變，不分頁。
   rpc ListSuggestedUsers(ListSuggestedUsersRequest) returns (ListSuggestedUsersResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 略過推薦（需登入且 email 已驗證）：之後不再推薦 user_id（不論推薦原因；不影響追蹤、搜尋等其他功能）。已略過時視為成功。
+  // 每人保留最近略過的 1000 位，更早略過的可能再次被推薦。略過自己：INVALID_ARGUMENT；對象不存在：NOT_FOUND。
+  rpc DismissSuggestion(DismissSuggestionRequest) returns (DismissSuggestionResponse) {
+    option idempotency_level = IDEMPOTENT;
   }
   // 目前使用者的隱私設定（需登入）。
   rpc GetPrivacySettings(GetPrivacySettingsRequest) returns (GetPrivacySettingsResponse) {
@@ -252,6 +257,12 @@ message SuggestedUser {
   // reason 為 FOLLOWED_BY_FOLLOWING 時：其中最多 2 位（你最近追蹤的在前），客戶端用來顯示「X 和其他 N 人在追蹤」。
   repeated int64 followed_by_user_ids = 4;
 }
+
+message DismissSuggestionRequest {
+  int64 user_id = 1;
+}
+
+message DismissSuggestionResponse {}
 
 enum SuggestionReason {
   SUGGESTION_REASON_UNSPECIFIED = 0;

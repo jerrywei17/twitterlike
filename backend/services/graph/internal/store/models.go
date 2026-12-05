@@ -84,6 +84,13 @@ type ProtectedUser struct {
 	CreatedAt time.Time
 }
 
+type SuggestionDismissal struct {
+	DismisserID int64
+	DismissedID int64
+	ID          int64
+	CreatedAt   time.Time
+}
+
 type SuspendedUser struct {
 	UserID int64
 }

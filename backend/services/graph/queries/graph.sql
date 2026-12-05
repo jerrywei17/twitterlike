@@ -135,7 +135,7 @@ DELETE FROM blocks WHERE blocker_id = @user_id OR blocked_id = @user_id;
 -- name: DeleteMutesOfUser :exec
 DELETE FROM mutes WHERE muter_id = @user_id OR muted_id = @user_id;
 
--- 推薦追蹤共同的排除條件：自己、已追蹤、任一方向封鎖、自己靜音的人、已送出追蹤請求的人、停權的帳號。
+-- 推薦追蹤共同的排除條件：自己、已追蹤、任一方向封鎖、自己靜音的人、已送出追蹤請求的人、停權的帳號、略過的人。
 -- 你最近追蹤的 200 人、各自最近追蹤的人當中（每人最多 200 個符合條件的），依你追蹤的人中有幾位在追蹤他排序（同數時追蹤者多的在前）。
 -- name: SuggestFollowedByFollowing :many
 WITH mine AS (
@@ -154,6 +154,7 @@ CROSS JOIN LATERAL (
       AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = @user_id AND m.muted_id = f.followee_id)
       AND NOT EXISTS (SELECT 1 FROM follow_requests r WHERE r.requester_id = @user_id AND r.target_id = f.followee_id)
       AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = f.followee_id)
+      AND NOT EXISTS (SELECT 1 FROM suggestion_dismissals d WHERE d.dismisser_id = @user_id AND d.dismissed_id = f.followee_id)
     ORDER BY f.id DESC
     LIMIT 200
 ) f2
@@ -172,6 +173,7 @@ WHERE f.followee_id = @user_id
   AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = @user_id AND m.muted_id = f.follower_id)
   AND NOT EXISTS (SELECT 1 FROM follow_requests r WHERE r.requester_id = @user_id AND r.target_id = f.follower_id)
   AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = f.follower_id)
+  AND NOT EXISTS (SELECT 1 FROM suggestion_dismissals d WHERE d.dismisser_id = @user_id AND d.dismissed_id = f.follower_id)
 ORDER BY f.id DESC
 LIMIT @max_rows;
 
@@ -186,8 +188,24 @@ WHERE c.followers_count > 0 AND c.user_id <> @user_id
   AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = @user_id AND m.muted_id = c.user_id)
   AND NOT EXISTS (SELECT 1 FROM follow_requests r WHERE r.requester_id = @user_id AND r.target_id = c.user_id)
   AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = c.user_id)
+  AND NOT EXISTS (SELECT 1 FROM suggestion_dismissals d WHERE d.dismisser_id = @user_id AND d.dismissed_id = c.user_id)
 ORDER BY c.followers_count DESC, c.user_id
 LIMIT @max_rows;
+
+-- 略過的推薦。再次略過時更新 id，重新算作最近略過的。
+
+-- name: UpsertSuggestionDismissal :exec
+INSERT INTO suggestion_dismissals (dismisser_id, dismissed_id, id, created_at) VALUES (@dismisser_id, @dismissed_id, @id, @created_at)
+ON CONFLICT (dismisser_id, dismissed_id) DO UPDATE SET id = EXCLUDED.id, created_at = EXCLUDED.created_at;
+
+-- 只保留最近略過的 keep 筆（skip = keep - 1：第 keep 新的那筆之前的都刪除）。
+-- name: PruneSuggestionDismissals :exec
+DELETE FROM suggestion_dismissals AS o
+WHERE o.dismisser_id = sqlc.arg(user_id)
+  AND o.id < (SELECT d.id FROM suggestion_dismissals d WHERE d.dismisser_id = sqlc.arg(user_id) ORDER BY d.id DESC OFFSET sqlc.arg(skip) LIMIT 1);
+
+-- name: DeleteSuggestionDismissalsOfUser :exec
+DELETE FROM suggestion_dismissals WHERE dismisser_id = @user_id OR dismissed_id = @user_id;
 
 -- 受保護的帳號與追蹤請求。
 -- Follow 以 FOR SHARE 鎖住受保護的標記：改為公開（刪除標記並核准所有請求）會等進行中的請求寫入完成，不會漏掉請求。

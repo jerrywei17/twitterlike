@@ -4,6 +4,10 @@ import (
 	"errors"
 	"slices"
 	"testing"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/twitterlike/backend/services/graph/internal/store"
 )
 
 func TestSuggest(t *testing.T) {
@@ -78,5 +82,72 @@ func TestSuggest(t *testing.T) {
 
 	if _, err := svc.Suggest(ctx, 1, MaxSuggestionLimit+1); !errors.Is(err, ErrInvalidArgument) {
 		t.Errorf("limit too large: err = %v", err)
+	}
+}
+
+func TestDismissSuggestion(t *testing.T) {
+	svc, ctx := setup(t, 1, 2, 3, 4, 5, 6)
+	for _, p := range [][2]int64{{1, 2}, {2, 3}, {4, 1}, {6, 5}} {
+		if err := svc.Follow(ctx, p[0], p[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ids := func() []int64 {
+		t.Helper()
+		sgs, err := svc.Suggest(ctx, 1, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []int64
+		for _, s := range sgs {
+			out = append(out, s.UserID)
+		}
+		return out
+	}
+	// 3：追蹤的人也在追蹤；4：追蹤你；5：熱門
+	if got := ids(); !slices.Equal(got, []int64{3, 4, 5}) {
+		t.Fatalf("before dismiss = %v", got)
+	}
+	// 三種來源都排除；重複略過視為成功
+	for _, u := range []int64{3, 4, 5, 5} {
+		if err := svc.DismissSuggestion(ctx, 1, u); err != nil {
+			t.Fatalf("dismiss %d: %v", u, err)
+		}
+	}
+	if got := ids(); len(got) != 0 {
+		t.Errorf("after dismiss = %v, want none", got)
+	}
+	// 只影響略過的人自己的推薦
+	if sgs, err := svc.Suggest(ctx, 6, 0); err != nil || len(sgs) == 0 {
+		t.Errorf("other user's suggestions = %v, %v", sgs, err)
+	}
+
+	if err := svc.DismissSuggestion(ctx, 1, 1); !errors.Is(err, ErrInvalidArgument) {
+		t.Errorf("dismiss self: err = %v", err)
+	}
+	if err := svc.DismissSuggestion(ctx, 1, 99); !errors.Is(err, ErrNotFound) {
+		t.Errorf("dismiss unknown: err = %v", err)
+	}
+
+	// 只保留最近略過的：保留 2 筆時最早略過的 3 再次被推薦（5 重新略過過，算較新的）
+	if err := store.New(svc.pool).PruneSuggestionDismissals(ctx, store.PruneSuggestionDismissalsParams{UserID: 1, Skip: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if got := ids(); !slices.Equal(got, []int64{3}) {
+		t.Errorf("after prune = %v, want [3]", got)
+	}
+
+	// 刪除帳號時一併清除（略過者與被略過者）
+	for _, u := range []int64{4, 5} {
+		if err := pgx.BeginFunc(ctx, svc.pool, func(tx pgx.Tx) error { return svc.DeleteUser(ctx, tx, u) }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var n int
+	if err := svc.pool.QueryRow(ctx, `SELECT count(*) FROM suggestion_dismissals`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Errorf("dismissals after delete = %d, want 0", n)
 	}
 }

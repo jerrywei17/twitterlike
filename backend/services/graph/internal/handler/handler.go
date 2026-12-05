@@ -139,6 +139,10 @@ func (h *Handler) Unblock(ctx context.Context, req *graphv1.UnblockRequest) (*gr
 	return &graphv1.UnblockResponse{}, pairAction(ctx, req.GetUserId(), h.svc.Unblock)
 }
 
+func (h *Handler) DismissSuggestion(ctx context.Context, req *graphv1.DismissSuggestionRequest) (*graphv1.DismissSuggestionResponse, error) {
+	return &graphv1.DismissSuggestionResponse{}, pairAction(ctx, req.GetUserId(), h.svc.DismissSuggestion)
+}
+
 func (h *Handler) Mute(ctx context.Context, req *graphv1.MuteRequest) (*graphv1.MuteResponse, error) {
 	return &graphv1.MuteResponse{}, pairAction(ctx, req.GetUserId(), h.svc.Mute)
 }

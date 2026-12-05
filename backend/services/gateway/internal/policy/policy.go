@@ -133,6 +133,7 @@ func Routes() map[string]Route {
 		graphv1connect.GraphServiceListBlockedUsersProcedure:   {UpstreamGraph, Required, RateRead},
 		graphv1connect.GraphServiceListMutedUsersProcedure:     {UpstreamGraph, Required, RateRead},
 		graphv1connect.GraphServiceListSuggestedUsersProcedure: {UpstreamGraph, Required, RateRead},
+		graphv1connect.GraphServiceDismissSuggestionProcedure:  {UpstreamGraph, Verified, RateWrite},
 		// 隱私設定與追蹤請求（拒絕請求同標示已讀：只移除別人對自己的請求，未驗證帳號也可以）
 		graphv1connect.GraphServiceGetPrivacySettingsProcedure:    {UpstreamGraph, Required, RateRead},
 		graphv1connect.GraphServiceUpdatePrivacySettingsProcedure: {UpstreamGraph, Verified, RateWrite},

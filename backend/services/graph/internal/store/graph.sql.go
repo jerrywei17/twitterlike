@@ -364,6 +364,15 @@ func (q *Queries) DeleteProtectedOfUser(ctx context.Context, userID int64) error
 	return err
 }
 
+const deleteSuggestionDismissalsOfUser = `-- name: DeleteSuggestionDismissalsOfUser :exec
+DELETE FROM suggestion_dismissals WHERE dismisser_id = $1 OR dismissed_id = $1
+`
+
+func (q *Queries) DeleteSuggestionDismissalsOfUser(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteSuggestionDismissalsOfUser, userID)
+	return err
+}
+
 const deleteSuspended = `-- name: DeleteSuspended :exec
 DELETE FROM suspended_users WHERE user_id = $1
 `
@@ -926,6 +935,23 @@ func (q *Queries) ProtectedAmong(ctx context.Context, userIds []int64) ([]int64,
 	return items, nil
 }
 
+const pruneSuggestionDismissals = `-- name: PruneSuggestionDismissals :exec
+DELETE FROM suggestion_dismissals AS o
+WHERE o.dismisser_id = $1
+  AND o.id < (SELECT d.id FROM suggestion_dismissals d WHERE d.dismisser_id = $1 ORDER BY d.id DESC OFFSET $2 LIMIT 1)
+`
+
+type PruneSuggestionDismissalsParams struct {
+	UserID int64
+	Skip   int32
+}
+
+// 只保留最近略過的 keep 筆（skip = keep - 1：第 keep 新的那筆之前的都刪除）。
+func (q *Queries) PruneSuggestionDismissals(ctx context.Context, arg PruneSuggestionDismissalsParams) error {
+	_, err := q.db.Exec(ctx, pruneSuggestionDismissals, arg.UserID, arg.Skip)
+	return err
+}
+
 const requestedAmong = `-- name: RequestedAmong :many
 SELECT target_id FROM follow_requests WHERE requester_id = $1 AND target_id = ANY($2::BIGINT[])
 `
@@ -1001,6 +1027,7 @@ CROSS JOIN LATERAL (
       AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = $1 AND m.muted_id = f.followee_id)
       AND NOT EXISTS (SELECT 1 FROM follow_requests r WHERE r.requester_id = $1 AND r.target_id = f.followee_id)
       AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = f.followee_id)
+      AND NOT EXISTS (SELECT 1 FROM suggestion_dismissals d WHERE d.dismisser_id = $1 AND d.dismissed_id = f.followee_id)
     ORDER BY f.id DESC
     LIMIT 200
 ) f2
@@ -1021,7 +1048,7 @@ type SuggestFollowedByFollowingRow struct {
 	FollowedBy      []int64
 }
 
-// 推薦追蹤共同的排除條件：自己、已追蹤、任一方向封鎖、自己靜音的人、已送出追蹤請求的人、停權的帳號。
+// 推薦追蹤共同的排除條件：自己、已追蹤、任一方向封鎖、自己靜音的人、已送出追蹤請求的人、停權的帳號、略過的人。
 // 你最近追蹤的 200 人、各自最近追蹤的人當中（每人最多 200 個符合條件的），依你追蹤的人中有幾位在追蹤他排序（同數時追蹤者多的在前）。
 func (q *Queries) SuggestFollowedByFollowing(ctx context.Context, arg SuggestFollowedByFollowingParams) ([]SuggestFollowedByFollowingRow, error) {
 	rows, err := q.db.Query(ctx, suggestFollowedByFollowing, arg.UserID, arg.MaxRows)
@@ -1052,6 +1079,7 @@ WHERE f.followee_id = $1
   AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = $1 AND m.muted_id = f.follower_id)
   AND NOT EXISTS (SELECT 1 FROM follow_requests r WHERE r.requester_id = $1 AND r.target_id = f.follower_id)
   AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = f.follower_id)
+  AND NOT EXISTS (SELECT 1 FROM suggestion_dismissals d WHERE d.dismisser_id = $1 AND d.dismissed_id = f.follower_id)
 ORDER BY f.id DESC
 LIMIT $2
 `
@@ -1092,6 +1120,7 @@ WHERE c.followers_count > 0 AND c.user_id <> $1
   AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = $1 AND m.muted_id = c.user_id)
   AND NOT EXISTS (SELECT 1 FROM follow_requests r WHERE r.requester_id = $1 AND r.target_id = c.user_id)
   AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = c.user_id)
+  AND NOT EXISTS (SELECT 1 FROM suggestion_dismissals d WHERE d.dismisser_id = $1 AND d.dismissed_id = c.user_id)
 ORDER BY c.followers_count DESC, c.user_id
 LIMIT $2
 `
@@ -1120,4 +1149,28 @@ func (q *Queries) SuggestPopular(ctx context.Context, arg SuggestPopularParams) 
 		return nil, err
 	}
 	return items, nil
+}
+
+const upsertSuggestionDismissal = `-- name: UpsertSuggestionDismissal :exec
+
+INSERT INTO suggestion_dismissals (dismisser_id, dismissed_id, id, created_at) VALUES ($1, $2, $3, $4)
+ON CONFLICT (dismisser_id, dismissed_id) DO UPDATE SET id = EXCLUDED.id, created_at = EXCLUDED.created_at
+`
+
+type UpsertSuggestionDismissalParams struct {
+	DismisserID int64
+	DismissedID int64
+	ID          int64
+	CreatedAt   time.Time
+}
+
+// 略過的推薦。再次略過時更新 id，重新算作最近略過的。
+func (q *Queries) UpsertSuggestionDismissal(ctx context.Context, arg UpsertSuggestionDismissalParams) error {
+	_, err := q.db.Exec(ctx, upsertSuggestionDismissal,
+		arg.DismisserID,
+		arg.DismissedID,
+		arg.ID,
+		arg.CreatedAt,
+	)
+	return err
 }

@@ -3,6 +3,9 @@ package service
 import (
 	"context"
 	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/twitterlike/backend/services/graph/internal/store"
 )
@@ -10,6 +13,8 @@ import (
 const (
 	DefaultSuggestionLimit = 10
 	MaxSuggestionLimit     = 30
+	// MaxSuggestionDismissals 是每人保留的略過筆數；更早略過的可能再次被推薦。
+	MaxSuggestionDismissals = 1000
 )
 
 // SuggestionReason 對應 graph.v1.SuggestionReason。
@@ -76,4 +81,33 @@ func (s *Service) Suggest(ctx context.Context, userID int64, limit int32) ([]Sug
 		}
 	}
 	return out, nil
+}
+
+// DismissSuggestion 讓 target 不再出現在 userID 的推薦中。已略過時更新為最近略過的。
+func (s *Service) DismissSuggestion(ctx context.Context, userID, target int64) error {
+	if userID == target {
+		return fmt.Errorf("%w: cannot dismiss yourself", ErrInvalidArgument)
+	}
+	now := s.now().UTC().Truncate(time.Microsecond)
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q, err := s.beginRelation(ctx, tx, userID, target)
+		if err != nil {
+			return err
+		}
+		id, err := s.ids.Next()
+		if err != nil {
+			return err
+		}
+		if err := q.UpsertSuggestionDismissal(ctx, store.UpsertSuggestionDismissalParams{
+			DismisserID: userID, DismissedID: target, ID: id, CreatedAt: now,
+		}); err != nil {
+			return fmt.Errorf("insert suggestion dismissal: %w", err)
+		}
+		if err := q.PruneSuggestionDismissals(ctx, store.PruneSuggestionDismissalsParams{
+			UserID: userID, Skip: MaxSuggestionDismissals - 1,
+		}); err != nil {
+			return fmt.Errorf("prune suggestion dismissals: %w", err)
+		}
+		return nil
+	})
 }
