@@ -44,17 +44,10 @@ func (s *Service) ListTimeline(ctx context.Context, viewer, listID int64, pageSi
 			return Page{}, err
 		}
 	}
-	if s.lists == nil {
-		return Page{}, fmt.Errorf("%w: list service not configured", ErrUpstream)
-	}
-	mr, err := s.lists.ListListMembers(ctx, &listv1.ListListMembersRequest{ListId: listID, PageSize: maxListMembers})
-	if connect.CodeOf(err) == connect.CodeNotFound {
-		return Page{}, ErrListNotFound
-	}
+	members, err := s.listMembers(ctx, listID)
 	if err != nil {
-		return Page{}, fmt.Errorf("%w: list members: %w", ErrUpstream, err)
+		return Page{}, err
 	}
-	members := mr.GetUserIds()
 	if len(members) == 0 {
 		return Page{}, nil
 	}
@@ -90,4 +83,19 @@ func (s *Service) ListTimeline(ctx context.Context, viewer, listID int64, pageSi
 		return Page{}, err
 	}
 	return Page{Items: items, NextPageToken: next}, nil
+}
+
+// listMembers 以讀者身分（ctx）取得列表的所有成員；看不到列表時回傳 ErrListNotFound。
+func (s *Service) listMembers(ctx context.Context, listID int64) ([]int64, error) {
+	if s.lists == nil {
+		return nil, fmt.Errorf("%w: list service not configured", ErrUpstream)
+	}
+	mr, err := s.lists.ListListMembers(ctx, &listv1.ListListMembersRequest{ListId: listID, PageSize: maxListMembers})
+	if connect.CodeOf(err) == connect.CodeNotFound {
+		return nil, ErrListNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("%w: list members: %w", ErrUpstream, err)
+	}
+	return mr.GetUserIds(), nil
 }

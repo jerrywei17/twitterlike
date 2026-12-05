@@ -42,6 +42,20 @@ func (h *Handler) WatchHomeTimeline(ctx context.Context, req *timelinev1.WatchHo
 	return nil
 }
 
+func (h *Handler) WatchListTimeline(ctx context.Context, req *timelinev1.WatchListTimelineRequest, stream *connect.ServerStream[timelinev1.WatchListTimelineResponse]) error {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return err
+	}
+	err = h.svc.WatchList(ctx, h.sub, h.watch, uid, req.GetListId(), req.GetSinceTweetId(), func(n int32) error {
+		return stream.Send(&timelinev1.WatchListTimelineResponse{NewItemCount: n})
+	})
+	if err != nil {
+		return toConnectError(ctx, err)
+	}
+	return nil
+}
+
 func (h *Handler) GetHomeTimeline(ctx context.Context, req *timelinev1.GetHomeTimelineRequest) (*timelinev1.GetHomeTimelineResponse, error) {
 	uid, err := authctx.RequireUserID(ctx)
 	if err != nil {

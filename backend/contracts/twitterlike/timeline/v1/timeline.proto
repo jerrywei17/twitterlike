@@ -23,6 +23,11 @@ service TimelineService {
   rpc GetListTimeline(GetListTimelineRequest) returns (GetListTimelineResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // 列表 timeline 出現新貼文時通知（需登入）：先送出目前的數量，之後數量改變時再送。看不到列表時同 GetListTimeline（NOT_FOUND）。
+  // 成員在串流開始時決定；之後加入或移除的成員在重新連線時才納入。串流結束與數量的說明同 WatchHomeTimeline。
+  rpc WatchListTimeline(WatchListTimelineRequest) returns (stream WatchListTimelineResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message GetListTimelineRequest {
@@ -64,6 +69,17 @@ message TimelineItem {
 message WatchHomeTimelineRequest {
   // 客戶端目前顯示的最新一則（GetHomeTimeline 第一個 item 的 tweet.id）；0 表示目前沒有任何貼文。
   int64 since_tweet_id = 1;
+}
+
+message WatchListTimelineRequest {
+  int64 list_id = 1;
+  // 客戶端目前顯示的最新一則（GetListTimeline 第一個 item 的 tweet.id）；0 表示目前沒有任何貼文。
+  int64 since_tweet_id = 2;
+}
+
+message WatchListTimelineResponse {
+  // 比 since_tweet_id 新、會出現在 GetListTimeline 中的項目數（不含自己的貼文），最多 20：20 表示 20 則以上。
+  int32 new_item_count = 1;
 }
 
 message WatchHomeTimelineResponse {

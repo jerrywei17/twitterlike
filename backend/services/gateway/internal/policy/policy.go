@@ -154,6 +154,7 @@ func Routes() map[string]Route {
 		listv1connect.ListServiceRemoveListMemberProcedure:          {UpstreamGraph, Verified, RateWrite},
 		listv1connect.ListServiceListListMembersProcedure:           {UpstreamGraph, Optional, RateRead},
 		timelinev1connect.TimelineServiceWatchHomeTimelineProcedure: {UpstreamTimeline, Required, RateRead},
+		timelinev1connect.TimelineServiceWatchListTimelineProcedure: {UpstreamTimeline, Required, RateRead},
 
 		// media（檔案本身由客戶端直傳物件儲存，不經過 gateway；GetMedia、BatchGetMedia 只給內部服務）
 		mediav1connect.MediaServiceCreateUploadProcedure:   {UpstreamMedia, Verified, RateWrite},
@@ -187,6 +188,7 @@ func Routes() map[string]Route {
 func Streams() map[string]bool {
 	return map[string]bool{
 		timelinev1connect.TimelineServiceWatchHomeTimelineProcedure:                    true,
+		timelinev1connect.TimelineServiceWatchListTimelineProcedure:                    true,
 		notificationv1connect.NotificationServiceWatchUnreadNotificationCountProcedure: true,
 		dmv1connect.DirectMessageServiceWatchInboxProcedure:                            true,
 	}
