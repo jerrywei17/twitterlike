@@ -1,11 +1,13 @@
 "use client";
 
 import { create } from "@bufbuild/protobuf";
+import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useInfiniteQuery, useMutation, useQuery } from "@connectrpc/connect-query";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ImageOff, SendHorizontal } from "lucide-react";
+import { ArrowLeft, ImageOff, SendHorizontal, Trash2, Undo2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { DirectMessageService, DmDeniedReason, type DirectMessage, type DirectMessageMedia } from "@/gen/twitterlike/dm/v1/dm_pb";
@@ -16,7 +18,9 @@ import { errorInfoReason, errorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/input";
+import { MoreMenu } from "@/components/ui/menu";
 import { invalidateDm, useInboxSync } from "@/features/messages/inbox";
 import { useCurrentUser } from "@/features/session/current-user";
 import { AppShell } from "@/features/shell/app-shell";
@@ -47,6 +51,7 @@ export function MessageThreadPage({ handle }: { handle: string }) {
           ) : (
             <span>{name}</span>
           )}
+          {peer && <ConversationMenu peer={peer} />}
         </div>
       }
     >
@@ -108,7 +113,13 @@ function Thread({ peer }: { peer: Profile }) {
         ) : (
           <ol aria-label={`與 ${name} 的訊息`} className="flex flex-col gap-2">
             {messages.map((m) => (
-              <Bubble key={String(m.id)} m={m} mine={m.senderId === me.userId} seen={seen && m.id === lastMine?.id} />
+              <Bubble
+                key={String(m.id)}
+                m={m}
+                peerUserId={peer.userId}
+                mine={m.senderId === me.userId}
+                seen={seen && m.id === lastMine?.id}
+              />
             ))}
           </ol>
         )}
@@ -132,21 +143,34 @@ function Thread({ peer }: { peer: Profile }) {
   );
 }
 
-function Bubble({ m, mine, seen }: { m: DirectMessage; mine: boolean; seen: boolean }) {
+function Bubble({ m, peerUserId, mine, seen }: { m: DirectMessage; peerUserId: bigint; mine: boolean; seen: boolean }) {
   return (
-    <li className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
-      {m.media.length > 0 && <MessageImages media={m.media} />}
-      {m.text && (
-        <p
-          className={cn(
-            "max-w-[80%] rounded-xl px-4 py-2 text-body break-words whitespace-pre-wrap",
-            mine ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-muted",
-            m.media.length > 0 && "mt-1",
+    <li className={cn("group flex flex-col", mine ? "items-end" : "items-start")}>
+      <div className={cn("flex max-w-[85%] items-center gap-1", mine ? "flex-row-reverse" : "flex-row")}>
+        <div className={cn("flex min-w-0 flex-col", mine ? "items-end" : "items-start")}>
+          {m.unsendTime ? (
+            <p className="rounded-xl border px-4 py-2 text-body text-muted-foreground italic">
+              {mine ? "你收回了一則訊息" : "對方收回了一則訊息"}
+            </p>
+          ) : (
+            <>
+              {m.media.length > 0 && <MessageImages media={m.media} />}
+              {m.text && (
+                <p
+                  className={cn(
+                    "rounded-xl px-4 py-2 text-body break-words whitespace-pre-wrap",
+                    mine ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-muted",
+                    m.media.length > 0 && "mt-1",
+                  )}
+                >
+                  {m.text}
+                </p>
+              )}
+            </>
           )}
-        >
-          {m.text}
-        </p>
-      )}
+        </div>
+        <MessageMenu m={m} peerUserId={peerUserId} />
+      </div>
       <span className="mt-0.5 text-caption text-muted-foreground">
         <time title={fullTime(m.createTime)}>{shortTime(m.createTime)}</time>
         {seen && " · 已讀"}
@@ -161,7 +185,7 @@ function Bubble({ m, mine, seen }: { m: DirectMessage; mine: boolean; seen: bool
 function MessageImages({ media }: { media: DirectMessageMedia[] }) {
   if (media.some((x) => !x.url)) {
     return (
-      <p className="flex max-w-[80%] items-center gap-2 rounded-xl border px-4 py-3 text-body-sm text-muted-foreground">
+      <p className="flex items-center gap-2 rounded-xl border px-4 py-3 text-body-sm text-muted-foreground">
         <ImageOff className="size-icon-md" aria-hidden />
         圖片暫時無法顯示
       </p>
@@ -177,7 +201,107 @@ function MessageImages({ media }: { media: DirectMessageMedia[] }) {
       type: MediaType.IMAGE,
     }),
   );
-  return <TweetMedia media={attachments} className="mt-0 w-72 max-w-[80%]" />;
+  return <TweetMedia media={attachments} className="mt-0 w-72 max-w-full" />;
+}
+
+/** 現在是否還能收回（自己傳送、未收回、在期限內）。 */
+function canUnsend(m: DirectMessage, now = Date.now()) {
+  return !!m.unsendableUntil && now < timestampDate(m.unsendableUntil).getTime();
+}
+
+/** 每則訊息的選單：收回（自己的、24 小時內，對雙方）、刪除（只對自己）。 */
+function MessageMenu({ m, peerUserId }: { m: DirectMessage; peerUserId: bigint }) {
+  const queryClient = useQueryClient();
+  const [confirm, setConfirm] = useState<"unsend" | "delete" | null>(null);
+  const done = () => {
+    setConfirm(null);
+    void invalidateDm(queryClient);
+  };
+  const unsend = useMutation(DirectMessageService.method.unsendDirectMessage, { onSuccess: done });
+  const del = useMutation(DirectMessageService.method.deleteDirectMessage, { onSuccess: done });
+  const pending = unsend.isPending || del.isPending;
+  const error = confirm === "unsend" ? unsend.error : confirm === "delete" ? del.error : null;
+  const open = (which: "unsend" | "delete") => {
+    unsend.reset();
+    del.reset();
+    setConfirm(which);
+  };
+  return (
+    <>
+      <MoreMenu
+        label="訊息選項"
+        align={m.unsendTime || !canUnsend(m) ? "start" : "end"}
+        className="shrink-0 opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+        items={[
+          ...(canUnsend(m) ? [{ label: "收回", icon: Undo2, onSelect: () => open("unsend") }] : []),
+          { label: "刪除（只對你）", icon: Trash2, destructive: true, onSelect: () => open("delete") },
+        ]}
+      />
+      {confirm && (
+        <ConfirmDialog
+          open
+          title={confirm === "unsend" ? "要收回這則訊息嗎？" : "要刪除這則訊息嗎？"}
+          description={
+            confirm === "unsend"
+              ? "訊息和圖片會從雙方的對話中移除，對方會看到「對方收回了一則訊息」。"
+              : "只會從你的對話中刪除，對方仍看得到。"
+          }
+          confirmLabel={confirm === "unsend" ? "收回" : "刪除"}
+          destructive
+          pending={pending}
+          error={error ? messageActionError(error) : undefined}
+          onConfirm={() =>
+            confirm === "unsend" ? unsend.mutate({ peerUserId, messageId: m.id }) : del.mutate({ peerUserId, messageId: m.id })
+          }
+          onClose={() => setConfirm(null)}
+        />
+      )}
+    </>
+  );
+}
+
+function messageActionError(err: unknown): string {
+  const e = ConnectError.from(err);
+  if (errorInfoReason(e) === "UNSEND_WINDOW_CLOSED") return "已超過 24 小時，無法收回。";
+  if (e.code === Code.NotFound) return "這則訊息已不存在。";
+  return errorMessage(e);
+}
+
+/** 對話頁標題列的選單：刪除對話（只對自己）。 */
+function ConversationMenu({ peer }: { peer: Profile }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const del = useMutation(DirectMessageService.method.deleteConversation, {
+    onSuccess: () => {
+      // 先關閉：Next 會保留前一頁的隱藏副本，開著的 modal 會讓新頁面無法操作
+      setConfirming(false);
+      void invalidateDm(queryClient);
+      router.push("/messages");
+    },
+  });
+  return (
+    <>
+      <MoreMenu
+        label="對話選項"
+        className="ml-auto"
+        items={[{ label: "刪除對話", icon: Trash2, destructive: true, onSelect: () => (del.reset(), setConfirming(true)) }]}
+      />
+      {confirming && (
+        <ConfirmDialog
+          open
+          title="要刪除對話嗎？"
+          description={`目前的訊息會從你的對話中刪除，對方仍看得到。${peer.displayName || "@" + peer.handle} 之後再傳訊息時，對話會重新出現。`}
+          confirmLabel="刪除"
+          destructive
+          pending={del.isPending}
+          error={del.isError ? errorMessage(del.error) : undefined}
+          onConfirm={() => del.mutate({ peerUserId: peer.userId })}
+          onClose={() => setConfirming(false)}
+        />
+      )}
+    </>
+  );
 }
 
 function deniedText(r: DmDeniedReason): string {

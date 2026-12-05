@@ -3,7 +3,7 @@
 import { useInfiniteQuery, useQuery } from "@connectrpc/connect-query";
 import Link from "next/link";
 
-import { DirectMessageService, type Conversation } from "@/gen/twitterlike/dm/v1/dm_pb";
+import { DirectMessageService, type Conversation, type DirectMessage } from "@/gen/twitterlike/dm/v1/dm_pb";
 import { UserService, type Profile } from "@/gen/twitterlike/user/v1/user_pb";
 import { errorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
@@ -97,7 +97,7 @@ function ConversationRow({ c, peer }: { c: Conversation; peer: Profile }) {
           <div className="flex items-center gap-2">
             <p className={cn("min-w-0 flex-1 truncate text-body", unread ? "text-foreground font-bold" : "text-muted-foreground")}>
               {fromMe && "你："}
-              {m && (m.text || (m.media.length > 0 ? "傳送了圖片" : ""))}
+              {m && messagePreview(m)}
             </p>
             {unread && (
               <span className="min-w-4.5 shrink-0 rounded-full bg-primary px-1 text-center text-caption leading-4.5 font-bold text-primary-foreground">
@@ -109,4 +109,10 @@ function ConversationRow({ c, peer }: { c: Conversation; peer: Profile }) {
       </Link>
     </li>
   );
+}
+
+/** 對話列表中最後一則的摘要。 */
+function messagePreview(m: DirectMessage): string {
+  if (m.unsendTime) return "訊息已收回";
+  return m.text || (m.media.length > 0 ? "傳送了圖片" : "");
 }

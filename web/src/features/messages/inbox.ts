@@ -23,13 +23,13 @@ export function useUnreadConversations(enabled: boolean): number {
 }
 
 /**
- * 私訊頁使用：收件匣有變動（收到或送出訊息、對方已讀、在其他裝置讀過）時重新取得對話列表與對話。
+ * 私訊頁使用：收件匣有變動（收到或送出訊息、對方已讀、在其他裝置讀過、收回或刪除）時重新取得對話列表與對話。
  * 回傳 live：串流可用；不可用時呼叫端自行輪詢。
  */
 export function useInboxSync(): { live: boolean } {
   const rt = useRealtime(true);
   const queryClient = useQueryClient();
-  const key = rt.inbox ? `${rt.inbox.latestMessageId}:${rt.inbox.readVersion}:${rt.inbox.unread}` : null;
+  const key = rt.inbox ? `${rt.inbox.latestMessageId}:${rt.inbox.readVersion}:${rt.inbox.changeVersion}:${rt.inbox.unread}` : null;
   const prev = useRef<string | null>(null);
   useEffect(() => {
     if (key === null) return;

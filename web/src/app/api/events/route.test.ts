@@ -173,10 +173,12 @@ describe("串流", () => {
     streams.unread = openStream({ count: 0n });
     streams.inbox = () =>
       (async function* () {
-        yield { unreadConversationCount: 2n, latestMessageId: 123456789012345678n, readVersion: 5n };
+        yield { unreadConversationCount: 2n, latestMessageId: 123456789012345678n, readVersion: 5n, changeVersion: 7n };
       })();
     const text = await readAll(await get());
-    expect(text).toContain('event: inbox\ndata: {"unread":2,"latestMessageId":"123456789012345678","readVersion":"5"}\n\n');
+    expect(text).toContain(
+      'event: inbox\ndata: {"unread":2,"latestMessageId":"123456789012345678","readVersion":"5","changeVersion":"7"}\n\n',
+    );
   });
 
   it("私訊串流失敗：送出 inbox-closed，其他串流繼續", async () => {
