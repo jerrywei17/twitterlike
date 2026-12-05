@@ -66,6 +66,9 @@ const (
 	// DirectMessageServiceUpdateDirectMessageSettingsProcedure is the fully-qualified name of the
 	// DirectMessageService's UpdateDirectMessageSettings RPC.
 	DirectMessageServiceUpdateDirectMessageSettingsProcedure = "/twitterlike.dm.v1.DirectMessageService/UpdateDirectMessageSettings"
+	// DirectMessageServiceSetTypingProcedure is the fully-qualified name of the DirectMessageService's
+	// SetTyping RPC.
+	DirectMessageServiceSetTypingProcedure = "/twitterlike.dm.v1.DirectMessageService/SetTyping"
 	// DirectMessageServiceGetDirectMessageProcedure is the fully-qualified name of the
 	// DirectMessageService's GetDirectMessage RPC.
 	DirectMessageServiceGetDirectMessageProcedure = "/twitterlike.dm.v1.DirectMessageService/GetDirectMessage"
@@ -107,6 +110,10 @@ type DirectMessageServiceClient interface {
 	UpdateDirectMessageSettings(context.Context, *v1.UpdateDirectMessageSettingsRequest) (*v1.UpdateDirectMessageSettingsResponse, error)
 	// 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀、收回或刪除）。
 	// 伺服器會在數分鐘後正常結束串流；客戶端應在結束或斷線後重新呼叫。
+	// 「正在輸入…」（需 email 已驗證）：typing 為 true 時，對方在 TypingTTL（7 秒）內會在 WatchInboxResponse.typing 看到你；
+	// 客戶端在持續輸入時每隔幾秒（建議 4 秒）再呼叫一次。false（清空輸入框、離開對話）立即清除；傳送訊息也會清除。
+	// 對方看不到時（不能直接傳給他：封鎖、停權、訊息請求尚未被接受）不動作，仍回傳成功。
+	SetTyping(context.Context, *v1.SetTypingRequest) (*v1.SetTypingResponse, error)
 	// 內部服務用（moderation 檢舉時以檢舉者身分呼叫；gateway 不開放）：取得一則自己參與的訊息。
 	// 不存在、不是自己參與的對話、或自己已刪除：NOT_FOUND。已收回的訊息照常回傳（text 與 media 為空）。
 	GetDirectMessage(context.Context, *v1.GetDirectMessageRequest) (*v1.GetDirectMessageResponse, error)
@@ -200,6 +207,13 @@ func NewDirectMessageServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
+		setTyping: connect.NewClient[v1.SetTypingRequest, v1.SetTypingResponse](
+			httpClient,
+			baseURL+DirectMessageServiceSetTypingProcedure,
+			connect.WithSchema(directMessageServiceMethods.ByName("SetTyping")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 		getDirectMessage: connect.NewClient[v1.GetDirectMessageRequest, v1.GetDirectMessageResponse](
 			httpClient,
 			baseURL+DirectMessageServiceGetDirectMessageProcedure,
@@ -230,6 +244,7 @@ type directMessageServiceClient struct {
 	acceptMessageRequest        *connect.Client[v1.AcceptMessageRequestRequest, v1.AcceptMessageRequestResponse]
 	getDirectMessageSettings    *connect.Client[v1.GetDirectMessageSettingsRequest, v1.GetDirectMessageSettingsResponse]
 	updateDirectMessageSettings *connect.Client[v1.UpdateDirectMessageSettingsRequest, v1.UpdateDirectMessageSettingsResponse]
+	setTyping                   *connect.Client[v1.SetTypingRequest, v1.SetTypingResponse]
 	getDirectMessage            *connect.Client[v1.GetDirectMessageRequest, v1.GetDirectMessageResponse]
 	watchInbox                  *connect.Client[v1.WatchInboxRequest, v1.WatchInboxResponse]
 }
@@ -335,6 +350,15 @@ func (c *directMessageServiceClient) UpdateDirectMessageSettings(ctx context.Con
 	return nil, err
 }
 
+// SetTyping calls twitterlike.dm.v1.DirectMessageService.SetTyping.
+func (c *directMessageServiceClient) SetTyping(ctx context.Context, req *v1.SetTypingRequest) (*v1.SetTypingResponse, error) {
+	response, err := c.setTyping.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // GetDirectMessage calls twitterlike.dm.v1.DirectMessageService.GetDirectMessage.
 func (c *directMessageServiceClient) GetDirectMessage(ctx context.Context, req *v1.GetDirectMessageRequest) (*v1.GetDirectMessageResponse, error) {
 	response, err := c.getDirectMessage.CallUnary(ctx, connect.NewRequest(req))
@@ -383,6 +407,10 @@ type DirectMessageServiceHandler interface {
 	UpdateDirectMessageSettings(context.Context, *v1.UpdateDirectMessageSettingsRequest) (*v1.UpdateDirectMessageSettingsResponse, error)
 	// 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀、收回或刪除）。
 	// 伺服器會在數分鐘後正常結束串流；客戶端應在結束或斷線後重新呼叫。
+	// 「正在輸入…」（需 email 已驗證）：typing 為 true 時，對方在 TypingTTL（7 秒）內會在 WatchInboxResponse.typing 看到你；
+	// 客戶端在持續輸入時每隔幾秒（建議 4 秒）再呼叫一次。false（清空輸入框、離開對話）立即清除；傳送訊息也會清除。
+	// 對方看不到時（不能直接傳給他：封鎖、停權、訊息請求尚未被接受）不動作，仍回傳成功。
+	SetTyping(context.Context, *v1.SetTypingRequest) (*v1.SetTypingResponse, error)
 	// 內部服務用（moderation 檢舉時以檢舉者身分呼叫；gateway 不開放）：取得一則自己參與的訊息。
 	// 不存在、不是自己參與的對話、或自己已刪除：NOT_FOUND。已收回的訊息照常回傳（text 與 media 為空）。
 	GetDirectMessage(context.Context, *v1.GetDirectMessageRequest) (*v1.GetDirectMessageResponse, error)
@@ -472,6 +500,13 @@ func NewDirectMessageServiceHandler(svc DirectMessageServiceHandler, opts ...con
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
+	directMessageServiceSetTypingHandler := connect.NewUnaryHandlerSimple(
+		DirectMessageServiceSetTypingProcedure,
+		svc.SetTyping,
+		connect.WithSchema(directMessageServiceMethods.ByName("SetTyping")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	directMessageServiceGetDirectMessageHandler := connect.NewUnaryHandlerSimple(
 		DirectMessageServiceGetDirectMessageProcedure,
 		svc.GetDirectMessage,
@@ -510,6 +545,8 @@ func NewDirectMessageServiceHandler(svc DirectMessageServiceHandler, opts ...con
 			directMessageServiceGetDirectMessageSettingsHandler.ServeHTTP(w, r)
 		case DirectMessageServiceUpdateDirectMessageSettingsProcedure:
 			directMessageServiceUpdateDirectMessageSettingsHandler.ServeHTTP(w, r)
+		case DirectMessageServiceSetTypingProcedure:
+			directMessageServiceSetTypingHandler.ServeHTTP(w, r)
 		case DirectMessageServiceGetDirectMessageProcedure:
 			directMessageServiceGetDirectMessageHandler.ServeHTTP(w, r)
 		case DirectMessageServiceWatchInboxProcedure:
@@ -565,6 +602,10 @@ func (UnimplementedDirectMessageServiceHandler) GetDirectMessageSettings(context
 
 func (UnimplementedDirectMessageServiceHandler) UpdateDirectMessageSettings(context.Context, *v1.UpdateDirectMessageSettingsRequest) (*v1.UpdateDirectMessageSettingsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.dm.v1.DirectMessageService.UpdateDirectMessageSettings is not implemented"))
+}
+
+func (UnimplementedDirectMessageServiceHandler) SetTyping(context.Context, *v1.SetTypingRequest) (*v1.SetTypingResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.dm.v1.DirectMessageService.SetTyping is not implemented"))
 }
 
 func (UnimplementedDirectMessageServiceHandler) GetDirectMessage(context.Context, *v1.GetDirectMessageRequest) (*v1.GetDirectMessageResponse, error) {

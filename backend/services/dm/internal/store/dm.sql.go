@@ -123,6 +123,21 @@ func (q *Queries) CountUnreadConversations(ctx context.Context, arg CountUnreadC
 	return count, err
 }
 
+const deleteExpiredTypingBy = `-- name: DeleteExpiredTypingBy :exec
+DELETE FROM typing WHERE user_id = $1 AND expires_at <= $2
+`
+
+type DeleteExpiredTypingByParams struct {
+	UserID int64
+	Now    time.Time
+}
+
+// 同一人其他已過期的列。
+func (q *Queries) DeleteExpiredTypingBy(ctx context.Context, arg DeleteExpiredTypingByParams) error {
+	_, err := q.db.Exec(ctx, deleteExpiredTypingBy, arg.UserID, arg.Now)
+	return err
+}
+
 const deleteMediaOfMessage = `-- name: DeleteMediaOfMessage :many
 DELETE FROM message_media WHERE message_id = $1 RETURNING media_id
 `
@@ -193,6 +208,29 @@ DELETE FROM suspended_users WHERE user_id = $1
 
 func (q *Queries) DeleteSuspended(ctx context.Context, userID int64) error {
 	_, err := q.db.Exec(ctx, deleteSuspended, userID)
+	return err
+}
+
+const deleteTyping = `-- name: DeleteTyping :exec
+DELETE FROM typing WHERE user_id = $1 AND peer_id = $2
+`
+
+type DeleteTypingParams struct {
+	UserID int64
+	PeerID int64
+}
+
+func (q *Queries) DeleteTyping(ctx context.Context, arg DeleteTypingParams) error {
+	_, err := q.db.Exec(ctx, deleteTyping, arg.UserID, arg.PeerID)
+	return err
+}
+
+const deleteTypingOfUser = `-- name: DeleteTypingOfUser :exec
+DELETE FROM typing WHERE user_id = $1 OR peer_id = $1
+`
+
+func (q *Queries) DeleteTypingOfUser(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteTypingOfUser, userID)
 	return err
 }
 
@@ -604,6 +642,45 @@ func (q *Queries) ListMessages(ctx context.Context, arg ListMessagesParams) ([]M
 	return items, nil
 }
 
+const listTyping = `-- name: ListTyping :many
+SELECT t.user_id, t.expires_at FROM typing t
+WHERE t.peer_id = $1 AND t.expires_at > $2
+  AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = t.user_id)
+ORDER BY t.user_id
+LIMIT 50
+`
+
+type ListTypingParams struct {
+	PeerID int64
+	Now    time.Time
+}
+
+type ListTypingRow struct {
+	UserID    int64
+	ExpiresAt time.Time
+}
+
+// 正在輸入要給 peer_id 的人（未過期、對方未停權）。
+func (q *Queries) ListTyping(ctx context.Context, arg ListTypingParams) ([]ListTypingRow, error) {
+	rows, err := q.db.Query(ctx, listTyping, arg.PeerID, arg.Now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTypingRow
+	for rows.Next() {
+		var i ListTypingRow
+		if err := rows.Scan(&i.UserID, &i.ExpiresAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const touchParticipant = `-- name: TouchParticipant :exec
 UPDATE participants SET changed_at = clock_timestamp() WHERE user_id = $1 AND peer_id = $2
 `
@@ -739,5 +816,21 @@ type UpsertSettingsParams struct {
 
 func (q *Queries) UpsertSettings(ctx context.Context, arg UpsertSettingsParams) error {
 	_, err := q.db.Exec(ctx, upsertSettings, arg.UserID, arg.AllowMessageRequests)
+	return err
+}
+
+const upsertTyping = `-- name: UpsertTyping :exec
+INSERT INTO typing (user_id, peer_id, expires_at) VALUES ($1, $2, $3)
+ON CONFLICT (user_id, peer_id) DO UPDATE SET expires_at = EXCLUDED.expires_at
+`
+
+type UpsertTypingParams struct {
+	UserID    int64
+	PeerID    int64
+	ExpiresAt time.Time
+}
+
+func (q *Queries) UpsertTyping(ctx context.Context, arg UpsertTypingParams) error {
+	_, err := q.db.Exec(ctx, upsertTyping, arg.UserID, arg.PeerID, arg.ExpiresAt)
 	return err
 }

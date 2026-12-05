@@ -38,6 +38,8 @@ const (
 	RateAuth  RateClass = "auth"  // 登入、註冊等：一律以 IP 計，額度最嚴
 	RateWrite RateClass = "write" // 寫入
 	RateRead  RateClass = "read"  // 讀取
+	// RateTyping：私訊「正在輸入」（持續輸入時每 4 秒一次），與一般寫入分開計，避免占用寫入額度。
+	RateTyping RateClass = "typing"
 )
 
 // 上游服務名稱，對應 gateway 設定中的 URL。
@@ -176,6 +178,7 @@ func Routes() map[string]Route {
 		dmv1connect.DirectMessageServiceDeleteDirectMessageProcedure:         {UpstreamDM, Verified, RateWrite},
 		dmv1connect.DirectMessageServiceDeleteConversationProcedure:          {UpstreamDM, Verified, RateWrite},
 		dmv1connect.DirectMessageServiceAcceptMessageRequestProcedure:        {UpstreamDM, Verified, RateWrite},
+		dmv1connect.DirectMessageServiceSetTypingProcedure:                   {UpstreamDM, Verified, RateTyping},
 		dmv1connect.DirectMessageServiceGetDirectMessageSettingsProcedure:    {UpstreamDM, Required, RateRead},
 		dmv1connect.DirectMessageServiceUpdateDirectMessageSettingsProcedure: {UpstreamDM, Verified, RateWrite},
 		dmv1connect.DirectMessageServiceGetUnreadConversationCountProcedure:  {UpstreamDM, Required, RateRead},

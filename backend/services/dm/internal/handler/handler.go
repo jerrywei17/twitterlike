@@ -116,6 +116,25 @@ func (h *Handler) UnsendDirectMessage(ctx context.Context, req *dmv1.UnsendDirec
 	return &dmv1.UnsendDirectMessageResponse{Message: toProto(m, uid)}, nil
 }
 
+func (h *Handler) SetTyping(ctx context.Context, req *dmv1.SetTypingRequest) (*dmv1.SetTypingResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.SetTyping(ctx, uid, req.GetPeerUserId(), req.GetTyping()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &dmv1.SetTypingResponse{}, nil
+}
+
+func typingProto(ts []service.Typing) []*dmv1.TypingIndicator {
+	out := make([]*dmv1.TypingIndicator, len(ts))
+	for i, t := range ts {
+		out[i] = &dmv1.TypingIndicator{UserId: t.UserID, ExpireTime: timestamppb.New(t.Expires)}
+	}
+	return out
+}
+
 // GetDirectMessage 是內部服務用（gateway 不開放）。
 func (h *Handler) GetDirectMessage(ctx context.Context, req *dmv1.GetDirectMessageRequest) (*dmv1.GetDirectMessageResponse, error) {
 	uid, err := authctx.RequireUserID(ctx)
@@ -224,7 +243,7 @@ func (h *Handler) WatchInbox(ctx context.Context, _ *dmv1.WatchInboxRequest, str
 	err = h.svc.WatchInbox(ctx, h.listener, h.watch, uid, func(s service.InboxState) error {
 		return stream.Send(&dmv1.WatchInboxResponse{
 			UnreadConversationCount: s.UnreadConversations, LatestMessageId: s.LatestMessageID, ReadVersion: s.ReadVersion,
-			ChangeVersion: s.ChangeVersion, RequestCount: s.Requests,
+			ChangeVersion: s.ChangeVersion, RequestCount: s.Requests, Typing: typingProto(s.Typing()),
 		})
 	})
 	if err != nil {

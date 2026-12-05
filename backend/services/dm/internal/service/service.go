@@ -196,6 +196,11 @@ func (s *Service) Send(ctx context.Context, sender, recipient int64, text string
 			}
 			// 收件者那一列：訊息請求時進入他的「訊息請求」；傳送者自己那一列一律在收件匣（回覆即接受）
 			isRequest := u == recipient && asRequest
+			if u == sender { // 傳出後不再顯示「正在輸入」
+				if err := q.DeleteTyping(ctx, store.DeleteTypingParams{UserID: sender, PeerID: recipient}); err != nil {
+					return fmt.Errorf("delete typing: %w", err)
+				}
+			}
 			if err := q.UpsertParticipant(ctx, store.UpsertParticipantParams{UserID: u, PeerID: peer, MessageID: id, IsSender: u == sender, IsRequest: isRequest}); err != nil {
 				return fmt.Errorf("upsert participant: %w", err)
 			}

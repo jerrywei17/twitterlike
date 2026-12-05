@@ -49,7 +49,7 @@ func TestRoutesComplete(t *testing.T) {
 // 寫入操作必須要求已驗證 email（未驗證帳號只能讀）。
 func TestWritesRequireVerifiedEmail(t *testing.T) {
 	for p, r := range Routes() {
-		if r.Rate == RateWrite && r.Access < Verified {
+		if (r.Rate == RateWrite || r.Rate == RateTyping) && r.Access < Verified {
 			t.Errorf("%s: write route must use Verified (or Admin) access, got %v", p, r.Access)
 		}
 	}

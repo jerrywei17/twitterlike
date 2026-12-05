@@ -72,3 +72,9 @@ type Setting struct {
 type SuspendedUser struct {
 	UserID int64
 }
+
+type Typing struct {
+	UserID    int64
+	PeerID    int64
+	ExpiresAt time.Time
+}

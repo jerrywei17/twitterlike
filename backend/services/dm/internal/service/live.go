@@ -21,6 +21,7 @@ type InboxState struct {
 	ReadVersion         int64
 	ChangeVersion       int64
 	Requests            int64
+	typing              string // 見 Typing()
 }
 
 // WatchInbox 先送出目前的收件匣狀態，之後改變時再送。
@@ -41,9 +42,13 @@ func (s *Service) WatchInbox(ctx context.Context, l *live.PGListener, cfg live.W
 		if err != nil {
 			return InboxState{}, err
 		}
+		typing, err := q.ListTyping(ctx, store.ListTypingParams{PeerID: userID, Now: s.now().UTC()})
+		if err != nil {
+			return InboxState{}, err
+		}
 		return InboxState{
 			UnreadConversations: n, LatestMessageID: st.LatestMessageID, ReadVersion: st.ReadVersion, ChangeVersion: st.ChangeVersion,
-			Requests: reqs,
+			Requests: reqs, typing: typingKey(typing),
 		}, nil
 	}, send)
 }

@@ -36,6 +36,9 @@ func (s *Service) DeleteUser(ctx context.Context, userID int64) error {
 	if err := q.DeleteSettings(ctx, userID); err != nil {
 		return fmt.Errorf("delete settings: %w", err)
 	}
+	if err := q.DeleteTypingOfUser(ctx, userID); err != nil {
+		return fmt.Errorf("delete typing: %w", err)
+	}
 	for {
 		n, err := q.DeleteMessagesOfUser(ctx, store.DeleteMessagesOfUserParams{UserID: userID, MaxRows: purgeBatchSize})
 		if err != nil {

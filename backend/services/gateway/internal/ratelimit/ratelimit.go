@@ -13,9 +13,10 @@ import (
 
 // DefaultLimits 是各類別的額度（每個 key）。
 var DefaultLimits = map[policy.RateClass]redis_rate.Limit{
-	policy.RateAuth:  redis_rate.PerMinute(10),
-	policy.RateWrite: redis_rate.PerMinute(60),
-	policy.RateRead:  redis_rate.PerMinute(600),
+	policy.RateAuth:   redis_rate.PerMinute(10),
+	policy.RateWrite:  redis_rate.PerMinute(60),
+	policy.RateRead:   redis_rate.PerMinute(600),
+	policy.RateTyping: redis_rate.PerMinute(30),
 }
 
 type Redis struct {

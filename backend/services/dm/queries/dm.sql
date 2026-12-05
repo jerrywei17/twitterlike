@@ -179,3 +179,25 @@ SELECT m.* FROM messages m
 WHERE m.user_low = @user_low AND m.user_high = @user_high AND m.id = @id
   AND m.id > COALESCE((SELECT p.cleared_message_id FROM participants p WHERE p.user_id = @viewer_id AND p.peer_id = @peer_id), 0)
   AND NOT EXISTS (SELECT 1 FROM hidden_messages h WHERE h.user_id = @viewer_id AND h.message_id = m.id);
+
+-- name: UpsertTyping :exec
+INSERT INTO typing (user_id, peer_id, expires_at) VALUES (@user_id, @peer_id, @expires_at)
+ON CONFLICT (user_id, peer_id) DO UPDATE SET expires_at = EXCLUDED.expires_at;
+
+-- name: DeleteTyping :exec
+DELETE FROM typing WHERE user_id = @user_id AND peer_id = @peer_id;
+
+-- 同一人其他已過期的列。
+-- name: DeleteExpiredTypingBy :exec
+DELETE FROM typing WHERE user_id = @user_id AND expires_at <= @now;
+
+-- 正在輸入要給 peer_id 的人（未過期、對方未停權）。
+-- name: ListTyping :many
+SELECT t.user_id, t.expires_at FROM typing t
+WHERE t.peer_id = @peer_id AND t.expires_at > @now
+  AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = t.user_id)
+ORDER BY t.user_id
+LIMIT 50;
+
+-- name: DeleteTypingOfUser :exec
+DELETE FROM typing WHERE user_id = $1 OR peer_id = $1;
