@@ -55,6 +55,10 @@ data class DesignTokenColors(
     val retweet: Color,
     /** 對話框背後的遮罩 */
     val overlay: Color,
+    /** 疊在圖片、影片上的標籤底色（例如 GIF）；兩種模式相同，因為底下是照片 */
+    val mediaBadge: Color,
+    /** 疊在圖片、影片上的文字與圖示 */
+    val mediaBadgeForeground: Color,
 )
 
 object DesignTokens {
@@ -84,6 +88,8 @@ object DesignTokens {
         like = Color(0xFFC42A63),
         retweet = Color(0xFF0D8459),
         overlay = Color(0x660E1014),
+        mediaBadge = Color(0xB30E1014),
+        mediaBadgeForeground = Color(0xFFFFFFFF),
     )
 
     val DarkColors = DesignTokenColors(
@@ -112,6 +118,8 @@ object DesignTokens {
         like = Color(0xFFF6649A),
         retweet = Color(0xFF36C98C),
         overlay = Color(0x665B667A),
+        mediaBadge = Color(0xB30E1014),
+        mediaBadgeForeground = Color(0xFFFFFFFF),
     )
 
     object Space {

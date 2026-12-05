@@ -47,6 +47,10 @@ public enum DesignTokens {
         public static let retweet = SwiftUI.Color(uiColor: .designToken(light: 0x0D8459FF, dark: 0x36C98CFF))
         /// 對話框背後的遮罩
         public static let overlay = SwiftUI.Color(uiColor: .designToken(light: 0x0E101466, dark: 0x5B667A66))
+        /// 疊在圖片、影片上的標籤底色（例如 GIF）；兩種模式相同，因為底下是照片
+        public static let mediaBadge = SwiftUI.Color(uiColor: .designToken(light: 0x0E1014B3, dark: 0x0E1014B3))
+        /// 疊在圖片、影片上的文字與圖示
+        public static let mediaBadgeForeground = SwiftUI.Color(uiColor: .designToken(light: 0xFFFFFFFF, dark: 0xFFFFFFFF))
     }
 
     public enum Space {

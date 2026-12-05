@@ -217,6 +217,14 @@
           "dark": "#5b667a66"
         }
       }
+    },
+    "media-badge": {
+      "$value": "#0e1014b3",
+      "$description": "疊在圖片、影片上的標籤底色（例如 GIF）；兩種模式相同，因為底下是照片"
+    },
+    "media-badge-foreground": {
+      "$value": "{palette.gray.0}",
+      "$description": "疊在圖片、影片上的文字與圖示"
     }
   }
 }

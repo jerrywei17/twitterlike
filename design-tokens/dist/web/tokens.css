@@ -27,6 +27,8 @@
   --like: #c42a63;
   --retweet: #0d8459;
   --overlay: #0e101466;
+  --media-badge: #0e1014b3;
+  --media-badge-foreground: #ffffff;
   --border-width-thin: 1px;
   --border-width-thick: 2px;
   --duration-fast: 100ms;
@@ -61,6 +63,8 @@
   --like: #f6649a;
   --retweet: #36c98c;
   --overlay: #5b667a66;
+  --media-badge: #0e1014b3;
+  --media-badge-foreground: #ffffff;
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -95,6 +99,8 @@
   --color-like: var(--like);
   --color-retweet: var(--retweet);
   --color-overlay: var(--overlay);
+  --color-media-badge: var(--media-badge);
+  --color-media-badge-foreground: var(--media-badge-foreground);
 }
 
 @theme {
