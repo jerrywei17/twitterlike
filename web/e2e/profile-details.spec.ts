@@ -64,4 +64,6 @@ test("個人頁：封面、所在地、網站與媒體分頁", async ({ page }, 
   await region.getByRole("button", { name: "移除封面" }).click();
   await expect(region.getByRole("status").filter({ hasText: "已移除封面" })).toBeVisible();
   await expect(region.locator('img[src*="/banners/"]')).toHaveCount(0);
+  // 封面檔隨後刪除
+  await expect.poll(() => page.request.get(bannerSrc!).then((r) => r.status()), { timeout: 10_000 }).toBe(404);
 });

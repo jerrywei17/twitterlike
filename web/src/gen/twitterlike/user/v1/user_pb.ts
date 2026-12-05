@@ -631,6 +631,7 @@ export const UserService: GenService<{
   /**
    * 以處理完成的頭像媒體（MediaService.CompleteUpload，用途 AVATAR）設定頭像（需登入且 email 已驗證）。
    * 媒體不存在或不是自己的：NOT_FOUND；用途不是頭像或尚未處理完成：FAILED_PRECONDITION。
+   * 換掉的舊頭像檔隨後刪除（舊網址失效）；同一個媒體只能使用一次，換掉後不能再設定回來。
    *
    * @generated from rpc twitterlike.user.v1.UserService.SetAvatar
    */
@@ -640,7 +641,7 @@ export const UserService: GenService<{
     output: typeof SetAvatarResponseSchema;
   },
   /**
-   * 移除頭像（需登入且 email 已驗證）。
+   * 移除頭像（需登入且 email 已驗證）；頭像檔隨後刪除。
    *
    * @generated from rpc twitterlike.user.v1.UserService.RemoveAvatar
    */
@@ -660,7 +661,7 @@ export const UserService: GenService<{
     output: typeof SetBannerResponseSchema;
   },
   /**
-   * 移除封面（需登入且 email 已驗證）。
+   * 移除封面（需登入且 email 已驗證）；封面檔隨後刪除。
    *
    * @generated from rpc twitterlike.user.v1.UserService.RemoveBanner
    */

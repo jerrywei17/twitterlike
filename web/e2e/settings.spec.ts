@@ -59,10 +59,19 @@ test("設定：上傳與移除頭像", async ({ page }, testInfo) => {
   await page.goto(`/${handle}`);
   await expect(page.locator(`img[src="${src}"]`).filter({ visible: true }).first()).toBeVisible();
 
-  // 移除
+  // 換頭像：舊的頭像檔隨後刪除
   await page.goto("/settings");
+  await fileInput.setInputFiles({ name: "photo2.png", mimeType: "image/png", buffer: png(200, 200) });
+  await expect(region.getByRole("status")).toHaveText("已更新頭像");
+  await expect(avatar).not.toHaveAttribute("src", src!);
+  const src2 = await avatar.getAttribute("src");
+  await expect.poll(() => page.request.get(src!).then((r) => r.status()), { timeout: 10_000 }).toBe(404);
+  expect((await page.request.get(src2!)).status()).toBe(200);
+
+  // 移除：頭像檔隨後刪除
   await region.getByRole("button", { name: "移除頭像" }).click();
   await expect(region.getByRole("status")).toHaveText("已移除頭像");
   await expect(region.locator("img")).toHaveCount(0);
   await expect(region.getByRole("button", { name: "上傳頭像" })).toBeVisible();
+  await expect.poll(() => page.request.get(src2!).then((r) => r.status()), { timeout: 10_000 }).toBe(404);
 });
