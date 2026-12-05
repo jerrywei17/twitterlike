@@ -104,6 +104,8 @@ type Message struct {
 	CreatedAt                 time.Time
 	// 附加的圖片，依順序。
 	Media []MessageMedia
+	// 收回的時間；零值表示沒有收回。
+	UnsentAt time.Time
 }
 
 func fromRow(m store.Message) Message {
@@ -111,7 +113,11 @@ func fromRow(m store.Message) Message {
 	if m.SenderID == m.UserLow {
 		recipient = m.UserHigh
 	}
-	return Message{ID: m.ID, SenderID: m.SenderID, RecipientID: recipient, Text: m.Text, CreatedAt: m.CreatedAt}
+	out := Message{ID: m.ID, SenderID: m.SenderID, RecipientID: recipient, Text: m.Text, CreatedAt: m.CreatedAt}
+	if m.UnsentAt.Valid {
+		out.UnsentAt = m.UnsentAt.Time
+	}
+	return out
 }
 
 // Send 由 sender 傳訊息給 recipient，可附加圖片（附加圖片時 text 可以是空字串）。
@@ -254,8 +260,9 @@ func validateText(text string, hasMedia bool) error {
 
 // Conversation 是收件匣中的一個對話。
 type Conversation struct {
-	PeerID      int64
-	LastMessage Message
+	PeerID int64
+	// 自己看得到的最新一則；都刪除了時為 nil。
+	LastMessage *Message
 	Unread      int32
 }
 
@@ -295,20 +302,21 @@ func (s *Service) Conversations(ctx context.Context, userID int64, pageSize int3
 	for _, c := range counts {
 		unread[c.PeerID] = c.Unread
 	}
+	var last []*Message
 	for _, r := range rows {
-		recipient := r.PeerID
-		if r.SenderID == r.PeerID {
-			recipient = userID
+		c := Conversation{PeerID: r.PeerID, Unread: unread[r.PeerID]}
+		if r.ShownID != 0 { // 自己看得到的最新一則
+			recipient := r.PeerID
+			if r.SenderID == r.PeerID {
+				recipient = userID
+			}
+			c.LastMessage = &Message{ID: r.ShownID, SenderID: r.SenderID, RecipientID: recipient, Text: r.Text, CreatedAt: r.CreatedAt}
+			if r.UnsentAt.Valid {
+				c.LastMessage.UnsentAt = r.UnsentAt.Time
+			}
+			last = append(last, c.LastMessage)
 		}
-		page.Conversations = append(page.Conversations, Conversation{
-			PeerID:      r.PeerID,
-			LastMessage: Message{ID: r.LastMessageID, SenderID: r.SenderID, RecipientID: recipient, Text: r.Text, CreatedAt: r.CreatedAt},
-			Unread:      unread[r.PeerID],
-		})
-	}
-	last := make([]*Message, len(page.Conversations))
-	for i := range page.Conversations {
-		last[i] = &page.Conversations[i].LastMessage
+		page.Conversations = append(page.Conversations, c)
 	}
 	if err := s.attachMedia(ctx, q, last); err != nil {
 		return ConversationPage{}, err
@@ -334,7 +342,7 @@ func (s *Service) Messages(ctx context.Context, userID, peer int64, pageSize int
 	}
 	q := store.New(s.pool)
 	low, high := pair(userID, peer)
-	rows, err := q.ListMessages(ctx, store.ListMessagesParams{UserLow: low, UserHigh: high, BeforeID: cursor, MaxRows: limit + 1})
+	rows, err := q.ListMessages(ctx, store.ListMessagesParams{UserLow: low, UserHigh: high, BeforeID: cursor, ViewerID: userID, PeerID: peer, MaxRows: limit + 1})
 	if err != nil {
 		return MessagePage{}, fmt.Errorf("list messages: %w", err)
 	}

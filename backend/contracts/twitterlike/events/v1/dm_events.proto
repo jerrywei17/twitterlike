@@ -17,3 +17,14 @@ message DirectMessageSent {
   repeated int64 media_ids = 5;
   google.protobuf.Timestamp create_time = 6;
 }
+
+// 傳送者收回一則私訊。media 服務據此刪除訊息的圖片。
+message DirectMessageUnsent {
+  int64 event_id = 1;
+  int64 message_id = 2;
+  int64 sender_id = 3;
+  int64 recipient_id = 4;
+  // 訊息原本附加的媒體（擁有者為 sender_id）。
+  repeated int64 media_ids = 5;
+  google.protobuf.Timestamp create_time = 6;
+}

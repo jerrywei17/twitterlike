@@ -360,6 +360,24 @@ func (s *Service) AttachToDirectMessage(ctx context.Context, senderID, recipient
 	return nil
 }
 
+// DeleteDirectMessageMedia 刪除被收回的私訊的圖片（DirectMessageUnsent 事件）：先刪物件再刪資料列，失敗時可重試。
+func (s *Service) DeleteDirectMessageMedia(ctx context.Context, senderID, messageID int64) (int, error) {
+	rows, err := store.New(s.pool).ListMediaOfDirectMessage(ctx, store.ListMediaOfDirectMessageParams{
+		MessageID: pgtype.Int8{Int64: messageID, Valid: true}, OwnerID: senderID,
+	})
+	if err != nil || len(rows) == 0 {
+		return 0, err
+	}
+	refs := make([]mediaRef, len(rows))
+	for i, r := range rows {
+		refs[i] = mediaRef{r.ID, r.Purpose}
+	}
+	if err := s.deleteRefs(ctx, refs); err != nil {
+		return 0, err
+	}
+	return len(refs), nil
+}
+
 // DeleteTweetMedia 刪除貼文的圖片（TweetDeleted 事件）：先刪物件再刪資料列，失敗時可重試。
 func (s *Service) DeleteTweetMedia(ctx context.Context, ownerID, tweetID int64) (int, error) {
 	rows, err := store.New(s.pool).ListMediaOfTweet(ctx, store.ListMediaOfTweetParams{
@@ -449,22 +467,30 @@ func (s *Service) purgeBatches(ctx context.Context, next func() ([]mediaRef, err
 		if len(rows) == 0 {
 			return total, nil
 		}
-		ids := make([]int64, len(rows))
-		var keys []string
-		for i, r := range rows {
-			ids[i] = r.id
-			// PENDING 的也可能已寫出處理後的檔案（處理到一半），兩個都刪。
-			keys = append(keys, uploadKey(r.id))
-			keys = append(keys, objectKeys(r.id, r.purpose)...)
-		}
-		if err := s.store.Remove(ctx, keys...); err != nil {
+		if err := s.deleteRefs(ctx, rows); err != nil {
 			return total, err
 		}
-		if err := store.New(s.pool).DeleteMedia(ctx, ids); err != nil {
-			return total, fmt.Errorf("delete media: %w", err)
-		}
-		total += len(ids)
+		total += len(rows)
 	}
+}
+
+// deleteRefs 先刪物件（原檔與處理後的檔案）再刪資料列，失敗時可重試。
+func (s *Service) deleteRefs(ctx context.Context, refs []mediaRef) error {
+	ids := make([]int64, len(refs))
+	var keys []string
+	for i, r := range refs {
+		ids[i] = r.id
+		// PENDING 的也可能已寫出處理後的檔案（處理到一半），兩個都刪。
+		keys = append(keys, uploadKey(r.id))
+		keys = append(keys, objectKeys(r.id, r.purpose)...)
+	}
+	if err := s.store.Remove(ctx, keys...); err != nil {
+		return err
+	}
+	if err := store.New(s.pool).DeleteMedia(ctx, ids); err != nil {
+		return fmt.Errorf("delete media: %w", err)
+	}
+	return nil
 }
 
 // SweepExpired 刪除建立超過 maxAge 仍未完成的上傳、以及沒有用在貼文上的貼文圖片，回傳刪除筆數。

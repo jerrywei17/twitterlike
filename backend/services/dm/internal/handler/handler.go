@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
@@ -29,10 +30,17 @@ func New(svc *service.Service, l *live.PGListener, watch live.WatchConfig) *Hand
 	return &Handler{svc: svc, listener: l, watch: watch}
 }
 
-func toProto(m service.Message) *dmv1.DirectMessage {
+// toProto 轉換訊息；viewer 是目前使用者（決定 unsendable_until）。
+func toProto(m service.Message, viewer int64) *dmv1.DirectMessage {
 	out := &dmv1.DirectMessage{Id: m.ID, SenderId: m.SenderID, RecipientId: m.RecipientID, Text: m.Text, CreateTime: timestamppb.New(m.CreatedAt)}
 	for _, a := range m.Media {
 		out.Media = append(out.Media, &dmv1.DirectMessageMedia{MediaId: a.MediaID, Url: a.URL, Width: a.Width, Height: a.Height, AltText: a.AltText})
+	}
+	if !m.UnsentAt.IsZero() {
+		out.UnsendTime = timestamppb.New(m.UnsentAt)
+	}
+	if until := service.UnsendableUntil(m, viewer); !until.IsZero() && time.Now().Before(until) {
+		out.UnsendableUntil = timestamppb.New(until)
 	}
 	return out
 }
@@ -50,7 +58,7 @@ func (h *Handler) SendDirectMessage(ctx context.Context, req *dmv1.SendDirectMes
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
-	return &dmv1.SendDirectMessageResponse{Message: toProto(m)}, nil
+	return &dmv1.SendDirectMessageResponse{Message: toProto(m, uid)}, nil
 }
 
 func (h *Handler) ListConversations(ctx context.Context, req *dmv1.ListConversationsRequest) (*dmv1.ListConversationsResponse, error) {
@@ -64,7 +72,11 @@ func (h *Handler) ListConversations(ctx context.Context, req *dmv1.ListConversat
 	}
 	resp := &dmv1.ListConversationsResponse{NextPageToken: p.NextPageToken}
 	for _, c := range p.Conversations {
-		resp.Conversations = append(resp.Conversations, &dmv1.Conversation{PeerUserId: c.PeerID, LastMessage: toProto(c.LastMessage), UnreadCount: c.Unread})
+		conv := &dmv1.Conversation{PeerUserId: c.PeerID, UnreadCount: c.Unread}
+		if c.LastMessage != nil {
+			conv.LastMessage = toProto(*c.LastMessage, uid)
+		}
+		resp.Conversations = append(resp.Conversations, conv)
 	}
 	return resp, nil
 }
@@ -85,9 +97,43 @@ func (h *Handler) ListDirectMessages(ctx context.Context, req *dmv1.ListDirectMe
 		DeniedReason:          p.DeniedReason,
 	}
 	for _, m := range p.Messages {
-		resp.Messages = append(resp.Messages, toProto(m))
+		resp.Messages = append(resp.Messages, toProto(m, uid))
 	}
 	return resp, nil
+}
+
+func (h *Handler) UnsendDirectMessage(ctx context.Context, req *dmv1.UnsendDirectMessageRequest) (*dmv1.UnsendDirectMessageResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := h.svc.Unsend(ctx, uid, req.GetPeerUserId(), req.GetMessageId())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &dmv1.UnsendDirectMessageResponse{Message: toProto(m, uid)}, nil
+}
+
+func (h *Handler) DeleteDirectMessage(ctx context.Context, req *dmv1.DeleteDirectMessageRequest) (*dmv1.DeleteDirectMessageResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.DeleteMessage(ctx, uid, req.GetPeerUserId(), req.GetMessageId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &dmv1.DeleteDirectMessageResponse{}, nil
+}
+
+func (h *Handler) DeleteConversation(ctx context.Context, req *dmv1.DeleteConversationRequest) (*dmv1.DeleteConversationResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.DeleteConversation(ctx, uid, req.GetPeerUserId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &dmv1.DeleteConversationResponse{}, nil
 }
 
 func (h *Handler) MarkConversationRead(ctx context.Context, req *dmv1.MarkConversationReadRequest) (*dmv1.MarkConversationReadResponse, error) {
@@ -121,6 +167,7 @@ func (h *Handler) WatchInbox(ctx context.Context, _ *dmv1.WatchInboxRequest, str
 	err = h.svc.WatchInbox(ctx, h.listener, h.watch, uid, func(s service.InboxState) error {
 		return stream.Send(&dmv1.WatchInboxResponse{
 			UnreadConversationCount: s.UnreadConversations, LatestMessageId: s.LatestMessageID, ReadVersion: s.ReadVersion,
+			ChangeVersion: s.ChangeVersion,
 		})
 	})
 	if err != nil {
@@ -134,6 +181,12 @@ func toConnectError(ctx context.Context, err error) error {
 	switch {
 	case errors.As(err, &denied):
 		return withReason(connect.CodePermissionDenied, err, denied.Reason.String())
+	case errors.Is(err, service.ErrMessageNotFound):
+		return connect.NewError(connect.CodeNotFound, err)
+	case errors.Is(err, service.ErrNotSender):
+		return connect.NewError(connect.CodePermissionDenied, err)
+	case errors.Is(err, service.ErrUnsendWindowClosed):
+		return withReason(connect.CodeFailedPrecondition, err, "UNSEND_WINDOW_CLOSED")
 	case errors.Is(err, service.ErrMediaNotUsable):
 		return withReason(connect.CodeFailedPrecondition, err, "MEDIA_NOT_USABLE")
 	case errors.Is(err, service.ErrInvalidArgument):

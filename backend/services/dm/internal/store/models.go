@@ -15,6 +15,13 @@ type DeletedUser struct {
 	DeletedAt time.Time
 }
 
+type HiddenMessage struct {
+	UserID    int64
+	UserLow   int64
+	UserHigh  int64
+	MessageID int64
+}
+
 type Message struct {
 	UserLow   int64
 	UserHigh  int64
@@ -22,6 +29,7 @@ type Message struct {
 	SenderID  int64
 	Text      string
 	CreatedAt time.Time
+	UnsentAt  pgtype.Timestamptz
 }
 
 type MessageMedium struct {
@@ -51,6 +59,8 @@ type Participant struct {
 	LastMessageID     int64
 	LastReadMessageID int64
 	ReadAt            pgtype.Timestamptz
+	ClearedMessageID  int64
+	ChangedAt         pgtype.Timestamptz
 }
 
 type SuspendedUser struct {

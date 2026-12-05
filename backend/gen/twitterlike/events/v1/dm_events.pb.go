@@ -108,12 +108,107 @@ func (x *DirectMessageSent) GetCreateTime() *timestamppb.Timestamp {
 	return nil
 }
 
+// 傳送者收回一則私訊。media 服務據此刪除訊息的圖片。
+type DirectMessageUnsent struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	EventId     int64                  `protobuf:"varint,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	MessageId   int64                  `protobuf:"varint,2,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	SenderId    int64                  `protobuf:"varint,3,opt,name=sender_id,json=senderId,proto3" json:"sender_id,omitempty"`
+	RecipientId int64                  `protobuf:"varint,4,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"`
+	// 訊息原本附加的媒體（擁有者為 sender_id）。
+	MediaIds      []int64                `protobuf:"varint,5,rep,packed,name=media_ids,json=mediaIds,proto3" json:"media_ids,omitempty"`
+	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DirectMessageUnsent) Reset() {
+	*x = DirectMessageUnsent{}
+	mi := &file_twitterlike_events_v1_dm_events_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DirectMessageUnsent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DirectMessageUnsent) ProtoMessage() {}
+
+func (x *DirectMessageUnsent) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_events_v1_dm_events_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DirectMessageUnsent.ProtoReflect.Descriptor instead.
+func (*DirectMessageUnsent) Descriptor() ([]byte, []int) {
+	return file_twitterlike_events_v1_dm_events_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *DirectMessageUnsent) GetEventId() int64 {
+	if x != nil {
+		return x.EventId
+	}
+	return 0
+}
+
+func (x *DirectMessageUnsent) GetMessageId() int64 {
+	if x != nil {
+		return x.MessageId
+	}
+	return 0
+}
+
+func (x *DirectMessageUnsent) GetSenderId() int64 {
+	if x != nil {
+		return x.SenderId
+	}
+	return 0
+}
+
+func (x *DirectMessageUnsent) GetRecipientId() int64 {
+	if x != nil {
+		return x.RecipientId
+	}
+	return 0
+}
+
+func (x *DirectMessageUnsent) GetMediaIds() []int64 {
+	if x != nil {
+		return x.MediaIds
+	}
+	return nil
+}
+
+func (x *DirectMessageUnsent) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
 var File_twitterlike_events_v1_dm_events_proto protoreflect.FileDescriptor
 
 const file_twitterlike_events_v1_dm_events_proto_rawDesc = "" +
 	"\n" +
 	"%twitterlike/events/v1/dm_events.proto\x12\x15twitterlike.events.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe7\x01\n" +
 	"\x11DirectMessageSent\x12\x19\n" +
+	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x02 \x01(\x03R\tmessageId\x12\x1b\n" +
+	"\tsender_id\x18\x03 \x01(\x03R\bsenderId\x12!\n" +
+	"\frecipient_id\x18\x04 \x01(\x03R\vrecipientId\x12\x1b\n" +
+	"\tmedia_ids\x18\x05 \x03(\x03R\bmediaIds\x12;\n" +
+	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\"\xe9\x01\n" +
+	"\x13DirectMessageUnsent\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x1d\n" +
 	"\n" +
 	"message_id\x18\x02 \x01(\x03R\tmessageId\x12\x1b\n" +
@@ -136,18 +231,20 @@ func file_twitterlike_events_v1_dm_events_proto_rawDescGZIP() []byte {
 	return file_twitterlike_events_v1_dm_events_proto_rawDescData
 }
 
-var file_twitterlike_events_v1_dm_events_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_twitterlike_events_v1_dm_events_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_twitterlike_events_v1_dm_events_proto_goTypes = []any{
 	(*DirectMessageSent)(nil),     // 0: twitterlike.events.v1.DirectMessageSent
-	(*timestamppb.Timestamp)(nil), // 1: google.protobuf.Timestamp
+	(*DirectMessageUnsent)(nil),   // 1: twitterlike.events.v1.DirectMessageUnsent
+	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
 }
 var file_twitterlike_events_v1_dm_events_proto_depIdxs = []int32{
-	1, // 0: twitterlike.events.v1.DirectMessageSent.create_time:type_name -> google.protobuf.Timestamp
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	2, // 0: twitterlike.events.v1.DirectMessageSent.create_time:type_name -> google.protobuf.Timestamp
+	2, // 1: twitterlike.events.v1.DirectMessageUnsent.create_time:type_name -> google.protobuf.Timestamp
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_events_v1_dm_events_proto_init() }
@@ -161,7 +258,7 @@ func file_twitterlike_events_v1_dm_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_events_v1_dm_events_proto_rawDesc), len(file_twitterlike_events_v1_dm_events_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   1,
+			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

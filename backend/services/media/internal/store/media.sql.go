@@ -310,6 +310,40 @@ func (q *Queries) ListExpired(ctx context.Context, arg ListExpiredParams) ([]int
 	return items, nil
 }
 
+const listMediaOfDirectMessage = `-- name: ListMediaOfDirectMessage :many
+SELECT id, purpose FROM media WHERE dm_message_id = $1 AND owner_id = $2 AND purpose = 6
+`
+
+type ListMediaOfDirectMessageParams struct {
+	MessageID pgtype.Int8
+	OwnerID   int64
+}
+
+type ListMediaOfDirectMessageRow struct {
+	ID      int64
+	Purpose int16
+}
+
+func (q *Queries) ListMediaOfDirectMessage(ctx context.Context, arg ListMediaOfDirectMessageParams) ([]ListMediaOfDirectMessageRow, error) {
+	rows, err := q.db.Query(ctx, listMediaOfDirectMessage, arg.MessageID, arg.OwnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMediaOfDirectMessageRow
+	for rows.Next() {
+		var i ListMediaOfDirectMessageRow
+		if err := rows.Scan(&i.ID, &i.Purpose); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMediaOfOwner = `-- name: ListMediaOfOwner :many
 SELECT id, purpose FROM media WHERE owner_id = $1 ORDER BY id LIMIT $2
 `

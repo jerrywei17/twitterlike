@@ -30,7 +30,22 @@ service DirectMessageService {
   rpc GetUnreadConversationCount(GetUnreadConversationCountRequest) returns (GetUnreadConversationCountResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀）。
+  // 收回自己傳送的訊息（對雙方，需 email 已驗證）：傳送後 24 小時內。收回後雙方都看到「已收回」（unsend_time 有值），文字與圖片刪除。
+  // 不是對話中的訊息：NOT_FOUND；不是自己傳送的：PERMISSION_DENIED；
+  // 超過 24 小時：FAILED_PRECONDITION（ErrorInfo.reason 為 "UNSEND_WINDOW_CLOSED"）。已收回時視為成功。
+  rpc UnsendDirectMessage(UnsendDirectMessageRequest) returns (UnsendDirectMessageResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 刪除一則訊息（只對自己，需 email 已驗證）：之後自己看不到，對方不受影響。不是對話中的訊息：NOT_FOUND；已刪除時視為成功。
+  rpc DeleteDirectMessage(DeleteDirectMessageRequest) returns (DeleteDirectMessageResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 刪除對話（只對自己，需 email 已驗證）：目前所有訊息自己都看不到，對話從列表移除（也標示為已讀）；之後有新訊息時重新出現。對方不受影響。
+  // 沒有對話時視為成功。
+  rpc DeleteConversation(DeleteConversationRequest) returns (DeleteConversationResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀、收回或刪除）。
   // 伺服器會在數分鐘後正常結束串流；客戶端應在結束或斷線後重新呼叫。
   rpc WatchInbox(WatchInboxRequest) returns (stream WatchInboxResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -47,6 +62,10 @@ message DirectMessage {
   google.protobuf.Timestamp create_time = 5;
   // 附加的圖片，依傳送時的順序（最多 4 張）。
   repeated DirectMessageMedia media = 6;
+  // 已收回時有值（此時 text 與 media 為空）。
+  google.protobuf.Timestamp unsend_time = 7;
+  // 自己傳送、尚未收回的訊息可收回的期限；其他情況為空。
+  google.protobuf.Timestamp unsendable_until = 8;
 }
 
 // 私訊附加的圖片（JPEG）。
@@ -69,6 +88,7 @@ message DirectMessageMediaInput {
 
 message Conversation {
   int64 peer_user_id = 1;
+  // 自己看得到的最新一則（不含自己刪除的）；都刪除了時為空。
   DirectMessage last_message = 2;
   // 對方傳來、你還沒讀的訊息數（上限 99）。
   int32 unread_count = 3;
@@ -149,4 +169,29 @@ message WatchInboxResponse {
   int64 latest_message_id = 2;
   // 對方讀到的位置有變動時改變（客戶端重新取得目前開啟的對話以更新「已讀」）。
   int64 read_version = 3;
+  // 訊息被收回、或自己（在其他裝置）刪除訊息或對話時改變（客戶端重新取得列表與目前開啟的對話）。
+  int64 change_version = 4;
 }
+
+message UnsendDirectMessageRequest {
+  int64 peer_user_id = 1;
+  int64 message_id = 2;
+}
+
+message UnsendDirectMessageResponse {
+  // 收回後的訊息。
+  DirectMessage message = 1;
+}
+
+message DeleteDirectMessageRequest {
+  int64 peer_user_id = 1;
+  int64 message_id = 2;
+}
+
+message DeleteDirectMessageResponse {}
+
+message DeleteConversationRequest {
+  int64 peer_user_id = 1;
+}
+
+message DeleteConversationResponse {}

@@ -89,3 +89,6 @@ UPDATE media SET in_use = true WHERE id = ANY(@ids::BIGINT[]);
 DELETE FROM media
 WHERE id = ANY(@ids::BIGINT[]) AND purpose IN (1, 5) AND NOT in_use
 RETURNING id, purpose;
+
+-- name: ListMediaOfDirectMessage :many
+SELECT id, purpose FROM media WHERE dm_message_id = @message_id AND owner_id = @owner_id AND purpose = 6;

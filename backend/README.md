@@ -68,9 +68,9 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
 | `graph` | 追蹤關係與追蹤數、封鎖、靜音、私人帳號與追蹤請求、列表（`ListService`） | Postgres `graph` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted`、`UserProtectionChanged` | auth |
 | `tweet` | 貼文、回覆、@提及、圖片、轉推、按讚、書籤、釘選、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetEdited`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料）、graph（封鎖） |
 | `notification` | 通知產生、列表、已讀狀態 | Postgres `notification` | — | auth、graph、tweet |
-| `dm` | 一對一私訊：對話、訊息、圖片、已讀狀態 | Postgres `dm` | `DirectMessageSent` | auth（刪除帳號、停權） |
+| `dm` | 一對一私訊：對話、訊息、圖片、已讀狀態 | Postgres `dm` | `DirectMessageSent`、`DirectMessageUnsent` | auth（刪除帳號、停權） |
 | `moderation` | 檢舉（合併成案件）與管理後台：移除貼文、停權 | Postgres `moderation` | — | auth（刪除帳號） |
-| `media` | 上傳（presigned POST）、圖片處理、公開網址與私訊圖片的簽章網址 | Postgres `media`、S3 | — | auth、tweet（貼文圖片的使用與刪除）、user（換掉的頭像、封面）、dm（私訊圖片的使用） |
+| `media` | 上傳（presigned POST）、圖片處理、公開網址與私訊圖片的簽章網址 | Postgres `media`、S3 | — | auth、tweet（貼文圖片的使用與刪除）、user（換掉的頭像、封面）、dm（私訊圖片的使用與收回） |
 | `timeline` | 首頁與列表 timeline 讀取（合併、重建、hydrate） | Redis | — | — |
 | `fanout` | 把貼文推入追蹤者的首頁（與 timeline 同目錄，獨立部署） | Redis | — | tweet、graph、auth |
 
@@ -337,7 +337,12 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - 圖片：`SendDirectMessage` 帶最多 4 個 `media`（`DM_IMAGE`，替代文字 ≤ 1000 字）；有圖片時 text 可為空。以 media 的 `BatchGetMedia`
   確認擁有者、用途、狀態與上傳時間（6 小時內），寬高與替代文字存在 `message_media`（`media_id` 唯一：一張圖只能用在一則訊息），
   不能用時回 `failed_precondition`（reason `MEDIA_NOT_USABLE`）。讀取時每頁以一次 `BatchGetMedia` 取得簽章網址；media 無法使用時網址為空、訊息照常回傳。
-- 事件：每則訊息在同一交易以 outbox 發出 `DirectMessageSent`（`dm.events.v1`，key 為傳送者）。
+- 收回（對雙方）：自己的訊息、24 小時內（`UNSEND_WINDOW_CLOSED`）。保留一列（`unsent_at`）顯示「已收回」，清除文字、刪除 `message_media`，
+  並發出 `DirectMessageUnsent`，media 刪除圖片檔。收回的訊息不算未讀（避免看不到內容的未讀）；限時是為了之後的檢舉能保留證據。
+- 刪除（只對自己）：單則訊息記在 `hidden_messages`；刪除對話把 `participants.cleared_message_id` 設為目前最新一則（並標示已讀），
+  在有新訊息前不出現在列表。列表的最後一則是自己看得到的最新一則（`LEFT JOIN LATERAL`）。
+- 收回（兩位參與者）與自己刪除時更新 `participants.changed_at`（trigger 送出 NOTIFY），`WatchInbox` 的 `change_version` 隨之改變，其他分頁、裝置重新取得。
+- 事件：每則訊息在同一交易以 outbox 發出 `DirectMessageSent`、收回時發出 `DirectMessageUnsent`（`dm.events.v1`，key 為傳送者）。
 - **即時更新**（`WatchInbox`）：`participants` 的 trigger `NOTIFY dm_inbox` 給兩位參與者；串流送出未讀對話數、最新訊息 ID、
   對方已讀的版本（對方最後一次已讀的時間），任一改變時客戶端重新取得列表與目前開啟的對話。`WATCH_MIN_INTERVAL` 預設 500ms。
 

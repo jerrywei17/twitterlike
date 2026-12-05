@@ -65,6 +65,14 @@ func Handlers(svc *service.Service) map[string]consumer.Handler {
 			}
 			return svc.AttachToDirectMessage(ctx, ev.GetSenderId(), ev.GetRecipientId(), ev.GetMessageId(), ev.GetMediaIds())
 		},
+		string(proto.MessageName(&eventsv1.DirectMessageUnsent{})): func(ctx context.Context, e consumer.Event) error {
+			var ev eventsv1.DirectMessageUnsent
+			if err := proto.Unmarshal(e.Payload, &ev); err != nil {
+				return consumer.Permanent(fmt.Errorf("decode DirectMessageUnsent: %w", err))
+			}
+			_, err := svc.DeleteDirectMessageMedia(ctx, ev.GetSenderId(), ev.GetMessageId())
+			return err
+		},
 		string(proto.MessageName(&eventsv1.TweetDeleted{})): func(ctx context.Context, e consumer.Event) error {
 			var ev eventsv1.TweetDeleted
 			if err := proto.Unmarshal(e.Payload, &ev); err != nil {

@@ -88,9 +88,13 @@ type DirectMessage struct {
 	Text       string                 `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
 	// 附加的圖片，依傳送時的順序（最多 4 張）。
-	Media         []*DirectMessageMedia `protobuf:"bytes,6,rep,name=media,proto3" json:"media,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Media []*DirectMessageMedia `protobuf:"bytes,6,rep,name=media,proto3" json:"media,omitempty"`
+	// 已收回時有值（此時 text 與 media 為空）。
+	UnsendTime *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=unsend_time,json=unsendTime,proto3" json:"unsend_time,omitempty"`
+	// 自己傳送、尚未收回的訊息可收回的期限；其他情況為空。
+	UnsendableUntil *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=unsendable_until,json=unsendableUntil,proto3" json:"unsendable_until,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *DirectMessage) Reset() {
@@ -161,6 +165,20 @@ func (x *DirectMessage) GetCreateTime() *timestamppb.Timestamp {
 func (x *DirectMessage) GetMedia() []*DirectMessageMedia {
 	if x != nil {
 		return x.Media
+	}
+	return nil
+}
+
+func (x *DirectMessage) GetUnsendTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UnsendTime
+	}
+	return nil
+}
+
+func (x *DirectMessage) GetUnsendableUntil() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UnsendableUntil
 	}
 	return nil
 }
@@ -299,9 +317,10 @@ func (x *DirectMessageMediaInput) GetAltText() string {
 }
 
 type Conversation struct {
-	state       protoimpl.MessageState `protogen:"open.v1"`
-	PeerUserId  int64                  `protobuf:"varint,1,opt,name=peer_user_id,json=peerUserId,proto3" json:"peer_user_id,omitempty"`
-	LastMessage *DirectMessage         `protobuf:"bytes,2,opt,name=last_message,json=lastMessage,proto3" json:"last_message,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	PeerUserId int64                  `protobuf:"varint,1,opt,name=peer_user_id,json=peerUserId,proto3" json:"peer_user_id,omitempty"`
+	// 自己看得到的最新一則（不含自己刪除的）；都刪除了時為空。
+	LastMessage *DirectMessage `protobuf:"bytes,2,opt,name=last_message,json=lastMessage,proto3" json:"last_message,omitempty"`
 	// 對方傳來、你還沒讀的訊息數（上限 99）。
 	UnreadCount   int32 `protobuf:"varint,3,opt,name=unread_count,json=unreadCount,proto3" json:"unread_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -922,7 +941,9 @@ type WatchInboxResponse struct {
 	// 所有對話中最新一則訊息的 ID（含自己送出的）；改變時客戶端重新取得對話列表與目前開啟的對話。
 	LatestMessageId int64 `protobuf:"varint,2,opt,name=latest_message_id,json=latestMessageId,proto3" json:"latest_message_id,omitempty"`
 	// 對方讀到的位置有變動時改變（客戶端重新取得目前開啟的對話以更新「已讀」）。
-	ReadVersion   int64 `protobuf:"varint,3,opt,name=read_version,json=readVersion,proto3" json:"read_version,omitempty"`
+	ReadVersion int64 `protobuf:"varint,3,opt,name=read_version,json=readVersion,proto3" json:"read_version,omitempty"`
+	// 訊息被收回、或自己（在其他裝置）刪除訊息或對話時改變（客戶端重新取得列表與目前開啟的對話）。
+	ChangeVersion int64 `protobuf:"varint,4,opt,name=change_version,json=changeVersion,proto3" json:"change_version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -978,11 +999,283 @@ func (x *WatchInboxResponse) GetReadVersion() int64 {
 	return 0
 }
 
+func (x *WatchInboxResponse) GetChangeVersion() int64 {
+	if x != nil {
+		return x.ChangeVersion
+	}
+	return 0
+}
+
+type UnsendDirectMessageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PeerUserId    int64                  `protobuf:"varint,1,opt,name=peer_user_id,json=peerUserId,proto3" json:"peer_user_id,omitempty"`
+	MessageId     int64                  `protobuf:"varint,2,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnsendDirectMessageRequest) Reset() {
+	*x = UnsendDirectMessageRequest{}
+	mi := &file_twitterlike_dm_v1_dm_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnsendDirectMessageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnsendDirectMessageRequest) ProtoMessage() {}
+
+func (x *UnsendDirectMessageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_dm_v1_dm_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnsendDirectMessageRequest.ProtoReflect.Descriptor instead.
+func (*UnsendDirectMessageRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_dm_v1_dm_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *UnsendDirectMessageRequest) GetPeerUserId() int64 {
+	if x != nil {
+		return x.PeerUserId
+	}
+	return 0
+}
+
+func (x *UnsendDirectMessageRequest) GetMessageId() int64 {
+	if x != nil {
+		return x.MessageId
+	}
+	return 0
+}
+
+type UnsendDirectMessageResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 收回後的訊息。
+	Message       *DirectMessage `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnsendDirectMessageResponse) Reset() {
+	*x = UnsendDirectMessageResponse{}
+	mi := &file_twitterlike_dm_v1_dm_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnsendDirectMessageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnsendDirectMessageResponse) ProtoMessage() {}
+
+func (x *UnsendDirectMessageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_dm_v1_dm_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnsendDirectMessageResponse.ProtoReflect.Descriptor instead.
+func (*UnsendDirectMessageResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_dm_v1_dm_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *UnsendDirectMessageResponse) GetMessage() *DirectMessage {
+	if x != nil {
+		return x.Message
+	}
+	return nil
+}
+
+type DeleteDirectMessageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PeerUserId    int64                  `protobuf:"varint,1,opt,name=peer_user_id,json=peerUserId,proto3" json:"peer_user_id,omitempty"`
+	MessageId     int64                  `protobuf:"varint,2,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteDirectMessageRequest) Reset() {
+	*x = DeleteDirectMessageRequest{}
+	mi := &file_twitterlike_dm_v1_dm_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteDirectMessageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteDirectMessageRequest) ProtoMessage() {}
+
+func (x *DeleteDirectMessageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_dm_v1_dm_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteDirectMessageRequest.ProtoReflect.Descriptor instead.
+func (*DeleteDirectMessageRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_dm_v1_dm_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *DeleteDirectMessageRequest) GetPeerUserId() int64 {
+	if x != nil {
+		return x.PeerUserId
+	}
+	return 0
+}
+
+func (x *DeleteDirectMessageRequest) GetMessageId() int64 {
+	if x != nil {
+		return x.MessageId
+	}
+	return 0
+}
+
+type DeleteDirectMessageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteDirectMessageResponse) Reset() {
+	*x = DeleteDirectMessageResponse{}
+	mi := &file_twitterlike_dm_v1_dm_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteDirectMessageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteDirectMessageResponse) ProtoMessage() {}
+
+func (x *DeleteDirectMessageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_dm_v1_dm_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteDirectMessageResponse.ProtoReflect.Descriptor instead.
+func (*DeleteDirectMessageResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_dm_v1_dm_proto_rawDescGZIP(), []int{19}
+}
+
+type DeleteConversationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PeerUserId    int64                  `protobuf:"varint,1,opt,name=peer_user_id,json=peerUserId,proto3" json:"peer_user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteConversationRequest) Reset() {
+	*x = DeleteConversationRequest{}
+	mi := &file_twitterlike_dm_v1_dm_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteConversationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteConversationRequest) ProtoMessage() {}
+
+func (x *DeleteConversationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_dm_v1_dm_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteConversationRequest.ProtoReflect.Descriptor instead.
+func (*DeleteConversationRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_dm_v1_dm_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *DeleteConversationRequest) GetPeerUserId() int64 {
+	if x != nil {
+		return x.PeerUserId
+	}
+	return 0
+}
+
+type DeleteConversationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteConversationResponse) Reset() {
+	*x = DeleteConversationResponse{}
+	mi := &file_twitterlike_dm_v1_dm_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteConversationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteConversationResponse) ProtoMessage() {}
+
+func (x *DeleteConversationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_dm_v1_dm_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteConversationResponse.ProtoReflect.Descriptor instead.
+func (*DeleteConversationResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_dm_v1_dm_proto_rawDescGZIP(), []int{21}
+}
+
 var File_twitterlike_dm_v1_dm_proto protoreflect.FileDescriptor
 
 const file_twitterlike_dm_v1_dm_proto_rawDesc = "" +
 	"\n" +
-	"\x1atwitterlike/dm/v1/dm.proto\x12\x11twitterlike.dm.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xed\x01\n" +
+	"\x1atwitterlike/dm/v1/dm.proto\x12\x11twitterlike.dm.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf1\x02\n" +
 	"\rDirectMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\tsender_id\x18\x02 \x01(\x03R\bsenderId\x12!\n" +
@@ -990,7 +1283,10 @@ const file_twitterlike_dm_v1_dm_proto_rawDesc = "" +
 	"\x04text\x18\x04 \x01(\tR\x04text\x12;\n" +
 	"\vcreate_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"createTime\x12;\n" +
-	"\x05media\x18\x06 \x03(\v2%.twitterlike.dm.v1.DirectMessageMediaR\x05media\"\x8a\x01\n" +
+	"\x05media\x18\x06 \x03(\v2%.twitterlike.dm.v1.DirectMessageMediaR\x05media\x12;\n" +
+	"\vunsend_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"unsendTime\x12E\n" +
+	"\x10unsendable_until\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x0funsendableUntil\"\x8a\x01\n" +
 	"\x12DirectMessageMedia\x12\x19\n" +
 	"\bmedia_id\x18\x01 \x01(\x03R\amediaId\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x14\n" +
@@ -1038,22 +1334,43 @@ const file_twitterlike_dm_v1_dm_proto_rawDesc = "" +
 	"!GetUnreadConversationCountRequest\":\n" +
 	"\"GetUnreadConversationCountResponse\x12\x14\n" +
 	"\x05count\x18\x01 \x01(\x03R\x05count\"\x13\n" +
-	"\x11WatchInboxRequest\"\x9f\x01\n" +
+	"\x11WatchInboxRequest\"\xc6\x01\n" +
 	"\x12WatchInboxResponse\x12:\n" +
 	"\x19unread_conversation_count\x18\x01 \x01(\x03R\x17unreadConversationCount\x12*\n" +
 	"\x11latest_message_id\x18\x02 \x01(\x03R\x0flatestMessageId\x12!\n" +
-	"\fread_version\x18\x03 \x01(\x03R\vreadVersion*\x92\x01\n" +
+	"\fread_version\x18\x03 \x01(\x03R\vreadVersion\x12%\n" +
+	"\x0echange_version\x18\x04 \x01(\x03R\rchangeVersion\"]\n" +
+	"\x1aUnsendDirectMessageRequest\x12 \n" +
+	"\fpeer_user_id\x18\x01 \x01(\x03R\n" +
+	"peerUserId\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x02 \x01(\x03R\tmessageId\"Y\n" +
+	"\x1bUnsendDirectMessageResponse\x12:\n" +
+	"\amessage\x18\x01 \x01(\v2 .twitterlike.dm.v1.DirectMessageR\amessage\"]\n" +
+	"\x1aDeleteDirectMessageRequest\x12 \n" +
+	"\fpeer_user_id\x18\x01 \x01(\x03R\n" +
+	"peerUserId\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x02 \x01(\x03R\tmessageId\"\x1d\n" +
+	"\x1bDeleteDirectMessageResponse\"=\n" +
+	"\x19DeleteConversationRequest\x12 \n" +
+	"\fpeer_user_id\x18\x01 \x01(\x03R\n" +
+	"peerUserId\"\x1c\n" +
+	"\x1aDeleteConversationResponse*\x92\x01\n" +
 	"\x0eDmDeniedReason\x12 \n" +
 	"\x1cDM_DENIED_REASON_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18DM_DENIED_REASON_BLOCKED\x10\x01\x12 \n" +
 	"\x1cDM_DENIED_REASON_NOT_ALLOWED\x10\x02\x12\x1e\n" +
-	"\x1aDM_DENIED_REASON_SUSPENDED\x10\x032\xe4\x05\n" +
+	"\x1aDM_DENIED_REASON_SUSPENDED\x10\x032\xd2\b\n" +
 	"\x14DirectMessageService\x12n\n" +
 	"\x11SendDirectMessage\x12+.twitterlike.dm.v1.SendDirectMessageRequest\x1a,.twitterlike.dm.v1.SendDirectMessageResponse\x12s\n" +
 	"\x11ListConversations\x12+.twitterlike.dm.v1.ListConversationsRequest\x1a,.twitterlike.dm.v1.ListConversationsResponse\"\x03\x90\x02\x01\x12v\n" +
 	"\x12ListDirectMessages\x12,.twitterlike.dm.v1.ListDirectMessagesRequest\x1a-.twitterlike.dm.v1.ListDirectMessagesResponse\"\x03\x90\x02\x01\x12|\n" +
 	"\x14MarkConversationRead\x12..twitterlike.dm.v1.MarkConversationReadRequest\x1a/.twitterlike.dm.v1.MarkConversationReadResponse\"\x03\x90\x02\x02\x12\x8e\x01\n" +
-	"\x1aGetUnreadConversationCount\x124.twitterlike.dm.v1.GetUnreadConversationCountRequest\x1a5.twitterlike.dm.v1.GetUnreadConversationCountResponse\"\x03\x90\x02\x01\x12`\n" +
+	"\x1aGetUnreadConversationCount\x124.twitterlike.dm.v1.GetUnreadConversationCountRequest\x1a5.twitterlike.dm.v1.GetUnreadConversationCountResponse\"\x03\x90\x02\x01\x12y\n" +
+	"\x13UnsendDirectMessage\x12-.twitterlike.dm.v1.UnsendDirectMessageRequest\x1a..twitterlike.dm.v1.UnsendDirectMessageResponse\"\x03\x90\x02\x02\x12y\n" +
+	"\x13DeleteDirectMessage\x12-.twitterlike.dm.v1.DeleteDirectMessageRequest\x1a..twitterlike.dm.v1.DeleteDirectMessageResponse\"\x03\x90\x02\x02\x12v\n" +
+	"\x12DeleteConversation\x12,.twitterlike.dm.v1.DeleteConversationRequest\x1a-.twitterlike.dm.v1.DeleteConversationResponse\"\x03\x90\x02\x02\x12`\n" +
 	"\n" +
 	"WatchInbox\x12$.twitterlike.dm.v1.WatchInboxRequest\x1a%.twitterlike.dm.v1.WatchInboxResponse\"\x03\x90\x02\x010\x01B\xc1\x01\n" +
 	"\x15com.twitterlike.dm.v1B\aDmProtoP\x01Z9github.com/twitterlike/backend/gen/twitterlike/dm/v1;dmv1\xa2\x02\x03TDX\xaa\x02\x11Twitterlike.Dm.V1\xca\x02\x11Twitterlike\\Dm\\V1\xe2\x02\x1dTwitterlike\\Dm\\V1\\GPBMetadata\xea\x02\x13Twitterlike::Dm::V1b\x06proto3"
@@ -1071,7 +1388,7 @@ func file_twitterlike_dm_v1_dm_proto_rawDescGZIP() []byte {
 }
 
 var file_twitterlike_dm_v1_dm_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_twitterlike_dm_v1_dm_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_twitterlike_dm_v1_dm_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_twitterlike_dm_v1_dm_proto_goTypes = []any{
 	(DmDeniedReason)(0),                        // 0: twitterlike.dm.v1.DmDeniedReason
 	(*DirectMessage)(nil),                      // 1: twitterlike.dm.v1.DirectMessage
@@ -1090,34 +1407,49 @@ var file_twitterlike_dm_v1_dm_proto_goTypes = []any{
 	(*GetUnreadConversationCountResponse)(nil), // 14: twitterlike.dm.v1.GetUnreadConversationCountResponse
 	(*WatchInboxRequest)(nil),                  // 15: twitterlike.dm.v1.WatchInboxRequest
 	(*WatchInboxResponse)(nil),                 // 16: twitterlike.dm.v1.WatchInboxResponse
-	(*timestamppb.Timestamp)(nil),              // 17: google.protobuf.Timestamp
+	(*UnsendDirectMessageRequest)(nil),         // 17: twitterlike.dm.v1.UnsendDirectMessageRequest
+	(*UnsendDirectMessageResponse)(nil),        // 18: twitterlike.dm.v1.UnsendDirectMessageResponse
+	(*DeleteDirectMessageRequest)(nil),         // 19: twitterlike.dm.v1.DeleteDirectMessageRequest
+	(*DeleteDirectMessageResponse)(nil),        // 20: twitterlike.dm.v1.DeleteDirectMessageResponse
+	(*DeleteConversationRequest)(nil),          // 21: twitterlike.dm.v1.DeleteConversationRequest
+	(*DeleteConversationResponse)(nil),         // 22: twitterlike.dm.v1.DeleteConversationResponse
+	(*timestamppb.Timestamp)(nil),              // 23: google.protobuf.Timestamp
 }
 var file_twitterlike_dm_v1_dm_proto_depIdxs = []int32{
-	17, // 0: twitterlike.dm.v1.DirectMessage.create_time:type_name -> google.protobuf.Timestamp
+	23, // 0: twitterlike.dm.v1.DirectMessage.create_time:type_name -> google.protobuf.Timestamp
 	2,  // 1: twitterlike.dm.v1.DirectMessage.media:type_name -> twitterlike.dm.v1.DirectMessageMedia
-	1,  // 2: twitterlike.dm.v1.Conversation.last_message:type_name -> twitterlike.dm.v1.DirectMessage
-	3,  // 3: twitterlike.dm.v1.SendDirectMessageRequest.media:type_name -> twitterlike.dm.v1.DirectMessageMediaInput
-	1,  // 4: twitterlike.dm.v1.SendDirectMessageResponse.message:type_name -> twitterlike.dm.v1.DirectMessage
-	4,  // 5: twitterlike.dm.v1.ListConversationsResponse.conversations:type_name -> twitterlike.dm.v1.Conversation
-	1,  // 6: twitterlike.dm.v1.ListDirectMessagesResponse.messages:type_name -> twitterlike.dm.v1.DirectMessage
-	0,  // 7: twitterlike.dm.v1.ListDirectMessagesResponse.denied_reason:type_name -> twitterlike.dm.v1.DmDeniedReason
-	5,  // 8: twitterlike.dm.v1.DirectMessageService.SendDirectMessage:input_type -> twitterlike.dm.v1.SendDirectMessageRequest
-	7,  // 9: twitterlike.dm.v1.DirectMessageService.ListConversations:input_type -> twitterlike.dm.v1.ListConversationsRequest
-	9,  // 10: twitterlike.dm.v1.DirectMessageService.ListDirectMessages:input_type -> twitterlike.dm.v1.ListDirectMessagesRequest
-	11, // 11: twitterlike.dm.v1.DirectMessageService.MarkConversationRead:input_type -> twitterlike.dm.v1.MarkConversationReadRequest
-	13, // 12: twitterlike.dm.v1.DirectMessageService.GetUnreadConversationCount:input_type -> twitterlike.dm.v1.GetUnreadConversationCountRequest
-	15, // 13: twitterlike.dm.v1.DirectMessageService.WatchInbox:input_type -> twitterlike.dm.v1.WatchInboxRequest
-	6,  // 14: twitterlike.dm.v1.DirectMessageService.SendDirectMessage:output_type -> twitterlike.dm.v1.SendDirectMessageResponse
-	8,  // 15: twitterlike.dm.v1.DirectMessageService.ListConversations:output_type -> twitterlike.dm.v1.ListConversationsResponse
-	10, // 16: twitterlike.dm.v1.DirectMessageService.ListDirectMessages:output_type -> twitterlike.dm.v1.ListDirectMessagesResponse
-	12, // 17: twitterlike.dm.v1.DirectMessageService.MarkConversationRead:output_type -> twitterlike.dm.v1.MarkConversationReadResponse
-	14, // 18: twitterlike.dm.v1.DirectMessageService.GetUnreadConversationCount:output_type -> twitterlike.dm.v1.GetUnreadConversationCountResponse
-	16, // 19: twitterlike.dm.v1.DirectMessageService.WatchInbox:output_type -> twitterlike.dm.v1.WatchInboxResponse
-	14, // [14:20] is the sub-list for method output_type
-	8,  // [8:14] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	23, // 2: twitterlike.dm.v1.DirectMessage.unsend_time:type_name -> google.protobuf.Timestamp
+	23, // 3: twitterlike.dm.v1.DirectMessage.unsendable_until:type_name -> google.protobuf.Timestamp
+	1,  // 4: twitterlike.dm.v1.Conversation.last_message:type_name -> twitterlike.dm.v1.DirectMessage
+	3,  // 5: twitterlike.dm.v1.SendDirectMessageRequest.media:type_name -> twitterlike.dm.v1.DirectMessageMediaInput
+	1,  // 6: twitterlike.dm.v1.SendDirectMessageResponse.message:type_name -> twitterlike.dm.v1.DirectMessage
+	4,  // 7: twitterlike.dm.v1.ListConversationsResponse.conversations:type_name -> twitterlike.dm.v1.Conversation
+	1,  // 8: twitterlike.dm.v1.ListDirectMessagesResponse.messages:type_name -> twitterlike.dm.v1.DirectMessage
+	0,  // 9: twitterlike.dm.v1.ListDirectMessagesResponse.denied_reason:type_name -> twitterlike.dm.v1.DmDeniedReason
+	1,  // 10: twitterlike.dm.v1.UnsendDirectMessageResponse.message:type_name -> twitterlike.dm.v1.DirectMessage
+	5,  // 11: twitterlike.dm.v1.DirectMessageService.SendDirectMessage:input_type -> twitterlike.dm.v1.SendDirectMessageRequest
+	7,  // 12: twitterlike.dm.v1.DirectMessageService.ListConversations:input_type -> twitterlike.dm.v1.ListConversationsRequest
+	9,  // 13: twitterlike.dm.v1.DirectMessageService.ListDirectMessages:input_type -> twitterlike.dm.v1.ListDirectMessagesRequest
+	11, // 14: twitterlike.dm.v1.DirectMessageService.MarkConversationRead:input_type -> twitterlike.dm.v1.MarkConversationReadRequest
+	13, // 15: twitterlike.dm.v1.DirectMessageService.GetUnreadConversationCount:input_type -> twitterlike.dm.v1.GetUnreadConversationCountRequest
+	17, // 16: twitterlike.dm.v1.DirectMessageService.UnsendDirectMessage:input_type -> twitterlike.dm.v1.UnsendDirectMessageRequest
+	19, // 17: twitterlike.dm.v1.DirectMessageService.DeleteDirectMessage:input_type -> twitterlike.dm.v1.DeleteDirectMessageRequest
+	21, // 18: twitterlike.dm.v1.DirectMessageService.DeleteConversation:input_type -> twitterlike.dm.v1.DeleteConversationRequest
+	15, // 19: twitterlike.dm.v1.DirectMessageService.WatchInbox:input_type -> twitterlike.dm.v1.WatchInboxRequest
+	6,  // 20: twitterlike.dm.v1.DirectMessageService.SendDirectMessage:output_type -> twitterlike.dm.v1.SendDirectMessageResponse
+	8,  // 21: twitterlike.dm.v1.DirectMessageService.ListConversations:output_type -> twitterlike.dm.v1.ListConversationsResponse
+	10, // 22: twitterlike.dm.v1.DirectMessageService.ListDirectMessages:output_type -> twitterlike.dm.v1.ListDirectMessagesResponse
+	12, // 23: twitterlike.dm.v1.DirectMessageService.MarkConversationRead:output_type -> twitterlike.dm.v1.MarkConversationReadResponse
+	14, // 24: twitterlike.dm.v1.DirectMessageService.GetUnreadConversationCount:output_type -> twitterlike.dm.v1.GetUnreadConversationCountResponse
+	18, // 25: twitterlike.dm.v1.DirectMessageService.UnsendDirectMessage:output_type -> twitterlike.dm.v1.UnsendDirectMessageResponse
+	20, // 26: twitterlike.dm.v1.DirectMessageService.DeleteDirectMessage:output_type -> twitterlike.dm.v1.DeleteDirectMessageResponse
+	22, // 27: twitterlike.dm.v1.DirectMessageService.DeleteConversation:output_type -> twitterlike.dm.v1.DeleteConversationResponse
+	16, // 28: twitterlike.dm.v1.DirectMessageService.WatchInbox:output_type -> twitterlike.dm.v1.WatchInboxResponse
+	20, // [20:29] is the sub-list for method output_type
+	11, // [11:20] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_dm_v1_dm_proto_init() }
@@ -1131,7 +1463,7 @@ func file_twitterlike_dm_v1_dm_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_dm_v1_dm_proto_rawDesc), len(file_twitterlike_dm_v1_dm_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   16,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

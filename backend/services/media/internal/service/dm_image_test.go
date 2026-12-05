@@ -136,3 +136,33 @@ func TestDMImageLifecycle(t *testing.T) {
 		t.Errorf("image sent to someone else: %v", err)
 	}
 }
+
+// 收回私訊：只刪除該訊息、傳送者自己的圖片。
+func TestDeleteDirectMessageMedia(t *testing.T) {
+	svc, ctx, _ := setup(t)
+	a := readyDMImage(t, svc, 1)
+	b := readyDMImage(t, svc, 1)
+	if err := svc.AttachToDirectMessage(ctx, 1, 2, 100, []int64{a.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.AttachToDirectMessage(ctx, 1, 2, 101, []int64{b.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := svc.DeleteDirectMessageMedia(ctx, 2, 100); err != nil || n != 0 { // 不是傳送者
+		t.Fatalf("other sender: %d, %v", n, err)
+	}
+	for range 2 { // 可重複執行
+		if _, err := svc.DeleteDirectMessageMedia(ctx, 1, 100); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := svc.Get(ctx, a.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unsent image: %v", err)
+	}
+	if _, err := svc.store.Get(ctx, objectKey(a.ID, a.Purpose), maxUpload); err == nil {
+		t.Errorf("unsent image object still exists")
+	}
+	if _, err := svc.Get(ctx, b.ID); err != nil {
+		t.Errorf("other message's image: %v", err)
+	}
+}

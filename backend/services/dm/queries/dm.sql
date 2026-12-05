@@ -19,13 +19,22 @@ SELECT EXISTS (
     SELECT 1 FROM messages WHERE user_low = @user_low AND user_high = @user_high AND sender_id = @sender_id
 );
 
--- 對話列表與未讀對話數略過對方已停權的對話。
+-- 對話列表與未讀對話數略過對方已停權的對話。列表依最新訊息排序，不含自己刪除的對話（在有更新的訊息前）；
+-- 顯示的最後一則是自己看得到的最新一則（shown_id 為 0 表示都刪除了）。
 -- name: ListConversations :many
 SELECT p.peer_id, p.last_message_id, p.last_read_message_id,
-       m.sender_id, m.text, m.created_at
+       COALESCE(lm.id, 0)::BIGINT AS shown_id, COALESCE(lm.sender_id, 0)::BIGINT AS sender_id,
+       COALESCE(lm.text, '')::TEXT AS text, COALESCE(lm.created_at, 'epoch')::TIMESTAMPTZ AS created_at, lm.unsent_at
 FROM participants p
-JOIN messages m ON m.user_low = least(p.user_id, p.peer_id) AND m.user_high = greatest(p.user_id, p.peer_id) AND m.id = p.last_message_id
-WHERE p.user_id = @user_id AND p.last_message_id < @before_id
+LEFT JOIN LATERAL (
+    SELECT m.id, m.sender_id, m.text, m.created_at, m.unsent_at FROM messages m
+    WHERE m.user_low = least(p.user_id, p.peer_id) AND m.user_high = greatest(p.user_id, p.peer_id)
+      AND m.id > p.cleared_message_id
+      AND NOT EXISTS (SELECT 1 FROM hidden_messages h WHERE h.user_id = p.user_id AND h.message_id = m.id)
+    ORDER BY m.id DESC
+    LIMIT 1
+) lm ON true
+WHERE p.user_id = @user_id AND p.last_message_id < @before_id AND p.last_message_id > p.cleared_message_id
   AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = p.peer_id)
 ORDER BY p.last_message_id DESC
 LIMIT @max_rows;
@@ -36,17 +45,20 @@ SELECT p.peer_id, (
     SELECT count(*) FROM (
         SELECT 1 FROM messages m
         WHERE m.user_low = least(p.user_id, p.peer_id) AND m.user_high = greatest(p.user_id, p.peer_id)
-          AND m.id > p.last_read_message_id AND m.sender_id = p.peer_id
+          AND m.id > p.last_read_message_id AND m.sender_id = p.peer_id AND m.unsent_at IS NULL
         LIMIT @max_count
     ) s
 )::INT AS unread
 FROM participants p
 WHERE p.user_id = @user_id AND p.peer_id = ANY(@peer_ids::BIGINT[]);
 
+-- viewer 看得到的訊息：不含自己刪除的單則訊息與刪除對話之前的訊息。
 -- name: ListMessages :many
-SELECT * FROM messages
-WHERE user_low = @user_low AND user_high = @user_high AND id < @before_id
-ORDER BY id DESC
+SELECT m.* FROM messages m
+WHERE m.user_low = @user_low AND m.user_high = @user_high AND m.id < @before_id
+  AND m.id > COALESCE((SELECT p.cleared_message_id FROM participants p WHERE p.user_id = @viewer_id AND p.peer_id = @peer_id), 0)
+  AND NOT EXISTS (SELECT 1 FROM hidden_messages h WHERE h.user_id = @viewer_id AND h.message_id = m.id)
+ORDER BY m.id DESC
 LIMIT @max_rows;
 
 -- 已讀位置只會前進，且不超過最新一則。
@@ -55,11 +67,17 @@ UPDATE participants
 SET last_read_message_id = least(@up_to_id::BIGINT, last_message_id), read_at = now()
 WHERE user_id = @user_id AND peer_id = @peer_id AND last_read_message_id < least(@up_to_id::BIGINT, last_message_id);
 
+-- 有對方傳來、未讀、未收回的訊息的對話數。
 -- name: CountUnreadConversations :one
 SELECT count(*) FROM (
     SELECT 1 FROM participants p
     WHERE p.user_id = @user_id AND p.last_message_id > p.last_read_message_id
       AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = p.peer_id)
+      AND EXISTS (
+          SELECT 1 FROM messages m
+          WHERE m.user_low = least(p.user_id, p.peer_id) AND m.user_high = greatest(p.user_id, p.peer_id)
+            AND m.id > p.last_read_message_id AND m.sender_id = p.peer_id AND m.unsent_at IS NULL
+      )
     LIMIT @max_count
 ) s;
 
@@ -68,7 +86,9 @@ SELECT count(*) FROM (
 SELECT
     COALESCE((SELECT max(p1.last_message_id) FROM participants p1 WHERE p1.user_id = @user_id::BIGINT), 0)::BIGINT AS latest_message_id,
     COALESCE((SELECT (extract(epoch FROM max(p2.read_at)) * 1000000)::BIGINT FROM participants p2
-              WHERE p2.peer_id = @user_id::BIGINT), 0)::BIGINT AS read_version;
+              WHERE p2.peer_id = @user_id::BIGINT), 0)::BIGINT AS read_version,
+    COALESCE((SELECT (extract(epoch FROM max(p3.changed_at)) * 1000000)::BIGINT FROM participants p3
+              WHERE p3.user_id = @user_id::BIGINT), 0)::BIGINT AS change_version;
 
 -- name: DeleteMessagesOfUser :execrows
 DELETE FROM messages
@@ -98,3 +118,32 @@ VALUES (@user_low, @user_high, @message_id, @position, @media_id, @alt_text, @wi
 SELECT message_id, position, media_id, alt_text, width, height FROM message_media
 WHERE message_id = ANY(@message_ids::BIGINT[])
 ORDER BY message_id, position;
+
+-- name: GetMessage :one
+SELECT * FROM messages WHERE user_low = @user_low AND user_high = @user_high AND id = @id;
+
+-- 收回：清除文字（圖片由 DeleteMediaOfMessage 刪除）。已收回的不更新。
+-- name: UnsendMessage :one
+UPDATE messages SET text = '', unsent_at = @unsent_at
+WHERE user_low = @user_low AND user_high = @user_high AND id = @id AND unsent_at IS NULL
+RETURNING *;
+
+-- name: DeleteMediaOfMessage :many
+DELETE FROM message_media WHERE message_id = @message_id RETURNING media_id;
+
+-- name: TouchParticipant :exec
+UPDATE participants SET changed_at = clock_timestamp() WHERE user_id = @user_id AND peer_id = @peer_id;
+
+-- name: HideMessage :execrows
+INSERT INTO hidden_messages (user_id, user_low, user_high, message_id)
+VALUES (@user_id, @user_low, @user_high, @message_id)
+ON CONFLICT DO NOTHING;
+
+-- 刪除對話（只對自己）：清到目前最新一則，並標示為已讀。
+-- name: ClearConversation :execrows
+UPDATE participants
+SET cleared_message_id   = last_message_id,
+    read_at              = CASE WHEN last_read_message_id < last_message_id THEN now() ELSE read_at END,
+    last_read_message_id = last_message_id,
+    changed_at           = clock_timestamp()
+WHERE user_id = @user_id AND peer_id = @peer_id AND cleared_message_id < last_message_id;

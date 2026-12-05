@@ -172,6 +172,9 @@ func Routes() map[string]Route {
 		dmv1connect.DirectMessageServiceListConversationsProcedure:          {UpstreamDM, Required, RateRead},
 		dmv1connect.DirectMessageServiceListDirectMessagesProcedure:         {UpstreamDM, Required, RateRead},
 		dmv1connect.DirectMessageServiceMarkConversationReadProcedure:       {UpstreamDM, Required, RateRead},
+		dmv1connect.DirectMessageServiceUnsendDirectMessageProcedure:        {UpstreamDM, Verified, RateWrite},
+		dmv1connect.DirectMessageServiceDeleteDirectMessageProcedure:        {UpstreamDM, Verified, RateWrite},
+		dmv1connect.DirectMessageServiceDeleteConversationProcedure:         {UpstreamDM, Verified, RateWrite},
 		dmv1connect.DirectMessageServiceGetUnreadConversationCountProcedure: {UpstreamDM, Required, RateRead},
 		dmv1connect.DirectMessageServiceWatchInboxProcedure:                 {UpstreamDM, Required, RateRead},
 

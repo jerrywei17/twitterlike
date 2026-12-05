@@ -8,6 +8,8 @@ package store
 import (
 	"context"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const advanceRead = `-- name: AdvanceRead :execrows
@@ -31,11 +33,39 @@ func (q *Queries) AdvanceRead(ctx context.Context, arg AdvanceReadParams) (int64
 	return result.RowsAffected(), nil
 }
 
+const clearConversation = `-- name: ClearConversation :execrows
+UPDATE participants
+SET cleared_message_id   = last_message_id,
+    read_at              = CASE WHEN last_read_message_id < last_message_id THEN now() ELSE read_at END,
+    last_read_message_id = last_message_id,
+    changed_at           = clock_timestamp()
+WHERE user_id = $1 AND peer_id = $2 AND cleared_message_id < last_message_id
+`
+
+type ClearConversationParams struct {
+	UserID int64
+	PeerID int64
+}
+
+// 刪除對話（只對自己）：清到目前最新一則，並標示為已讀。
+func (q *Queries) ClearConversation(ctx context.Context, arg ClearConversationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, clearConversation, arg.UserID, arg.PeerID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const countUnreadConversations = `-- name: CountUnreadConversations :one
 SELECT count(*) FROM (
     SELECT 1 FROM participants p
     WHERE p.user_id = $1 AND p.last_message_id > p.last_read_message_id
       AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = p.peer_id)
+      AND EXISTS (
+          SELECT 1 FROM messages m
+          WHERE m.user_low = least(p.user_id, p.peer_id) AND m.user_high = greatest(p.user_id, p.peer_id)
+            AND m.id > p.last_read_message_id AND m.sender_id = p.peer_id AND m.unsent_at IS NULL
+      )
     LIMIT $2
 ) s
 `
@@ -45,11 +75,36 @@ type CountUnreadConversationsParams struct {
 	MaxCount int32
 }
 
+// 有對方傳來、未讀、未收回的訊息的對話數。
 func (q *Queries) CountUnreadConversations(ctx context.Context, arg CountUnreadConversationsParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countUnreadConversations, arg.UserID, arg.MaxCount)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const deleteMediaOfMessage = `-- name: DeleteMediaOfMessage :many
+DELETE FROM message_media WHERE message_id = $1 RETURNING media_id
+`
+
+func (q *Queries) DeleteMediaOfMessage(ctx context.Context, messageID int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, deleteMediaOfMessage, messageID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var media_id int64
+		if err := rows.Scan(&media_id); err != nil {
+			return nil, err
+		}
+		items = append(items, media_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const deleteMessagesOfUser = `-- name: DeleteMessagesOfUser :execrows
@@ -108,6 +163,31 @@ func (q *Queries) GetLastRead(ctx context.Context, arg GetLastReadParams) (int64
 	return last_read_message_id, err
 }
 
+const getMessage = `-- name: GetMessage :one
+SELECT user_low, user_high, id, sender_id, text, created_at, unsent_at FROM messages WHERE user_low = $1 AND user_high = $2 AND id = $3
+`
+
+type GetMessageParams struct {
+	UserLow  int64
+	UserHigh int64
+	ID       int64
+}
+
+func (q *Queries) GetMessage(ctx context.Context, arg GetMessageParams) (Message, error) {
+	row := q.db.QueryRow(ctx, getMessage, arg.UserLow, arg.UserHigh, arg.ID)
+	var i Message
+	err := row.Scan(
+		&i.UserLow,
+		&i.UserHigh,
+		&i.ID,
+		&i.SenderID,
+		&i.Text,
+		&i.CreatedAt,
+		&i.UnsentAt,
+	)
+	return i, err
+}
+
 const hasMessageFrom = `-- name: HasMessageFrom :one
 SELECT EXISTS (
     SELECT 1 FROM messages WHERE user_low = $1 AND user_high = $2 AND sender_id = $3
@@ -128,23 +208,52 @@ func (q *Queries) HasMessageFrom(ctx context.Context, arg HasMessageFromParams) 
 	return exists, err
 }
 
+const hideMessage = `-- name: HideMessage :execrows
+INSERT INTO hidden_messages (user_id, user_low, user_high, message_id)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT DO NOTHING
+`
+
+type HideMessageParams struct {
+	UserID    int64
+	UserLow   int64
+	UserHigh  int64
+	MessageID int64
+}
+
+func (q *Queries) HideMessage(ctx context.Context, arg HideMessageParams) (int64, error) {
+	result, err := q.db.Exec(ctx, hideMessage,
+		arg.UserID,
+		arg.UserLow,
+		arg.UserHigh,
+		arg.MessageID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const inboxState = `-- name: InboxState :one
 SELECT
     COALESCE((SELECT max(p1.last_message_id) FROM participants p1 WHERE p1.user_id = $1::BIGINT), 0)::BIGINT AS latest_message_id,
     COALESCE((SELECT (extract(epoch FROM max(p2.read_at)) * 1000000)::BIGINT FROM participants p2
-              WHERE p2.peer_id = $1::BIGINT), 0)::BIGINT AS read_version
+              WHERE p2.peer_id = $1::BIGINT), 0)::BIGINT AS read_version,
+    COALESCE((SELECT (extract(epoch FROM max(p3.changed_at)) * 1000000)::BIGINT FROM participants p3
+              WHERE p3.user_id = $1::BIGINT), 0)::BIGINT AS change_version
 `
 
 type InboxStateRow struct {
 	LatestMessageID int64
 	ReadVersion     int64
+	ChangeVersion   int64
 }
 
 // 收件匣狀態：最新訊息 ID、對方們最後一次已讀的時間（微秒）。
 func (q *Queries) InboxState(ctx context.Context, userID int64) (InboxStateRow, error) {
 	row := q.db.QueryRow(ctx, inboxState, userID)
 	var i InboxStateRow
-	err := row.Scan(&i.LatestMessageID, &i.ReadVersion)
+	err := row.Scan(&i.LatestMessageID, &i.ReadVersion, &i.ChangeVersion)
 	return i, err
 }
 
@@ -226,10 +335,18 @@ func (q *Queries) IsSuspended(ctx context.Context, userID int64) (bool, error) {
 
 const listConversations = `-- name: ListConversations :many
 SELECT p.peer_id, p.last_message_id, p.last_read_message_id,
-       m.sender_id, m.text, m.created_at
+       COALESCE(lm.id, 0)::BIGINT AS shown_id, COALESCE(lm.sender_id, 0)::BIGINT AS sender_id,
+       COALESCE(lm.text, '')::TEXT AS text, COALESCE(lm.created_at, 'epoch')::TIMESTAMPTZ AS created_at, lm.unsent_at
 FROM participants p
-JOIN messages m ON m.user_low = least(p.user_id, p.peer_id) AND m.user_high = greatest(p.user_id, p.peer_id) AND m.id = p.last_message_id
-WHERE p.user_id = $1 AND p.last_message_id < $2
+LEFT JOIN LATERAL (
+    SELECT m.id, m.sender_id, m.text, m.created_at, m.unsent_at FROM messages m
+    WHERE m.user_low = least(p.user_id, p.peer_id) AND m.user_high = greatest(p.user_id, p.peer_id)
+      AND m.id > p.cleared_message_id
+      AND NOT EXISTS (SELECT 1 FROM hidden_messages h WHERE h.user_id = p.user_id AND h.message_id = m.id)
+    ORDER BY m.id DESC
+    LIMIT 1
+) lm ON true
+WHERE p.user_id = $1 AND p.last_message_id < $2 AND p.last_message_id > p.cleared_message_id
   AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = p.peer_id)
 ORDER BY p.last_message_id DESC
 LIMIT $3
@@ -245,12 +362,15 @@ type ListConversationsRow struct {
 	PeerID            int64
 	LastMessageID     int64
 	LastReadMessageID int64
+	ShownID           int64
 	SenderID          int64
 	Text              string
 	CreatedAt         time.Time
+	UnsentAt          pgtype.Timestamptz
 }
 
-// 對話列表與未讀對話數略過對方已停權的對話。
+// 對話列表與未讀對話數略過對方已停權的對話。列表依最新訊息排序，不含自己刪除的對話（在有更新的訊息前）；
+// 顯示的最後一則是自己看得到的最新一則（shown_id 為 0 表示都刪除了）。
 func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsParams) ([]ListConversationsRow, error) {
 	rows, err := q.db.Query(ctx, listConversations, arg.UserID, arg.BeforeID, arg.MaxRows)
 	if err != nil {
@@ -264,9 +384,11 @@ func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsPa
 			&i.PeerID,
 			&i.LastMessageID,
 			&i.LastReadMessageID,
+			&i.ShownID,
 			&i.SenderID,
 			&i.Text,
 			&i.CreatedAt,
+			&i.UnsentAt,
 		); err != nil {
 			return nil, err
 		}
@@ -321,24 +443,31 @@ func (q *Queries) ListMediaOfMessages(ctx context.Context, messageIds []int64) (
 }
 
 const listMessages = `-- name: ListMessages :many
-SELECT user_low, user_high, id, sender_id, text, created_at FROM messages
-WHERE user_low = $1 AND user_high = $2 AND id < $3
-ORDER BY id DESC
-LIMIT $4
+SELECT m.user_low, m.user_high, m.id, m.sender_id, m.text, m.created_at, m.unsent_at FROM messages m
+WHERE m.user_low = $1 AND m.user_high = $2 AND m.id < $3
+  AND m.id > COALESCE((SELECT p.cleared_message_id FROM participants p WHERE p.user_id = $4 AND p.peer_id = $5), 0)
+  AND NOT EXISTS (SELECT 1 FROM hidden_messages h WHERE h.user_id = $4 AND h.message_id = m.id)
+ORDER BY m.id DESC
+LIMIT $6
 `
 
 type ListMessagesParams struct {
 	UserLow  int64
 	UserHigh int64
 	BeforeID int64
+	ViewerID int64
+	PeerID   int64
 	MaxRows  int32
 }
 
+// viewer 看得到的訊息：不含自己刪除的單則訊息與刪除對話之前的訊息。
 func (q *Queries) ListMessages(ctx context.Context, arg ListMessagesParams) ([]Message, error) {
 	rows, err := q.db.Query(ctx, listMessages,
 		arg.UserLow,
 		arg.UserHigh,
 		arg.BeforeID,
+		arg.ViewerID,
+		arg.PeerID,
 		arg.MaxRows,
 	)
 	if err != nil {
@@ -355,6 +484,7 @@ func (q *Queries) ListMessages(ctx context.Context, arg ListMessagesParams) ([]M
 			&i.SenderID,
 			&i.Text,
 			&i.CreatedAt,
+			&i.UnsentAt,
 		); err != nil {
 			return nil, err
 		}
@@ -366,12 +496,26 @@ func (q *Queries) ListMessages(ctx context.Context, arg ListMessagesParams) ([]M
 	return items, nil
 }
 
+const touchParticipant = `-- name: TouchParticipant :exec
+UPDATE participants SET changed_at = clock_timestamp() WHERE user_id = $1 AND peer_id = $2
+`
+
+type TouchParticipantParams struct {
+	UserID int64
+	PeerID int64
+}
+
+func (q *Queries) TouchParticipant(ctx context.Context, arg TouchParticipantParams) error {
+	_, err := q.db.Exec(ctx, touchParticipant, arg.UserID, arg.PeerID)
+	return err
+}
+
 const unreadCounts = `-- name: UnreadCounts :many
 SELECT p.peer_id, (
     SELECT count(*) FROM (
         SELECT 1 FROM messages m
         WHERE m.user_low = least(p.user_id, p.peer_id) AND m.user_high = greatest(p.user_id, p.peer_id)
-          AND m.id > p.last_read_message_id AND m.sender_id = p.peer_id
+          AND m.id > p.last_read_message_id AND m.sender_id = p.peer_id AND m.unsent_at IS NULL
         LIMIT $1
     ) s
 )::INT AS unread
@@ -409,6 +553,40 @@ func (q *Queries) UnreadCounts(ctx context.Context, arg UnreadCountsParams) ([]U
 		return nil, err
 	}
 	return items, nil
+}
+
+const unsendMessage = `-- name: UnsendMessage :one
+UPDATE messages SET text = '', unsent_at = $1
+WHERE user_low = $2 AND user_high = $3 AND id = $4 AND unsent_at IS NULL
+RETURNING user_low, user_high, id, sender_id, text, created_at, unsent_at
+`
+
+type UnsendMessageParams struct {
+	UnsentAt pgtype.Timestamptz
+	UserLow  int64
+	UserHigh int64
+	ID       int64
+}
+
+// 收回：清除文字（圖片由 DeleteMediaOfMessage 刪除）。已收回的不更新。
+func (q *Queries) UnsendMessage(ctx context.Context, arg UnsendMessageParams) (Message, error) {
+	row := q.db.QueryRow(ctx, unsendMessage,
+		arg.UnsentAt,
+		arg.UserLow,
+		arg.UserHigh,
+		arg.ID,
+	)
+	var i Message
+	err := row.Scan(
+		&i.UserLow,
+		&i.UserHigh,
+		&i.ID,
+		&i.SenderID,
+		&i.Text,
+		&i.CreatedAt,
+		&i.UnsentAt,
+	)
+	return i, err
 }
 
 const upsertParticipant = `-- name: UpsertParticipant :exec
