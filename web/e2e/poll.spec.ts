@@ -52,4 +52,16 @@ test("投票", async ({ browser }, testInfo) => {
   // A 重新整理後看到 B 的票
   await a.reload();
   await expect(a.locator("article").filter({ hasText: question, visible: true }).getByLabel("狗：100%")).toBeVisible();
+
+  // C 開著頁面直到結束時間：投票按鈕消失、顯示已結束（不用重新整理；時鐘快轉，伺服器端仍未結束）
+  const c = await (await browser.newContext()).newPage();
+  await signUp(c, testInfo, "pollc");
+  await c.clock.install();
+  await c.goto(`/${handle}`);
+  const open = c.locator("article").filter({ hasText: question, visible: true }).getByRole("group", { name: "投票" });
+  await expect(open.getByRole("button")).toHaveCount(3);
+  await expect(open).toContainText("1 票 · 剩下");
+  await c.clock.fastForward("01:01:00");
+  await expect(open.getByRole("button")).toHaveCount(0);
+  await expect(open).toContainText("1 票 · 已結束");
 });

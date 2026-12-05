@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { PollSchema } from "@/gen/twitterlike/tweet/v1/tweet_pb";
 import { pollReady } from "@/features/poll/poll-editor";
-import { pollTimeLeft } from "@/features/poll/tweet-poll";
+import { pollEnded, pollNextTick, pollTimeLeft } from "@/features/poll/tweet-poll";
 
 describe("pollTimeLeft", () => {
   const now = Date.UTC(2026, 0, 1);
@@ -17,6 +17,22 @@ describe("pollTimeLeft", () => {
   it("已結束", () => {
     expect(pollTimeLeft(at(-1), now)).toBe("已結束");
     expect(pollTimeLeft(create(PollSchema, { closed: true, endTime: timestampFromMs(now + 1e9) }), now)).toBe("已結束");
+  });
+});
+
+describe("pollEnded／pollNextTick", () => {
+  const now = Date.UTC(2026, 0, 1);
+  const at = (ms: number) => create(PollSchema, { endTime: timestampFromMs(now + ms) });
+  it("結束時間一到就算結束，不等伺服器標示", () => {
+    expect(pollEnded(at(1), now)).toBe(false);
+    expect(pollEnded(at(0), now)).toBe(true);
+    expect(pollEnded(create(PollSchema, { closed: true, endTime: timestampFromMs(now + 1e9) }), now)).toBe(true);
+  });
+  it("在結束時或剩餘分鐘數改變時重新計算，最多等 1 分鐘", () => {
+    expect(pollNextTick(at(1500), now)).toBe(1500);
+    expect(pollNextTick(at(3 * 60_000 + 500), now)).toBe(500);
+    expect(pollNextTick(at(3 * 60_000), now)).toBe(60_000);
+    expect(pollNextTick(at(-1), now)).toBeNull();
   });
 });
 

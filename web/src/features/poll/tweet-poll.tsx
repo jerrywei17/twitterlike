@@ -1,11 +1,12 @@
 "use client";
 
+import { create } from "@bufbuild/protobuf";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
-import { useMutation } from "@connectrpc/connect-query";
+import { useMutation, useQuery } from "@connectrpc/connect-query";
 import { Check } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { TweetService, type Poll, type Tweet } from "@/gen/twitterlike/tweet/v1/tweet_pb";
+import { PollSchema, TweetService, type Poll, type Tweet } from "@/gen/twitterlike/tweet/v1/tweet_pb";
 import { errorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
 import { useOptionalCurrentUser } from "@/features/session/current-user";
@@ -24,20 +25,56 @@ export function pollTimeLeft(poll: Poll, now = Date.now()): string {
   return `剩下 ${Math.floor(hr / 24)} 天`;
 }
 
+/** 是否已結束：伺服器標示結束，或結束時間已過（頁面還沒重新取得）。 */
+export function pollEnded(poll: Poll, now = Date.now()): boolean {
+  return poll.closed || !poll.endTime || timestampDate(poll.endTime).getTime() <= now;
+}
+
+/** 下一次要重新計算的毫秒數（結束時，或剩餘時間的文字可能改變時，最多 1 分鐘）；已結束時為 null。 */
+export function pollNextTick(poll: Poll, now = Date.now()): number | null {
+  if (pollEnded(poll, now)) return null;
+  const ms = timestampDate(poll.endTime!).getTime() - now;
+  return Math.min(ms, ms % 60_000 || 60_000);
+}
+
+/** 目前時間：在結束時與剩餘時間的文字改變時更新。 */
+function usePollNow(poll: Poll): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const ms = pollNextTick(poll, now);
+    if (ms === null) return;
+    const t = setTimeout(() => setNow(Date.now()), ms);
+    return () => clearTimeout(t);
+  }, [poll, now]);
+  return now;
+}
+
 /**
  * 貼文的投票：可以投票時顯示選項按鈕；投過、作者本人或已結束時顯示各選項的比例。
  * 投票結果放在元件狀態（同一則貼文在其他地方要重新取得才會更新）。
+ * 結束時間一到就不再顯示投票按鈕；結果原本隱藏時重新取得貼文以顯示結果。
  */
 export function TweetPoll({ tweet }: { tweet: Tweet }) {
   const viewer = useOptionalCurrentUser();
   const [updated, setUpdated] = useState<Poll | null>(null);
   const vote = useMutation(TweetService.method.votePoll, { onSuccess: (res) => res.poll && setUpdated(res.poll) });
-  const poll = updated ?? tweet.poll;
+  const original = updated ?? tweet.poll;
+  const now = usePollNow(original ?? EMPTY);
+  const ended = !!original && pollEnded(original, now);
+  // 時間到了但手上的資料是結束前的：結果隱藏時重新取得（伺服器結束後才公開結果）
+  const refetch = useQuery(
+    TweetService.method.getTweet,
+    { id: tweet.id },
+    {
+      enabled: ended && !original?.closed && !!original?.resultsHidden,
+      // 伺服器的時鐘可能稍慢：還沒標示結束就再取一次
+      refetchInterval: (q) => (q.state.data?.tweet?.poll?.closed === false ? 2_000 : false),
+    },
+  );
+  const poll = (ended && !original?.closed && refetch.data?.tweet?.poll) || original;
   if (!poll) return null;
 
   const isAuthor = viewer?.profile.userId === tweet.authorId;
-  // 結束時間剛過但頁面還沒重新取得時，送出會得到 POLL_CLOSED 並顯示訊息
-  const ended = poll.closed;
   const canVote = !!viewer && !isAuthor && poll.votedOption === 0 && !ended && viewer.account.emailVerified;
   const total = Number(poll.totalVotes);
   const showResults = !poll.resultsHidden && !canVote;
@@ -89,8 +126,10 @@ export function TweetPoll({ tweet }: { tweet: Tweet }) {
         </p>
       )}
       <p className="text-body-sm text-muted-foreground">
-        {num.format(total)} 票 · {pollTimeLeft(poll)}
+        {num.format(total)} 票 · {pollTimeLeft(poll, now)}
       </p>
     </div>
   );
 }
+
+const EMPTY = create(PollSchema);
