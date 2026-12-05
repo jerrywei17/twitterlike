@@ -12,6 +12,24 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const acceptRequest = `-- name: AcceptRequest :execrows
+UPDATE participants SET is_request = false, changed_at = clock_timestamp()
+WHERE user_id = $1 AND peer_id = $2 AND is_request
+`
+
+type AcceptRequestParams struct {
+	UserID int64
+	PeerID int64
+}
+
+func (q *Queries) AcceptRequest(ctx context.Context, arg AcceptRequestParams) (int64, error) {
+	result, err := q.db.Exec(ctx, acceptRequest, arg.UserID, arg.PeerID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const advanceRead = `-- name: AdvanceRead :execrows
 UPDATE participants
 SET last_read_message_id = least($1::BIGINT, last_message_id), read_at = now()
@@ -56,10 +74,32 @@ func (q *Queries) ClearConversation(ctx context.Context, arg ClearConversationPa
 	return result.RowsAffected(), nil
 }
 
+const countRequests = `-- name: CountRequests :one
+SELECT count(*) FROM (
+    SELECT 1 FROM participants p
+    WHERE p.user_id = $1 AND p.is_request AND p.last_message_id > p.cleared_message_id
+      AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = p.peer_id)
+    LIMIT $2
+) s
+`
+
+type CountRequestsParams struct {
+	UserID   int64
+	MaxCount int32
+}
+
+// 別人傳給 user_id、還沒接受的訊息請求數（不含已刪除、對方停權的）。
+func (q *Queries) CountRequests(ctx context.Context, arg CountRequestsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countRequests, arg.UserID, arg.MaxCount)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countUnreadConversations = `-- name: CountUnreadConversations :one
 SELECT count(*) FROM (
     SELECT 1 FROM participants p
-    WHERE p.user_id = $1 AND p.last_message_id > p.last_read_message_id
+    WHERE p.user_id = $1 AND p.last_message_id > p.last_read_message_id AND NOT p.is_request
       AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = p.peer_id)
       AND EXISTS (
           SELECT 1 FROM messages m
@@ -138,6 +178,15 @@ func (q *Queries) DeleteParticipantsOfUser(ctx context.Context, userID int64) er
 	return err
 }
 
+const deleteSettings = `-- name: DeleteSettings :exec
+DELETE FROM settings WHERE user_id = $1
+`
+
+func (q *Queries) DeleteSettings(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteSettings, userID)
+	return err
+}
+
 const deleteSuspended = `-- name: DeleteSuspended :exec
 DELETE FROM suspended_users WHERE user_id = $1
 `
@@ -145,22 +194,6 @@ DELETE FROM suspended_users WHERE user_id = $1
 func (q *Queries) DeleteSuspended(ctx context.Context, userID int64) error {
 	_, err := q.db.Exec(ctx, deleteSuspended, userID)
 	return err
-}
-
-const getLastRead = `-- name: GetLastRead :one
-SELECT last_read_message_id FROM participants WHERE user_id = $1 AND peer_id = $2
-`
-
-type GetLastReadParams struct {
-	UserID int64
-	PeerID int64
-}
-
-func (q *Queries) GetLastRead(ctx context.Context, arg GetLastReadParams) (int64, error) {
-	row := q.db.QueryRow(ctx, getLastRead, arg.UserID, arg.PeerID)
-	var last_read_message_id int64
-	err := row.Scan(&last_read_message_id)
-	return last_read_message_id, err
 }
 
 const getMessage = `-- name: GetMessage :one
@@ -186,6 +219,38 @@ func (q *Queries) GetMessage(ctx context.Context, arg GetMessageParams) (Message
 		&i.UnsentAt,
 	)
 	return i, err
+}
+
+const getParticipant = `-- name: GetParticipant :one
+SELECT last_read_message_id, is_request FROM participants WHERE user_id = $1 AND peer_id = $2
+`
+
+type GetParticipantParams struct {
+	UserID int64
+	PeerID int64
+}
+
+type GetParticipantRow struct {
+	LastReadMessageID int64
+	IsRequest         bool
+}
+
+func (q *Queries) GetParticipant(ctx context.Context, arg GetParticipantParams) (GetParticipantRow, error) {
+	row := q.db.QueryRow(ctx, getParticipant, arg.UserID, arg.PeerID)
+	var i GetParticipantRow
+	err := row.Scan(&i.LastReadMessageID, &i.IsRequest)
+	return i, err
+}
+
+const getSettings = `-- name: GetSettings :one
+SELECT allow_message_requests FROM settings WHERE user_id = $1
+`
+
+func (q *Queries) GetSettings(ctx context.Context, userID int64) (bool, error) {
+	row := q.db.QueryRow(ctx, getSettings, userID)
+	var allow_message_requests bool
+	err := row.Scan(&allow_message_requests)
+	return allow_message_requests, err
 }
 
 const hasMessageFrom = `-- name: HasMessageFrom :one
@@ -346,14 +411,15 @@ LEFT JOIN LATERAL (
     ORDER BY m.id DESC
     LIMIT 1
 ) lm ON true
-WHERE p.user_id = $1 AND p.last_message_id < $2 AND p.last_message_id > p.cleared_message_id
+WHERE p.user_id = $1 AND p.is_request = $2 AND p.last_message_id < $3 AND p.last_message_id > p.cleared_message_id
   AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = p.peer_id)
 ORDER BY p.last_message_id DESC
-LIMIT $3
+LIMIT $4
 `
 
 type ListConversationsParams struct {
 	UserID   int64
+	Requests bool
 	BeforeID int64
 	MaxRows  int32
 }
@@ -372,7 +438,12 @@ type ListConversationsRow struct {
 // 對話列表與未讀對話數略過對方已停權的對話。列表依最新訊息排序，不含自己刪除的對話（在有更新的訊息前）；
 // 顯示的最後一則是自己看得到的最新一則（shown_id 為 0 表示都刪除了）。
 func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsParams) ([]ListConversationsRow, error) {
-	rows, err := q.db.Query(ctx, listConversations, arg.UserID, arg.BeforeID, arg.MaxRows)
+	rows, err := q.db.Query(ctx, listConversations,
+		arg.UserID,
+		arg.Requests,
+		arg.BeforeID,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -590,11 +661,12 @@ func (q *Queries) UnsendMessage(ctx context.Context, arg UnsendMessageParams) (M
 }
 
 const upsertParticipant = `-- name: UpsertParticipant :exec
-INSERT INTO participants (user_id, peer_id, last_message_id, last_read_message_id)
-VALUES ($1, $2, $3::BIGINT, CASE WHEN $4::BOOLEAN THEN $3::BIGINT ELSE 0 END)
+INSERT INTO participants (user_id, peer_id, last_message_id, last_read_message_id, is_request)
+VALUES ($1, $2, $3::BIGINT, CASE WHEN $4::BOOLEAN THEN $3::BIGINT ELSE 0 END, $5)
 ON CONFLICT (user_id, peer_id) DO UPDATE SET
     last_message_id      = GREATEST(participants.last_message_id, EXCLUDED.last_message_id),
-    last_read_message_id = GREATEST(participants.last_read_message_id, EXCLUDED.last_read_message_id)
+    last_read_message_id = GREATEST(participants.last_read_message_id, EXCLUDED.last_read_message_id),
+    is_request           = participants.is_request AND EXCLUDED.is_request
 `
 
 type UpsertParticipantParams struct {
@@ -602,15 +674,33 @@ type UpsertParticipantParams struct {
 	PeerID    int64
 	MessageID int64
 	IsSender  bool
+	IsRequest bool
 }
 
 // 傳送時更新兩位參與者的最新訊息；傳送者自己的訊息視為已讀。
+// is_request 只會由 true 變成 false：已在收件匣的對話不會變回請求。
 func (q *Queries) UpsertParticipant(ctx context.Context, arg UpsertParticipantParams) error {
 	_, err := q.db.Exec(ctx, upsertParticipant,
 		arg.UserID,
 		arg.PeerID,
 		arg.MessageID,
 		arg.IsSender,
+		arg.IsRequest,
 	)
+	return err
+}
+
+const upsertSettings = `-- name: UpsertSettings :exec
+INSERT INTO settings (user_id, allow_message_requests) VALUES ($1, $2)
+ON CONFLICT (user_id) DO UPDATE SET allow_message_requests = EXCLUDED.allow_message_requests
+`
+
+type UpsertSettingsParams struct {
+	UserID               int64
+	AllowMessageRequests bool
+}
+
+func (q *Queries) UpsertSettings(ctx context.Context, arg UpsertSettingsParams) error {
+	_, err := q.db.Exec(ctx, upsertSettings, arg.UserID, arg.AllowMessageRequests)
 	return err
 }

@@ -20,6 +20,7 @@ type InboxState struct {
 	LatestMessageID     int64
 	ReadVersion         int64
 	ChangeVersion       int64
+	Requests            int64
 }
 
 // WatchInbox 先送出目前的收件匣狀態，之後改變時再送。
@@ -36,6 +37,13 @@ func (s *Service) WatchInbox(ctx context.Context, l *live.PGListener, cfg live.W
 		if err != nil {
 			return InboxState{}, err
 		}
-		return InboxState{UnreadConversations: n, LatestMessageID: st.LatestMessageID, ReadVersion: st.ReadVersion, ChangeVersion: st.ChangeVersion}, nil
+		reqs, err := s.Requests(ctx, userID)
+		if err != nil {
+			return InboxState{}, err
+		}
+		return InboxState{
+			UnreadConversations: n, LatestMessageID: st.LatestMessageID, ReadVersion: st.ReadVersion, ChangeVersion: st.ChangeVersion,
+			Requests: reqs,
+		}, nil
 	}, send)
 }

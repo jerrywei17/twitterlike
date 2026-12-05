@@ -138,10 +138,15 @@ func (s *Service) Send(ctx context.Context, sender, recipient int64, text string
 		}
 		return Message{}, fmt.Errorf("%w: user: %w", ErrUpstream, err)
 	}
-	if reason, err := s.denied(ctx, store.New(s.pool), sender, recipient); err != nil {
+	reason, asRequest, err := s.denied(ctx, store.New(s.pool), sender, recipient)
+	if err != nil {
 		return Message{}, err
-	} else if reason != dmv1.DmDeniedReason_DM_DENIED_REASON_UNSPECIFIED {
+	}
+	if reason != dmv1.DmDeniedReason_DM_DENIED_REASON_UNSPECIFIED {
 		return Message{}, &DeniedError{Reason: reason}
+	}
+	if asRequest && len(mediaIn) > 0 {
+		return Message{}, ErrRequestTextOnly
 	}
 
 	media, err := s.resolveMedia(ctx, sender, mediaIn)
@@ -189,7 +194,9 @@ func (s *Service) Send(ctx context.Context, sender, recipient int64, text string
 			if u == high {
 				peer = low
 			}
-			if err := q.UpsertParticipant(ctx, store.UpsertParticipantParams{UserID: u, PeerID: peer, MessageID: id, IsSender: u == sender}); err != nil {
+			// 收件者那一列：訊息請求時進入他的「訊息請求」；傳送者自己那一列一律在收件匣（回覆即接受）
+			isRequest := u == recipient && asRequest
+			if err := q.UpsertParticipant(ctx, store.UpsertParticipantParams{UserID: u, PeerID: peer, MessageID: id, IsSender: u == sender, IsRequest: isRequest}); err != nil {
 				return fmt.Errorf("upsert participant: %w", err)
 			}
 		}
@@ -209,17 +216,18 @@ func (s *Service) Send(ctx context.Context, sender, recipient int64, text string
 	return out, nil
 }
 
-// denied 回傳 sender 不能傳給 recipient 的原因；可以傳時為 UNSPECIFIED。
+// denied 回傳 sender 不能傳給 recipient 的原因（可以傳時為 UNSPECIFIED），以及可以傳時是否成為訊息請求。
+// 可直接傳：recipient 追蹤 sender、曾傳訊息給 sender、或已接受 sender 的請求；否則 recipient 接受訊息請求時以請求傳送。
 // graph 以 sender 的身分查詢（GetRelationships 是「目前使用者」與對方的關係）。
-func (s *Service) denied(ctx context.Context, q *store.Queries, sender, recipient int64) (dmv1.DmDeniedReason, error) {
+func (s *Service) denied(ctx context.Context, q *store.Queries, sender, recipient int64) (dmv1.DmDeniedReason, bool, error) {
 	if suspended, err := q.IsSuspended(ctx, recipient); err != nil {
-		return 0, fmt.Errorf("check suspended: %w", err)
+		return 0, false, fmt.Errorf("check suspended: %w", err)
 	} else if suspended {
-		return dmv1.DmDeniedReason_DM_DENIED_REASON_SUSPENDED, nil
+		return dmv1.DmDeniedReason_DM_DENIED_REASON_SUSPENDED, false, nil
 	}
 	resp, err := s.graph.GetRelationships(authctx.WithUserID(ctx, sender), &graphv1.GetRelationshipsRequest{UserIds: []int64{recipient}})
 	if err != nil {
-		return 0, fmt.Errorf("%w: graph: %w", ErrUpstream, err)
+		return 0, false, fmt.Errorf("%w: graph: %w", ErrUpstream, err)
 	}
 	var rel *graphv1.Relationship
 	for _, r := range resp.GetRelationships() {
@@ -228,20 +236,32 @@ func (s *Service) denied(ctx context.Context, q *store.Queries, sender, recipien
 		}
 	}
 	if rel.GetBlocking() || rel.GetBlockedBy() {
-		return dmv1.DmDeniedReason_DM_DENIED_REASON_BLOCKED, nil
+		return dmv1.DmDeniedReason_DM_DENIED_REASON_BLOCKED, false, nil
 	}
 	if rel.GetFollowedBy() {
-		return dmv1.DmDeniedReason_DM_DENIED_REASON_UNSPECIFIED, nil
+		return dmv1.DmDeniedReason_DM_DENIED_REASON_UNSPECIFIED, false, nil
 	}
 	low, high := pair(sender, recipient)
 	replied, err := q.HasMessageFrom(ctx, store.HasMessageFromParams{UserLow: low, UserHigh: high, SenderID: recipient})
 	if err != nil {
-		return 0, fmt.Errorf("check messages: %w", err)
+		return 0, false, fmt.Errorf("check messages: %w", err)
 	}
 	if replied {
-		return dmv1.DmDeniedReason_DM_DENIED_REASON_UNSPECIFIED, nil
+		return dmv1.DmDeniedReason_DM_DENIED_REASON_UNSPECIFIED, false, nil
 	}
-	return dmv1.DmDeniedReason_DM_DENIED_REASON_NOT_ALLOWED, nil
+	if p, err := q.GetParticipant(ctx, store.GetParticipantParams{UserID: recipient, PeerID: sender}); err == nil && !p.IsRequest {
+		return dmv1.DmDeniedReason_DM_DENIED_REASON_UNSPECIFIED, false, nil // 已接受
+	} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return 0, false, fmt.Errorf("get participant: %w", err)
+	}
+	allow, err := s.allowsRequests(ctx, q, recipient)
+	if err != nil {
+		return 0, false, err
+	}
+	if allow {
+		return dmv1.DmDeniedReason_DM_DENIED_REASON_UNSPECIFIED, true, nil
+	}
+	return dmv1.DmDeniedReason_DM_DENIED_REASON_NOT_ALLOWED, false, nil
 }
 
 // validateText：沒有附加圖片時不可為空白。
@@ -272,13 +292,13 @@ type ConversationPage struct {
 }
 
 // Conversations 回傳 userID 的對話，最近有訊息的在前。
-func (s *Service) Conversations(ctx context.Context, userID int64, pageSize int32, pageToken string) (ConversationPage, error) {
+func (s *Service) Conversations(ctx context.Context, userID int64, requests bool, pageSize int32, pageToken string) (ConversationPage, error) {
 	limit, cursor, err := pageArgs(pageSize, pageToken, DefaultConversationPageSize, MaxConversationPageSize)
 	if err != nil {
 		return ConversationPage{}, err
 	}
 	q := store.New(s.pool)
-	rows, err := q.ListConversations(ctx, store.ListConversationsParams{UserID: userID, BeforeID: cursor, MaxRows: limit + 1})
+	rows, err := q.ListConversations(ctx, store.ListConversationsParams{UserID: userID, Requests: requests, BeforeID: cursor, MaxRows: limit + 1})
 	if err != nil {
 		return ConversationPage{}, fmt.Errorf("list conversations: %w", err)
 	}
@@ -329,6 +349,7 @@ type MessagePage struct {
 	NextPageToken  string
 	PeerLastReadID int64
 	DeniedReason   dmv1.DmDeniedReason // UNSPECIFIED 表示可以傳
+	RequestState   dmv1.MessageRequestState
 }
 
 // Messages 回傳 userID 與 peer 的訊息，最新在前。
@@ -361,12 +382,22 @@ func (s *Service) Messages(ctx context.Context, userID, peer int64, pageSize int
 	if err := s.attachMedia(ctx, q, msgs); err != nil {
 		return MessagePage{}, err
 	}
-	if id, err := q.GetLastRead(ctx, store.GetLastReadParams{UserID: peer, PeerID: userID}); err == nil {
-		page.PeerLastReadID = id
+	page.RequestState = dmv1.MessageRequestState_MESSAGE_REQUEST_STATE_NONE
+	if p, err := q.GetParticipant(ctx, store.GetParticipantParams{UserID: peer, PeerID: userID}); err == nil {
+		if p.IsRequest {
+			page.RequestState = dmv1.MessageRequestState_MESSAGE_REQUEST_STATE_SENT // 對方接受前看不到已讀
+		} else {
+			page.PeerLastReadID = p.LastReadMessageID
+		}
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return MessagePage{}, fmt.Errorf("get participant: %w", err)
 	}
-	if page.DeniedReason, err = s.denied(ctx, q, userID, peer); err != nil {
+	if p, err := q.GetParticipant(ctx, store.GetParticipantParams{UserID: userID, PeerID: peer}); err == nil && p.IsRequest {
+		page.RequestState = dmv1.MessageRequestState_MESSAGE_REQUEST_STATE_RECEIVED
+	} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return MessagePage{}, fmt.Errorf("get participant: %w", err)
+	}
+	if page.DeniedReason, _, err = s.denied(ctx, q, userID, peer); err != nil {
 		return MessagePage{}, err
 	}
 	return page, nil

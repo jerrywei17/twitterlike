@@ -6,15 +6,18 @@ import "google/protobuf/timestamp.proto";
 
 // DirectMessageService 提供一對一私訊（皆需登入）。對話以對方的使用者 ID（peer_user_id）識別，每對使用者只有一個對話。
 //
-// 誰可以傳訊息給你：追蹤你的人、或你曾經傳過訊息給他的人；雙方之間有封鎖關係時一律不行。
+// 誰可以傳訊息給你：雙方之間有封鎖關係、或你已停權時一律不行。追蹤你的人、你曾經傳過訊息給他的人、你接受過他訊息請求的人，
+// 訊息直接進入你的收件匣；其他人在你允許訊息請求時（預設允許，見 DirectMessageSettings），訊息成為「訊息請求」，
+// 不在收件匣、不算未讀，你接受後才移到收件匣。對方接受前，傳送者看不到已讀，也不能附加圖片。
 service DirectMessageService {
   // 傳送訊息（需 email 已驗證）。第一則訊息會建立對話。
   // 對象是自己、text 或 media 不合規定：INVALID_ARGUMENT；對象不存在：NOT_FOUND；
+  // 對方尚未接受的訊息請求附加圖片：FAILED_PRECONDITION（ErrorInfo.reason 為 "MESSAGE_REQUEST_TEXT_ONLY"）；
   // 媒體不存在、不是自己的、不是處理完成的 DM_IMAGE、已用在別的訊息、或上傳超過 6 小時：
   // FAILED_PRECONDITION（ErrorInfo.reason 為 "MEDIA_NOT_USABLE"，請重新上傳）；
-  // 有封鎖關係、對方已停權、或對方沒有追蹤你且你們之間沒有他傳來的訊息：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
+  // 有封鎖關係、對方已停權、或不能直接傳且對方不接受訊息請求：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
   rpc SendDirectMessage(SendDirectMessageRequest) returns (SendDirectMessageResponse);
-  // 對話列表，最近有訊息的在前。不含對方已停權的對話。
+  // 對話列表（收件匣或訊息請求，見 folder），最近有訊息的在前。不含對方已停權的對話。
   rpc ListConversations(ListConversationsRequest) returns (ListConversationsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -26,7 +29,7 @@ service DirectMessageService {
   rpc MarkConversationRead(MarkConversationReadRequest) returns (MarkConversationReadResponse) {
     option idempotency_level = IDEMPOTENT;
   }
-  // 有未讀訊息的對話數（上限 99），不含對方已停權的對話。
+  // 有未讀訊息的對話數（上限 99），不含訊息請求與對方已停權的對話；另外回傳訊息請求數。
   rpc GetUnreadConversationCount(GetUnreadConversationCountRequest) returns (GetUnreadConversationCountResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -43,6 +46,17 @@ service DirectMessageService {
   // 刪除對話（只對自己，需 email 已驗證）：目前所有訊息自己都看不到，對話從列表移除（也標示為已讀）；之後有新訊息時重新出現。對方不受影響。
   // 沒有對話時視為成功。
   rpc DeleteConversation(DeleteConversationRequest) returns (DeleteConversationResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 接受與 peer_user_id 的訊息請求（需 email 已驗證）：對話移到收件匣，之後對方的訊息直接進入收件匣。不是訊息請求時視為成功。
+  rpc AcceptMessageRequest(AcceptMessageRequestRequest) returns (AcceptMessageRequestResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  rpc GetDirectMessageSettings(GetDirectMessageSettingsRequest) returns (GetDirectMessageSettingsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 需 email 已驗證。
+  rpc UpdateDirectMessageSettings(UpdateDirectMessageSettingsRequest) returns (UpdateDirectMessageSettingsResponse) {
     option idempotency_level = IDEMPOTENT;
   }
   // 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀、收回或刪除）。
@@ -99,7 +113,7 @@ enum DmDeniedReason {
   DM_DENIED_REASON_UNSPECIFIED = 0;
   // 任一方封鎖對方。
   DM_DENIED_REASON_BLOCKED = 1;
-  // 對方沒有追蹤你，也還沒傳過訊息給你。
+  // 不能直接傳（對方沒有追蹤你、沒傳過訊息給你、也沒接受過你的請求），且對方不接受訊息請求。
   DM_DENIED_REASON_NOT_ALLOWED = 2;
   // 對方的帳號已被停權。
   DM_DENIED_REASON_SUSPENDED = 3;
@@ -117,10 +131,32 @@ message SendDirectMessageResponse {
   DirectMessage message = 1;
 }
 
+// 對話列表的分類。
+enum ConversationFolder {
+  // 同 INBOX。
+  CONVERSATION_FOLDER_UNSPECIFIED = 0;
+  // 收件匣：一般對話（含自己發出、對方還沒接受的請求）。
+  CONVERSATION_FOLDER_INBOX = 1;
+  // 別人傳給你、你還沒接受的訊息請求。
+  CONVERSATION_FOLDER_REQUESTS = 2;
+}
+
+// 與對方的對話是否是訊息請求。
+enum MessageRequestState {
+  MESSAGE_REQUEST_STATE_UNSPECIFIED = 0;
+  // 不是訊息請求（一般對話，或還沒有對話）。
+  MESSAGE_REQUEST_STATE_NONE = 1;
+  // 你傳出、對方還沒接受：看不到已讀，不能附加圖片。
+  MESSAGE_REQUEST_STATE_SENT = 2;
+  // 對方傳給你、你還沒接受：AcceptMessageRequest 接受，或 DeleteConversation 刪除。
+  MESSAGE_REQUEST_STATE_RECEIVED = 3;
+}
+
 message ListConversationsRequest {
   // 1–50，預設 20。
   int32 page_size = 1;
   string page_token = 2;
+  ConversationFolder folder = 3;
 }
 
 message ListConversationsResponse {
@@ -139,12 +175,13 @@ message ListDirectMessagesResponse {
   // 最新在前。
   repeated DirectMessage messages = 1;
   string next_page_token = 2;
-  // 對方已讀到哪一則（顯示「已讀」）；0 表示還沒讀過。
+  // 對方已讀到哪一則（顯示「已讀」）；0 表示還沒讀過，或對方還沒接受你的訊息請求。
   int64 peer_last_read_message_id = 3;
   // 目前是否可以傳訊息給對方（規則見 SendDirectMessage）。
   bool can_send = 4;
   // can_send 為 false 時的原因。
   DmDeniedReason denied_reason = 5;
+  MessageRequestState request_state = 6;
 }
 
 message MarkConversationReadRequest {
@@ -158,6 +195,8 @@ message GetUnreadConversationCountRequest {}
 
 message GetUnreadConversationCountResponse {
   int64 count = 1;
+  // 別人傳給你、還沒接受的訊息請求數（上限 99），不含對方已停權的。
+  int64 request_count = 2;
 }
 
 message WatchInboxRequest {}
@@ -169,8 +208,35 @@ message WatchInboxResponse {
   int64 latest_message_id = 2;
   // 對方讀到的位置有變動時改變（客戶端重新取得目前開啟的對話以更新「已讀」）。
   int64 read_version = 3;
-  // 訊息被收回、或自己（在其他裝置）刪除訊息或對話時改變（客戶端重新取得列表與目前開啟的對話）。
+  // 訊息被收回、或自己（在其他裝置）刪除訊息或對話、接受訊息請求時改變（客戶端重新取得列表與目前開啟的對話）。
   int64 change_version = 4;
+  // 同 GetUnreadConversationCount 的 request_count。
+  int64 request_count = 5;
+}
+
+message AcceptMessageRequestRequest {
+  int64 peer_user_id = 1;
+}
+
+message AcceptMessageRequestResponse {}
+
+message DirectMessageSettings {
+  // 是否接受訊息請求（預設 true）。false 時只有可以直接傳的人能傳訊息給你。
+  bool allow_message_requests = 1;
+}
+
+message GetDirectMessageSettingsRequest {}
+
+message GetDirectMessageSettingsResponse {
+  DirectMessageSettings settings = 1;
+}
+
+message UpdateDirectMessageSettingsRequest {
+  DirectMessageSettings settings = 1;
+}
+
+message UpdateDirectMessageSettingsResponse {
+  DirectMessageSettings settings = 1;
 }
 
 message UnsendDirectMessageRequest {

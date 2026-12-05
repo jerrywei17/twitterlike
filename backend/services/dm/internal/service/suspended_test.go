@@ -23,7 +23,7 @@ func TestSuspendedPeer(t *testing.T) {
 	}
 	state := func() ([]int64, int64) {
 		t.Helper()
-		page, err := svc.Conversations(ctx, 1, 0, "")
+		page, err := svc.Conversations(ctx, 1, false, 0, "")
 		if err != nil {
 			t.Fatal(err)
 		}

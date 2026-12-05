@@ -112,7 +112,7 @@ func TestSendWithMedia(t *testing.T) {
 		len(p.Messages[1].Media) != 2 || p.Messages[1].Media[0].AltText != "一隻貓" || p.Messages[1].Media[1].URL == "" {
 		t.Fatalf("messages = %+v", p.Messages)
 	}
-	c, err := svc.Conversations(ctx, 2, 0, "")
+	c, err := svc.Conversations(ctx, 2, false, 0, "")
 	if err != nil || len(c.Conversations) != 1 || len(c.Conversations[0].LastMessage.Media) != 1 {
 		t.Fatalf("conversations = %+v, %v", c, err)
 	}

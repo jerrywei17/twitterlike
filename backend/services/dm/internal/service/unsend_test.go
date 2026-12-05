@@ -59,7 +59,7 @@ func TestUnsend(t *testing.T) {
 		if err != nil || len(p.Messages) != 1 || p.Messages[0].UnsentAt.IsZero() || p.Messages[0].Text != "" || len(p.Messages[0].Media) != 0 {
 			t.Errorf("viewer %d: %+v, %v", viewer, p.Messages, err)
 		}
-		c, _ := svc.Conversations(ctx, viewer, 0, "")
+		c, _ := svc.Conversations(ctx, viewer, false, 0, "")
 		if len(c.Conversations) != 1 || c.Conversations[0].LastMessage == nil || c.Conversations[0].LastMessage.UnsentAt.IsZero() {
 			t.Errorf("viewer %d conversations: %+v", viewer, c.Conversations)
 		}
@@ -67,7 +67,7 @@ func TestUnsend(t *testing.T) {
 	if n, _ := svc.UnreadConversations(ctx, 2); n != 0 {
 		t.Errorf("unread after unsend = %d", n)
 	}
-	if c, _ := svc.Conversations(ctx, 2, 0, ""); c.Conversations[0].Unread != 0 {
+	if c, _ := svc.Conversations(ctx, 2, false, 0, ""); c.Conversations[0].Unread != 0 {
 		t.Errorf("unread count = %d", c.Conversations[0].Unread)
 	}
 	// 收件匣的 change_version 改變（兩位參與者）
@@ -140,7 +140,7 @@ func TestDeleteMessageAndConversation(t *testing.T) {
 	if got := texts(2, 1); !slices.Equal(got, []string{"b", "a"}) {
 		t.Errorf("2 sees %v", got)
 	}
-	if c, _ := svc.Conversations(ctx, 1, 0, ""); len(c.Conversations) != 1 || c.Conversations[0].LastMessage.ID != a.ID {
+	if c, _ := svc.Conversations(ctx, 1, false, 0, ""); len(c.Conversations) != 1 || c.Conversations[0].LastMessage.ID != a.ID {
 		t.Errorf("1's conversation = %+v", c.Conversations)
 	}
 	if err := svc.DeleteMessage(ctx, 3, 2, a.ID); !errors.Is(err, ErrMessageNotFound) {
@@ -150,7 +150,7 @@ func TestDeleteMessageAndConversation(t *testing.T) {
 	if err := svc.DeleteMessage(ctx, 1, 2, a.ID); err != nil {
 		t.Fatal(err)
 	}
-	if c, _ := svc.Conversations(ctx, 1, 0, ""); len(c.Conversations) != 1 || c.Conversations[0].LastMessage != nil {
+	if c, _ := svc.Conversations(ctx, 1, false, 0, ""); len(c.Conversations) != 1 || c.Conversations[0].LastMessage != nil {
 		t.Errorf("all deleted: %+v", c.Conversations)
 	}
 
@@ -164,7 +164,7 @@ func TestDeleteMessageAndConversation(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if c, _ := svc.Conversations(ctx, 2, 0, ""); len(c.Conversations) != 0 {
+	if c, _ := svc.Conversations(ctx, 2, false, 0, ""); len(c.Conversations) != 0 {
 		t.Errorf("2's list after delete = %+v", c.Conversations)
 	}
 	if got := texts(2, 1); len(got) != 0 {
@@ -178,7 +178,7 @@ func TestDeleteMessageAndConversation(t *testing.T) {
 	}
 	// 新訊息：對話重新出現，只有新的訊息
 	send(1, 2, "d")
-	if c, _ := svc.Conversations(ctx, 2, 0, ""); len(c.Conversations) != 1 || c.Conversations[0].LastMessage.Text != "d" || c.Conversations[0].Unread != 1 {
+	if c, _ := svc.Conversations(ctx, 2, false, 0, ""); len(c.Conversations) != 1 || c.Conversations[0].LastMessage.Text != "d" || c.Conversations[0].Unread != 1 {
 		t.Errorf("reappeared = %+v", c.Conversations)
 	}
 	if got := texts(2, 1); !slices.Equal(got, []string{"d"}) {

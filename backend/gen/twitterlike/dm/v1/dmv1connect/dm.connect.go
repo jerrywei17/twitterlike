@@ -57,6 +57,15 @@ const (
 	// DirectMessageServiceDeleteConversationProcedure is the fully-qualified name of the
 	// DirectMessageService's DeleteConversation RPC.
 	DirectMessageServiceDeleteConversationProcedure = "/twitterlike.dm.v1.DirectMessageService/DeleteConversation"
+	// DirectMessageServiceAcceptMessageRequestProcedure is the fully-qualified name of the
+	// DirectMessageService's AcceptMessageRequest RPC.
+	DirectMessageServiceAcceptMessageRequestProcedure = "/twitterlike.dm.v1.DirectMessageService/AcceptMessageRequest"
+	// DirectMessageServiceGetDirectMessageSettingsProcedure is the fully-qualified name of the
+	// DirectMessageService's GetDirectMessageSettings RPC.
+	DirectMessageServiceGetDirectMessageSettingsProcedure = "/twitterlike.dm.v1.DirectMessageService/GetDirectMessageSettings"
+	// DirectMessageServiceUpdateDirectMessageSettingsProcedure is the fully-qualified name of the
+	// DirectMessageService's UpdateDirectMessageSettings RPC.
+	DirectMessageServiceUpdateDirectMessageSettingsProcedure = "/twitterlike.dm.v1.DirectMessageService/UpdateDirectMessageSettings"
 	// DirectMessageServiceWatchInboxProcedure is the fully-qualified name of the DirectMessageService's
 	// WatchInbox RPC.
 	DirectMessageServiceWatchInboxProcedure = "/twitterlike.dm.v1.DirectMessageService/WatchInbox"
@@ -66,17 +75,18 @@ const (
 type DirectMessageServiceClient interface {
 	// 傳送訊息（需 email 已驗證）。第一則訊息會建立對話。
 	// 對象是自己、text 或 media 不合規定：INVALID_ARGUMENT；對象不存在：NOT_FOUND；
+	// 對方尚未接受的訊息請求附加圖片：FAILED_PRECONDITION（ErrorInfo.reason 為 "MESSAGE_REQUEST_TEXT_ONLY"）；
 	// 媒體不存在、不是自己的、不是處理完成的 DM_IMAGE、已用在別的訊息、或上傳超過 6 小時：
 	// FAILED_PRECONDITION（ErrorInfo.reason 為 "MEDIA_NOT_USABLE"，請重新上傳）；
-	// 有封鎖關係、對方已停權、或對方沒有追蹤你且你們之間沒有他傳來的訊息：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
+	// 有封鎖關係、對方已停權、或不能直接傳且對方不接受訊息請求：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
 	SendDirectMessage(context.Context, *v1.SendDirectMessageRequest) (*v1.SendDirectMessageResponse, error)
-	// 對話列表，最近有訊息的在前。不含對方已停權的對話。
+	// 對話列表（收件匣或訊息請求，見 folder），最近有訊息的在前。不含對方已停權的對話。
 	ListConversations(context.Context, *v1.ListConversationsRequest) (*v1.ListConversationsResponse, error)
 	// 與 peer_user_id 的訊息，最新在前。沒有對話時回傳空列表（不是錯誤）。
 	ListDirectMessages(context.Context, *v1.ListDirectMessagesRequest) (*v1.ListDirectMessagesResponse, error)
 	// 把與 peer_user_id 的對話中 id <= up_to_message_id 的訊息標示為已讀；0 表示全部。已讀位置只會前進。
 	MarkConversationRead(context.Context, *v1.MarkConversationReadRequest) (*v1.MarkConversationReadResponse, error)
-	// 有未讀訊息的對話數（上限 99），不含對方已停權的對話。
+	// 有未讀訊息的對話數（上限 99），不含訊息請求與對方已停權的對話；另外回傳訊息請求數。
 	GetUnreadConversationCount(context.Context, *v1.GetUnreadConversationCountRequest) (*v1.GetUnreadConversationCountResponse, error)
 	// 收回自己傳送的訊息（對雙方，需 email 已驗證）：傳送後 24 小時內。收回後雙方都看到「已收回」（unsend_time 有值），文字與圖片刪除。
 	// 不是對話中的訊息：NOT_FOUND；不是自己傳送的：PERMISSION_DENIED；
@@ -87,6 +97,11 @@ type DirectMessageServiceClient interface {
 	// 刪除對話（只對自己，需 email 已驗證）：目前所有訊息自己都看不到，對話從列表移除（也標示為已讀）；之後有新訊息時重新出現。對方不受影響。
 	// 沒有對話時視為成功。
 	DeleteConversation(context.Context, *v1.DeleteConversationRequest) (*v1.DeleteConversationResponse, error)
+	// 接受與 peer_user_id 的訊息請求（需 email 已驗證）：對話移到收件匣，之後對方的訊息直接進入收件匣。不是訊息請求時視為成功。
+	AcceptMessageRequest(context.Context, *v1.AcceptMessageRequestRequest) (*v1.AcceptMessageRequestResponse, error)
+	GetDirectMessageSettings(context.Context, *v1.GetDirectMessageSettingsRequest) (*v1.GetDirectMessageSettingsResponse, error)
+	// 需 email 已驗證。
+	UpdateDirectMessageSettings(context.Context, *v1.UpdateDirectMessageSettingsRequest) (*v1.UpdateDirectMessageSettingsResponse, error)
 	// 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀、收回或刪除）。
 	// 伺服器會在數分鐘後正常結束串流；客戶端應在結束或斷線後重新呼叫。
 	WatchInbox(context.Context, *v1.WatchInboxRequest) (*connect.ServerStreamForClient[v1.WatchInboxResponse], error)
@@ -158,6 +173,27 @@ func NewDirectMessageServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
+		acceptMessageRequest: connect.NewClient[v1.AcceptMessageRequestRequest, v1.AcceptMessageRequestResponse](
+			httpClient,
+			baseURL+DirectMessageServiceAcceptMessageRequestProcedure,
+			connect.WithSchema(directMessageServiceMethods.ByName("AcceptMessageRequest")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
+		getDirectMessageSettings: connect.NewClient[v1.GetDirectMessageSettingsRequest, v1.GetDirectMessageSettingsResponse](
+			httpClient,
+			baseURL+DirectMessageServiceGetDirectMessageSettingsProcedure,
+			connect.WithSchema(directMessageServiceMethods.ByName("GetDirectMessageSettings")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		updateDirectMessageSettings: connect.NewClient[v1.UpdateDirectMessageSettingsRequest, v1.UpdateDirectMessageSettingsResponse](
+			httpClient,
+			baseURL+DirectMessageServiceUpdateDirectMessageSettingsProcedure,
+			connect.WithSchema(directMessageServiceMethods.ByName("UpdateDirectMessageSettings")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 		watchInbox: connect.NewClient[v1.WatchInboxRequest, v1.WatchInboxResponse](
 			httpClient,
 			baseURL+DirectMessageServiceWatchInboxProcedure,
@@ -170,15 +206,18 @@ func NewDirectMessageServiceClient(httpClient connect.HTTPClient, baseURL string
 
 // directMessageServiceClient implements DirectMessageServiceClient.
 type directMessageServiceClient struct {
-	sendDirectMessage          *connect.Client[v1.SendDirectMessageRequest, v1.SendDirectMessageResponse]
-	listConversations          *connect.Client[v1.ListConversationsRequest, v1.ListConversationsResponse]
-	listDirectMessages         *connect.Client[v1.ListDirectMessagesRequest, v1.ListDirectMessagesResponse]
-	markConversationRead       *connect.Client[v1.MarkConversationReadRequest, v1.MarkConversationReadResponse]
-	getUnreadConversationCount *connect.Client[v1.GetUnreadConversationCountRequest, v1.GetUnreadConversationCountResponse]
-	unsendDirectMessage        *connect.Client[v1.UnsendDirectMessageRequest, v1.UnsendDirectMessageResponse]
-	deleteDirectMessage        *connect.Client[v1.DeleteDirectMessageRequest, v1.DeleteDirectMessageResponse]
-	deleteConversation         *connect.Client[v1.DeleteConversationRequest, v1.DeleteConversationResponse]
-	watchInbox                 *connect.Client[v1.WatchInboxRequest, v1.WatchInboxResponse]
+	sendDirectMessage           *connect.Client[v1.SendDirectMessageRequest, v1.SendDirectMessageResponse]
+	listConversations           *connect.Client[v1.ListConversationsRequest, v1.ListConversationsResponse]
+	listDirectMessages          *connect.Client[v1.ListDirectMessagesRequest, v1.ListDirectMessagesResponse]
+	markConversationRead        *connect.Client[v1.MarkConversationReadRequest, v1.MarkConversationReadResponse]
+	getUnreadConversationCount  *connect.Client[v1.GetUnreadConversationCountRequest, v1.GetUnreadConversationCountResponse]
+	unsendDirectMessage         *connect.Client[v1.UnsendDirectMessageRequest, v1.UnsendDirectMessageResponse]
+	deleteDirectMessage         *connect.Client[v1.DeleteDirectMessageRequest, v1.DeleteDirectMessageResponse]
+	deleteConversation          *connect.Client[v1.DeleteConversationRequest, v1.DeleteConversationResponse]
+	acceptMessageRequest        *connect.Client[v1.AcceptMessageRequestRequest, v1.AcceptMessageRequestResponse]
+	getDirectMessageSettings    *connect.Client[v1.GetDirectMessageSettingsRequest, v1.GetDirectMessageSettingsResponse]
+	updateDirectMessageSettings *connect.Client[v1.UpdateDirectMessageSettingsRequest, v1.UpdateDirectMessageSettingsResponse]
+	watchInbox                  *connect.Client[v1.WatchInboxRequest, v1.WatchInboxResponse]
 }
 
 // SendDirectMessage calls twitterlike.dm.v1.DirectMessageService.SendDirectMessage.
@@ -254,6 +293,34 @@ func (c *directMessageServiceClient) DeleteConversation(ctx context.Context, req
 	return nil, err
 }
 
+// AcceptMessageRequest calls twitterlike.dm.v1.DirectMessageService.AcceptMessageRequest.
+func (c *directMessageServiceClient) AcceptMessageRequest(ctx context.Context, req *v1.AcceptMessageRequestRequest) (*v1.AcceptMessageRequestResponse, error) {
+	response, err := c.acceptMessageRequest.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetDirectMessageSettings calls twitterlike.dm.v1.DirectMessageService.GetDirectMessageSettings.
+func (c *directMessageServiceClient) GetDirectMessageSettings(ctx context.Context, req *v1.GetDirectMessageSettingsRequest) (*v1.GetDirectMessageSettingsResponse, error) {
+	response, err := c.getDirectMessageSettings.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// UpdateDirectMessageSettings calls
+// twitterlike.dm.v1.DirectMessageService.UpdateDirectMessageSettings.
+func (c *directMessageServiceClient) UpdateDirectMessageSettings(ctx context.Context, req *v1.UpdateDirectMessageSettingsRequest) (*v1.UpdateDirectMessageSettingsResponse, error) {
+	response, err := c.updateDirectMessageSettings.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // WatchInbox calls twitterlike.dm.v1.DirectMessageService.WatchInbox.
 func (c *directMessageServiceClient) WatchInbox(ctx context.Context, req *v1.WatchInboxRequest) (*connect.ServerStreamForClient[v1.WatchInboxResponse], error) {
 	return c.watchInbox.CallServerStream(ctx, connect.NewRequest(req))
@@ -264,17 +331,18 @@ func (c *directMessageServiceClient) WatchInbox(ctx context.Context, req *v1.Wat
 type DirectMessageServiceHandler interface {
 	// 傳送訊息（需 email 已驗證）。第一則訊息會建立對話。
 	// 對象是自己、text 或 media 不合規定：INVALID_ARGUMENT；對象不存在：NOT_FOUND；
+	// 對方尚未接受的訊息請求附加圖片：FAILED_PRECONDITION（ErrorInfo.reason 為 "MESSAGE_REQUEST_TEXT_ONLY"）；
 	// 媒體不存在、不是自己的、不是處理完成的 DM_IMAGE、已用在別的訊息、或上傳超過 6 小時：
 	// FAILED_PRECONDITION（ErrorInfo.reason 為 "MEDIA_NOT_USABLE"，請重新上傳）；
-	// 有封鎖關係、對方已停權、或對方沒有追蹤你且你們之間沒有他傳來的訊息：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
+	// 有封鎖關係、對方已停權、或不能直接傳且對方不接受訊息請求：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
 	SendDirectMessage(context.Context, *v1.SendDirectMessageRequest) (*v1.SendDirectMessageResponse, error)
-	// 對話列表，最近有訊息的在前。不含對方已停權的對話。
+	// 對話列表（收件匣或訊息請求，見 folder），最近有訊息的在前。不含對方已停權的對話。
 	ListConversations(context.Context, *v1.ListConversationsRequest) (*v1.ListConversationsResponse, error)
 	// 與 peer_user_id 的訊息，最新在前。沒有對話時回傳空列表（不是錯誤）。
 	ListDirectMessages(context.Context, *v1.ListDirectMessagesRequest) (*v1.ListDirectMessagesResponse, error)
 	// 把與 peer_user_id 的對話中 id <= up_to_message_id 的訊息標示為已讀；0 表示全部。已讀位置只會前進。
 	MarkConversationRead(context.Context, *v1.MarkConversationReadRequest) (*v1.MarkConversationReadResponse, error)
-	// 有未讀訊息的對話數（上限 99），不含對方已停權的對話。
+	// 有未讀訊息的對話數（上限 99），不含訊息請求與對方已停權的對話；另外回傳訊息請求數。
 	GetUnreadConversationCount(context.Context, *v1.GetUnreadConversationCountRequest) (*v1.GetUnreadConversationCountResponse, error)
 	// 收回自己傳送的訊息（對雙方，需 email 已驗證）：傳送後 24 小時內。收回後雙方都看到「已收回」（unsend_time 有值），文字與圖片刪除。
 	// 不是對話中的訊息：NOT_FOUND；不是自己傳送的：PERMISSION_DENIED；
@@ -285,6 +353,11 @@ type DirectMessageServiceHandler interface {
 	// 刪除對話（只對自己，需 email 已驗證）：目前所有訊息自己都看不到，對話從列表移除（也標示為已讀）；之後有新訊息時重新出現。對方不受影響。
 	// 沒有對話時視為成功。
 	DeleteConversation(context.Context, *v1.DeleteConversationRequest) (*v1.DeleteConversationResponse, error)
+	// 接受與 peer_user_id 的訊息請求（需 email 已驗證）：對話移到收件匣，之後對方的訊息直接進入收件匣。不是訊息請求時視為成功。
+	AcceptMessageRequest(context.Context, *v1.AcceptMessageRequestRequest) (*v1.AcceptMessageRequestResponse, error)
+	GetDirectMessageSettings(context.Context, *v1.GetDirectMessageSettingsRequest) (*v1.GetDirectMessageSettingsResponse, error)
+	// 需 email 已驗證。
+	UpdateDirectMessageSettings(context.Context, *v1.UpdateDirectMessageSettingsRequest) (*v1.UpdateDirectMessageSettingsResponse, error)
 	// 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀、收回或刪除）。
 	// 伺服器會在數分鐘後正常結束串流；客戶端應在結束或斷線後重新呼叫。
 	WatchInbox(context.Context, *v1.WatchInboxRequest, *connect.ServerStream[v1.WatchInboxResponse]) error
@@ -352,6 +425,27 @@ func NewDirectMessageServiceHandler(svc DirectMessageServiceHandler, opts ...con
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
+	directMessageServiceAcceptMessageRequestHandler := connect.NewUnaryHandlerSimple(
+		DirectMessageServiceAcceptMessageRequestProcedure,
+		svc.AcceptMessageRequest,
+		connect.WithSchema(directMessageServiceMethods.ByName("AcceptMessageRequest")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
+	directMessageServiceGetDirectMessageSettingsHandler := connect.NewUnaryHandlerSimple(
+		DirectMessageServiceGetDirectMessageSettingsProcedure,
+		svc.GetDirectMessageSettings,
+		connect.WithSchema(directMessageServiceMethods.ByName("GetDirectMessageSettings")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	directMessageServiceUpdateDirectMessageSettingsHandler := connect.NewUnaryHandlerSimple(
+		DirectMessageServiceUpdateDirectMessageSettingsProcedure,
+		svc.UpdateDirectMessageSettings,
+		connect.WithSchema(directMessageServiceMethods.ByName("UpdateDirectMessageSettings")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	directMessageServiceWatchInboxHandler := connect.NewServerStreamHandlerSimple(
 		DirectMessageServiceWatchInboxProcedure,
 		svc.WatchInbox,
@@ -377,6 +471,12 @@ func NewDirectMessageServiceHandler(svc DirectMessageServiceHandler, opts ...con
 			directMessageServiceDeleteDirectMessageHandler.ServeHTTP(w, r)
 		case DirectMessageServiceDeleteConversationProcedure:
 			directMessageServiceDeleteConversationHandler.ServeHTTP(w, r)
+		case DirectMessageServiceAcceptMessageRequestProcedure:
+			directMessageServiceAcceptMessageRequestHandler.ServeHTTP(w, r)
+		case DirectMessageServiceGetDirectMessageSettingsProcedure:
+			directMessageServiceGetDirectMessageSettingsHandler.ServeHTTP(w, r)
+		case DirectMessageServiceUpdateDirectMessageSettingsProcedure:
+			directMessageServiceUpdateDirectMessageSettingsHandler.ServeHTTP(w, r)
 		case DirectMessageServiceWatchInboxProcedure:
 			directMessageServiceWatchInboxHandler.ServeHTTP(w, r)
 		default:
@@ -418,6 +518,18 @@ func (UnimplementedDirectMessageServiceHandler) DeleteDirectMessage(context.Cont
 
 func (UnimplementedDirectMessageServiceHandler) DeleteConversation(context.Context, *v1.DeleteConversationRequest) (*v1.DeleteConversationResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.dm.v1.DirectMessageService.DeleteConversation is not implemented"))
+}
+
+func (UnimplementedDirectMessageServiceHandler) AcceptMessageRequest(context.Context, *v1.AcceptMessageRequestRequest) (*v1.AcceptMessageRequestResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.dm.v1.DirectMessageService.AcceptMessageRequest is not implemented"))
+}
+
+func (UnimplementedDirectMessageServiceHandler) GetDirectMessageSettings(context.Context, *v1.GetDirectMessageSettingsRequest) (*v1.GetDirectMessageSettingsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.dm.v1.DirectMessageService.GetDirectMessageSettings is not implemented"))
+}
+
+func (UnimplementedDirectMessageServiceHandler) UpdateDirectMessageSettings(context.Context, *v1.UpdateDirectMessageSettingsRequest) (*v1.UpdateDirectMessageSettingsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.dm.v1.DirectMessageService.UpdateDirectMessageSettings is not implemented"))
 }
 
 func (UnimplementedDirectMessageServiceHandler) WatchInbox(context.Context, *v1.WatchInboxRequest, *connect.ServerStream[v1.WatchInboxResponse]) error {

@@ -330,7 +330,11 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 ### DM（私訊）
 - 每對使用者一個對話，以 `(user_low, user_high)` 識別；`participants` 每位參與者一列（收件匣排序、最新訊息、已讀位置）。
   傳送在同一交易寫入訊息並更新兩列（固定順序，互傳不死結）；傳送者自己的訊息視為已讀。
-- 誰能傳給你：追蹤你的人、或你曾傳過訊息給他的人；任一方封鎖時雙方都不能傳（既有訊息保留）。傳送時同步呼叫 graph
+- 誰能傳給你：任一方封鎖時雙方都不能傳（既有訊息保留）。追蹤你的人、你曾傳過訊息給他的人、你接受過他請求的人直接進收件匣；
+  其他人在你接受訊息請求時（`settings.allow_message_requests`，沒有列時預設 true）成為「訊息請求」：收件者那一列 `participants.is_request`，
+  不在收件匣（`ListConversations` 的 `folder`）、不算未讀（另外計 `request_count`）。接受（`AcceptMessageRequest`）或回覆後變成 false，不再變回。
+  請求被接受前，傳送者看不到已讀（`peer_last_read_message_id` 為 0）、不能附加圖片（`MESSAGE_REQUEST_TEXT_ONLY`）；刪除請求用 `DeleteConversation`。
+  關閉訊息請求後，尚未接受的請求保留，但對方不能再傳。傳送時同步呼叫 graph
   `GetRelationships`（以傳送者身分）與 user `GetProfile`，不保存副本，因此封鎖立即生效；graph 無法使用時傳送失敗（`unavailable`）。
   `PERMISSION_DENIED` 的 `ErrorInfo.reason` 為 `DM_DENIED_REASON_BLOCKED`／`DM_DENIED_REASON_NOT_ALLOWED`。
 - 已讀以每個對話的「最後已讀訊息 ID」記錄（只會前進）；未讀對話數上限 99，每個對話的未讀數上限 99。

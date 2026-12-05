@@ -168,15 +168,18 @@ func Routes() map[string]Route {
 		notificationv1connect.NotificationServiceWatchUnreadNotificationCountProcedure: {UpstreamNotification, Required, RateRead},
 
 		// dm（傳送需要已驗證；標示已讀同通知，只改自己的狀態）
-		dmv1connect.DirectMessageServiceSendDirectMessageProcedure:          {UpstreamDM, Verified, RateWrite},
-		dmv1connect.DirectMessageServiceListConversationsProcedure:          {UpstreamDM, Required, RateRead},
-		dmv1connect.DirectMessageServiceListDirectMessagesProcedure:         {UpstreamDM, Required, RateRead},
-		dmv1connect.DirectMessageServiceMarkConversationReadProcedure:       {UpstreamDM, Required, RateRead},
-		dmv1connect.DirectMessageServiceUnsendDirectMessageProcedure:        {UpstreamDM, Verified, RateWrite},
-		dmv1connect.DirectMessageServiceDeleteDirectMessageProcedure:        {UpstreamDM, Verified, RateWrite},
-		dmv1connect.DirectMessageServiceDeleteConversationProcedure:         {UpstreamDM, Verified, RateWrite},
-		dmv1connect.DirectMessageServiceGetUnreadConversationCountProcedure: {UpstreamDM, Required, RateRead},
-		dmv1connect.DirectMessageServiceWatchInboxProcedure:                 {UpstreamDM, Required, RateRead},
+		dmv1connect.DirectMessageServiceSendDirectMessageProcedure:           {UpstreamDM, Verified, RateWrite},
+		dmv1connect.DirectMessageServiceListConversationsProcedure:           {UpstreamDM, Required, RateRead},
+		dmv1connect.DirectMessageServiceListDirectMessagesProcedure:          {UpstreamDM, Required, RateRead},
+		dmv1connect.DirectMessageServiceMarkConversationReadProcedure:        {UpstreamDM, Required, RateRead},
+		dmv1connect.DirectMessageServiceUnsendDirectMessageProcedure:         {UpstreamDM, Verified, RateWrite},
+		dmv1connect.DirectMessageServiceDeleteDirectMessageProcedure:         {UpstreamDM, Verified, RateWrite},
+		dmv1connect.DirectMessageServiceDeleteConversationProcedure:          {UpstreamDM, Verified, RateWrite},
+		dmv1connect.DirectMessageServiceAcceptMessageRequestProcedure:        {UpstreamDM, Verified, RateWrite},
+		dmv1connect.DirectMessageServiceGetDirectMessageSettingsProcedure:    {UpstreamDM, Required, RateRead},
+		dmv1connect.DirectMessageServiceUpdateDirectMessageSettingsProcedure: {UpstreamDM, Verified, RateWrite},
+		dmv1connect.DirectMessageServiceGetUnreadConversationCountProcedure:  {UpstreamDM, Required, RateRead},
+		dmv1connect.DirectMessageServiceWatchInboxProcedure:                  {UpstreamDM, Required, RateRead},
 
 		// moderation（檢舉需要已驗證；其餘限管理者）
 		moderationv1connect.ModerationServiceReportTweetProcedure:           {UpstreamModeration, Verified, RateWrite},

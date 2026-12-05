@@ -66,7 +66,8 @@ func (h *Handler) ListConversations(ctx context.Context, req *dmv1.ListConversat
 	if err != nil {
 		return nil, err
 	}
-	p, err := h.svc.Conversations(ctx, uid, req.GetPageSize(), req.GetPageToken())
+	requests := req.GetFolder() == dmv1.ConversationFolder_CONVERSATION_FOLDER_REQUESTS
+	p, err := h.svc.Conversations(ctx, uid, requests, req.GetPageSize(), req.GetPageToken())
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
@@ -95,6 +96,7 @@ func (h *Handler) ListDirectMessages(ctx context.Context, req *dmv1.ListDirectMe
 		PeerLastReadMessageId: p.PeerLastReadID,
 		CanSend:               p.DeniedReason == dmv1.DmDeniedReason_DM_DENIED_REASON_UNSPECIFIED,
 		DeniedReason:          p.DeniedReason,
+		RequestState:          p.RequestState,
 	}
 	for _, m := range p.Messages {
 		resp.Messages = append(resp.Messages, toProto(m, uid))
@@ -136,6 +138,44 @@ func (h *Handler) DeleteConversation(ctx context.Context, req *dmv1.DeleteConver
 	return &dmv1.DeleteConversationResponse{}, nil
 }
 
+func (h *Handler) AcceptMessageRequest(ctx context.Context, req *dmv1.AcceptMessageRequestRequest) (*dmv1.AcceptMessageRequestResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.AcceptRequest(ctx, uid, req.GetPeerUserId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &dmv1.AcceptMessageRequestResponse{}, nil
+}
+
+func (h *Handler) GetDirectMessageSettings(ctx context.Context, _ *dmv1.GetDirectMessageSettingsRequest) (*dmv1.GetDirectMessageSettingsResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	st, err := h.svc.GetSettings(ctx, uid)
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &dmv1.GetDirectMessageSettingsResponse{Settings: &dmv1.DirectMessageSettings{AllowMessageRequests: st.AllowMessageRequests}}, nil
+}
+
+func (h *Handler) UpdateDirectMessageSettings(ctx context.Context, req *dmv1.UpdateDirectMessageSettingsRequest) (*dmv1.UpdateDirectMessageSettingsResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req.GetSettings() == nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("settings is required"))
+	}
+	st, err := h.svc.UpdateSettings(ctx, uid, service.Settings{AllowMessageRequests: req.GetSettings().GetAllowMessageRequests()})
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &dmv1.UpdateDirectMessageSettingsResponse{Settings: &dmv1.DirectMessageSettings{AllowMessageRequests: st.AllowMessageRequests}}, nil
+}
+
 func (h *Handler) MarkConversationRead(ctx context.Context, req *dmv1.MarkConversationReadRequest) (*dmv1.MarkConversationReadResponse, error) {
 	uid, err := authctx.RequireUserID(ctx)
 	if err != nil {
@@ -156,7 +196,11 @@ func (h *Handler) GetUnreadConversationCount(ctx context.Context, _ *dmv1.GetUnr
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
-	return &dmv1.GetUnreadConversationCountResponse{Count: n}, nil
+	reqs, err := h.svc.Requests(ctx, uid)
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &dmv1.GetUnreadConversationCountResponse{Count: n, RequestCount: reqs}, nil
 }
 
 func (h *Handler) WatchInbox(ctx context.Context, _ *dmv1.WatchInboxRequest, stream *connect.ServerStream[dmv1.WatchInboxResponse]) error {
@@ -167,7 +211,7 @@ func (h *Handler) WatchInbox(ctx context.Context, _ *dmv1.WatchInboxRequest, str
 	err = h.svc.WatchInbox(ctx, h.listener, h.watch, uid, func(s service.InboxState) error {
 		return stream.Send(&dmv1.WatchInboxResponse{
 			UnreadConversationCount: s.UnreadConversations, LatestMessageId: s.LatestMessageID, ReadVersion: s.ReadVersion,
-			ChangeVersion: s.ChangeVersion,
+			ChangeVersion: s.ChangeVersion, RequestCount: s.Requests,
 		})
 	})
 	if err != nil {
@@ -187,6 +231,8 @@ func toConnectError(ctx context.Context, err error) error {
 		return connect.NewError(connect.CodePermissionDenied, err)
 	case errors.Is(err, service.ErrUnsendWindowClosed):
 		return withReason(connect.CodeFailedPrecondition, err, "UNSEND_WINDOW_CLOSED")
+	case errors.Is(err, service.ErrRequestTextOnly):
+		return withReason(connect.CodeFailedPrecondition, err, "MESSAGE_REQUEST_TEXT_ONLY")
 	case errors.Is(err, service.ErrMediaNotUsable):
 		return withReason(connect.CodeFailedPrecondition, err, "MEDIA_NOT_USABLE")
 	case errors.Is(err, service.ErrInvalidArgument):

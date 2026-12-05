@@ -61,6 +61,12 @@ type Participant struct {
 	ReadAt            pgtype.Timestamptz
 	ClearedMessageID  int64
 	ChangedAt         pgtype.Timestamptz
+	IsRequest         bool
+}
+
+type Setting struct {
+	UserID               int64
+	AllowMessageRequests bool
 }
 
 type SuspendedUser struct {

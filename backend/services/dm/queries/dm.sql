@@ -3,15 +3,17 @@ INSERT INTO messages (user_low, user_high, id, sender_id, text, created_at)
 VALUES (@user_low, @user_high, @id, @sender_id, @text, @created_at);
 
 -- 傳送時更新兩位參與者的最新訊息；傳送者自己的訊息視為已讀。
+-- is_request 只會由 true 變成 false：已在收件匣的對話不會變回請求。
 -- name: UpsertParticipant :exec
-INSERT INTO participants (user_id, peer_id, last_message_id, last_read_message_id)
-VALUES (@user_id, @peer_id, @message_id::BIGINT, CASE WHEN @is_sender::BOOLEAN THEN @message_id::BIGINT ELSE 0 END)
+INSERT INTO participants (user_id, peer_id, last_message_id, last_read_message_id, is_request)
+VALUES (@user_id, @peer_id, @message_id::BIGINT, CASE WHEN @is_sender::BOOLEAN THEN @message_id::BIGINT ELSE 0 END, @is_request)
 ON CONFLICT (user_id, peer_id) DO UPDATE SET
     last_message_id      = GREATEST(participants.last_message_id, EXCLUDED.last_message_id),
-    last_read_message_id = GREATEST(participants.last_read_message_id, EXCLUDED.last_read_message_id);
+    last_read_message_id = GREATEST(participants.last_read_message_id, EXCLUDED.last_read_message_id),
+    is_request           = participants.is_request AND EXCLUDED.is_request;
 
--- name: GetLastRead :one
-SELECT last_read_message_id FROM participants WHERE user_id = @user_id AND peer_id = @peer_id;
+-- name: GetParticipant :one
+SELECT last_read_message_id, is_request FROM participants WHERE user_id = @user_id AND peer_id = @peer_id;
 
 -- 對方是否曾傳訊息給 user_id（決定 user_id 能不能回覆）。
 -- name: HasMessageFrom :one
@@ -34,7 +36,7 @@ LEFT JOIN LATERAL (
     ORDER BY m.id DESC
     LIMIT 1
 ) lm ON true
-WHERE p.user_id = @user_id AND p.last_message_id < @before_id AND p.last_message_id > p.cleared_message_id
+WHERE p.user_id = @user_id AND p.is_request = @requests AND p.last_message_id < @before_id AND p.last_message_id > p.cleared_message_id
   AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = p.peer_id)
 ORDER BY p.last_message_id DESC
 LIMIT @max_rows;
@@ -71,7 +73,7 @@ WHERE user_id = @user_id AND peer_id = @peer_id AND last_read_message_id < least
 -- name: CountUnreadConversations :one
 SELECT count(*) FROM (
     SELECT 1 FROM participants p
-    WHERE p.user_id = @user_id AND p.last_message_id > p.last_read_message_id
+    WHERE p.user_id = @user_id AND p.last_message_id > p.last_read_message_id AND NOT p.is_request
       AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = p.peer_id)
       AND EXISTS (
           SELECT 1 FROM messages m
@@ -147,3 +149,26 @@ SET cleared_message_id   = last_message_id,
     last_read_message_id = last_message_id,
     changed_at           = clock_timestamp()
 WHERE user_id = @user_id AND peer_id = @peer_id AND cleared_message_id < last_message_id;
+
+-- 別人傳給 user_id、還沒接受的訊息請求數（不含已刪除、對方停權的）。
+-- name: CountRequests :one
+SELECT count(*) FROM (
+    SELECT 1 FROM participants p
+    WHERE p.user_id = @user_id AND p.is_request AND p.last_message_id > p.cleared_message_id
+      AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = p.peer_id)
+    LIMIT @max_count
+) s;
+
+-- name: AcceptRequest :execrows
+UPDATE participants SET is_request = false, changed_at = clock_timestamp()
+WHERE user_id = @user_id AND peer_id = @peer_id AND is_request;
+
+-- name: GetSettings :one
+SELECT allow_message_requests FROM settings WHERE user_id = $1;
+
+-- name: UpsertSettings :exec
+INSERT INTO settings (user_id, allow_message_requests) VALUES (@user_id, @allow_message_requests)
+ON CONFLICT (user_id) DO UPDATE SET allow_message_requests = EXCLUDED.allow_message_requests;
+
+-- name: DeleteSettings :exec
+DELETE FROM settings WHERE user_id = $1;

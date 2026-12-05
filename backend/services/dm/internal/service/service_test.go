@@ -93,7 +93,10 @@ func TestSendPermissions(t *testing.T) {
 	svc, g, _ := newTest(t)
 	ctx := context.Background()
 
-	// 2 沒有追蹤 1：1 不能先傳
+	// 2 沒有追蹤 1、且不接受訊息請求：1 不能先傳（接受請求時見 TestMessageRequests）
+	if _, err := svc.UpdateSettings(ctx, 2, Settings{AllowMessageRequests: false}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := svc.Send(ctx, 1, 2, "hi", nil); deniedReason(err) != dmv1.DmDeniedReason_DM_DENIED_REASON_NOT_ALLOWED {
 		t.Fatalf("send without follow: %v", err)
 	}
@@ -171,7 +174,7 @@ func TestConversationsAndRead(t *testing.T) {
 	if err != nil || n != 2 {
 		t.Fatalf("unread conversations = %d, %v; want 2", n, err)
 	}
-	p, err := svc.Conversations(ctx, 1, 2, "")
+	p, err := svc.Conversations(ctx, 1, false, 2, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +187,7 @@ func TestConversationsAndRead(t *testing.T) {
 	if c := p.Conversations[1]; c.PeerID != 3 || c.Unread != 2 || c.LastMessage.Text != "d" || c.LastMessage.RecipientID != 1 {
 		t.Errorf("second = %+v", c)
 	}
-	p2, err := svc.Conversations(ctx, 1, 2, p.NextPageToken)
+	p2, err := svc.Conversations(ctx, 1, false, 2, p.NextPageToken)
 	if err != nil || len(p2.Conversations) != 1 || p2.Conversations[0].PeerID != 2 || p2.Conversations[0].Unread != 1 || p2.NextPageToken != "" {
 		t.Fatalf("page 2 = %+v, %v", p2, err)
 	}
@@ -228,7 +231,10 @@ func TestConversationsAndRead(t *testing.T) {
 	if err != nil || len(mp.Messages) != 1 || mp.Messages[0].Text != "c" {
 		t.Fatalf("msg page 2 = %+v, %v", mp, err)
 	}
-	// 沒有對話：空列表；對方沒追蹤且沒傳過時 can_send 為 false
+	// 沒有對話：空列表；對方沒追蹤、沒傳過、且不接受訊息請求時 can_send 為 false
+	if _, err := svc.UpdateSettings(ctx, 9, Settings{AllowMessageRequests: false}); err != nil {
+		t.Fatal(err)
+	}
 	mp, err = svc.Messages(ctx, 1, 9, 0, "")
 	if err != nil || len(mp.Messages) != 0 || mp.DeniedReason != dmv1.DmDeniedReason_DM_DENIED_REASON_NOT_ALLOWED {
 		t.Fatalf("empty = %+v, %v", mp, err)
@@ -255,7 +261,7 @@ func TestDeleteUser(t *testing.T) {
 	if err := svc.DeleteUser(ctx, 2); err != nil { // 冪等
 		t.Fatal(err)
 	}
-	p, _ := svc.Conversations(ctx, 1, 0, "")
+	p, _ := svc.Conversations(ctx, 1, false, 0, "")
 	if len(p.Conversations) != 1 || p.Conversations[0].PeerID != 3 {
 		t.Fatalf("after delete = %+v", p)
 	}
