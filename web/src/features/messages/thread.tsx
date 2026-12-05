@@ -39,6 +39,9 @@ import { TweetMedia } from "@/features/tweet/tweet-media";
 
 export const MAX_MESSAGE_LENGTH = 1000;
 
+/** 對話的對象：一對一（peerUserId）或群組（groupId）。直接展開成 dm API 的請求欄位。 */
+export type ThreadTarget = { peerUserId: bigint; groupId?: undefined } | { groupId: bigint; peerUserId?: undefined };
+
 /** 與 handle 的對話頁。 */
 export function MessageThreadPage({ handle }: { handle: string }) {
   const q = useQuery(UserService.method.getProfileByHandle, { handle });
@@ -92,7 +95,7 @@ function Thread({ peer }: { peer: Profile }) {
   // 回傳是最新在前：反轉成由舊到新
   const messages = (q.data?.pages.flatMap((p) => p.messages) ?? []).slice().reverse();
   const newest = messages.at(-1);
-  useMarkRead(peer.userId, messages, me.userId);
+  useMarkRead({ peerUserId: peer.userId }, messages, me.userId);
   const end = useScrollToNewest(newest?.id);
 
   if (q.isPending) return <TweetSkeleton />;
@@ -153,7 +156,7 @@ function Thread({ peer }: { peer: Profile }) {
             {first?.requestState === MessageRequestState.SENT && (
               <p className="px-4 pt-2 text-body-sm text-muted-foreground">這是訊息請求：對方接受前，你不會看到已讀，也只能傳送文字。</p>
             )}
-            <MessageComposer peerUserId={peer.userId} textOnly={first?.requestState === MessageRequestState.SENT} />
+            <MessageComposer target={{ peerUserId: peer.userId }} textOnly={first?.requestState === MessageRequestState.SENT} />
           </>
         )}
       </div>
@@ -161,9 +164,28 @@ function Thread({ peer }: { peer: Profile }) {
   );
 }
 
-function Bubble({ m, peerUserId, mine, seen }: { m: DirectMessage; peerUserId: bigint; mine: boolean; seen: boolean }) {
+/**
+ * 一則訊息。群組時 sender 顯示在別人的訊息上方（連續同一人時省略），readers 是讀到這一則為止的成員（顯示頭像）。
+ * 群組訊息目前沒有選單（收回、刪除、檢舉在下一階段）。
+ */
+export function Bubble({
+  m,
+  peerUserId,
+  mine,
+  seen = false,
+  sender,
+  readers,
+}: {
+  m: DirectMessage;
+  peerUserId?: bigint;
+  mine: boolean;
+  seen?: boolean;
+  sender?: Profile;
+  readers?: Profile[];
+}) {
   return (
     <li className={cn("group flex flex-col", mine ? "items-end" : "items-start")}>
+      {sender && <span className="mb-0.5 px-1 text-caption text-muted-foreground">{sender.displayName || `@${sender.handle}`}</span>}
       <div className={cn("flex max-w-[85%] items-center gap-1", mine ? "flex-row-reverse" : "flex-row")}>
         <div className={cn("flex min-w-0 flex-col", mine ? "items-end" : "items-start")}>
           {m.unsendTime ? (
@@ -187,13 +209,28 @@ function Bubble({ m, peerUserId, mine, seen }: { m: DirectMessage; peerUserId: b
             </>
           )}
         </div>
-        <MessageMenu m={m} peerUserId={peerUserId} />
+        {peerUserId !== undefined && <MessageMenu m={m} peerUserId={peerUserId} />}
       </div>
       <span className="mt-0.5 text-caption text-muted-foreground">
         <time title={fullTime(m.createTime)}>{shortTime(m.createTime)}</time>
         {seen && " · 已讀"}
       </span>
+      {readers && readers.length > 0 && <Readers readers={readers} />}
     </li>
+  );
+}
+
+/** 讀到這一則為止的成員：小頭像（最多 5 個，其餘以數字表示）。 */
+export function Readers({ readers, className }: { readers: Profile[]; className?: string }) {
+  const names = readers.map((p) => p.displayName || `@${p.handle}`).join("、");
+  const shown = readers.slice(0, 5);
+  return (
+    <span className={cn("mt-0.5 flex items-center gap-0.5", className)} role="img" aria-label={`已讀：${names}`} title={`已讀：${names}`}>
+      {shown.map((p) => (
+        <Avatar key={String(p.userId)} src={p.avatarUrl} name={p.displayName || p.handle} size="sm" className="size-icon-sm" />
+      ))}
+      {readers.length > shown.length && <span className="text-caption text-muted-foreground">+{readers.length - shown.length}</span>}
+    </span>
   );
 }
 
@@ -413,27 +450,28 @@ function TypingStatus({ peerUserId, name }: { peerUserId: bigint; name: string }
   );
 }
 
-/** 看到對方新的訊息就標示為已讀（分頁在背景時等切回來）。 */
-function useMarkRead(peerUserId: bigint, messages: DirectMessage[], myId: bigint) {
+/** 看到別人新的訊息就標示為已讀（分頁在背景時等切回來）。 */
+export function useMarkRead(target: ThreadTarget, messages: DirectMessage[], myId: bigint) {
   const queryClient = useQueryClient();
   const mark = useMutation(DirectMessageService.method.markConversationRead, { onSuccess: () => void invalidateDm(queryClient) });
   const marked = useRef(0n);
+  const { peerUserId, groupId } = target;
   const newestFromPeer = [...messages].reverse().find((m) => m.senderId !== myId)?.id ?? 0n;
   const { mutate } = mark;
   useEffect(() => {
     const run = () => {
       if (document.visibilityState !== "visible" || newestFromPeer <= marked.current) return;
       marked.current = newestFromPeer;
-      mutate({ peerUserId, upToMessageId: newestFromPeer });
+      mutate({ peerUserId, groupId, upToMessageId: newestFromPeer });
     };
     run();
     document.addEventListener("visibilitychange", run);
     return () => document.removeEventListener("visibilitychange", run);
-  }, [newestFromPeer, peerUserId, mutate]);
+  }, [newestFromPeer, peerUserId, groupId, mutate]);
 }
 
 /** 最新一則改變（進入對話、收到或送出訊息）時捲到最下方；載入較早的訊息時不捲動。 */
-function useScrollToNewest(newestId: bigint | undefined) {
+export function useScrollToNewest(newestId: bigint | undefined) {
   const end = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (newestId !== undefined) end.current?.scrollIntoView({ block: "end" });
@@ -441,12 +479,12 @@ function useScrollToNewest(newestId: bigint | undefined) {
   return end;
 }
 
-/** textOnly：對方還沒接受的訊息請求，不能附加圖片。 */
-function MessageComposer({ peerUserId, textOnly = false }: { peerUserId: bigint; textOnly?: boolean }) {
+/** textOnly：對方還沒接受的訊息請求，不能附加圖片。群組目前不送「正在輸入」（下一階段）。 */
+export function MessageComposer({ target, textOnly = false }: { target: ThreadTarget; textOnly?: boolean }) {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   // 訊息請求尚未被接受時對方看不到（後端也會略過），不送
-  const typingSignal = useTypingSignal(peerUserId, text, !textOnly);
+  const typingSignal = useTypingSignal(target.peerUserId ?? 0n, text, target.peerUserId !== undefined && !textOnly);
   const attachments = useAttachments([], { imagePurpose: MediaPurpose.DM_IMAGE, unit: "訊息" });
   const send = useMutation(DirectMessageService.method.sendDirectMessage, {
     onSuccess: () => {
@@ -467,7 +505,12 @@ function MessageComposer({ peerUserId, textOnly = false }: { peerUserId: bigint;
   const submit = () => {
     if (!canSend) return;
     const media = attachments.items.map((a) => ({ mediaId: a.mediaId!, altText: a.alt }));
-    send.mutate({ recipientId: peerUserId, text: hasMedia && text.trim() === "" ? "" : text, media });
+    send.mutate({
+      recipientId: target.peerUserId,
+      groupId: target.groupId,
+      text: hasMedia && text.trim() === "" ? "" : text,
+      media,
+    });
   };
   return (
     <form
@@ -520,6 +563,7 @@ function sendErrorMessage(err: unknown): string {
     if (reason === "DM_DENIED_REASON_NOT_ALLOWED") return "對方只接受追蹤的人或聊過的人傳來的訊息。";
     if (reason === "DM_DENIED_REASON_SUSPENDED") return "這個帳號已被停權，無法傳送訊息。";
   }
-  if (e.code === Code.NotFound || e.code === Code.FailedPrecondition) return "這個帳號已不存在。";
+  if (e.code === Code.NotFound) return "找不到這個對話，你可能已經不在群組中。";
+  if (e.code === Code.FailedPrecondition) return "這個帳號已不存在。";
   return errorMessage(e);
 }

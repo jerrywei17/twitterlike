@@ -1,17 +1,18 @@
 "use client";
 
-import { useInfiniteQuery, useQuery } from "@connectrpc/connect-query";
+import { useInfiniteQuery } from "@connectrpc/connect-query";
 import Link from "next/link";
 
 import { ChevronRight, VolumeX } from "lucide-react";
 
-import { ConversationFolder, DirectMessageService, type Conversation, type DirectMessage } from "@/gen/twitterlike/dm/v1/dm_pb";
-import { UserService, type Profile } from "@/gen/twitterlike/user/v1/user_pb";
+import { ConversationFolder, DirectMessageService, type Conversation, type DirectMessage, type Group } from "@/gen/twitterlike/dm/v1/dm_pb";
+import { type Profile } from "@/gen/twitterlike/user/v1/user_pb";
 import { errorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { LoadMore } from "@/components/load-more";
+import { eventText, GroupAvatar, groupTitle, useProfiles } from "@/features/messages/group";
 import { useInboxSync, useRequestCount } from "@/features/messages/inbox";
 import { useCurrentUser } from "@/features/session/current-user";
 import { fullTime, shortTime } from "@/features/tweet/format";
@@ -53,7 +54,7 @@ export function ConversationList({ requests = false }: { requests?: boolean }) {
         <div className="p-8 text-center">
           <p className="text-title">還沒有訊息</p>
           <p className="mt-2 text-body text-muted-foreground">
-            從對方的個人檔案傳訊息給他們；沒有追蹤你的人傳來的訊息會出現在「訊息請求」。
+            從對方的個人檔案傳訊息給他們，或建立群組；沒有追蹤你的人傳來的訊息會出現在「訊息請求」。
           </p>
         </div>
       </>
@@ -75,16 +76,66 @@ export function ConversationList({ requests = false }: { requests?: boolean }) {
   );
 }
 
-/** 一頁的對方個人檔案一次批次取得；帳號已不存在的對話不顯示。 */
+/** 一頁的個人檔案（對方、群組成員、最後一則的傳送者）一次批次取得；對方帳號已不存在的一對一對話不顯示。 */
 function ConversationPage({ conversations }: { conversations: Conversation[] }) {
-  const userIds = conversations.map((c) => c.peerUserId);
-  const q = useQuery(UserService.method.batchGetProfiles, { userIds }, { enabled: userIds.length > 0 });
-  if (q.isPending) return userIds.length ? <TweetSkeleton /> : null;
-  const byId = new Map((q.data?.profiles ?? []).map((p) => [p.userId, p]));
+  const { profile: me } = useCurrentUser();
+  const { profiles, pending } = useProfiles(
+    conversations.flatMap((c) => [
+      c.peerUserId,
+      ...(c.group?.members.map((m) => m.userId) ?? []),
+      ...(c.lastMessage ? [c.lastMessage.senderId, ...(c.lastMessage.groupEvent?.targetUserIds ?? [])] : []),
+    ]),
+  );
+  if (pending) return <TweetSkeleton />;
   return conversations.map((c) => {
-    const p = byId.get(c.peerUserId);
+    if (c.group) return <GroupRow key={`g${c.group.id}`} c={c} group={c.group} profiles={profiles} myId={me.userId} />;
+    const p = profiles.get(String(c.peerUserId));
     return p ? <ConversationRow key={String(c.peerUserId)} c={c} peer={p} /> : null;
   });
+}
+
+function GroupRow({ c, group, profiles, myId }: { c: Conversation; group: Group; profiles: Map<string, Profile>; myId: bigint }) {
+  const title = groupTitle(group, profiles, myId);
+  const m = c.lastMessage;
+  const unread = c.unreadCount > 0;
+  let preview = "";
+  if (m?.groupEvent) preview = eventText(m, profiles, myId);
+  else if (m) {
+    const sender = m.senderId === myId ? "你" : profiles.get(String(m.senderId))?.displayName || profiles.get(String(m.senderId))?.handle;
+    preview = `${sender ? `${sender}：` : ""}${messagePreview(m)}`;
+  }
+  return (
+    <li>
+      <Link
+        href={`/messages/g/${group.id}`}
+        aria-label={`群組「${title}」的對話${unread ? `，${c.unreadCount} 則未讀` : ""}`}
+        className="flex gap-3 border-b px-4 py-3 hover:bg-muted"
+      >
+        <GroupAvatar />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline gap-1">
+            <span className="truncate text-body-strong">{title}</span>
+            <span className="shrink-0 text-body text-muted-foreground">{group.members.length} 人</span>
+            {m?.createTime && (
+              <time className="shrink-0 text-body text-muted-foreground" title={fullTime(m.createTime)}>
+                · {shortTime(m.createTime)}
+              </time>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <p className={cn("min-w-0 flex-1 truncate text-body", unread ? "text-foreground font-bold" : "text-muted-foreground")}>
+              {preview}
+            </p>
+            {unread && (
+              <span className="min-w-4.5 shrink-0 rounded-full bg-primary px-1 text-center text-caption leading-4.5 font-bold text-primary-foreground">
+                {c.unreadCount > 99 ? "99+" : c.unreadCount}
+              </span>
+            )}
+          </div>
+        </div>
+      </Link>
+    </li>
+  );
 }
 
 function ConversationRow({ c, peer }: { c: Conversation; peer: Profile }) {

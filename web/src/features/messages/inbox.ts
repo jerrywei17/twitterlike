@@ -49,7 +49,7 @@ export function useInboxSync(): { live: boolean } {
   return { live: rt.connected && rt.inbox !== null };
 }
 
-const DM_METHODS = new Set(["ListConversations", "ListDirectMessages", "GetUnreadConversationCount"]);
+const DM_METHODS = new Set(["ListConversations", "ListDirectMessages", "GetUnreadConversationCount", "GetGroup"]);
 
 /** 重新取得所有私訊相關的查詢（對話列表、對話、未讀數）。 */
 export function invalidateDm(queryClient: QueryClient) {

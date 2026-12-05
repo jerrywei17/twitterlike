@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file twitterlike/dm/v1/dm.proto.
  */
 export const file_twitterlike_dm_v1_dm: GenFile = /*@__PURE__*/
-  fileDesc("Chp0d2l0dGVybGlrZS9kbS92MS9kbS5wcm90bxIRdHdpdHRlcmxpa2UuZG0udjEioAIKDURpcmVjdE1lc3NhZ2USCgoCaWQYASABKAMSEQoJc2VuZGVyX2lkGAIgASgDEhQKDHJlY2lwaWVudF9pZBgDIAEoAxIMCgR0ZXh0GAQgASgJEi8KC2NyZWF0ZV90aW1lGAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI0CgVtZWRpYRgGIAMoCzIlLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2VNZWRpYRIvCgt1bnNlbmRfdGltZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASNAoQdW5zZW5kYWJsZV91bnRpbBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiZAoSRGlyZWN0TWVzc2FnZU1lZGlhEhAKCG1lZGlhX2lkGAEgASgDEgsKA3VybBgCIAEoCRINCgV3aWR0aBgDIAEoBRIOCgZoZWlnaHQYBCABKAUSEAoIYWx0X3RleHQYBSABKAkiPQoXRGlyZWN0TWVzc2FnZU1lZGlhSW5wdXQSEAoIbWVkaWFfaWQYASABKAMSEAoIYWx0X3RleHQYAiABKAkigQEKDENvbnZlcnNhdGlvbhIUCgxwZWVyX3VzZXJfaWQYASABKAMSNgoMbGFzdF9tZXNzYWdlGAIgASgLMiAudHdpdHRlcmxpa2UuZG0udjEuRGlyZWN0TWVzc2FnZRIUCgx1bnJlYWRfY291bnQYAyABKAUSDQoFbXV0ZWQYBCABKAgieQoYU2VuZERpcmVjdE1lc3NhZ2VSZXF1ZXN0EhQKDHJlY2lwaWVudF9pZBgBIAEoAxIMCgR0ZXh0GAIgASgJEjkKBW1lZGlhGAMgAygLMioudHdpdHRlcmxpa2UuZG0udjEuRGlyZWN0TWVzc2FnZU1lZGlhSW5wdXQiTgoZU2VuZERpcmVjdE1lc3NhZ2VSZXNwb25zZRIxCgdtZXNzYWdlGAEgASgLMiAudHdpdHRlcmxpa2UuZG0udjEuRGlyZWN0TWVzc2FnZSJ4ChhMaXN0Q29udmVyc2F0aW9uc1JlcXVlc3QSEQoJcGFnZV9zaXplGAEgASgFEhIKCnBhZ2VfdG9rZW4YAiABKAkSNQoGZm9sZGVyGAMgASgOMiUudHdpdHRlcmxpa2UuZG0udjEuQ29udmVyc2F0aW9uRm9sZGVyImwKGUxpc3RDb252ZXJzYXRpb25zUmVzcG9uc2USNgoNY29udmVyc2F0aW9ucxgBIAMoCzIfLnR3aXR0ZXJsaWtlLmRtLnYxLkNvbnZlcnNhdGlvbhIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiWAoZTGlzdERpcmVjdE1lc3NhZ2VzUmVxdWVzdBIUCgxwZWVyX3VzZXJfaWQYASABKAMSEQoJcGFnZV9zaXplGAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAkipgIKGkxpc3REaXJlY3RNZXNzYWdlc1Jlc3BvbnNlEjIKCG1lc3NhZ2VzGAEgAygLMiAudHdpdHRlcmxpa2UuZG0udjEuRGlyZWN0TWVzc2FnZRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSIQoZcGVlcl9sYXN0X3JlYWRfbWVzc2FnZV9pZBgDIAEoAxIQCghjYW5fc2VuZBgEIAEoCBI4Cg1kZW5pZWRfcmVhc29uGAUgASgOMiEudHdpdHRlcmxpa2UuZG0udjEuRG1EZW5pZWRSZWFzb24SPQoNcmVxdWVzdF9zdGF0ZRgGIAEoDjImLnR3aXR0ZXJsaWtlLmRtLnYxLk1lc3NhZ2VSZXF1ZXN0U3RhdGUSDQoFbXV0ZWQYByABKAgiTQobTWFya0NvbnZlcnNhdGlvblJlYWRSZXF1ZXN0EhQKDHBlZXJfdXNlcl9pZBgBIAEoAxIYChB1cF90b19tZXNzYWdlX2lkGAIgASgDIh4KHE1hcmtDb252ZXJzYXRpb25SZWFkUmVzcG9uc2UiIwohR2V0VW5yZWFkQ29udmVyc2F0aW9uQ291bnRSZXF1ZXN0IkoKIkdldFVucmVhZENvbnZlcnNhdGlvbkNvdW50UmVzcG9uc2USDQoFY291bnQYASABKAMSFQoNcmVxdWVzdF9jb3VudBgCIAEoAyITChFXYXRjaEluYm94UmVxdWVzdCLLAQoSV2F0Y2hJbmJveFJlc3BvbnNlEiEKGXVucmVhZF9jb252ZXJzYXRpb25fY291bnQYASABKAMSGQoRbGF0ZXN0X21lc3NhZ2VfaWQYAiABKAMSFAoMcmVhZF92ZXJzaW9uGAMgASgDEhYKDmNoYW5nZV92ZXJzaW9uGAQgASgDEhUKDXJlcXVlc3RfY291bnQYBSABKAMSMgoGdHlwaW5nGAYgAygLMiIudHdpdHRlcmxpa2UuZG0udjEuVHlwaW5nSW5kaWNhdG9yIlMKD1R5cGluZ0luZGljYXRvchIPCgd1c2VyX2lkGAEgASgDEi8KC2V4cGlyZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCI4ChBTZXRUeXBpbmdSZXF1ZXN0EhQKDHBlZXJfdXNlcl9pZBgBIAEoAxIOCgZ0eXBpbmcYAiABKAgiEwoRU2V0VHlwaW5nUmVzcG9uc2UiMwobQWNjZXB0TWVzc2FnZVJlcXVlc3RSZXF1ZXN0EhQKDHBlZXJfdXNlcl9pZBgBIAEoAyIeChxBY2NlcHRNZXNzYWdlUmVxdWVzdFJlc3BvbnNlIjcKFURpcmVjdE1lc3NhZ2VTZXR0aW5ncxIeChZhbGxvd19tZXNzYWdlX3JlcXVlc3RzGAEgASgIIiEKH0dldERpcmVjdE1lc3NhZ2VTZXR0aW5nc1JlcXVlc3QiXgogR2V0RGlyZWN0TWVzc2FnZVNldHRpbmdzUmVzcG9uc2USOgoIc2V0dGluZ3MYASABKAsyKC50d2l0dGVybGlrZS5kbS52MS5EaXJlY3RNZXNzYWdlU2V0dGluZ3MiYAoiVXBkYXRlRGlyZWN0TWVzc2FnZVNldHRpbmdzUmVxdWVzdBI6CghzZXR0aW5ncxgBIAEoCzIoLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2VTZXR0aW5ncyJhCiNVcGRhdGVEaXJlY3RNZXNzYWdlU2V0dGluZ3NSZXNwb25zZRI6CghzZXR0aW5ncxgBIAEoCzIoLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2VTZXR0aW5ncyJGChpVbnNlbmREaXJlY3RNZXNzYWdlUmVxdWVzdBIUCgxwZWVyX3VzZXJfaWQYASABKAMSEgoKbWVzc2FnZV9pZBgCIAEoAyJQChtVbnNlbmREaXJlY3RNZXNzYWdlUmVzcG9uc2USMQoHbWVzc2FnZRgBIAEoCzIgLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2UiRgoaRGVsZXRlRGlyZWN0TWVzc2FnZVJlcXVlc3QSFAoMcGVlcl91c2VyX2lkGAEgASgDEhIKCm1lc3NhZ2VfaWQYAiABKAMiHQobRGVsZXRlRGlyZWN0TWVzc2FnZVJlc3BvbnNlIjEKGURlbGV0ZUNvbnZlcnNhdGlvblJlcXVlc3QSFAoMcGVlcl91c2VyX2lkGAEgASgDIhwKGkRlbGV0ZUNvbnZlcnNhdGlvblJlc3BvbnNlIkMKF0dldERpcmVjdE1lc3NhZ2VSZXF1ZXN0EhQKDHBlZXJfdXNlcl9pZBgBIAEoAxISCgptZXNzYWdlX2lkGAIgASgDIk0KGEdldERpcmVjdE1lc3NhZ2VSZXNwb25zZRIxCgdtZXNzYWdlGAEgASgLMiAudHdpdHRlcmxpa2UuZG0udjEuRGlyZWN0TWVzc2FnZSqSAQoORG1EZW5pZWRSZWFzb24SIAocRE1fREVOSUVEX1JFQVNPTl9VTlNQRUNJRklFRBAAEhwKGERNX0RFTklFRF9SRUFTT05fQkxPQ0tFRBABEiAKHERNX0RFTklFRF9SRUFTT05fTk9UX0FMTE9XRUQQAhIeChpETV9ERU5JRURfUkVBU09OX1NVU1BFTkRFRBADKnoKEkNvbnZlcnNhdGlvbkZvbGRlchIjCh9DT05WRVJTQVRJT05fRk9MREVSX1VOU1BFQ0lGSUVEEAASHQoZQ09OVkVSU0FUSU9OX0ZPTERFUl9JTkJPWBABEiAKHENPTlZFUlNBVElPTl9GT0xERVJfUkVRVUVTVFMQAiqgAQoTTWVzc2FnZVJlcXVlc3RTdGF0ZRIlCiFNRVNTQUdFX1JFUVVFU1RfU1RBVEVfVU5TUEVDSUZJRUQQABIeChpNRVNTQUdFX1JFUVVFU1RfU1RBVEVfTk9ORRABEh4KGk1FU1NBR0VfUkVRVUVTVF9TVEFURV9TRU5UEAISIgoeTUVTU0FHRV9SRVFVRVNUX1NUQVRFX1JFQ0VJVkVEEAMyvg0KFERpcmVjdE1lc3NhZ2VTZXJ2aWNlEm4KEVNlbmREaXJlY3RNZXNzYWdlEisudHdpdHRlcmxpa2UuZG0udjEuU2VuZERpcmVjdE1lc3NhZ2VSZXF1ZXN0GiwudHdpdHRlcmxpa2UuZG0udjEuU2VuZERpcmVjdE1lc3NhZ2VSZXNwb25zZRJzChFMaXN0Q29udmVyc2F0aW9ucxIrLnR3aXR0ZXJsaWtlLmRtLnYxLkxpc3RDb252ZXJzYXRpb25zUmVxdWVzdBosLnR3aXR0ZXJsaWtlLmRtLnYxLkxpc3RDb252ZXJzYXRpb25zUmVzcG9uc2UiA5ACARJ2ChJMaXN0RGlyZWN0TWVzc2FnZXMSLC50d2l0dGVybGlrZS5kbS52MS5MaXN0RGlyZWN0TWVzc2FnZXNSZXF1ZXN0Gi0udHdpdHRlcmxpa2UuZG0udjEuTGlzdERpcmVjdE1lc3NhZ2VzUmVzcG9uc2UiA5ACARJ8ChRNYXJrQ29udmVyc2F0aW9uUmVhZBIuLnR3aXR0ZXJsaWtlLmRtLnYxLk1hcmtDb252ZXJzYXRpb25SZWFkUmVxdWVzdBovLnR3aXR0ZXJsaWtlLmRtLnYxLk1hcmtDb252ZXJzYXRpb25SZWFkUmVzcG9uc2UiA5ACAhKOAQoaR2V0VW5yZWFkQ29udmVyc2F0aW9uQ291bnQSNC50d2l0dGVybGlrZS5kbS52MS5HZXRVbnJlYWRDb252ZXJzYXRpb25Db3VudFJlcXVlc3QaNS50d2l0dGVybGlrZS5kbS52MS5HZXRVbnJlYWRDb252ZXJzYXRpb25Db3VudFJlc3BvbnNlIgOQAgESeQoTVW5zZW5kRGlyZWN0TWVzc2FnZRItLnR3aXR0ZXJsaWtlLmRtLnYxLlVuc2VuZERpcmVjdE1lc3NhZ2VSZXF1ZXN0Gi4udHdpdHRlcmxpa2UuZG0udjEuVW5zZW5kRGlyZWN0TWVzc2FnZVJlc3BvbnNlIgOQAgISeQoTRGVsZXRlRGlyZWN0TWVzc2FnZRItLnR3aXR0ZXJsaWtlLmRtLnYxLkRlbGV0ZURpcmVjdE1lc3NhZ2VSZXF1ZXN0Gi4udHdpdHRlcmxpa2UuZG0udjEuRGVsZXRlRGlyZWN0TWVzc2FnZVJlc3BvbnNlIgOQAgISdgoSRGVsZXRlQ29udmVyc2F0aW9uEiwudHdpdHRlcmxpa2UuZG0udjEuRGVsZXRlQ29udmVyc2F0aW9uUmVxdWVzdBotLnR3aXR0ZXJsaWtlLmRtLnYxLkRlbGV0ZUNvbnZlcnNhdGlvblJlc3BvbnNlIgOQAgISfAoUQWNjZXB0TWVzc2FnZVJlcXVlc3QSLi50d2l0dGVybGlrZS5kbS52MS5BY2NlcHRNZXNzYWdlUmVxdWVzdFJlcXVlc3QaLy50d2l0dGVybGlrZS5kbS52MS5BY2NlcHRNZXNzYWdlUmVxdWVzdFJlc3BvbnNlIgOQAgISiAEKGEdldERpcmVjdE1lc3NhZ2VTZXR0aW5ncxIyLnR3aXR0ZXJsaWtlLmRtLnYxLkdldERpcmVjdE1lc3NhZ2VTZXR0aW5nc1JlcXVlc3QaMy50d2l0dGVybGlrZS5kbS52MS5HZXREaXJlY3RNZXNzYWdlU2V0dGluZ3NSZXNwb25zZSIDkAIBEpEBChtVcGRhdGVEaXJlY3RNZXNzYWdlU2V0dGluZ3MSNS50d2l0dGVybGlrZS5kbS52MS5VcGRhdGVEaXJlY3RNZXNzYWdlU2V0dGluZ3NSZXF1ZXN0GjYudHdpdHRlcmxpa2UuZG0udjEuVXBkYXRlRGlyZWN0TWVzc2FnZVNldHRpbmdzUmVzcG9uc2UiA5ACAhJbCglTZXRUeXBpbmcSIy50d2l0dGVybGlrZS5kbS52MS5TZXRUeXBpbmdSZXF1ZXN0GiQudHdpdHRlcmxpa2UuZG0udjEuU2V0VHlwaW5nUmVzcG9uc2UiA5ACAhJwChBHZXREaXJlY3RNZXNzYWdlEioudHdpdHRlcmxpa2UuZG0udjEuR2V0RGlyZWN0TWVzc2FnZVJlcXVlc3QaKy50d2l0dGVybGlrZS5kbS52MS5HZXREaXJlY3RNZXNzYWdlUmVzcG9uc2UiA5ACARJgCgpXYXRjaEluYm94EiQudHdpdHRlcmxpa2UuZG0udjEuV2F0Y2hJbmJveFJlcXVlc3QaJS50d2l0dGVybGlrZS5kbS52MS5XYXRjaEluYm94UmVzcG9uc2UiA5ACATABYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("Chp0d2l0dGVybGlrZS9kbS92MS9kbS5wcm90bxIRdHdpdHRlcmxpa2UuZG0udjEi5gIKDURpcmVjdE1lc3NhZ2USCgoCaWQYASABKAMSEQoJc2VuZGVyX2lkGAIgASgDEhQKDHJlY2lwaWVudF9pZBgDIAEoAxIMCgR0ZXh0GAQgASgJEi8KC2NyZWF0ZV90aW1lGAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI0CgVtZWRpYRgGIAMoCzIlLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2VNZWRpYRIvCgt1bnNlbmRfdGltZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASNAoQdW5zZW5kYWJsZV91bnRpbBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEAoIZ3JvdXBfaWQYCSABKAMSMgoLZ3JvdXBfZXZlbnQYCiABKAsyHS50d2l0dGVybGlrZS5kbS52MS5Hcm91cEV2ZW50ImQKCkdyb3VwRXZlbnQSLwoEdHlwZRgBIAEoDjIhLnR3aXR0ZXJsaWtlLmRtLnYxLkdyb3VwRXZlbnRUeXBlEhcKD3RhcmdldF91c2VyX2lkcxgCIAMoAxIMCgRuYW1lGAMgASgJIoMBCgVHcm91cBIKCgJpZBgBIAEoAxIMCgRuYW1lGAIgASgJEi8KB21lbWJlcnMYAyADKAsyHi50d2l0dGVybGlrZS5kbS52MS5Hcm91cE1lbWJlchIvCgtjcmVhdGVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiegoLR3JvdXBNZW1iZXISDwoHdXNlcl9pZBgBIAEoAxINCgVhZG1pbhgCIAEoCBIcChRsYXN0X3JlYWRfbWVzc2FnZV9pZBgDIAEoAxItCglqb2luX3RpbWUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wImQKEkRpcmVjdE1lc3NhZ2VNZWRpYRIQCghtZWRpYV9pZBgBIAEoAxILCgN1cmwYAiABKAkSDQoFd2lkdGgYAyABKAUSDgoGaGVpZ2h0GAQgASgFEhAKCGFsdF90ZXh0GAUgASgJIj0KF0RpcmVjdE1lc3NhZ2VNZWRpYUlucHV0EhAKCG1lZGlhX2lkGAEgASgDEhAKCGFsdF90ZXh0GAIgASgJIqoBCgxDb252ZXJzYXRpb24SFAoMcGVlcl91c2VyX2lkGAEgASgDEjYKDGxhc3RfbWVzc2FnZRgCIAEoCzIgLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2USFAoMdW5yZWFkX2NvdW50GAMgASgFEg0KBW11dGVkGAQgASgIEicKBWdyb3VwGAUgASgLMhgudHdpdHRlcmxpa2UuZG0udjEuR3JvdXAiiwEKGFNlbmREaXJlY3RNZXNzYWdlUmVxdWVzdBIUCgxyZWNpcGllbnRfaWQYASABKAMSDAoEdGV4dBgCIAEoCRI5CgVtZWRpYRgDIAMoCzIqLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2VNZWRpYUlucHV0EhAKCGdyb3VwX2lkGAQgASgDIk4KGVNlbmREaXJlY3RNZXNzYWdlUmVzcG9uc2USMQoHbWVzc2FnZRgBIAEoCzIgLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2UieAoYTGlzdENvbnZlcnNhdGlvbnNSZXF1ZXN0EhEKCXBhZ2Vfc2l6ZRgBIAEoBRISCgpwYWdlX3Rva2VuGAIgASgJEjUKBmZvbGRlchgDIAEoDjIlLnR3aXR0ZXJsaWtlLmRtLnYxLkNvbnZlcnNhdGlvbkZvbGRlciJsChlMaXN0Q29udmVyc2F0aW9uc1Jlc3BvbnNlEjYKDWNvbnZlcnNhdGlvbnMYASADKAsyHy50d2l0dGVybGlrZS5kbS52MS5Db252ZXJzYXRpb24SFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJImoKGUxpc3REaXJlY3RNZXNzYWdlc1JlcXVlc3QSFAoMcGVlcl91c2VyX2lkGAEgASgDEhEKCXBhZ2Vfc2l6ZRgCIAEoBRISCgpwYWdlX3Rva2VuGAMgASgJEhAKCGdyb3VwX2lkGAQgASgDIs8CChpMaXN0RGlyZWN0TWVzc2FnZXNSZXNwb25zZRIyCghtZXNzYWdlcxgBIAMoCzIgLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2USFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEiEKGXBlZXJfbGFzdF9yZWFkX21lc3NhZ2VfaWQYAyABKAMSEAoIY2FuX3NlbmQYBCABKAgSOAoNZGVuaWVkX3JlYXNvbhgFIAEoDjIhLnR3aXR0ZXJsaWtlLmRtLnYxLkRtRGVuaWVkUmVhc29uEj0KDXJlcXVlc3Rfc3RhdGUYBiABKA4yJi50d2l0dGVybGlrZS5kbS52MS5NZXNzYWdlUmVxdWVzdFN0YXRlEg0KBW11dGVkGAcgASgIEicKBWdyb3VwGAggASgLMhgudHdpdHRlcmxpa2UuZG0udjEuR3JvdXAiXwobTWFya0NvbnZlcnNhdGlvblJlYWRSZXF1ZXN0EhQKDHBlZXJfdXNlcl9pZBgBIAEoAxIYChB1cF90b19tZXNzYWdlX2lkGAIgASgDEhAKCGdyb3VwX2lkGAMgASgDIh4KHE1hcmtDb252ZXJzYXRpb25SZWFkUmVzcG9uc2UiIwohR2V0VW5yZWFkQ29udmVyc2F0aW9uQ291bnRSZXF1ZXN0IkoKIkdldFVucmVhZENvbnZlcnNhdGlvbkNvdW50UmVzcG9uc2USDQoFY291bnQYASABKAMSFQoNcmVxdWVzdF9jb3VudBgCIAEoAyITChFXYXRjaEluYm94UmVxdWVzdCLLAQoSV2F0Y2hJbmJveFJlc3BvbnNlEiEKGXVucmVhZF9jb252ZXJzYXRpb25fY291bnQYASABKAMSGQoRbGF0ZXN0X21lc3NhZ2VfaWQYAiABKAMSFAoMcmVhZF92ZXJzaW9uGAMgASgDEhYKDmNoYW5nZV92ZXJzaW9uGAQgASgDEhUKDXJlcXVlc3RfY291bnQYBSABKAMSMgoGdHlwaW5nGAYgAygLMiIudHdpdHRlcmxpa2UuZG0udjEuVHlwaW5nSW5kaWNhdG9yIlMKD1R5cGluZ0luZGljYXRvchIPCgd1c2VyX2lkGAEgASgDEi8KC2V4cGlyZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCI4ChBTZXRUeXBpbmdSZXF1ZXN0EhQKDHBlZXJfdXNlcl9pZBgBIAEoAxIOCgZ0eXBpbmcYAiABKAgiEwoRU2V0VHlwaW5nUmVzcG9uc2UiMwobQWNjZXB0TWVzc2FnZVJlcXVlc3RSZXF1ZXN0EhQKDHBlZXJfdXNlcl9pZBgBIAEoAyIeChxBY2NlcHRNZXNzYWdlUmVxdWVzdFJlc3BvbnNlIjcKFURpcmVjdE1lc3NhZ2VTZXR0aW5ncxIeChZhbGxvd19tZXNzYWdlX3JlcXVlc3RzGAEgASgIIiEKH0dldERpcmVjdE1lc3NhZ2VTZXR0aW5nc1JlcXVlc3QiXgogR2V0RGlyZWN0TWVzc2FnZVNldHRpbmdzUmVzcG9uc2USOgoIc2V0dGluZ3MYASABKAsyKC50d2l0dGVybGlrZS5kbS52MS5EaXJlY3RNZXNzYWdlU2V0dGluZ3MiYAoiVXBkYXRlRGlyZWN0TWVzc2FnZVNldHRpbmdzUmVxdWVzdBI6CghzZXR0aW5ncxgBIAEoCzIoLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2VTZXR0aW5ncyJhCiNVcGRhdGVEaXJlY3RNZXNzYWdlU2V0dGluZ3NSZXNwb25zZRI6CghzZXR0aW5ncxgBIAEoCzIoLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2VTZXR0aW5ncyJGChpVbnNlbmREaXJlY3RNZXNzYWdlUmVxdWVzdBIUCgxwZWVyX3VzZXJfaWQYASABKAMSEgoKbWVzc2FnZV9pZBgCIAEoAyJQChtVbnNlbmREaXJlY3RNZXNzYWdlUmVzcG9uc2USMQoHbWVzc2FnZRgBIAEoCzIgLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2UiRgoaRGVsZXRlRGlyZWN0TWVzc2FnZVJlcXVlc3QSFAoMcGVlcl91c2VyX2lkGAEgASgDEhIKCm1lc3NhZ2VfaWQYAiABKAMiHQobRGVsZXRlRGlyZWN0TWVzc2FnZVJlc3BvbnNlIjEKGURlbGV0ZUNvbnZlcnNhdGlvblJlcXVlc3QSFAoMcGVlcl91c2VyX2lkGAEgASgDIhwKGkRlbGV0ZUNvbnZlcnNhdGlvblJlc3BvbnNlIkMKF0dldERpcmVjdE1lc3NhZ2VSZXF1ZXN0EhQKDHBlZXJfdXNlcl9pZBgBIAEoAxISCgptZXNzYWdlX2lkGAIgASgDIk0KGEdldERpcmVjdE1lc3NhZ2VSZXNwb25zZRIxCgdtZXNzYWdlGAEgASgLMiAudHdpdHRlcmxpa2UuZG0udjEuRGlyZWN0TWVzc2FnZSI7ChJDcmVhdGVHcm91cFJlcXVlc3QSFwoPbWVtYmVyX3VzZXJfaWRzGAEgAygDEgwKBG5hbWUYAiABKAkiPgoTQ3JlYXRlR3JvdXBSZXNwb25zZRInCgVncm91cBgBIAEoCzIYLnR3aXR0ZXJsaWtlLmRtLnYxLkdyb3VwIiMKD0dldEdyb3VwUmVxdWVzdBIQCghncm91cF9pZBgBIAEoAyI7ChBHZXRHcm91cFJlc3BvbnNlEicKBWdyb3VwGAEgASgLMhgudHdpdHRlcmxpa2UuZG0udjEuR3JvdXAiNAoSUmVuYW1lR3JvdXBSZXF1ZXN0EhAKCGdyb3VwX2lkGAEgASgDEgwKBG5hbWUYAiABKAkiPgoTUmVuYW1lR3JvdXBSZXNwb25zZRInCgVncm91cBgBIAEoCzIYLnR3aXR0ZXJsaWtlLmRtLnYxLkdyb3VwIjwKFkFkZEdyb3VwTWVtYmVyc1JlcXVlc3QSEAoIZ3JvdXBfaWQYASABKAMSEAoIdXNlcl9pZHMYAiADKAMiQgoXQWRkR3JvdXBNZW1iZXJzUmVzcG9uc2USJwoFZ3JvdXAYASABKAsyGC50d2l0dGVybGlrZS5kbS52MS5Hcm91cCI9ChhSZW1vdmVHcm91cE1lbWJlclJlcXVlc3QSEAoIZ3JvdXBfaWQYASABKAMSDwoHdXNlcl9pZBgCIAEoAyJEChlSZW1vdmVHcm91cE1lbWJlclJlc3BvbnNlEicKBWdyb3VwGAEgASgLMhgudHdpdHRlcmxpa2UuZG0udjEuR3JvdXAiSAoUU2V0R3JvdXBBZG1pblJlcXVlc3QSEAoIZ3JvdXBfaWQYASABKAMSDwoHdXNlcl9pZBgCIAEoAxINCgVhZG1pbhgDIAEoCCJAChVTZXRHcm91cEFkbWluUmVzcG9uc2USJwoFZ3JvdXAYASABKAsyGC50d2l0dGVybGlrZS5kbS52MS5Hcm91cCIlChFMZWF2ZUdyb3VwUmVxdWVzdBIQCghncm91cF9pZBgBIAEoAyIUChJMZWF2ZUdyb3VwUmVzcG9uc2UqoQIKDkdyb3VwRXZlbnRUeXBlEiAKHEdST1VQX0VWRU5UX1RZUEVfVU5TUEVDSUZJRUQQABIcChhHUk9VUF9FVkVOVF9UWVBFX0NSRUFURUQQARIiCh5HUk9VUF9FVkVOVF9UWVBFX01FTUJFUlNfQURERUQQAhIjCh9HUk9VUF9FVkVOVF9UWVBFX01FTUJFUl9SRU1PVkVEEAMSIAocR1JPVVBfRVZFTlRfVFlQRV9NRU1CRVJfTEVGVBAEEhwKGEdST1VQX0VWRU5UX1RZUEVfUkVOQU1FRBAFEiIKHkdST1VQX0VWRU5UX1RZUEVfQURNSU5fR1JBTlRFRBAGEiIKHkdST1VQX0VWRU5UX1RZUEVfQURNSU5fUkVWT0tFRBAHKpIBCg5EbURlbmllZFJlYXNvbhIgChxETV9ERU5JRURfUkVBU09OX1VOU1BFQ0lGSUVEEAASHAoYRE1fREVOSUVEX1JFQVNPTl9CTE9DS0VEEAESIAocRE1fREVOSUVEX1JFQVNPTl9OT1RfQUxMT1dFRBACEh4KGkRNX0RFTklFRF9SRUFTT05fU1VTUEVOREVEEAMqegoSQ29udmVyc2F0aW9uRm9sZGVyEiMKH0NPTlZFUlNBVElPTl9GT0xERVJfVU5TUEVDSUZJRUQQABIdChlDT05WRVJTQVRJT05fRk9MREVSX0lOQk9YEAESIAocQ09OVkVSU0FUSU9OX0ZPTERFUl9SRVFVRVNUUxACKqABChNNZXNzYWdlUmVxdWVzdFN0YXRlEiUKIU1FU1NBR0VfUkVRVUVTVF9TVEFURV9VTlNQRUNJRklFRBAAEh4KGk1FU1NBR0VfUkVRVUVTVF9TVEFURV9OT05FEAESHgoaTUVTU0FHRV9SRVFVRVNUX1NUQVRFX1NFTlQQAhIiCh5NRVNTQUdFX1JFUVVFU1RfU1RBVEVfUkVDRUlWRUQQAzKBEwoURGlyZWN0TWVzc2FnZVNlcnZpY2USbgoRU2VuZERpcmVjdE1lc3NhZ2USKy50d2l0dGVybGlrZS5kbS52MS5TZW5kRGlyZWN0TWVzc2FnZVJlcXVlc3QaLC50d2l0dGVybGlrZS5kbS52MS5TZW5kRGlyZWN0TWVzc2FnZVJlc3BvbnNlEnMKEUxpc3RDb252ZXJzYXRpb25zEisudHdpdHRlcmxpa2UuZG0udjEuTGlzdENvbnZlcnNhdGlvbnNSZXF1ZXN0GiwudHdpdHRlcmxpa2UuZG0udjEuTGlzdENvbnZlcnNhdGlvbnNSZXNwb25zZSIDkAIBEnYKEkxpc3REaXJlY3RNZXNzYWdlcxIsLnR3aXR0ZXJsaWtlLmRtLnYxLkxpc3REaXJlY3RNZXNzYWdlc1JlcXVlc3QaLS50d2l0dGVybGlrZS5kbS52MS5MaXN0RGlyZWN0TWVzc2FnZXNSZXNwb25zZSIDkAIBEnwKFE1hcmtDb252ZXJzYXRpb25SZWFkEi4udHdpdHRlcmxpa2UuZG0udjEuTWFya0NvbnZlcnNhdGlvblJlYWRSZXF1ZXN0Gi8udHdpdHRlcmxpa2UuZG0udjEuTWFya0NvbnZlcnNhdGlvblJlYWRSZXNwb25zZSIDkAICEo4BChpHZXRVbnJlYWRDb252ZXJzYXRpb25Db3VudBI0LnR3aXR0ZXJsaWtlLmRtLnYxLkdldFVucmVhZENvbnZlcnNhdGlvbkNvdW50UmVxdWVzdBo1LnR3aXR0ZXJsaWtlLmRtLnYxLkdldFVucmVhZENvbnZlcnNhdGlvbkNvdW50UmVzcG9uc2UiA5ACARJ5ChNVbnNlbmREaXJlY3RNZXNzYWdlEi0udHdpdHRlcmxpa2UuZG0udjEuVW5zZW5kRGlyZWN0TWVzc2FnZVJlcXVlc3QaLi50d2l0dGVybGlrZS5kbS52MS5VbnNlbmREaXJlY3RNZXNzYWdlUmVzcG9uc2UiA5ACAhJ5ChNEZWxldGVEaXJlY3RNZXNzYWdlEi0udHdpdHRlcmxpa2UuZG0udjEuRGVsZXRlRGlyZWN0TWVzc2FnZVJlcXVlc3QaLi50d2l0dGVybGlrZS5kbS52MS5EZWxldGVEaXJlY3RNZXNzYWdlUmVzcG9uc2UiA5ACAhJ2ChJEZWxldGVDb252ZXJzYXRpb24SLC50d2l0dGVybGlrZS5kbS52MS5EZWxldGVDb252ZXJzYXRpb25SZXF1ZXN0Gi0udHdpdHRlcmxpa2UuZG0udjEuRGVsZXRlQ29udmVyc2F0aW9uUmVzcG9uc2UiA5ACAhJ8ChRBY2NlcHRNZXNzYWdlUmVxdWVzdBIuLnR3aXR0ZXJsaWtlLmRtLnYxLkFjY2VwdE1lc3NhZ2VSZXF1ZXN0UmVxdWVzdBovLnR3aXR0ZXJsaWtlLmRtLnYxLkFjY2VwdE1lc3NhZ2VSZXF1ZXN0UmVzcG9uc2UiA5ACAhKIAQoYR2V0RGlyZWN0TWVzc2FnZVNldHRpbmdzEjIudHdpdHRlcmxpa2UuZG0udjEuR2V0RGlyZWN0TWVzc2FnZVNldHRpbmdzUmVxdWVzdBozLnR3aXR0ZXJsaWtlLmRtLnYxLkdldERpcmVjdE1lc3NhZ2VTZXR0aW5nc1Jlc3BvbnNlIgOQAgESkQEKG1VwZGF0ZURpcmVjdE1lc3NhZ2VTZXR0aW5ncxI1LnR3aXR0ZXJsaWtlLmRtLnYxLlVwZGF0ZURpcmVjdE1lc3NhZ2VTZXR0aW5nc1JlcXVlc3QaNi50d2l0dGVybGlrZS5kbS52MS5VcGRhdGVEaXJlY3RNZXNzYWdlU2V0dGluZ3NSZXNwb25zZSIDkAICElwKC0NyZWF0ZUdyb3VwEiUudHdpdHRlcmxpa2UuZG0udjEuQ3JlYXRlR3JvdXBSZXF1ZXN0GiYudHdpdHRlcmxpa2UuZG0udjEuQ3JlYXRlR3JvdXBSZXNwb25zZRJYCghHZXRHcm91cBIiLnR3aXR0ZXJsaWtlLmRtLnYxLkdldEdyb3VwUmVxdWVzdBojLnR3aXR0ZXJsaWtlLmRtLnYxLkdldEdyb3VwUmVzcG9uc2UiA5ACARJhCgtSZW5hbWVHcm91cBIlLnR3aXR0ZXJsaWtlLmRtLnYxLlJlbmFtZUdyb3VwUmVxdWVzdBomLnR3aXR0ZXJsaWtlLmRtLnYxLlJlbmFtZUdyb3VwUmVzcG9uc2UiA5ACAhJoCg9BZGRHcm91cE1lbWJlcnMSKS50d2l0dGVybGlrZS5kbS52MS5BZGRHcm91cE1lbWJlcnNSZXF1ZXN0GioudHdpdHRlcmxpa2UuZG0udjEuQWRkR3JvdXBNZW1iZXJzUmVzcG9uc2UScwoRUmVtb3ZlR3JvdXBNZW1iZXISKy50d2l0dGVybGlrZS5kbS52MS5SZW1vdmVHcm91cE1lbWJlclJlcXVlc3QaLC50d2l0dGVybGlrZS5kbS52MS5SZW1vdmVHcm91cE1lbWJlclJlc3BvbnNlIgOQAgISZwoNU2V0R3JvdXBBZG1pbhInLnR3aXR0ZXJsaWtlLmRtLnYxLlNldEdyb3VwQWRtaW5SZXF1ZXN0GigudHdpdHRlcmxpa2UuZG0udjEuU2V0R3JvdXBBZG1pblJlc3BvbnNlIgOQAgISXgoKTGVhdmVHcm91cBIkLnR3aXR0ZXJsaWtlLmRtLnYxLkxlYXZlR3JvdXBSZXF1ZXN0GiUudHdpdHRlcmxpa2UuZG0udjEuTGVhdmVHcm91cFJlc3BvbnNlIgOQAgISWwoJU2V0VHlwaW5nEiMudHdpdHRlcmxpa2UuZG0udjEuU2V0VHlwaW5nUmVxdWVzdBokLnR3aXR0ZXJsaWtlLmRtLnYxLlNldFR5cGluZ1Jlc3BvbnNlIgOQAgIScAoQR2V0RGlyZWN0TWVzc2FnZRIqLnR3aXR0ZXJsaWtlLmRtLnYxLkdldERpcmVjdE1lc3NhZ2VSZXF1ZXN0GisudHdpdHRlcmxpa2UuZG0udjEuR2V0RGlyZWN0TWVzc2FnZVJlc3BvbnNlIgOQAgESYAoKV2F0Y2hJbmJveBIkLnR3aXR0ZXJsaWtlLmRtLnYxLldhdGNoSW5ib3hSZXF1ZXN0GiUudHdpdHRlcmxpa2UuZG0udjEuV2F0Y2hJbmJveFJlc3BvbnNlIgOQAgEwAWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message twitterlike.dm.v1.DirectMessage
@@ -67,6 +67,20 @@ export type DirectMessage = Message<"twitterlike.dm.v1.DirectMessage"> & {
    * @generated from field: google.protobuf.Timestamp unsendable_until = 8;
    */
   unsendableUntil?: Timestamp | undefined;
+
+  /**
+   * 群組訊息時非 0（此時 recipient_id 為 0）。
+   *
+   * @generated from field: int64 group_id = 9;
+   */
+  groupId: bigint;
+
+  /**
+   * 群組的系統訊息（建立、加入、移除…）時有值；sender_id 是做這件事的人，text 與 media 為空。
+   *
+   * @generated from field: twitterlike.dm.v1.GroupEvent group_event = 10;
+   */
+  groupEvent?: GroupEvent | undefined;
 };
 
 /**
@@ -75,6 +89,103 @@ export type DirectMessage = Message<"twitterlike.dm.v1.DirectMessage"> & {
  */
 export const DirectMessageSchema: GenMessage<DirectMessage> = /*@__PURE__*/
   messageDesc(file_twitterlike_dm_v1_dm, 0);
+
+/**
+ * @generated from message twitterlike.dm.v1.GroupEvent
+ */
+export type GroupEvent = Message<"twitterlike.dm.v1.GroupEvent"> & {
+  /**
+   * @generated from field: twitterlike.dm.v1.GroupEventType type = 1;
+   */
+  type: GroupEventType;
+
+  /**
+   * @generated from field: repeated int64 target_user_ids = 2;
+   */
+  targetUserIds: bigint[];
+
+  /**
+   * @generated from field: string name = 3;
+   */
+  name: string;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.GroupEvent.
+ * Use `create(GroupEventSchema)` to create a new message.
+ */
+export const GroupEventSchema: GenMessage<GroupEvent> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 1);
+
+/**
+ * @generated from message twitterlike.dm.v1.Group
+ */
+export type Group = Message<"twitterlike.dm.v1.Group"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * 空字串表示沒有名稱（客戶端以成員名字顯示）。最多 50 個字元。
+   *
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * 依加入時間排序。
+   *
+   * @generated from field: repeated twitterlike.dm.v1.GroupMember members = 3;
+   */
+  members: GroupMember[];
+
+  /**
+   * @generated from field: google.protobuf.Timestamp create_time = 4;
+   */
+  createTime?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.Group.
+ * Use `create(GroupSchema)` to create a new message.
+ */
+export const GroupSchema: GenMessage<Group> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 2);
+
+/**
+ * @generated from message twitterlike.dm.v1.GroupMember
+ */
+export type GroupMember = Message<"twitterlike.dm.v1.GroupMember"> & {
+  /**
+   * @generated from field: int64 user_id = 1;
+   */
+  userId: bigint;
+
+  /**
+   * @generated from field: bool admin = 2;
+   */
+  admin: boolean;
+
+  /**
+   * 讀到哪一則（0 表示加入後還沒讀過）。
+   *
+   * @generated from field: int64 last_read_message_id = 3;
+   */
+  lastReadMessageId: bigint;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp join_time = 4;
+   */
+  joinTime?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.GroupMember.
+ * Use `create(GroupMemberSchema)` to create a new message.
+ */
+export const GroupMemberSchema: GenMessage<GroupMember> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 3);
 
 /**
  * 私訊附加的圖片（JPEG）。
@@ -115,7 +226,7 @@ export type DirectMessageMedia = Message<"twitterlike.dm.v1.DirectMessageMedia">
  * Use `create(DirectMessageMediaSchema)` to create a new message.
  */
 export const DirectMessageMediaSchema: GenMessage<DirectMessageMedia> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 1);
+  messageDesc(file_twitterlike_dm_v1_dm, 4);
 
 /**
  * 傳送訊息時要附加的圖片。
@@ -143,13 +254,15 @@ export type DirectMessageMediaInput = Message<"twitterlike.dm.v1.DirectMessageMe
  * Use `create(DirectMessageMediaInputSchema)` to create a new message.
  */
 export const DirectMessageMediaInputSchema: GenMessage<DirectMessageMediaInput> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 2);
+  messageDesc(file_twitterlike_dm_v1_dm, 5);
 
 /**
  * @generated from message twitterlike.dm.v1.Conversation
  */
 export type Conversation = Message<"twitterlike.dm.v1.Conversation"> & {
   /**
+   * 一對一對話的對方；群組對話時為 0。
+   *
    * @generated from field: int64 peer_user_id = 1;
    */
   peerUserId: bigint;
@@ -174,6 +287,13 @@ export type Conversation = Message<"twitterlike.dm.v1.Conversation"> & {
    * @generated from field: bool muted = 4;
    */
   muted: boolean;
+
+  /**
+   * 群組對話時有值。
+   *
+   * @generated from field: twitterlike.dm.v1.Group group = 5;
+   */
+  group?: Group | undefined;
 };
 
 /**
@@ -181,13 +301,15 @@ export type Conversation = Message<"twitterlike.dm.v1.Conversation"> & {
  * Use `create(ConversationSchema)` to create a new message.
  */
 export const ConversationSchema: GenMessage<Conversation> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 3);
+  messageDesc(file_twitterlike_dm_v1_dm, 6);
 
 /**
  * @generated from message twitterlike.dm.v1.SendDirectMessageRequest
  */
 export type SendDirectMessageRequest = Message<"twitterlike.dm.v1.SendDirectMessageRequest"> & {
   /**
+   * 與 group_id 擇一。
+   *
    * @generated from field: int64 recipient_id = 1;
    */
   recipientId: bigint;
@@ -205,6 +327,11 @@ export type SendDirectMessageRequest = Message<"twitterlike.dm.v1.SendDirectMess
    * @generated from field: repeated twitterlike.dm.v1.DirectMessageMediaInput media = 3;
    */
   media: DirectMessageMediaInput[];
+
+  /**
+   * @generated from field: int64 group_id = 4;
+   */
+  groupId: bigint;
 };
 
 /**
@@ -212,7 +339,7 @@ export type SendDirectMessageRequest = Message<"twitterlike.dm.v1.SendDirectMess
  * Use `create(SendDirectMessageRequestSchema)` to create a new message.
  */
 export const SendDirectMessageRequestSchema: GenMessage<SendDirectMessageRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 4);
+  messageDesc(file_twitterlike_dm_v1_dm, 7);
 
 /**
  * @generated from message twitterlike.dm.v1.SendDirectMessageResponse
@@ -229,7 +356,7 @@ export type SendDirectMessageResponse = Message<"twitterlike.dm.v1.SendDirectMes
  * Use `create(SendDirectMessageResponseSchema)` to create a new message.
  */
 export const SendDirectMessageResponseSchema: GenMessage<SendDirectMessageResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 5);
+  messageDesc(file_twitterlike_dm_v1_dm, 8);
 
 /**
  * @generated from message twitterlike.dm.v1.ListConversationsRequest
@@ -258,7 +385,7 @@ export type ListConversationsRequest = Message<"twitterlike.dm.v1.ListConversati
  * Use `create(ListConversationsRequestSchema)` to create a new message.
  */
 export const ListConversationsRequestSchema: GenMessage<ListConversationsRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 6);
+  messageDesc(file_twitterlike_dm_v1_dm, 9);
 
 /**
  * @generated from message twitterlike.dm.v1.ListConversationsResponse
@@ -280,13 +407,15 @@ export type ListConversationsResponse = Message<"twitterlike.dm.v1.ListConversat
  * Use `create(ListConversationsResponseSchema)` to create a new message.
  */
 export const ListConversationsResponseSchema: GenMessage<ListConversationsResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 7);
+  messageDesc(file_twitterlike_dm_v1_dm, 10);
 
 /**
  * @generated from message twitterlike.dm.v1.ListDirectMessagesRequest
  */
 export type ListDirectMessagesRequest = Message<"twitterlike.dm.v1.ListDirectMessagesRequest"> & {
   /**
+   * 與 group_id 擇一。
+   *
    * @generated from field: int64 peer_user_id = 1;
    */
   peerUserId: bigint;
@@ -302,6 +431,11 @@ export type ListDirectMessagesRequest = Message<"twitterlike.dm.v1.ListDirectMes
    * @generated from field: string page_token = 3;
    */
   pageToken: string;
+
+  /**
+   * @generated from field: int64 group_id = 4;
+   */
+  groupId: bigint;
 };
 
 /**
@@ -309,7 +443,7 @@ export type ListDirectMessagesRequest = Message<"twitterlike.dm.v1.ListDirectMes
  * Use `create(ListDirectMessagesRequestSchema)` to create a new message.
  */
 export const ListDirectMessagesRequestSchema: GenMessage<ListDirectMessagesRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 8);
+  messageDesc(file_twitterlike_dm_v1_dm, 11);
 
 /**
  * @generated from message twitterlike.dm.v1.ListDirectMessagesResponse
@@ -359,6 +493,13 @@ export type ListDirectMessagesResponse = Message<"twitterlike.dm.v1.ListDirectMe
    * @generated from field: bool muted = 7;
    */
   muted: boolean;
+
+  /**
+   * 群組時有值（成員的已讀位置見 GroupMember.last_read_message_id；peer_last_read_message_id 為 0）。
+   *
+   * @generated from field: twitterlike.dm.v1.Group group = 8;
+   */
+  group?: Group | undefined;
 };
 
 /**
@@ -366,13 +507,15 @@ export type ListDirectMessagesResponse = Message<"twitterlike.dm.v1.ListDirectMe
  * Use `create(ListDirectMessagesResponseSchema)` to create a new message.
  */
 export const ListDirectMessagesResponseSchema: GenMessage<ListDirectMessagesResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 9);
+  messageDesc(file_twitterlike_dm_v1_dm, 12);
 
 /**
  * @generated from message twitterlike.dm.v1.MarkConversationReadRequest
  */
 export type MarkConversationReadRequest = Message<"twitterlike.dm.v1.MarkConversationReadRequest"> & {
   /**
+   * 與 group_id 擇一。
+   *
    * @generated from field: int64 peer_user_id = 1;
    */
   peerUserId: bigint;
@@ -381,6 +524,11 @@ export type MarkConversationReadRequest = Message<"twitterlike.dm.v1.MarkConvers
    * @generated from field: int64 up_to_message_id = 2;
    */
   upToMessageId: bigint;
+
+  /**
+   * @generated from field: int64 group_id = 3;
+   */
+  groupId: bigint;
 };
 
 /**
@@ -388,7 +536,7 @@ export type MarkConversationReadRequest = Message<"twitterlike.dm.v1.MarkConvers
  * Use `create(MarkConversationReadRequestSchema)` to create a new message.
  */
 export const MarkConversationReadRequestSchema: GenMessage<MarkConversationReadRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 10);
+  messageDesc(file_twitterlike_dm_v1_dm, 13);
 
 /**
  * @generated from message twitterlike.dm.v1.MarkConversationReadResponse
@@ -401,7 +549,7 @@ export type MarkConversationReadResponse = Message<"twitterlike.dm.v1.MarkConver
  * Use `create(MarkConversationReadResponseSchema)` to create a new message.
  */
 export const MarkConversationReadResponseSchema: GenMessage<MarkConversationReadResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 11);
+  messageDesc(file_twitterlike_dm_v1_dm, 14);
 
 /**
  * @generated from message twitterlike.dm.v1.GetUnreadConversationCountRequest
@@ -414,7 +562,7 @@ export type GetUnreadConversationCountRequest = Message<"twitterlike.dm.v1.GetUn
  * Use `create(GetUnreadConversationCountRequestSchema)` to create a new message.
  */
 export const GetUnreadConversationCountRequestSchema: GenMessage<GetUnreadConversationCountRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 12);
+  messageDesc(file_twitterlike_dm_v1_dm, 15);
 
 /**
  * @generated from message twitterlike.dm.v1.GetUnreadConversationCountResponse
@@ -438,7 +586,7 @@ export type GetUnreadConversationCountResponse = Message<"twitterlike.dm.v1.GetU
  * Use `create(GetUnreadConversationCountResponseSchema)` to create a new message.
  */
 export const GetUnreadConversationCountResponseSchema: GenMessage<GetUnreadConversationCountResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 13);
+  messageDesc(file_twitterlike_dm_v1_dm, 16);
 
 /**
  * @generated from message twitterlike.dm.v1.WatchInboxRequest
@@ -451,7 +599,7 @@ export type WatchInboxRequest = Message<"twitterlike.dm.v1.WatchInboxRequest"> &
  * Use `create(WatchInboxRequestSchema)` to create a new message.
  */
 export const WatchInboxRequestSchema: GenMessage<WatchInboxRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 14);
+  messageDesc(file_twitterlike_dm_v1_dm, 17);
 
 /**
  * @generated from message twitterlike.dm.v1.WatchInboxResponse
@@ -505,7 +653,7 @@ export type WatchInboxResponse = Message<"twitterlike.dm.v1.WatchInboxResponse">
  * Use `create(WatchInboxResponseSchema)` to create a new message.
  */
 export const WatchInboxResponseSchema: GenMessage<WatchInboxResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 15);
+  messageDesc(file_twitterlike_dm_v1_dm, 18);
 
 /**
  * @generated from message twitterlike.dm.v1.TypingIndicator
@@ -527,7 +675,7 @@ export type TypingIndicator = Message<"twitterlike.dm.v1.TypingIndicator"> & {
  * Use `create(TypingIndicatorSchema)` to create a new message.
  */
 export const TypingIndicatorSchema: GenMessage<TypingIndicator> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 16);
+  messageDesc(file_twitterlike_dm_v1_dm, 19);
 
 /**
  * @generated from message twitterlike.dm.v1.SetTypingRequest
@@ -549,7 +697,7 @@ export type SetTypingRequest = Message<"twitterlike.dm.v1.SetTypingRequest"> & {
  * Use `create(SetTypingRequestSchema)` to create a new message.
  */
 export const SetTypingRequestSchema: GenMessage<SetTypingRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 17);
+  messageDesc(file_twitterlike_dm_v1_dm, 20);
 
 /**
  * @generated from message twitterlike.dm.v1.SetTypingResponse
@@ -562,7 +710,7 @@ export type SetTypingResponse = Message<"twitterlike.dm.v1.SetTypingResponse"> &
  * Use `create(SetTypingResponseSchema)` to create a new message.
  */
 export const SetTypingResponseSchema: GenMessage<SetTypingResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 18);
+  messageDesc(file_twitterlike_dm_v1_dm, 21);
 
 /**
  * @generated from message twitterlike.dm.v1.AcceptMessageRequestRequest
@@ -579,7 +727,7 @@ export type AcceptMessageRequestRequest = Message<"twitterlike.dm.v1.AcceptMessa
  * Use `create(AcceptMessageRequestRequestSchema)` to create a new message.
  */
 export const AcceptMessageRequestRequestSchema: GenMessage<AcceptMessageRequestRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 19);
+  messageDesc(file_twitterlike_dm_v1_dm, 22);
 
 /**
  * @generated from message twitterlike.dm.v1.AcceptMessageRequestResponse
@@ -592,7 +740,7 @@ export type AcceptMessageRequestResponse = Message<"twitterlike.dm.v1.AcceptMess
  * Use `create(AcceptMessageRequestResponseSchema)` to create a new message.
  */
 export const AcceptMessageRequestResponseSchema: GenMessage<AcceptMessageRequestResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 20);
+  messageDesc(file_twitterlike_dm_v1_dm, 23);
 
 /**
  * @generated from message twitterlike.dm.v1.DirectMessageSettings
@@ -611,7 +759,7 @@ export type DirectMessageSettings = Message<"twitterlike.dm.v1.DirectMessageSett
  * Use `create(DirectMessageSettingsSchema)` to create a new message.
  */
 export const DirectMessageSettingsSchema: GenMessage<DirectMessageSettings> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 21);
+  messageDesc(file_twitterlike_dm_v1_dm, 24);
 
 /**
  * @generated from message twitterlike.dm.v1.GetDirectMessageSettingsRequest
@@ -624,7 +772,7 @@ export type GetDirectMessageSettingsRequest = Message<"twitterlike.dm.v1.GetDire
  * Use `create(GetDirectMessageSettingsRequestSchema)` to create a new message.
  */
 export const GetDirectMessageSettingsRequestSchema: GenMessage<GetDirectMessageSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 22);
+  messageDesc(file_twitterlike_dm_v1_dm, 25);
 
 /**
  * @generated from message twitterlike.dm.v1.GetDirectMessageSettingsResponse
@@ -641,7 +789,7 @@ export type GetDirectMessageSettingsResponse = Message<"twitterlike.dm.v1.GetDir
  * Use `create(GetDirectMessageSettingsResponseSchema)` to create a new message.
  */
 export const GetDirectMessageSettingsResponseSchema: GenMessage<GetDirectMessageSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 23);
+  messageDesc(file_twitterlike_dm_v1_dm, 26);
 
 /**
  * @generated from message twitterlike.dm.v1.UpdateDirectMessageSettingsRequest
@@ -658,7 +806,7 @@ export type UpdateDirectMessageSettingsRequest = Message<"twitterlike.dm.v1.Upda
  * Use `create(UpdateDirectMessageSettingsRequestSchema)` to create a new message.
  */
 export const UpdateDirectMessageSettingsRequestSchema: GenMessage<UpdateDirectMessageSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 24);
+  messageDesc(file_twitterlike_dm_v1_dm, 27);
 
 /**
  * @generated from message twitterlike.dm.v1.UpdateDirectMessageSettingsResponse
@@ -675,7 +823,7 @@ export type UpdateDirectMessageSettingsResponse = Message<"twitterlike.dm.v1.Upd
  * Use `create(UpdateDirectMessageSettingsResponseSchema)` to create a new message.
  */
 export const UpdateDirectMessageSettingsResponseSchema: GenMessage<UpdateDirectMessageSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 25);
+  messageDesc(file_twitterlike_dm_v1_dm, 28);
 
 /**
  * @generated from message twitterlike.dm.v1.UnsendDirectMessageRequest
@@ -697,7 +845,7 @@ export type UnsendDirectMessageRequest = Message<"twitterlike.dm.v1.UnsendDirect
  * Use `create(UnsendDirectMessageRequestSchema)` to create a new message.
  */
 export const UnsendDirectMessageRequestSchema: GenMessage<UnsendDirectMessageRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 26);
+  messageDesc(file_twitterlike_dm_v1_dm, 29);
 
 /**
  * @generated from message twitterlike.dm.v1.UnsendDirectMessageResponse
@@ -716,7 +864,7 @@ export type UnsendDirectMessageResponse = Message<"twitterlike.dm.v1.UnsendDirec
  * Use `create(UnsendDirectMessageResponseSchema)` to create a new message.
  */
 export const UnsendDirectMessageResponseSchema: GenMessage<UnsendDirectMessageResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 27);
+  messageDesc(file_twitterlike_dm_v1_dm, 30);
 
 /**
  * @generated from message twitterlike.dm.v1.DeleteDirectMessageRequest
@@ -738,7 +886,7 @@ export type DeleteDirectMessageRequest = Message<"twitterlike.dm.v1.DeleteDirect
  * Use `create(DeleteDirectMessageRequestSchema)` to create a new message.
  */
 export const DeleteDirectMessageRequestSchema: GenMessage<DeleteDirectMessageRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 28);
+  messageDesc(file_twitterlike_dm_v1_dm, 31);
 
 /**
  * @generated from message twitterlike.dm.v1.DeleteDirectMessageResponse
@@ -751,7 +899,7 @@ export type DeleteDirectMessageResponse = Message<"twitterlike.dm.v1.DeleteDirec
  * Use `create(DeleteDirectMessageResponseSchema)` to create a new message.
  */
 export const DeleteDirectMessageResponseSchema: GenMessage<DeleteDirectMessageResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 29);
+  messageDesc(file_twitterlike_dm_v1_dm, 32);
 
 /**
  * @generated from message twitterlike.dm.v1.DeleteConversationRequest
@@ -768,7 +916,7 @@ export type DeleteConversationRequest = Message<"twitterlike.dm.v1.DeleteConvers
  * Use `create(DeleteConversationRequestSchema)` to create a new message.
  */
 export const DeleteConversationRequestSchema: GenMessage<DeleteConversationRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 30);
+  messageDesc(file_twitterlike_dm_v1_dm, 33);
 
 /**
  * @generated from message twitterlike.dm.v1.DeleteConversationResponse
@@ -781,7 +929,7 @@ export type DeleteConversationResponse = Message<"twitterlike.dm.v1.DeleteConver
  * Use `create(DeleteConversationResponseSchema)` to create a new message.
  */
 export const DeleteConversationResponseSchema: GenMessage<DeleteConversationResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 31);
+  messageDesc(file_twitterlike_dm_v1_dm, 34);
 
 /**
  * @generated from message twitterlike.dm.v1.GetDirectMessageRequest
@@ -805,7 +953,7 @@ export type GetDirectMessageRequest = Message<"twitterlike.dm.v1.GetDirectMessag
  * Use `create(GetDirectMessageRequestSchema)` to create a new message.
  */
 export const GetDirectMessageRequestSchema: GenMessage<GetDirectMessageRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 32);
+  messageDesc(file_twitterlike_dm_v1_dm, 35);
 
 /**
  * @generated from message twitterlike.dm.v1.GetDirectMessageResponse
@@ -822,7 +970,338 @@ export type GetDirectMessageResponse = Message<"twitterlike.dm.v1.GetDirectMessa
  * Use `create(GetDirectMessageResponseSchema)` to create a new message.
  */
 export const GetDirectMessageResponseSchema: GenMessage<GetDirectMessageResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_dm_v1_dm, 33);
+  messageDesc(file_twitterlike_dm_v1_dm, 36);
+
+/**
+ * @generated from message twitterlike.dm.v1.CreateGroupRequest
+ */
+export type CreateGroupRequest = Message<"twitterlike.dm.v1.CreateGroupRequest"> & {
+  /**
+   * @generated from field: repeated int64 member_user_ids = 1;
+   */
+  memberUserIds: bigint[];
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.CreateGroupRequest.
+ * Use `create(CreateGroupRequestSchema)` to create a new message.
+ */
+export const CreateGroupRequestSchema: GenMessage<CreateGroupRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 37);
+
+/**
+ * @generated from message twitterlike.dm.v1.CreateGroupResponse
+ */
+export type CreateGroupResponse = Message<"twitterlike.dm.v1.CreateGroupResponse"> & {
+  /**
+   * @generated from field: twitterlike.dm.v1.Group group = 1;
+   */
+  group?: Group | undefined;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.CreateGroupResponse.
+ * Use `create(CreateGroupResponseSchema)` to create a new message.
+ */
+export const CreateGroupResponseSchema: GenMessage<CreateGroupResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 38);
+
+/**
+ * @generated from message twitterlike.dm.v1.GetGroupRequest
+ */
+export type GetGroupRequest = Message<"twitterlike.dm.v1.GetGroupRequest"> & {
+  /**
+   * @generated from field: int64 group_id = 1;
+   */
+  groupId: bigint;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.GetGroupRequest.
+ * Use `create(GetGroupRequestSchema)` to create a new message.
+ */
+export const GetGroupRequestSchema: GenMessage<GetGroupRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 39);
+
+/**
+ * @generated from message twitterlike.dm.v1.GetGroupResponse
+ */
+export type GetGroupResponse = Message<"twitterlike.dm.v1.GetGroupResponse"> & {
+  /**
+   * @generated from field: twitterlike.dm.v1.Group group = 1;
+   */
+  group?: Group | undefined;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.GetGroupResponse.
+ * Use `create(GetGroupResponseSchema)` to create a new message.
+ */
+export const GetGroupResponseSchema: GenMessage<GetGroupResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 40);
+
+/**
+ * @generated from message twitterlike.dm.v1.RenameGroupRequest
+ */
+export type RenameGroupRequest = Message<"twitterlike.dm.v1.RenameGroupRequest"> & {
+  /**
+   * @generated from field: int64 group_id = 1;
+   */
+  groupId: bigint;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.RenameGroupRequest.
+ * Use `create(RenameGroupRequestSchema)` to create a new message.
+ */
+export const RenameGroupRequestSchema: GenMessage<RenameGroupRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 41);
+
+/**
+ * @generated from message twitterlike.dm.v1.RenameGroupResponse
+ */
+export type RenameGroupResponse = Message<"twitterlike.dm.v1.RenameGroupResponse"> & {
+  /**
+   * @generated from field: twitterlike.dm.v1.Group group = 1;
+   */
+  group?: Group | undefined;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.RenameGroupResponse.
+ * Use `create(RenameGroupResponseSchema)` to create a new message.
+ */
+export const RenameGroupResponseSchema: GenMessage<RenameGroupResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 42);
+
+/**
+ * @generated from message twitterlike.dm.v1.AddGroupMembersRequest
+ */
+export type AddGroupMembersRequest = Message<"twitterlike.dm.v1.AddGroupMembersRequest"> & {
+  /**
+   * @generated from field: int64 group_id = 1;
+   */
+  groupId: bigint;
+
+  /**
+   * 1–48 人。
+   *
+   * @generated from field: repeated int64 user_ids = 2;
+   */
+  userIds: bigint[];
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.AddGroupMembersRequest.
+ * Use `create(AddGroupMembersRequestSchema)` to create a new message.
+ */
+export const AddGroupMembersRequestSchema: GenMessage<AddGroupMembersRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 43);
+
+/**
+ * @generated from message twitterlike.dm.v1.AddGroupMembersResponse
+ */
+export type AddGroupMembersResponse = Message<"twitterlike.dm.v1.AddGroupMembersResponse"> & {
+  /**
+   * @generated from field: twitterlike.dm.v1.Group group = 1;
+   */
+  group?: Group | undefined;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.AddGroupMembersResponse.
+ * Use `create(AddGroupMembersResponseSchema)` to create a new message.
+ */
+export const AddGroupMembersResponseSchema: GenMessage<AddGroupMembersResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 44);
+
+/**
+ * @generated from message twitterlike.dm.v1.RemoveGroupMemberRequest
+ */
+export type RemoveGroupMemberRequest = Message<"twitterlike.dm.v1.RemoveGroupMemberRequest"> & {
+  /**
+   * @generated from field: int64 group_id = 1;
+   */
+  groupId: bigint;
+
+  /**
+   * @generated from field: int64 user_id = 2;
+   */
+  userId: bigint;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.RemoveGroupMemberRequest.
+ * Use `create(RemoveGroupMemberRequestSchema)` to create a new message.
+ */
+export const RemoveGroupMemberRequestSchema: GenMessage<RemoveGroupMemberRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 45);
+
+/**
+ * @generated from message twitterlike.dm.v1.RemoveGroupMemberResponse
+ */
+export type RemoveGroupMemberResponse = Message<"twitterlike.dm.v1.RemoveGroupMemberResponse"> & {
+  /**
+   * @generated from field: twitterlike.dm.v1.Group group = 1;
+   */
+  group?: Group | undefined;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.RemoveGroupMemberResponse.
+ * Use `create(RemoveGroupMemberResponseSchema)` to create a new message.
+ */
+export const RemoveGroupMemberResponseSchema: GenMessage<RemoveGroupMemberResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 46);
+
+/**
+ * @generated from message twitterlike.dm.v1.SetGroupAdminRequest
+ */
+export type SetGroupAdminRequest = Message<"twitterlike.dm.v1.SetGroupAdminRequest"> & {
+  /**
+   * @generated from field: int64 group_id = 1;
+   */
+  groupId: bigint;
+
+  /**
+   * @generated from field: int64 user_id = 2;
+   */
+  userId: bigint;
+
+  /**
+   * @generated from field: bool admin = 3;
+   */
+  admin: boolean;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.SetGroupAdminRequest.
+ * Use `create(SetGroupAdminRequestSchema)` to create a new message.
+ */
+export const SetGroupAdminRequestSchema: GenMessage<SetGroupAdminRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 47);
+
+/**
+ * @generated from message twitterlike.dm.v1.SetGroupAdminResponse
+ */
+export type SetGroupAdminResponse = Message<"twitterlike.dm.v1.SetGroupAdminResponse"> & {
+  /**
+   * @generated from field: twitterlike.dm.v1.Group group = 1;
+   */
+  group?: Group | undefined;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.SetGroupAdminResponse.
+ * Use `create(SetGroupAdminResponseSchema)` to create a new message.
+ */
+export const SetGroupAdminResponseSchema: GenMessage<SetGroupAdminResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 48);
+
+/**
+ * @generated from message twitterlike.dm.v1.LeaveGroupRequest
+ */
+export type LeaveGroupRequest = Message<"twitterlike.dm.v1.LeaveGroupRequest"> & {
+  /**
+   * @generated from field: int64 group_id = 1;
+   */
+  groupId: bigint;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.LeaveGroupRequest.
+ * Use `create(LeaveGroupRequestSchema)` to create a new message.
+ */
+export const LeaveGroupRequestSchema: GenMessage<LeaveGroupRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 49);
+
+/**
+ * @generated from message twitterlike.dm.v1.LeaveGroupResponse
+ */
+export type LeaveGroupResponse = Message<"twitterlike.dm.v1.LeaveGroupResponse"> & {
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.LeaveGroupResponse.
+ * Use `create(LeaveGroupResponseSchema)` to create a new message.
+ */
+export const LeaveGroupResponseSchema: GenMessage<LeaveGroupResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 50);
+
+/**
+ * @generated from enum twitterlike.dm.v1.GroupEventType
+ */
+export enum GroupEventType {
+  /**
+   * @generated from enum value: GROUP_EVENT_TYPE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * sender 建立群組，target 是其他成員。
+   *
+   * @generated from enum value: GROUP_EVENT_TYPE_CREATED = 1;
+   */
+  CREATED = 1,
+
+  /**
+   * sender 加入 target。
+   *
+   * @generated from enum value: GROUP_EVENT_TYPE_MEMBERS_ADDED = 2;
+   */
+  MEMBERS_ADDED = 2,
+
+  /**
+   * sender 移除 target。
+   *
+   * @generated from enum value: GROUP_EVENT_TYPE_MEMBER_REMOVED = 3;
+   */
+  MEMBER_REMOVED = 3,
+
+  /**
+   * sender 退出。
+   *
+   * @generated from enum value: GROUP_EVENT_TYPE_MEMBER_LEFT = 4;
+   */
+  MEMBER_LEFT = 4,
+
+  /**
+   * sender 把名稱改為 name（空字串表示移除名稱）。
+   *
+   * @generated from enum value: GROUP_EVENT_TYPE_RENAMED = 5;
+   */
+  RENAMED = 5,
+
+  /**
+   * target 成為管理員（sender 為 0 表示最後一位管理員退出後自動指定）。
+   *
+   * @generated from enum value: GROUP_EVENT_TYPE_ADMIN_GRANTED = 6;
+   */
+  ADMIN_GRANTED = 6,
+
+  /**
+   * sender 取消 target 的管理員。
+   *
+   * @generated from enum value: GROUP_EVENT_TYPE_ADMIN_REVOKED = 7;
+   */
+  ADMIN_REVOKED = 7,
+}
+
+/**
+ * Describes the enum twitterlike.dm.v1.GroupEventType.
+ */
+export const GroupEventTypeSchema: GenEnum<GroupEventType> = /*@__PURE__*/
+  enumDesc(file_twitterlike_dm_v1_dm, 0);
 
 /**
  * PERMISSION_DENIED 時放在 ErrorInfo.reason（domain "twitterlike"）。
@@ -861,7 +1340,7 @@ export enum DmDeniedReason {
  * Describes the enum twitterlike.dm.v1.DmDeniedReason.
  */
 export const DmDeniedReasonSchema: GenEnum<DmDeniedReason> = /*@__PURE__*/
-  enumDesc(file_twitterlike_dm_v1_dm, 0);
+  enumDesc(file_twitterlike_dm_v1_dm, 1);
 
 /**
  * 對話列表的分類。
@@ -895,7 +1374,7 @@ export enum ConversationFolder {
  * Describes the enum twitterlike.dm.v1.ConversationFolder.
  */
 export const ConversationFolderSchema: GenEnum<ConversationFolder> = /*@__PURE__*/
-  enumDesc(file_twitterlike_dm_v1_dm, 1);
+  enumDesc(file_twitterlike_dm_v1_dm, 2);
 
 /**
  * 與對方的對話是否是訊息請求。
@@ -934,10 +1413,15 @@ export enum MessageRequestState {
  * Describes the enum twitterlike.dm.v1.MessageRequestState.
  */
 export const MessageRequestStateSchema: GenEnum<MessageRequestState> = /*@__PURE__*/
-  enumDesc(file_twitterlike_dm_v1_dm, 2);
+  enumDesc(file_twitterlike_dm_v1_dm, 3);
 
 /**
- * DirectMessageService 提供一對一私訊（皆需登入）。對話以對方的使用者 ID（peer_user_id）識別，每對使用者只有一個對話。
+ * DirectMessageService 提供私訊（皆需登入）。一對一對話以對方的使用者 ID（peer_user_id）識別，每對使用者只有一個對話；
+ * 群組對話以 group_id 識別（3–50 人，見 CreateGroup）。可用於兩者的請求帶 peer_user_id 或 group_id 其中之一。
+ *
+ * 群組：成員只能加入「加入者能直接傳訊息給他」的人（不經過訊息請求）；管理員可以改名、移除成員、設定管理員。
+ * 新成員只看得到加入之後的訊息；退出或被移除後整個群組從他的列表消失。成員之間的封鎖不影響同在一個群組。
+ * 建立、加入、移除、退出、改名、設定管理員時在群組中產生一則系統訊息（DirectMessage.group_event）。
  *
  * 誰可以傳訊息給你：雙方之間有封鎖關係、或你已停權時一律不行。追蹤你的人、你曾經傳過訊息給他的人、你接受過他訊息請求的人，
  * 訊息直接進入你的收件匣；其他人在你允許訊息請求時（預設允許，見 DirectMessageSettings），訊息成為「訊息請求」，
@@ -953,6 +1437,7 @@ export const DirectMessageService: GenService<{
    * 媒體不存在、不是自己的、不是處理完成的 DM_IMAGE、已用在別的訊息、或上傳超過 6 小時：
    * FAILED_PRECONDITION（ErrorInfo.reason 為 "MEDIA_NOT_USABLE"，請重新上傳）；
    * 有封鎖關係、對方已停權、或不能直接傳且對方不接受訊息請求：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
+   * 群組（group_id）：不是成員時 NOT_FOUND；封鎖與訊息請求的規則不適用。
    *
    * @generated from rpc twitterlike.dm.v1.DirectMessageService.SendDirectMessage
    */
@@ -973,6 +1458,7 @@ export const DirectMessageService: GenService<{
   },
   /**
    * 與 peer_user_id 的訊息，最新在前。沒有對話時回傳空列表（不是錯誤）。
+   * 群組（group_id）：加入之後的訊息（含系統訊息）；不是成員時 NOT_FOUND。
    *
    * @generated from rpc twitterlike.dm.v1.DirectMessageService.ListDirectMessages
    */
@@ -982,7 +1468,7 @@ export const DirectMessageService: GenService<{
     output: typeof ListDirectMessagesResponseSchema;
   },
   /**
-   * 把與 peer_user_id 的對話中 id <= up_to_message_id 的訊息標示為已讀；0 表示全部。已讀位置只會前進。
+   * 把與 peer_user_id（或群組 group_id）的對話中 id <= up_to_message_id 的訊息標示為已讀；0 表示全部。已讀位置只會前進。
    *
    * @generated from rpc twitterlike.dm.v1.DirectMessageService.MarkConversationRead
    */
@@ -1065,6 +1551,79 @@ export const DirectMessageService: GenService<{
   /**
    * 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀、收回或刪除）。
    * 伺服器會在數分鐘後正常結束串流；客戶端應在結束或斷線後重新呼叫。
+   * 建立群組（需 email 已驗證）：自己是管理員，member_user_ids 是其他 2–49 人（不可重複、不含自己）。
+   * 人數不合、名稱太長：INVALID_ARGUMENT；不能直接傳訊息給其中某人（封鎖、停權、不存在、或只能以訊息請求傳送）：
+   * PERMISSION_DENIED（ErrorInfo.reason 為 DmDeniedReason，metadata["user_id"] 為那個人）。
+   *
+   * @generated from rpc twitterlike.dm.v1.DirectMessageService.CreateGroup
+   */
+  createGroup: {
+    methodKind: "unary";
+    input: typeof CreateGroupRequestSchema;
+    output: typeof CreateGroupResponseSchema;
+  },
+  /**
+   * 群組資訊與成員（含各自的已讀位置）。不是成員：NOT_FOUND。
+   *
+   * @generated from rpc twitterlike.dm.v1.DirectMessageService.GetGroup
+   */
+  getGroup: {
+    methodKind: "unary";
+    input: typeof GetGroupRequestSchema;
+    output: typeof GetGroupResponseSchema;
+  },
+  /**
+   * 改名（管理員，需 email 已驗證）；空字串表示沒有名稱。不是管理員：PERMISSION_DENIED（reason "NOT_GROUP_ADMIN"）。
+   *
+   * @generated from rpc twitterlike.dm.v1.DirectMessageService.RenameGroup
+   */
+  renameGroup: {
+    methodKind: "unary";
+    input: typeof RenameGroupRequestSchema;
+    output: typeof RenameGroupResponseSchema;
+  },
+  /**
+   * 加入成員（任何成員，需 email 已驗證）。已是成員的略過。超過 50 人：FAILED_PRECONDITION（reason "GROUP_FULL"）；
+   * 不能直接傳訊息給其中某人：同 CreateGroup。
+   *
+   * @generated from rpc twitterlike.dm.v1.DirectMessageService.AddGroupMembers
+   */
+  addGroupMembers: {
+    methodKind: "unary";
+    input: typeof AddGroupMembersRequestSchema;
+    output: typeof AddGroupMembersResponseSchema;
+  },
+  /**
+   * 移除成員（管理員，需 email 已驗證；不能移除自己，請用 LeaveGroup）。對方不是成員時視為成功。
+   *
+   * @generated from rpc twitterlike.dm.v1.DirectMessageService.RemoveGroupMember
+   */
+  removeGroupMember: {
+    methodKind: "unary";
+    input: typeof RemoveGroupMemberRequestSchema;
+    output: typeof RemoveGroupMemberResponseSchema;
+  },
+  /**
+   * 設定或取消管理員（管理員，需 email 已驗證）。不能取消自己（請用 LeaveGroup 或先指定其他管理員）。
+   *
+   * @generated from rpc twitterlike.dm.v1.DirectMessageService.SetGroupAdmin
+   */
+  setGroupAdmin: {
+    methodKind: "unary";
+    input: typeof SetGroupAdminRequestSchema;
+    output: typeof SetGroupAdminResponseSchema;
+  },
+  /**
+   * 退出群組（需 email 已驗證）。最後一位管理員退出時，最早加入的成員成為管理員；最後一位成員退出時群組刪除。
+   *
+   * @generated from rpc twitterlike.dm.v1.DirectMessageService.LeaveGroup
+   */
+  leaveGroup: {
+    methodKind: "unary";
+    input: typeof LeaveGroupRequestSchema;
+    output: typeof LeaveGroupResponseSchema;
+  },
+  /**
    * 「正在輸入…」（需 email 已驗證）：typing 為 true 時，對方在 TypingTTL（7 秒）內會在 WatchInboxResponse.typing 看到你；
    * 客戶端在持續輸入時每隔幾秒（建議 4 秒）再呼叫一次。false（清空輸入框、離開對話）立即清除；傳送訊息也會清除。
    * 對方看不到時（不能直接傳給他：封鎖、停權、訊息請求尚未被接受）不動作，仍回傳成功。

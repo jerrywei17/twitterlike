@@ -2,7 +2,7 @@ import { BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { describe, expect, it } from "vitest";
 
-import { errorInfoReason, errorMessage, isEmailNotVerified, retryAfterSeconds } from "@/lib/api/errors";
+import { errorInfoMetadata, errorInfoReason, errorMessage, isEmailNotVerified, retryAfterSeconds } from "@/lib/api/errors";
 
 /** 以 wire format 編出 google.rpc.ErrorInfo{reason, domain}，模擬 gateway 回傳的 details。 */
 function withErrorInfo(code: Code, reason: string): ConnectError {
@@ -20,6 +20,25 @@ describe("errorInfoReason", () => {
   it("沒有 ErrorInfo 時回傳 null", () => {
     expect(errorInfoReason(new ConnectError("x", Code.Internal))).toBeNull();
     expect(errorInfoReason(new Error("plain"))).toBeNull();
+  });
+});
+
+describe("errorInfoMetadata", () => {
+  it("從 ErrorInfo.metadata 取出指定的值", () => {
+    const entry = (k: string, v: string) => new BinaryWriter().tag(1, 2).string(k).tag(2, 2).string(v).finish();
+    const value = new BinaryWriter()
+      .tag(1, 2)
+      .string("DM_DENIED_REASON_BLOCKED")
+      .tag(3, 2)
+      .bytes(entry("other", "x"))
+      .tag(3, 2)
+      .bytes(entry("user_id", "42"))
+      .finish();
+    const err = new ConnectError("denied", Code.PermissionDenied);
+    err.details.push({ type: "google.rpc.ErrorInfo", value });
+    expect(errorInfoMetadata(err, "user_id")).toBe("42");
+    expect(errorInfoMetadata(err, "missing")).toBeNull();
+    expect(errorInfoReason(err)).toBe("DM_DENIED_REASON_BLOCKED");
   });
 });
 

@@ -18,6 +18,32 @@ export function errorInfoReason(err: unknown): string | null {
   return null;
 }
 
+/** 取出 google.rpc.ErrorInfo 的 metadata（欄位 3，map<string, string>）中 key 的值。 */
+export function errorInfoMetadata(err: unknown, key: string): string | null {
+  for (const d of ConnectError.from(err).details) {
+    if (!("type" in d) || d.type !== "google.rpc.ErrorInfo") continue;
+    const r = new BinaryReader(d.value);
+    while (r.pos < r.len) {
+      const [field, wire] = r.tag();
+      if (field !== 3 || wire !== WireType.LengthDelimited) {
+        r.skip(wire);
+        continue;
+      }
+      const entry = new BinaryReader(r.bytes());
+      let k = "";
+      let v = "";
+      while (entry.pos < entry.len) {
+        const [f, w] = entry.tag();
+        if (f === 1 && w === WireType.LengthDelimited) k = entry.string();
+        else if (f === 2 && w === WireType.LengthDelimited) v = entry.string();
+        else entry.skip(w);
+      }
+      if (k === key) return v;
+    }
+  }
+  return null;
+}
+
 export function isEmailNotVerified(err: unknown): boolean {
   return ConnectError.from(err).code === Code.PermissionDenied && errorInfoReason(err) === EMAIL_NOT_VERIFIED;
 }
