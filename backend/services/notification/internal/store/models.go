@@ -20,13 +20,17 @@ type HiddenActor struct {
 }
 
 type Notification struct {
-	ID            int64
-	RecipientID   int64
-	Type          int16
-	ActorID       int64
-	TweetID       int64
-	SourceTweetID int64
-	CreatedAt     time.Time
+	ID               int64
+	RecipientID      int64
+	Type             int16
+	ActorID          int64
+	TweetID          int64
+	SourceTweetID    int64
+	CreatedAt        time.Time
+	SubjectID        int64
+	ModerationAction int16
+	AboutTweet       bool
+	Text             string
 }
 
 type ReadState struct {

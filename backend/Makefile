@@ -86,7 +86,7 @@ run-fanout:
 run-notification:
 	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/notification?sslmode=disable \
 	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8087 KAFKA_AUTO_CREATE_TOPICS=true \
-	TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 \
+	TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 GRAPH_URL=http://localhost:8084 \
 	go run ./services/notification/cmd/notification
 
 run-dm:

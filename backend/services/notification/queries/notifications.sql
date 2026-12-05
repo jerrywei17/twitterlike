@@ -1,11 +1,14 @@
 -- name: InsertNotification :exec
-INSERT INTO notifications (id, recipient_id, type, actor_id, tweet_id, source_tweet_id, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO notifications (id, recipient_id, type, actor_id, tweet_id, source_tweet_id, subject_id, moderation_action, about_tweet, text, created_at)
+VALUES (@id, @recipient_id, @type, @actor_id, @tweet_id, @source_tweet_id, @subject_id, @moderation_action, @about_tweet, @text, @created_at)
 ON CONFLICT DO NOTHING;
 
 -- name: DeleteNotification :exec
 DELETE FROM notifications
-WHERE recipient_id = @recipient_id AND type = @type AND actor_id = @actor_id AND tweet_id = @tweet_id;
+WHERE recipient_id = @recipient_id AND type = @type AND actor_id = @actor_id AND tweet_id = @tweet_id AND subject_id = @subject_id;
+
+-- name: DeleteNotificationsForSubject :exec
+DELETE FROM notifications WHERE type = @type AND subject_id = @subject_id;
 
 -- name: DeleteNotificationsForTweet :exec
 DELETE FROM notifications WHERE tweet_id = @tweet_id OR source_tweet_id = @tweet_id;

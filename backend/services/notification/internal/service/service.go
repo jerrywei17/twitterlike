@@ -12,6 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	listv1 "github.com/twitterlike/backend/gen/twitterlike/list/v1"
+	modv1 "github.com/twitterlike/backend/gen/twitterlike/moderation/v1"
 	notificationv1 "github.com/twitterlike/backend/gen/twitterlike/notification/v1"
 	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
 	userv1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
@@ -41,14 +43,26 @@ type Users interface {
 	BatchGetProfiles(context.Context, *userv1.BatchGetProfilesRequest) (*userv1.BatchGetProfilesResponse, error)
 }
 
+// Lists 是 graph 服務的 ListService 中用到的部分（LIST_MEMBER_ADDED 顯示列表）。
+type Lists interface {
+	BatchGetLists(context.Context, *listv1.BatchGetListsRequest) (*listv1.BatchGetListsResponse, error)
+}
+
 type Service struct {
 	pool   *pgxpool.Pool
 	tweets Tweets
 	users  Users
+	lists  Lists
 }
 
 func New(pool *pgxpool.Pool, tweets Tweets, users Users) *Service {
 	return &Service{pool: pool, tweets: tweets, users: users}
+}
+
+// WithLists 設定列表來源；沒有設定時列表通知不顯示。
+func (s *Service) WithLists(l Lists) *Service {
+	s.lists = l
+	return s
 }
 
 // Event 是產生一則通知所需的資料。
@@ -56,19 +70,39 @@ type Event struct {
 	ID            int64 // 事件 ID，作為通知 ID
 	Recipient     int64
 	Type          notificationv1.NotificationType
-	Actor         int64
+	Actor         int64 // 0：沒有行為者（檢舉結果等系統通知）
 	TweetID       int64
 	SourceTweetID int64
-	Time          time.Time
+	// SubjectID：列表 ID（LIST_MEMBER_ADDED）或案件 ID（REPORT_RESOLVED、MODERATION_ACTION）。
+	SubjectID  int64
+	Moderation *Moderation
+	// AllowSelf：行為者就是收件者時仍通知（自己的投票結束）。
+	AllowSelf bool
+	Time      time.Time
 }
 
-// Notify 建立通知（冪等）。自己對自己的行為、或任一方帳號已刪除時不建立。
+// Moderation 是檢舉結果通知的內容。
+type Moderation struct {
+	Action     modv1.ModerationAction
+	AboutTweet bool
+	TweetText  string
+}
+
+// Notify 建立通知（冪等）。自己對自己的行為（AllowSelf 除外）、或任一方帳號已刪除時不建立。
 func (s *Service) Notify(ctx context.Context, e Event) error {
-	if e.Recipient == e.Actor || e.Recipient == 0 {
+	if (e.Recipient == e.Actor && !e.AllowSelf) || e.Recipient == 0 {
 		return nil
 	}
+	guard := []int64{e.Recipient}
+	if e.Actor != 0 {
+		guard = append(guard, e.Actor)
+	}
+	var mod Moderation
+	if e.Moderation != nil {
+		mod = *e.Moderation
+	}
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		if err := tombstone.Guard(ctx, tx, e.Recipient, e.Actor); errors.Is(err, tombstone.ErrUserDeleted) {
+		if err := tombstone.Guard(ctx, tx, guard...); errors.Is(err, tombstone.ErrUserDeleted) {
 			return nil
 		} else if err != nil {
 			return err
@@ -79,15 +113,29 @@ func (s *Service) Notify(ctx context.Context, e Event) error {
 		}
 		return q.InsertNotification(ctx, store.InsertNotificationParams{
 			ID: e.ID, RecipientID: e.Recipient, Type: int16(e.Type), ActorID: e.Actor,
-			TweetID: e.TweetID, SourceTweetID: e.SourceTweetID, CreatedAt: e.Time.UTC(),
+			TweetID: e.TweetID, SourceTweetID: e.SourceTweetID, SubjectID: e.SubjectID,
+			ModerationAction: int16(mod.Action), AboutTweet: mod.AboutTweet, Text: mod.TweetText,
+			CreatedAt: e.Time.UTC(),
 		})
 	})
 }
 
-// Retract 移除通知（取消按讚、取消追蹤）。
+// Retract 移除通知（取消按讚、取消追蹤、追蹤請求移除）。
 func (s *Service) Retract(ctx context.Context, recipient int64, typ notificationv1.NotificationType, actor, tweetID int64) error {
+	return s.RetractSubject(ctx, recipient, typ, actor, tweetID, 0)
+}
+
+// RetractSubject 同 Retract，指定 subject（例如被移出列表）。
+func (s *Service) RetractSubject(ctx context.Context, recipient int64, typ notificationv1.NotificationType, actor, tweetID, subjectID int64) error {
 	return store.New(s.pool).DeleteNotification(ctx, store.DeleteNotificationParams{
-		RecipientID: recipient, Type: int16(typ), ActorID: actor, TweetID: tweetID,
+		RecipientID: recipient, Type: int16(typ), ActorID: actor, TweetID: tweetID, SubjectID: subjectID,
+	})
+}
+
+// RetractList 移除某個列表的所有加入通知（列表刪除或改為私人）。
+func (s *Service) RetractList(ctx context.Context, listID int64) error {
+	return store.New(s.pool).DeleteNotificationsForSubject(ctx, store.DeleteNotificationsForSubjectParams{
+		Type: int16(notificationv1.NotificationType_NOTIFICATION_TYPE_LIST_MEMBER_ADDED), SubjectID: listID,
 	})
 }
 
@@ -217,10 +265,11 @@ func (s *Service) hydrate(ctx context.Context, rows []store.Notification, lastRe
 	if len(rows) == 0 {
 		return nil, nil
 	}
-	var actors, tweetIDs []int64
-	seenA, seenT := map[int64]bool{}, map[int64]bool{}
+	var actors, tweetIDs, listIDs []int64
+	seenA, seenT, seenL := map[int64]bool{}, map[int64]bool{}, map[int64]bool{}
+	listType := int16(notificationv1.NotificationType_NOTIFICATION_TYPE_LIST_MEMBER_ADDED)
 	for _, r := range rows {
-		if !seenA[r.ActorID] {
+		if r.ActorID != 0 && !seenA[r.ActorID] {
 			seenA[r.ActorID] = true
 			actors = append(actors, r.ActorID)
 		}
@@ -228,14 +277,33 @@ func (s *Service) hydrate(ctx context.Context, rows []store.Notification, lastRe
 			seenT[r.TweetID] = true
 			tweetIDs = append(tweetIDs, r.TweetID)
 		}
+		if r.Type == listType && !seenL[r.SubjectID] {
+			seenL[r.SubjectID] = true
+			listIDs = append(listIDs, r.SubjectID)
+		}
 	}
 	profiles := map[int64]*userv1.Profile{}
-	pr, err := s.users.BatchGetProfiles(ctx, &userv1.BatchGetProfilesRequest{UserIds: actors})
-	if err != nil {
-		return nil, fmt.Errorf("%w: profiles: %w", ErrUpstream, err)
+	if len(actors) > 0 {
+		pr, err := s.users.BatchGetProfiles(ctx, &userv1.BatchGetProfilesRequest{UserIds: actors})
+		if err != nil {
+			return nil, fmt.Errorf("%w: profiles: %w", ErrUpstream, err)
+		}
+		for _, p := range pr.GetProfiles() {
+			profiles[p.GetUserId()] = p
+		}
 	}
-	for _, p := range pr.GetProfiles() {
-		profiles[p.GetUserId()] = p
+	// 只顯示公開列表（改為私人時通知會被移除；這裡處理事件尚未到達的期間）
+	lists := map[int64]*listv1.List{}
+	if len(listIDs) > 0 && s.lists != nil {
+		lr, err := s.lists.BatchGetLists(ctx, &listv1.BatchGetListsRequest{ListIds: listIDs})
+		if err != nil {
+			return nil, fmt.Errorf("%w: lists: %w", ErrUpstream, err)
+		}
+		for _, l := range lr.GetLists() {
+			if !l.GetPrivate() {
+				lists[l.GetId()] = l
+			}
+		}
 	}
 	tweets := map[int64]*tweetv1.Tweet{}
 	if len(tweetIDs) > 0 {
@@ -249,17 +317,29 @@ func (s *Service) hydrate(ctx context.Context, rows []store.Notification, lastRe
 	}
 	out := make([]*notificationv1.Notification, 0, len(rows))
 	for _, r := range rows {
-		actor, ok := profiles[r.ActorID]
-		if !ok {
-			continue
-		}
 		n := &notificationv1.Notification{
-			Id: r.ID, Type: notificationv1.NotificationType(r.Type), Actor: actor,
+			Id: r.ID, Type: notificationv1.NotificationType(r.Type),
 			CreateTime: timestamppb.New(r.CreatedAt), Read: r.ID <= lastRead,
+		}
+		var ok bool
+		if r.ActorID != 0 {
+			if n.Actor, ok = profiles[r.ActorID]; !ok {
+				continue
+			}
 		}
 		if r.TweetID != 0 {
 			if n.Tweet, ok = tweets[r.TweetID]; !ok {
 				continue
+			}
+		}
+		if r.Type == listType {
+			if n.List, ok = lists[r.SubjectID]; !ok {
+				continue
+			}
+		}
+		if r.ModerationAction != 0 {
+			n.Moderation = &notificationv1.ModerationNotice{
+				Action: modv1.ModerationAction(r.ModerationAction), AboutTweet: r.AboutTweet, TweetText: r.Text,
 			}
 		}
 		out = append(out, n)

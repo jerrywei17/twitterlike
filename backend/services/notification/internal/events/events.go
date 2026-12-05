@@ -15,21 +15,112 @@ import (
 )
 
 const (
-	TopicAuthEvents  = "auth.events.v1"
-	TopicGraphEvents = "graph.events.v1"
-	TopicTweetEvents = "tweet.events.v1"
+	TopicAuthEvents       = "auth.events.v1"
+	TopicGraphEvents      = "graph.events.v1"
+	TopicTweetEvents      = "tweet.events.v1"
+	TopicModerationEvents = "moderation.events.v1"
+)
+
+const (
+	typeFollow           = notificationv1.NotificationType_NOTIFICATION_TYPE_FOLLOW
+	typeFollowRequest    = notificationv1.NotificationType_NOTIFICATION_TYPE_FOLLOW_REQUEST
+	typeRequestAccepted  = notificationv1.NotificationType_NOTIFICATION_TYPE_FOLLOW_REQUEST_ACCEPTED
+	typeListMemberAdded  = notificationv1.NotificationType_NOTIFICATION_TYPE_LIST_MEMBER_ADDED
+	typePollEnded        = notificationv1.NotificationType_NOTIFICATION_TYPE_POLL_ENDED
+	typeReportResolved   = notificationv1.NotificationType_NOTIFICATION_TYPE_REPORT_RESOLVED
+	typeModerationAction = notificationv1.NotificationType_NOTIFICATION_TYPE_MODERATION_ACTION
 )
 
 func Handlers(svc *service.Service) map[string]consumer.Handler {
 	return map[string]consumer.Handler{
+		// 核准追蹤請求：請求的通知換成通知請求者「已核准」（被追蹤的人自己核准的，不再通知他「追蹤了你」）
 		name(&eventsv1.UserFollowed{}): decode(func(ctx context.Context, ev *eventsv1.UserFollowed) error {
+			if ev.GetFromRequest() {
+				if err := svc.Retract(ctx, ev.GetFolloweeId(), typeFollowRequest, ev.GetFollowerId(), 0); err != nil {
+					return err
+				}
+				return svc.Notify(ctx, service.Event{
+					ID: ev.GetEventId(), Recipient: ev.GetFollowerId(), Type: typeRequestAccepted,
+					Actor: ev.GetFolloweeId(), Time: ev.GetCreateTime().AsTime(),
+				})
+			}
 			return svc.Notify(ctx, service.Event{
-				ID: ev.GetEventId(), Recipient: ev.GetFolloweeId(), Type: notificationv1.NotificationType_NOTIFICATION_TYPE_FOLLOW,
+				ID: ev.GetEventId(), Recipient: ev.GetFolloweeId(), Type: typeFollow,
 				Actor: ev.GetFollowerId(), Time: ev.GetCreateTime().AsTime(),
 			})
 		}),
+		name(&eventsv1.FollowRequested{}): decode(func(ctx context.Context, ev *eventsv1.FollowRequested) error {
+			return svc.Notify(ctx, service.Event{
+				ID: ev.GetEventId(), Recipient: ev.GetTargetId(), Type: typeFollowRequest,
+				Actor: ev.GetRequesterId(), Time: ev.GetCreateTime().AsTime(),
+			})
+		}),
+		name(&eventsv1.FollowRequestRemoved{}): decode(func(ctx context.Context, ev *eventsv1.FollowRequestRemoved) error {
+			return svc.Retract(ctx, ev.GetTargetId(), typeFollowRequest, ev.GetRequesterId(), 0)
+		}),
+		// 只通知公開列表
+		name(&eventsv1.ListMemberAdded{}): decode(func(ctx context.Context, ev *eventsv1.ListMemberAdded) error {
+			if ev.GetPrivate() {
+				return nil
+			}
+			return svc.Notify(ctx, service.Event{
+				ID: ev.GetEventId(), Recipient: ev.GetUserId(), Type: typeListMemberAdded,
+				Actor: ev.GetOwnerId(), SubjectID: ev.GetListId(), Time: ev.GetCreateTime().AsTime(),
+			})
+		}),
+		name(&eventsv1.ListMemberRemoved{}): decode(func(ctx context.Context, ev *eventsv1.ListMemberRemoved) error {
+			return svc.RetractSubject(ctx, ev.GetUserId(), typeListMemberAdded, ev.GetOwnerId(), 0, ev.GetListId())
+		}),
+		name(&eventsv1.ListDeleted{}): decode(func(ctx context.Context, ev *eventsv1.ListDeleted) error {
+			return svc.RetractList(ctx, ev.GetListId())
+		}),
+		name(&eventsv1.ListPrivacyChanged{}): decode(func(ctx context.Context, ev *eventsv1.ListPrivacyChanged) error {
+			if !ev.GetPrivate() {
+				return nil
+			}
+			return svc.RetractList(ctx, ev.GetListId())
+		}),
+		// 投票結束：作者與投票者（分批事件時作者的通知以去重保證只有一則）
+		name(&eventsv1.PollEnded{}): decode(func(ctx context.Context, ev *eventsv1.PollEnded) error {
+			base := service.Event{
+				ID: ev.GetEventId(), Type: typePollEnded, Actor: ev.GetAuthorId(), TweetID: ev.GetTweetId(), Time: ev.GetEndTime().AsTime(),
+			}
+			author := base
+			author.Recipient, author.AllowSelf = ev.GetAuthorId(), true
+			if err := svc.Notify(ctx, author); err != nil {
+				return err
+			}
+			for _, uid := range ev.GetVoterIds() {
+				e := base
+				e.Recipient = uid
+				if err := svc.Notify(ctx, e); err != nil {
+					return err
+				}
+			}
+			return nil
+		}),
+		// 檢舉結果：檢舉者都會收到；被檢舉者只在被處置時收到（同一案件的分批事件以去重保證只有一則）
+		name(&eventsv1.ReportCaseResolved{}): decode(func(ctx context.Context, ev *eventsv1.ReportCaseResolved) error {
+			mod := &service.Moderation{Action: ev.GetAction(), AboutTweet: ev.GetTweetId() != 0, TweetText: ev.GetTweetText()}
+			base := service.Event{ID: ev.GetEventId(), SubjectID: ev.GetCaseId(), Moderation: mod, Time: ev.GetResolveTime().AsTime()}
+			if ev.GetNotifySubject() {
+				e := base
+				e.Recipient, e.Type = ev.GetUserId(), typeModerationAction
+				if err := svc.Notify(ctx, e); err != nil {
+					return err
+				}
+			}
+			for _, uid := range ev.GetReporterIds() {
+				e := base
+				e.Recipient, e.Type = uid, typeReportResolved
+				if err := svc.Notify(ctx, e); err != nil {
+					return err
+				}
+			}
+			return nil
+		}),
 		name(&eventsv1.UserUnfollowed{}): decode(func(ctx context.Context, ev *eventsv1.UserUnfollowed) error {
-			return svc.Retract(ctx, ev.GetFolloweeId(), notificationv1.NotificationType_NOTIFICATION_TYPE_FOLLOW, ev.GetFollowerId(), 0)
+			return svc.Retract(ctx, ev.GetFolloweeId(), typeFollow, ev.GetFollowerId(), 0)
 		}),
 		name(&eventsv1.TweetLiked{}): decode(func(ctx context.Context, ev *eventsv1.TweetLiked) error {
 			return svc.Notify(ctx, service.Event{

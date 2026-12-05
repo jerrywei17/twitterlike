@@ -75,7 +75,7 @@ func (q *Queries) DeleteHiddenOfUser(ctx context.Context, userID int64) error {
 
 const deleteNotification = `-- name: DeleteNotification :exec
 DELETE FROM notifications
-WHERE recipient_id = $1 AND type = $2 AND actor_id = $3 AND tweet_id = $4
+WHERE recipient_id = $1 AND type = $2 AND actor_id = $3 AND tweet_id = $4 AND subject_id = $5
 `
 
 type DeleteNotificationParams struct {
@@ -83,6 +83,7 @@ type DeleteNotificationParams struct {
 	Type        int16
 	ActorID     int64
 	TweetID     int64
+	SubjectID   int64
 }
 
 func (q *Queries) DeleteNotification(ctx context.Context, arg DeleteNotificationParams) error {
@@ -91,6 +92,7 @@ func (q *Queries) DeleteNotification(ctx context.Context, arg DeleteNotification
 		arg.Type,
 		arg.ActorID,
 		arg.TweetID,
+		arg.SubjectID,
 	)
 	return err
 }
@@ -107,6 +109,20 @@ type DeleteNotificationsBetweenParams struct {
 
 func (q *Queries) DeleteNotificationsBetween(ctx context.Context, arg DeleteNotificationsBetweenParams) error {
 	_, err := q.db.Exec(ctx, deleteNotificationsBetween, arg.A, arg.B)
+	return err
+}
+
+const deleteNotificationsForSubject = `-- name: DeleteNotificationsForSubject :exec
+DELETE FROM notifications WHERE type = $1 AND subject_id = $2
+`
+
+type DeleteNotificationsForSubjectParams struct {
+	Type      int16
+	SubjectID int64
+}
+
+func (q *Queries) DeleteNotificationsForSubject(ctx context.Context, arg DeleteNotificationsForSubjectParams) error {
+	_, err := q.db.Exec(ctx, deleteNotificationsForSubject, arg.Type, arg.SubjectID)
 	return err
 }
 
@@ -187,19 +203,23 @@ func (q *Queries) InsertHidden(ctx context.Context, arg InsertHiddenParams) erro
 }
 
 const insertNotification = `-- name: InsertNotification :exec
-INSERT INTO notifications (id, recipient_id, type, actor_id, tweet_id, source_tweet_id, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO notifications (id, recipient_id, type, actor_id, tweet_id, source_tweet_id, subject_id, moderation_action, about_tweet, text, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT DO NOTHING
 `
 
 type InsertNotificationParams struct {
-	ID            int64
-	RecipientID   int64
-	Type          int16
-	ActorID       int64
-	TweetID       int64
-	SourceTweetID int64
-	CreatedAt     time.Time
+	ID               int64
+	RecipientID      int64
+	Type             int16
+	ActorID          int64
+	TweetID          int64
+	SourceTweetID    int64
+	SubjectID        int64
+	ModerationAction int16
+	AboutTweet       bool
+	Text             string
+	CreatedAt        time.Time
 }
 
 func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotificationParams) error {
@@ -210,6 +230,10 @@ func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotification
 		arg.ActorID,
 		arg.TweetID,
 		arg.SourceTweetID,
+		arg.SubjectID,
+		arg.ModerationAction,
+		arg.AboutTweet,
+		arg.Text,
 		arg.CreatedAt,
 	)
 	return err
@@ -252,7 +276,7 @@ func (q *Queries) LatestNotificationID(ctx context.Context, recipientID int64) (
 }
 
 const listNotifications = `-- name: ListNotifications :many
-SELECT n.id, n.recipient_id, n.type, n.actor_id, n.tweet_id, n.source_tweet_id, n.created_at FROM notifications n
+SELECT n.id, n.recipient_id, n.type, n.actor_id, n.tweet_id, n.source_tweet_id, n.created_at, n.subject_id, n.moderation_action, n.about_tweet, n.text FROM notifications n
 WHERE n.recipient_id = $1 AND n.id < $2
   AND NOT EXISTS (SELECT 1 FROM hidden_actors h WHERE h.user_id = n.recipient_id AND h.actor_id = n.actor_id)
   AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = n.actor_id)
@@ -284,6 +308,10 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 			&i.TweetID,
 			&i.SourceTweetID,
 			&i.CreatedAt,
+			&i.SubjectID,
+			&i.ModerationAction,
+			&i.AboutTweet,
+			&i.Text,
 		); err != nil {
 			return nil, err
 		}

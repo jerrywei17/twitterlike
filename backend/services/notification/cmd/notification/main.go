@@ -1,4 +1,4 @@
-// notification 服務：由追蹤、按讚、轉推、回覆事件產生通知，提供列表、未讀數與已讀狀態。
+// notification 服務：由追蹤、按讚、轉推、回覆、追蹤請求、列表、投票結束與檢舉結果事件產生通知，提供列表、未讀數與已讀狀態。
 package main
 
 import (
@@ -13,6 +13,7 @@ import (
 	"connectrpc.com/connect"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/twitterlike/backend/gen/twitterlike/list/v1/listv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/notification/v1/notificationv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
@@ -39,6 +40,7 @@ type Config struct {
 	ConsumerGroup   string        `env:"KAFKA_CONSUMER_GROUP" envDefault:"notification"`
 	TweetURL        string        `env:"TWEET_URL,required"`
 	UserURL         string        `env:"USER_URL,required"`
+	GraphURL        string        `env:"GRAPH_URL,required"`
 	UpstreamTimeout time.Duration `env:"UPSTREAM_TIMEOUT" envDefault:"2s"`
 	// WatchUnreadNotificationCount 串流的最長時間（須小於 gateway 的 STREAM_TIMEOUT）與重新計算的最短間隔。
 	WatchMaxDuration time.Duration `env:"WATCH_MAX_DURATION" envDefault:"4m"`
@@ -83,11 +85,11 @@ func run() error {
 	svc := service.New(pool,
 		tweetv1connect.NewTweetServiceClient(hc, cfg.TweetURL, grpc, asViewer),
 		userv1connect.NewUserServiceClient(hc, cfg.UserURL, grpc),
-	)
+	).WithLists(listv1connect.NewListServiceClient(hc, cfg.GraphURL, grpc))
 
 	cons, err := consumer.New(ctx, cfg.Kafka, cfg.ServiceName, consumer.Config{
 		Group:    cfg.ConsumerGroup,
-		Topics:   []string{events.TopicAuthEvents, events.TopicGraphEvents, events.TopicTweetEvents},
+		Topics:   []string{events.TopicAuthEvents, events.TopicGraphEvents, events.TopicTweetEvents, events.TopicModerationEvents},
 		Handlers: events.Handlers(svc),
 	})
 	if err != nil {
