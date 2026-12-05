@@ -26,7 +26,8 @@ SELECT EXISTS (
 -- name: ListConversations :many
 SELECT p.peer_id, p.last_message_id, p.last_read_message_id,
        COALESCE(lm.id, 0)::BIGINT AS shown_id, COALESCE(lm.sender_id, 0)::BIGINT AS sender_id,
-       COALESCE(lm.text, '')::TEXT AS text, COALESCE(lm.created_at, 'epoch')::TIMESTAMPTZ AS created_at, lm.unsent_at
+       COALESCE(lm.text, '')::TEXT AS text, COALESCE(lm.created_at, 'epoch')::TIMESTAMPTZ AS created_at, lm.unsent_at,
+       EXISTS (SELECT 1 FROM muted mu WHERE mu.user_id = p.user_id AND mu.muted_id = p.peer_id) AS muted
 FROM participants p
 LEFT JOIN LATERAL (
     SELECT m.id, m.sender_id, m.text, m.created_at, m.unsent_at FROM messages m
@@ -75,6 +76,7 @@ SELECT count(*) FROM (
     SELECT 1 FROM participants p
     WHERE p.user_id = @user_id AND p.last_message_id > p.last_read_message_id AND NOT p.is_request
       AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = p.peer_id)
+      AND NOT EXISTS (SELECT 1 FROM muted mu WHERE mu.user_id = p.user_id AND mu.muted_id = p.peer_id)
       AND EXISTS (
           SELECT 1 FROM messages m
           WHERE m.user_low = least(p.user_id, p.peer_id) AND m.user_high = greatest(p.user_id, p.peer_id)
@@ -150,12 +152,13 @@ SET cleared_message_id   = last_message_id,
     changed_at           = clock_timestamp()
 WHERE user_id = @user_id AND peer_id = @peer_id AND cleared_message_id < last_message_id;
 
--- 別人傳給 user_id、還沒接受的訊息請求數（不含已刪除、對方停權的）。
+-- 別人傳給 user_id、還沒接受的訊息請求數（不含已刪除、對方停權、自己靜音的）。
 -- name: CountRequests :one
 SELECT count(*) FROM (
     SELECT 1 FROM participants p
     WHERE p.user_id = @user_id AND p.is_request AND p.last_message_id > p.cleared_message_id
       AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = p.peer_id)
+      AND NOT EXISTS (SELECT 1 FROM muted mu WHERE mu.user_id = p.user_id AND mu.muted_id = p.peer_id)
     LIMIT @max_count
 ) s;
 
@@ -201,3 +204,19 @@ LIMIT 50;
 
 -- name: DeleteTypingOfUser :exec
 DELETE FROM typing WHERE user_id = $1 OR peer_id = $1;
+
+-- name: Mute :execrows
+INSERT INTO muted (user_id, muted_id) VALUES (@user_id, @muted_id) ON CONFLICT DO NOTHING;
+
+-- name: Unmute :execrows
+DELETE FROM muted WHERE user_id = @user_id AND muted_id = @muted_id;
+
+-- name: IsMuted :one
+SELECT EXISTS (SELECT 1 FROM muted WHERE user_id = @user_id AND muted_id = @muted_id);
+
+-- name: DeleteMutedOfUser :exec
+DELETE FROM muted WHERE user_id = $1 OR muted_id = $1;
+
+-- 收件匣狀態可能改變（未讀數）：通知 WatchInbox 重新計算。交易提交時才送出。
+-- name: NotifyInbox :exec
+SELECT pg_notify('dm_inbox', @user_id::TEXT);

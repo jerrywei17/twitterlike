@@ -79,6 +79,7 @@ SELECT count(*) FROM (
     SELECT 1 FROM participants p
     WHERE p.user_id = $1 AND p.is_request AND p.last_message_id > p.cleared_message_id
       AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = p.peer_id)
+      AND NOT EXISTS (SELECT 1 FROM muted mu WHERE mu.user_id = p.user_id AND mu.muted_id = p.peer_id)
     LIMIT $2
 ) s
 `
@@ -88,7 +89,7 @@ type CountRequestsParams struct {
 	MaxCount int32
 }
 
-// 別人傳給 user_id、還沒接受的訊息請求數（不含已刪除、對方停權的）。
+// 別人傳給 user_id、還沒接受的訊息請求數（不含已刪除、對方停權、自己靜音的）。
 func (q *Queries) CountRequests(ctx context.Context, arg CountRequestsParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countRequests, arg.UserID, arg.MaxCount)
 	var count int64
@@ -101,6 +102,7 @@ SELECT count(*) FROM (
     SELECT 1 FROM participants p
     WHERE p.user_id = $1 AND p.last_message_id > p.last_read_message_id AND NOT p.is_request
       AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = p.peer_id)
+      AND NOT EXISTS (SELECT 1 FROM muted mu WHERE mu.user_id = p.user_id AND mu.muted_id = p.peer_id)
       AND EXISTS (
           SELECT 1 FROM messages m
           WHERE m.user_low = least(p.user_id, p.peer_id) AND m.user_high = greatest(p.user_id, p.peer_id)
@@ -182,6 +184,15 @@ func (q *Queries) DeleteMessagesOfUser(ctx context.Context, arg DeleteMessagesOf
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const deleteMutedOfUser = `-- name: DeleteMutedOfUser :exec
+DELETE FROM muted WHERE user_id = $1 OR muted_id = $1
+`
+
+func (q *Queries) DeleteMutedOfUser(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteMutedOfUser, userID)
+	return err
 }
 
 const deleteParticipantsOfUser = `-- name: DeleteParticipantsOfUser :exec
@@ -462,6 +473,22 @@ func (q *Queries) InsertSuspended(ctx context.Context, userID int64) error {
 	return err
 }
 
+const isMuted = `-- name: IsMuted :one
+SELECT EXISTS (SELECT 1 FROM muted WHERE user_id = $1 AND muted_id = $2)
+`
+
+type IsMutedParams struct {
+	UserID  int64
+	MutedID int64
+}
+
+func (q *Queries) IsMuted(ctx context.Context, arg IsMutedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isMuted, arg.UserID, arg.MutedID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const isSuspended = `-- name: IsSuspended :one
 SELECT EXISTS (SELECT 1 FROM suspended_users WHERE user_id = $1)
 `
@@ -476,7 +503,8 @@ func (q *Queries) IsSuspended(ctx context.Context, userID int64) (bool, error) {
 const listConversations = `-- name: ListConversations :many
 SELECT p.peer_id, p.last_message_id, p.last_read_message_id,
        COALESCE(lm.id, 0)::BIGINT AS shown_id, COALESCE(lm.sender_id, 0)::BIGINT AS sender_id,
-       COALESCE(lm.text, '')::TEXT AS text, COALESCE(lm.created_at, 'epoch')::TIMESTAMPTZ AS created_at, lm.unsent_at
+       COALESCE(lm.text, '')::TEXT AS text, COALESCE(lm.created_at, 'epoch')::TIMESTAMPTZ AS created_at, lm.unsent_at,
+       EXISTS (SELECT 1 FROM muted mu WHERE mu.user_id = p.user_id AND mu.muted_id = p.peer_id) AS muted
 FROM participants p
 LEFT JOIN LATERAL (
     SELECT m.id, m.sender_id, m.text, m.created_at, m.unsent_at FROM messages m
@@ -508,6 +536,7 @@ type ListConversationsRow struct {
 	Text              string
 	CreatedAt         time.Time
 	UnsentAt          pgtype.Timestamptz
+	Muted             bool
 }
 
 // 對話列表與未讀對話數略過對方已停權的對話。列表依最新訊息排序，不含自己刪除的對話（在有更新的訊息前）；
@@ -535,6 +564,7 @@ func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsPa
 			&i.Text,
 			&i.CreatedAt,
 			&i.UnsentAt,
+			&i.Muted,
 		); err != nil {
 			return nil, err
 		}
@@ -681,6 +711,33 @@ func (q *Queries) ListTyping(ctx context.Context, arg ListTypingParams) ([]ListT
 	return items, nil
 }
 
+const mute = `-- name: Mute :execrows
+INSERT INTO muted (user_id, muted_id) VALUES ($1, $2) ON CONFLICT DO NOTHING
+`
+
+type MuteParams struct {
+	UserID  int64
+	MutedID int64
+}
+
+func (q *Queries) Mute(ctx context.Context, arg MuteParams) (int64, error) {
+	result, err := q.db.Exec(ctx, mute, arg.UserID, arg.MutedID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const notifyInbox = `-- name: NotifyInbox :exec
+SELECT pg_notify('dm_inbox', $1::TEXT)
+`
+
+// 收件匣狀態可能改變（未讀數）：通知 WatchInbox 重新計算。交易提交時才送出。
+func (q *Queries) NotifyInbox(ctx context.Context, userID string) error {
+	_, err := q.db.Exec(ctx, notifyInbox, userID)
+	return err
+}
+
 const touchParticipant = `-- name: TouchParticipant :exec
 UPDATE participants SET changed_at = clock_timestamp() WHERE user_id = $1 AND peer_id = $2
 `
@@ -693,6 +750,23 @@ type TouchParticipantParams struct {
 func (q *Queries) TouchParticipant(ctx context.Context, arg TouchParticipantParams) error {
 	_, err := q.db.Exec(ctx, touchParticipant, arg.UserID, arg.PeerID)
 	return err
+}
+
+const unmute = `-- name: Unmute :execrows
+DELETE FROM muted WHERE user_id = $1 AND muted_id = $2
+`
+
+type UnmuteParams struct {
+	UserID  int64
+	MutedID int64
+}
+
+func (q *Queries) Unmute(ctx context.Context, arg UnmuteParams) (int64, error) {
+	result, err := q.db.Exec(ctx, unmute, arg.UserID, arg.MutedID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const unreadCounts = `-- name: UnreadCounts :many

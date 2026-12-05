@@ -431,7 +431,9 @@ type Conversation struct {
 	// 自己看得到的最新一則（不含自己刪除的）；都刪除了時為空。
 	LastMessage *DirectMessage `protobuf:"bytes,2,opt,name=last_message,json=lastMessage,proto3" json:"last_message,omitempty"`
 	// 對方傳來、你還沒讀的訊息數（上限 99）。
-	UnreadCount   int32 `protobuf:"varint,3,opt,name=unread_count,json=unreadCount,proto3" json:"unread_count,omitempty"`
+	UnreadCount int32 `protobuf:"varint,3,opt,name=unread_count,json=unreadCount,proto3" json:"unread_count,omitempty"`
+	// 你靜音了對方：仍收得到訊息，但不計入未讀對話數與訊息請求數（graph 的 Mute；約 1 秒內生效）。
+	Muted         bool `protobuf:"varint,4,opt,name=muted,proto3" json:"muted,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -485,6 +487,13 @@ func (x *Conversation) GetUnreadCount() int32 {
 		return x.UnreadCount
 	}
 	return 0
+}
+
+func (x *Conversation) GetMuted() bool {
+	if x != nil {
+		return x.Muted
+	}
+	return false
 }
 
 type SendDirectMessageRequest struct {
@@ -777,8 +786,10 @@ type ListDirectMessagesResponse struct {
 	// 目前是否可以傳訊息給對方（規則見 SendDirectMessage）。
 	CanSend bool `protobuf:"varint,4,opt,name=can_send,json=canSend,proto3" json:"can_send,omitempty"`
 	// can_send 為 false 時的原因。
-	DeniedReason  DmDeniedReason      `protobuf:"varint,5,opt,name=denied_reason,json=deniedReason,proto3,enum=twitterlike.dm.v1.DmDeniedReason" json:"denied_reason,omitempty"`
-	RequestState  MessageRequestState `protobuf:"varint,6,opt,name=request_state,json=requestState,proto3,enum=twitterlike.dm.v1.MessageRequestState" json:"request_state,omitempty"`
+	DeniedReason DmDeniedReason      `protobuf:"varint,5,opt,name=denied_reason,json=deniedReason,proto3,enum=twitterlike.dm.v1.DmDeniedReason" json:"denied_reason,omitempty"`
+	RequestState MessageRequestState `protobuf:"varint,6,opt,name=request_state,json=requestState,proto3,enum=twitterlike.dm.v1.MessageRequestState" json:"request_state,omitempty"`
+	// 同 Conversation.muted。
+	Muted         bool `protobuf:"varint,7,opt,name=muted,proto3" json:"muted,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -853,6 +864,13 @@ func (x *ListDirectMessagesResponse) GetRequestState() MessageRequestState {
 		return x.RequestState
 	}
 	return MessageRequestState_MESSAGE_REQUEST_STATE_UNSPECIFIED
+}
+
+func (x *ListDirectMessagesResponse) GetMuted() bool {
+	if x != nil {
+		return x.Muted
+	}
+	return false
 }
 
 type MarkConversationReadRequest struct {
@@ -982,7 +1000,7 @@ func (*GetUnreadConversationCountRequest) Descriptor() ([]byte, []int) {
 type GetUnreadConversationCountResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Count int64                  `protobuf:"varint,1,opt,name=count,proto3" json:"count,omitempty"`
-	// 別人傳給你、還沒接受的訊息請求數（上限 99），不含對方已停權的。
+	// 別人傳給你、還沒接受的訊息請求數（上限 99），不含你靜音的人與對方已停權的。
 	RequestCount  int64 `protobuf:"varint,2,opt,name=request_count,json=requestCount,proto3" json:"request_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1977,12 +1995,13 @@ const file_twitterlike_dm_v1_dm_proto_rawDesc = "" +
 	"\balt_text\x18\x05 \x01(\tR\aaltText\"O\n" +
 	"\x17DirectMessageMediaInput\x12\x19\n" +
 	"\bmedia_id\x18\x01 \x01(\x03R\amediaId\x12\x19\n" +
-	"\balt_text\x18\x02 \x01(\tR\aaltText\"\x98\x01\n" +
+	"\balt_text\x18\x02 \x01(\tR\aaltText\"\xae\x01\n" +
 	"\fConversation\x12 \n" +
 	"\fpeer_user_id\x18\x01 \x01(\x03R\n" +
 	"peerUserId\x12C\n" +
 	"\flast_message\x18\x02 \x01(\v2 .twitterlike.dm.v1.DirectMessageR\vlastMessage\x12!\n" +
-	"\funread_count\x18\x03 \x01(\x05R\vunreadCount\"\x93\x01\n" +
+	"\funread_count\x18\x03 \x01(\x05R\vunreadCount\x12\x14\n" +
+	"\x05muted\x18\x04 \x01(\bR\x05muted\"\x93\x01\n" +
 	"\x18SendDirectMessageRequest\x12!\n" +
 	"\frecipient_id\x18\x01 \x01(\x03R\vrecipientId\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12@\n" +
@@ -2002,14 +2021,15 @@ const file_twitterlike_dm_v1_dm_proto_rawDesc = "" +
 	"peerUserId\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
-	"page_token\x18\x03 \x01(\tR\tpageToken\"\xec\x02\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\"\x82\x03\n" +
 	"\x1aListDirectMessagesResponse\x12<\n" +
 	"\bmessages\x18\x01 \x03(\v2 .twitterlike.dm.v1.DirectMessageR\bmessages\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x128\n" +
 	"\x19peer_last_read_message_id\x18\x03 \x01(\x03R\x15peerLastReadMessageId\x12\x19\n" +
 	"\bcan_send\x18\x04 \x01(\bR\acanSend\x12F\n" +
 	"\rdenied_reason\x18\x05 \x01(\x0e2!.twitterlike.dm.v1.DmDeniedReasonR\fdeniedReason\x12K\n" +
-	"\rrequest_state\x18\x06 \x01(\x0e2&.twitterlike.dm.v1.MessageRequestStateR\frequestState\"h\n" +
+	"\rrequest_state\x18\x06 \x01(\x0e2&.twitterlike.dm.v1.MessageRequestStateR\frequestState\x12\x14\n" +
+	"\x05muted\x18\a \x01(\bR\x05muted\"h\n" +
 	"\x1bMarkConversationReadRequest\x12 \n" +
 	"\fpeer_user_id\x18\x01 \x01(\x03R\n" +
 	"peerUserId\x12'\n" +

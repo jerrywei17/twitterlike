@@ -121,7 +121,8 @@ type GraphServiceClient interface {
 	Block(context.Context, *v1.BlockRequest) (*v1.BlockResponse, error)
 	// 解除封鎖（需登入）。未封鎖時視為成功；不會恢復追蹤關係。
 	Unblock(context.Context, *v1.UnblockRequest) (*v1.UnblockResponse, error)
-	// 靜音 user_id（需登入，對方不會知道）。保留追蹤關係，但首頁不再出現他的貼文，也不再收到他造成的通知。
+	// 靜音 user_id（需登入，對方不會知道）。保留追蹤關係，但首頁不再出現他的貼文，也不再收到他造成的通知；
+	// 他仍可傳私訊給你，但不計入未讀對話數與訊息請求數。
 	Mute(context.Context, *v1.MuteRequest) (*v1.MuteResponse, error)
 	// 解除靜音（需登入）。
 	Unmute(context.Context, *v1.UnmuteRequest) (*v1.UnmuteResponse, error)
@@ -579,7 +580,8 @@ type GraphServiceHandler interface {
 	Block(context.Context, *v1.BlockRequest) (*v1.BlockResponse, error)
 	// 解除封鎖（需登入）。未封鎖時視為成功；不會恢復追蹤關係。
 	Unblock(context.Context, *v1.UnblockRequest) (*v1.UnblockResponse, error)
-	// 靜音 user_id（需登入，對方不會知道）。保留追蹤關係，但首頁不再出現他的貼文，也不再收到他造成的通知。
+	// 靜音 user_id（需登入，對方不會知道）。保留追蹤關係，但首頁不再出現他的貼文，也不再收到他造成的通知；
+	// 他仍可傳私訊給你，但不計入未讀對話數與訊息請求數。
 	Mute(context.Context, *v1.MuteRequest) (*v1.MuteResponse, error)
 	// 解除靜音（需登入）。
 	Unmute(context.Context, *v1.UnmuteRequest) (*v1.UnmuteResponse, error)

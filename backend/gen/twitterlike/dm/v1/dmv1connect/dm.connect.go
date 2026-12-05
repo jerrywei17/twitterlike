@@ -92,7 +92,7 @@ type DirectMessageServiceClient interface {
 	ListDirectMessages(context.Context, *v1.ListDirectMessagesRequest) (*v1.ListDirectMessagesResponse, error)
 	// 把與 peer_user_id 的對話中 id <= up_to_message_id 的訊息標示為已讀；0 表示全部。已讀位置只會前進。
 	MarkConversationRead(context.Context, *v1.MarkConversationReadRequest) (*v1.MarkConversationReadResponse, error)
-	// 有未讀訊息的對話數（上限 99），不含訊息請求與對方已停權的對話；另外回傳訊息請求數。
+	// 有未讀訊息的對話數（上限 99），不含訊息請求、你靜音的人與對方已停權的對話；另外回傳訊息請求數。
 	GetUnreadConversationCount(context.Context, *v1.GetUnreadConversationCountRequest) (*v1.GetUnreadConversationCountResponse, error)
 	// 收回自己傳送的訊息（對雙方，需 email 已驗證）：傳送後 24 小時內。收回後雙方都看到「已收回」（unsend_time 有值），文字與圖片刪除。
 	// 不是對話中的訊息：NOT_FOUND；不是自己傳送的：PERMISSION_DENIED；
@@ -389,7 +389,7 @@ type DirectMessageServiceHandler interface {
 	ListDirectMessages(context.Context, *v1.ListDirectMessagesRequest) (*v1.ListDirectMessagesResponse, error)
 	// 把與 peer_user_id 的對話中 id <= up_to_message_id 的訊息標示為已讀；0 表示全部。已讀位置只會前進。
 	MarkConversationRead(context.Context, *v1.MarkConversationReadRequest) (*v1.MarkConversationReadResponse, error)
-	// 有未讀訊息的對話數（上限 99），不含訊息請求與對方已停權的對話；另外回傳訊息請求數。
+	// 有未讀訊息的對話數（上限 99），不含訊息請求、你靜音的人與對方已停權的對話；另外回傳訊息請求數。
 	GetUnreadConversationCount(context.Context, *v1.GetUnreadConversationCountRequest) (*v1.GetUnreadConversationCountResponse, error)
 	// 收回自己傳送的訊息（對雙方，需 email 已驗證）：傳送後 24 小時內。收回後雙方都看到「已收回」（unsend_time 有值），文字與圖片刪除。
 	// 不是對話中的訊息：NOT_FOUND；不是自己傳送的：PERMISSION_DENIED；

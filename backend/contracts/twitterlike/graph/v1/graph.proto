@@ -39,7 +39,8 @@ service GraphService {
   rpc Block(BlockRequest) returns (BlockResponse);
   // 解除封鎖（需登入）。未封鎖時視為成功；不會恢復追蹤關係。
   rpc Unblock(UnblockRequest) returns (UnblockResponse);
-  // 靜音 user_id（需登入，對方不會知道）。保留追蹤關係，但首頁不再出現他的貼文，也不再收到他造成的通知。
+  // 靜音 user_id（需登入，對方不會知道）。保留追蹤關係，但首頁不再出現他的貼文，也不再收到他造成的通知；
+  // 他仍可傳私訊給你，但不計入未讀對話數與訊息請求數。
   rpc Mute(MuteRequest) returns (MuteResponse);
   // 解除靜音（需登入）。
   rpc Unmute(UnmuteRequest) returns (UnmuteResponse);

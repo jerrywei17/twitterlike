@@ -289,6 +289,7 @@ type Conversation struct {
 	// 自己看得到的最新一則；都刪除了時為 nil。
 	LastMessage *Message
 	Unread      int32
+	Muted       bool // 自己靜音了對方
 }
 
 type ConversationPage struct {
@@ -329,7 +330,7 @@ func (s *Service) Conversations(ctx context.Context, userID int64, requests bool
 	}
 	var last []*Message
 	for _, r := range rows {
-		c := Conversation{PeerID: r.PeerID, Unread: unread[r.PeerID]}
+		c := Conversation{PeerID: r.PeerID, Unread: unread[r.PeerID], Muted: r.Muted}
 		if r.ShownID != 0 { // 自己看得到的最新一則
 			recipient := r.PeerID
 			if r.SenderID == r.PeerID {
@@ -355,6 +356,7 @@ type MessagePage struct {
 	PeerLastReadID int64
 	DeniedReason   dmv1.DmDeniedReason // UNSPECIFIED 表示可以傳
 	RequestState   dmv1.MessageRequestState
+	Muted          bool
 }
 
 // Messages 回傳 userID 與 peer 的訊息，最新在前。
@@ -401,6 +403,9 @@ func (s *Service) Messages(ctx context.Context, userID, peer int64, pageSize int
 		page.RequestState = dmv1.MessageRequestState_MESSAGE_REQUEST_STATE_RECEIVED
 	} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return MessagePage{}, fmt.Errorf("get participant: %w", err)
+	}
+	if page.Muted, err = q.IsMuted(ctx, store.IsMutedParams{UserID: userID, MutedID: peer}); err != nil {
+		return MessagePage{}, fmt.Errorf("is muted: %w", err)
 	}
 	var asRequest bool
 	if page.DeniedReason, asRequest, err = s.denied(ctx, q, userID, peer); err != nil {

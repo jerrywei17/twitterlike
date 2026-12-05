@@ -43,6 +43,11 @@ type MessageMedium struct {
 	Height    int32
 }
 
+type Muted struct {
+	UserID  int64
+	MutedID int64
+}
+
 type Outbox struct {
 	ID          int64
 	Topic       string

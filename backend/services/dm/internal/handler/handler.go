@@ -73,7 +73,7 @@ func (h *Handler) ListConversations(ctx context.Context, req *dmv1.ListConversat
 	}
 	resp := &dmv1.ListConversationsResponse{NextPageToken: p.NextPageToken}
 	for _, c := range p.Conversations {
-		conv := &dmv1.Conversation{PeerUserId: c.PeerID, UnreadCount: c.Unread}
+		conv := &dmv1.Conversation{PeerUserId: c.PeerID, UnreadCount: c.Unread, Muted: c.Muted}
 		if c.LastMessage != nil {
 			conv.LastMessage = toProto(*c.LastMessage, uid)
 		}
@@ -97,6 +97,7 @@ func (h *Handler) ListDirectMessages(ctx context.Context, req *dmv1.ListDirectMe
 		CanSend:               p.DeniedReason == dmv1.DmDeniedReason_DM_DENIED_REASON_UNSPECIFIED,
 		DeniedReason:          p.DeniedReason,
 		RequestState:          p.RequestState,
+		Muted:                 p.Muted,
 	}
 	for _, m := range p.Messages {
 		resp.Messages = append(resp.Messages, toProto(m, uid))
