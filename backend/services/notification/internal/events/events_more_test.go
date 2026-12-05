@@ -149,6 +149,18 @@ func TestMoreNotificationTypes(t *testing.T) {
 		expect(4)
 	})
 
+	t.Run("edit removes mention", func(t *testing.T) {
+		mention := notificationv1.NotificationType_NOTIFICATION_TYPE_MENTION
+		handle(&eventsv1.TweetCreated{EventId: id(), TweetId: 900, AuthorId: 15, MentionedUserIds: []int64{16, 17}, CreateTime: now})
+		expect(16, item{Type: mention, Actor: 15, Tweet: 900})
+		handle(&eventsv1.TweetEdited{EventId: id(), TweetId: 900, AuthorId: 15, RemovedMentionedUserIds: []int64{16}, EditTime: now})
+		expect(16)
+		expect(17, item{Type: mention, Actor: 15, Tweet: 900})
+		// 之後的編輯再提及：重新通知
+		handle(&eventsv1.TweetEdited{EventId: id(), TweetId: 900, AuthorId: 15, NewlyMentionedUserIds: []int64{16}, EditTime: now})
+		expect(16, item{Type: mention, Actor: 15, Tweet: 900})
+	})
+
 	t.Run("reports", func(t *testing.T) {
 		// 案件 9：13 的貼文 800 被移除；檢舉者 7、8（分兩批），被檢舉者只收到一則
 		resolved := func(reporters []int64) *eventsv1.ReportCaseResolved {

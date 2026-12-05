@@ -114,9 +114,6 @@ func (s *Service) resolveMedia(ctx context.Context, authorID int64, in []MediaIn
 		if !ok || m.GetState() != mediav1.MediaState_MEDIA_STATE_READY || m.GetUrl() == "" {
 			return nil, fmt.Errorf("%w: %d is not processed tweet media", ErrMediaNotUsable, want.MediaID)
 		}
-		if kind != KindImage && len(in) > 1 {
-			return nil, fmt.Errorf("%w: a video or GIF must be the only media of a tweet", ErrInvalidArgument)
-		}
 		if s.now().Sub(m.GetCreateTime().AsTime()) > MaxMediaAge {
 			return nil, fmt.Errorf("%w: %d was uploaded too long ago, upload it again", ErrMediaNotUsable, want.MediaID)
 		}
@@ -126,17 +123,33 @@ func (s *Service) resolveMedia(ctx context.Context, authorID int64, in []MediaIn
 			Kind: kind, PosterUrl: m.GetPosterUrl(), DurationMs: m.GetDurationMs(),
 		}
 	}
+	if err := checkMediaKinds(out); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 
-// insertMedia 在發文的交易中寫入圖片；圖片已用在別的貼文時回傳 ErrMediaNotUsable。
+// checkMediaKinds：最多 MaxMedia 個；影片與 GIF 一則只能一個，且不能和其他媒體一起。
+func checkMediaKinds(media []store.TweetMedia) error {
+	if len(media) > MaxMedia {
+		return fmt.Errorf("%w: at most %d images", ErrInvalidArgument, MaxMedia)
+	}
+	for _, m := range media {
+		if m.Kind != KindImage && len(media) > 1 {
+			return fmt.Errorf("%w: a video or GIF must be the only media of a tweet", ErrInvalidArgument)
+		}
+	}
+	return nil
+}
+
+// insertMedia 在發文（或編輯）的交易中寫入媒體，m.AddedIn 為加入的版本；媒體已用在別的貼文時回傳 ErrMediaNotUsable。
 func insertMedia(ctx context.Context, tx pgx.Tx, tweetID int64, media []store.TweetMedia) error {
 	q := store.New(tx)
 	for _, m := range media {
 		err := q.InsertTweetMedia(ctx, store.InsertTweetMediaParams{
 			MediaID: m.MediaID, TweetID: tweetID, Position: m.Position,
 			Url: m.Url, Width: m.Width, Height: m.Height, AltText: m.AltText,
-			Kind: m.Kind, PosterUrl: m.PosterUrl, DurationMs: m.DurationMs,
+			Kind: m.Kind, PosterUrl: m.PosterUrl, DurationMs: m.DurationMs, AddedIn: m.AddedIn,
 		})
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {

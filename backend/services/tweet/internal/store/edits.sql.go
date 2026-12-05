@@ -12,6 +12,17 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const hasPoll = `-- name: HasPoll :one
+SELECT EXISTS (SELECT 1 FROM polls WHERE tweet_id = $1)
+`
+
+func (q *Queries) HasPoll(ctx context.Context, tweetID int64) (bool, error) {
+	row := q.db.QueryRow(ctx, hasPoll, tweetID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const insertTweetEdit = `-- name: InsertTweetEdit :exec
 INSERT INTO tweet_edits (tweet_id, seq, text, created_at) VALUES ($1, $2, $3, $4)
 `
@@ -34,10 +45,11 @@ func (q *Queries) InsertTweetEdit(ctx context.Context, arg InsertTweetEditParams
 }
 
 const listTweetEdits = `-- name: ListTweetEdits :many
-SELECT text, created_at FROM tweet_edits WHERE tweet_id = $1 ORDER BY seq DESC
+SELECT seq, text, created_at FROM tweet_edits WHERE tweet_id = $1 ORDER BY seq DESC
 `
 
 type ListTweetEditsRow struct {
+	Seq       int16
 	Text      string
 	CreatedAt time.Time
 }
@@ -51,7 +63,7 @@ func (q *Queries) ListTweetEdits(ctx context.Context, tweetID int64) ([]ListTwee
 	var items []ListTweetEditsRow
 	for rows.Next() {
 		var i ListTweetEditsRow
-		if err := rows.Scan(&i.Text, &i.CreatedAt); err != nil {
+		if err := rows.Scan(&i.Seq, &i.Text, &i.CreatedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -93,8 +105,24 @@ func (q *Queries) LockTweetForEdit(ctx context.Context, id int64) (Tweet, error)
 	return i, err
 }
 
+const markMediaRemoved = `-- name: MarkMediaRemoved :exec
+UPDATE tweet_media SET removed_in = $1
+WHERE tweet_id = $2 AND media_id = ANY($3::BIGINT[]) AND removed_in IS NULL
+`
+
+type MarkMediaRemovedParams struct {
+	Version  pgtype.Int2
+	TweetID  int64
+	MediaIds []int64
+}
+
+func (q *Queries) MarkMediaRemoved(ctx context.Context, arg MarkMediaRemovedParams) error {
+	_, err := q.db.Exec(ctx, markMediaRemoved, arg.Version, arg.TweetID, arg.MediaIds)
+	return err
+}
+
 const tweetHasMedia = `-- name: TweetHasMedia :one
-SELECT EXISTS (SELECT 1 FROM tweet_media WHERE tweet_id = $1)
+SELECT EXISTS (SELECT 1 FROM tweet_media WHERE tweet_id = $1 AND removed_in IS NULL)
 `
 
 func (q *Queries) TweetHasMedia(ctx context.Context, tweetID int64) (bool, error) {
@@ -102,6 +130,21 @@ func (q *Queries) TweetHasMedia(ctx context.Context, tweetID int64) (bool, error
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const updateMediaAltText = `-- name: UpdateMediaAltText :exec
+UPDATE tweet_media SET alt_text = $1 WHERE tweet_id = $2 AND media_id = $3
+`
+
+type UpdateMediaAltTextParams struct {
+	AltText string
+	TweetID int64
+	MediaID int64
+}
+
+func (q *Queries) UpdateMediaAltText(ctx context.Context, arg UpdateMediaAltTextParams) error {
+	_, err := q.db.Exec(ctx, updateMediaAltText, arg.AltText, arg.TweetID, arg.MediaID)
+	return err
 }
 
 const updateTweetText = `-- name: UpdateTweetText :one

@@ -15,6 +15,7 @@ import (
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
 	"github.com/twitterlike/backend/libs/authctx"
 	"github.com/twitterlike/backend/services/tweet/internal/service"
+	"github.com/twitterlike/backend/services/tweet/internal/store"
 )
 
 type Handler struct {
@@ -36,10 +37,7 @@ func (h *Handler) CreateTweet(ctx context.Context, req *tweetv1.CreateTweetReque
 	if err != nil {
 		return nil, err
 	}
-	media := make([]service.MediaInput, len(req.GetMedia()))
-	for i, m := range req.GetMedia() {
-		media[i] = service.MediaInput{MediaID: m.GetMediaId(), AltText: m.GetAltText()}
-	}
+	media := mediaInputs(req.GetMedia())
 	d := service.Draft{Text: req.GetText(), InReplyTo: req.GetInReplyToTweetId(), QuoteOf: req.GetQuoteTweetId(), Media: media}
 	if p := req.GetPoll(); p != nil {
 		d.Poll = &service.PollInput{Options: p.GetOptions(), DurationMinutes: p.GetDurationMinutes()}
@@ -122,7 +120,12 @@ func (h *Handler) EditTweet(ctx context.Context, req *tweetv1.EditTweetRequest) 
 	if err != nil {
 		return nil, err
 	}
-	v, err := h.svc.Edit(ctx, userID, req.GetTweetId(), req.GetText())
+	var media *[]service.MediaInput
+	if req.GetMedia() != nil {
+		in := mediaInputs(req.GetMedia().GetItems())
+		media = &in
+	}
+	v, err := h.svc.EditTweet(ctx, userID, req.GetTweetId(), req.GetText(), media)
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
@@ -136,7 +139,7 @@ func (h *Handler) ListTweetEdits(ctx context.Context, req *tweetv1.ListTweetEdit
 	}
 	out := make([]*tweetv1.TweetVersion, len(vs))
 	for i, v := range vs {
-		out[i] = &tweetv1.TweetVersion{Text: v.Text, CreateTime: timestamppb.New(v.CreatedAt)}
+		out[i] = &tweetv1.TweetVersion{Text: v.Text, CreateTime: timestamppb.New(v.CreatedAt), Media: mediaProtos(v.Media)}
 	}
 	return &tweetv1.ListTweetEditsResponse{Versions: out}, nil
 }
@@ -288,12 +291,7 @@ func toProto(v service.View) *tweetv1.Tweet {
 	for _, h := range v.Hashtags() {
 		t.Hashtags = append(t.Hashtags, &tweetv1.Hashtag{Tag: h.Tag, Start: h.Start, End: h.End})
 	}
-	for _, m := range v.Media {
-		t.Media = append(t.Media, &tweetv1.MediaAttachment{
-			MediaId: m.MediaID, Url: m.Url, Width: m.Width, Height: m.Height, AltText: m.AltText,
-			Type: tweetv1.MediaType(m.Kind), PosterUrl: m.PosterUrl, DurationMs: m.DurationMs,
-		})
-	}
+	t.Media = mediaProtos(v.Media)
 	if v.Original != nil {
 		t.RetweetedTweet = toProto(*v.Original)
 	}
@@ -432,4 +430,23 @@ func withReason(code connect.Code, err error, reason string) error {
 		cerr.AddDetail(d)
 	}
 	return cerr
+}
+
+func mediaProtos(media []store.TweetMedia) []*tweetv1.MediaAttachment {
+	var out []*tweetv1.MediaAttachment
+	for _, m := range media {
+		out = append(out, &tweetv1.MediaAttachment{
+			MediaId: m.MediaID, Url: m.Url, Width: m.Width, Height: m.Height, AltText: m.AltText,
+			Type: tweetv1.MediaType(m.Kind), PosterUrl: m.PosterUrl, DurationMs: m.DurationMs,
+		})
+	}
+	return out
+}
+
+func mediaInputs(in []*tweetv1.MediaInput) []service.MediaInput {
+	out := make([]service.MediaInput, len(in))
+	for i, m := range in {
+		out[i] = service.MediaInput{MediaID: m.GetMediaId(), AltText: m.GetAltText()}
+	}
+	return out
 }

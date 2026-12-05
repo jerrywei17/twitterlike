@@ -23,10 +23,10 @@ ORDER BY id DESC
 LIMIT @max_rows;
 
 -- name: ListUserMediaTweets :many
--- 個人頁「媒體」分頁：自己附有媒體的貼文（含回覆；轉推沒有自己的 tweet_media，自然排除）。
+-- 個人頁「媒體」分頁：自己目前附有媒體的貼文（含回覆；轉推沒有自己的 tweet_media，自然排除）。
 SELECT t.* FROM tweets t
 WHERE t.author_id = @author_id AND t.id < @before_id
-  AND EXISTS (SELECT 1 FROM tweet_media m WHERE m.tweet_id = t.id)
+  AND EXISTS (SELECT 1 FROM tweet_media m WHERE m.tweet_id = t.id AND m.removed_in IS NULL)
 ORDER BY t.id DESC
 LIMIT @max_rows;
 
@@ -184,11 +184,16 @@ DELETE FROM blocks WHERE blocker_id = @user_id OR blocked_id = @user_id;
 
 -- 同一張圖片已用在別的貼文時違反主鍵（23505）。
 -- name: InsertTweetMedia :exec
-INSERT INTO tweet_media (media_id, tweet_id, position, url, width, height, alt_text, kind, poster_url, duration_ms)
-VALUES (@media_id, @tweet_id, @position, @url, @width, @height, @alt_text, @kind, @poster_url, @duration_ms);
+INSERT INTO tweet_media (media_id, tweet_id, position, url, width, height, alt_text, kind, poster_url, duration_ms, added_in)
+VALUES (@media_id, @tweet_id, @position, @url, @width, @height, @alt_text, @kind, @poster_url, @duration_ms, @added_in);
 
+-- 目前的媒體（不含編輯時移除的）。
 -- name: MediaOfTweets :many
-SELECT * FROM tweet_media WHERE tweet_id = ANY(@tweet_ids::BIGINT[]) ORDER BY tweet_id, position;
+SELECT * FROM tweet_media WHERE tweet_id = ANY(@tweet_ids::BIGINT[]) AND removed_in IS NULL ORDER BY tweet_id, position;
+
+-- 所有版本的媒體（編輯紀錄）。
+-- name: AllMediaOfTweet :many
+SELECT * FROM tweet_media WHERE tweet_id = $1 ORDER BY position;
 
 -- 搜尋：@first 與 @patterns 為已跳脫的 '%term%'；@first 單獨列出，讓 trigram 索引可用（索引不支援 LIKE ALL(array)）。
 -- name: SearchTweets :many

@@ -117,4 +117,6 @@ type TweetMedia struct {
 	Kind       int16
 	PosterUrl  string
 	DurationMs int32
+	AddedIn    int16
+	RemovedIn  pgtype.Int2
 }

@@ -168,7 +168,7 @@ func (x *TweetCreated) GetQuotedUserId() int64 {
 	return 0
 }
 
-// 貼文的文字已編輯（key = author_id）。
+// 貼文已編輯：文字或媒體（key = author_id）。
 type TweetEdited struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	EventId  int64                  `protobuf:"varint,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
@@ -177,8 +177,12 @@ type TweetEdited struct {
 	EditTime *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=edit_time,json=editTime,proto3" json:"edit_time,omitempty"`
 	// 這次編輯新增的 @提及（原本的版本沒有提及的使用者；不含被回覆、被引用的作者）。
 	NewlyMentionedUserIds []int64 `protobuf:"varint,5,rep,packed,name=newly_mentioned_user_ids,json=newlyMentionedUserIds,proto3" json:"newly_mentioned_user_ids,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	// 這次編輯移除的 @提及（之前的版本有、這次沒有的使用者）。
+	RemovedMentionedUserIds []int64 `protobuf:"varint,6,rep,packed,name=removed_mentioned_user_ids,json=removedMentionedUserIds,proto3" json:"removed_mentioned_user_ids,omitempty"`
+	// 這次編輯新加入的媒體（media 服務據此標示為使用中）。移除的媒體仍屬於這則貼文（保留在編輯紀錄），貼文刪除時才刪除。
+	AddedMediaIds []int64 `protobuf:"varint,7,rep,packed,name=added_media_ids,json=addedMediaIds,proto3" json:"added_media_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TweetEdited) Reset() {
@@ -242,6 +246,20 @@ func (x *TweetEdited) GetEditTime() *timestamppb.Timestamp {
 func (x *TweetEdited) GetNewlyMentionedUserIds() []int64 {
 	if x != nil {
 		return x.NewlyMentionedUserIds
+	}
+	return nil
+}
+
+func (x *TweetEdited) GetRemovedMentionedUserIds() []int64 {
+	if x != nil {
+		return x.RemovedMentionedUserIds
+	}
+	return nil
+}
+
+func (x *TweetEdited) GetAddedMediaIds() []int64 {
+	if x != nil {
+		return x.AddedMediaIds
 	}
 	return nil
 }
@@ -569,13 +587,15 @@ const file_twitterlike_events_v1_tweet_events_proto_rawDesc = "" +
 	" \x03(\x03R\x10mentionedUserIds\x12\x1b\n" +
 	"\tmedia_ids\x18\v \x03(\x03R\bmediaIds\x12&\n" +
 	"\x0fquoted_tweet_id\x18\f \x01(\x03R\rquotedTweetId\x12$\n" +
-	"\x0equoted_user_id\x18\r \x01(\x03R\fquotedUserId\"\xd2\x01\n" +
+	"\x0equoted_user_id\x18\r \x01(\x03R\fquotedUserId\"\xb7\x02\n" +
 	"\vTweetEdited\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x19\n" +
 	"\btweet_id\x18\x02 \x01(\x03R\atweetId\x12\x1b\n" +
 	"\tauthor_id\x18\x03 \x01(\x03R\bauthorId\x127\n" +
 	"\tedit_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\beditTime\x127\n" +
-	"\x18newly_mentioned_user_ids\x18\x05 \x03(\x03R\x15newlyMentionedUserIds\"\x9e\x01\n" +
+	"\x18newly_mentioned_user_ids\x18\x05 \x03(\x03R\x15newlyMentionedUserIds\x12;\n" +
+	"\x1aremoved_mentioned_user_ids\x18\x06 \x03(\x03R\x17removedMentionedUserIds\x12&\n" +
+	"\x0fadded_media_ids\x18\a \x03(\x03R\raddedMediaIds\"\x9e\x01\n" +
 	"\fTweetDeleted\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x19\n" +
 	"\btweet_id\x18\x02 \x01(\x03R\atweetId\x12\x1b\n" +

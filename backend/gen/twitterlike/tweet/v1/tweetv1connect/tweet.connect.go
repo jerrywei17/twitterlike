@@ -118,8 +118,10 @@ type TweetServiceClient interface {
 	DeleteTweet(context.Context, *v1.DeleteTweetRequest) (*v1.DeleteTweetResponse, error)
 	// 內部服務用（moderation；gateway 不開放）：管理者移除任何人的貼文，效果與作者刪除相同。不存在：NOT_FOUND。
 	RemoveTweet(context.Context, *v1.RemoveTweetRequest) (*v1.RemoveTweetResponse, error)
-	// 編輯自己的貼文文字（需登入且 email 已驗證）：發文後 30 分鐘內、最多 5 次；轉推不能編輯，媒體、回覆與引用的對象不變。
+	// 編輯自己的貼文（需登入且 email 已驗證）：發文後 30 分鐘內、最多 5 次；轉推不能編輯，回覆與引用的對象、投票不變。
+	// 可以修改文字與媒體（見 EditTweetRequest.media）；文字與媒體都沒變時不算一次編輯（只改替代文字也不算）。
 	// 不是作者：PERMISSION_DENIED；超過時限或次數：FAILED_PRECONDITION，ErrorInfo reason 為 EDIT_WINDOW_CLOSED 或 EDIT_LIMIT_REACHED。
+	// 媒體的錯誤同 CreateTweet。
 	EditTweet(context.Context, *v1.EditTweetRequest) (*v1.EditTweetResponse, error)
 	// 貼文的所有版本，最新的在前（第一個是目前的內容）。看得到貼文的人都能查看，錯誤同 GetTweet。
 	ListTweetEdits(context.Context, *v1.ListTweetEditsRequest) (*v1.ListTweetEditsResponse, error)
@@ -631,8 +633,10 @@ type TweetServiceHandler interface {
 	DeleteTweet(context.Context, *v1.DeleteTweetRequest) (*v1.DeleteTweetResponse, error)
 	// 內部服務用（moderation；gateway 不開放）：管理者移除任何人的貼文，效果與作者刪除相同。不存在：NOT_FOUND。
 	RemoveTweet(context.Context, *v1.RemoveTweetRequest) (*v1.RemoveTweetResponse, error)
-	// 編輯自己的貼文文字（需登入且 email 已驗證）：發文後 30 分鐘內、最多 5 次；轉推不能編輯，媒體、回覆與引用的對象不變。
+	// 編輯自己的貼文（需登入且 email 已驗證）：發文後 30 分鐘內、最多 5 次；轉推不能編輯，回覆與引用的對象、投票不變。
+	// 可以修改文字與媒體（見 EditTweetRequest.media）；文字與媒體都沒變時不算一次編輯（只改替代文字也不算）。
 	// 不是作者：PERMISSION_DENIED；超過時限或次數：FAILED_PRECONDITION，ErrorInfo reason 為 EDIT_WINDOW_CLOSED 或 EDIT_LIMIT_REACHED。
+	// 媒體的錯誤同 CreateTweet。
 	EditTweet(context.Context, *v1.EditTweetRequest) (*v1.EditTweetResponse, error)
 	// 貼文的所有版本，最新的在前（第一個是目前的內容）。看得到貼文的人都能查看，錯誤同 GetTweet。
 	ListTweetEdits(context.Context, *v1.ListTweetEditsRequest) (*v1.ListTweetEditsResponse, error)

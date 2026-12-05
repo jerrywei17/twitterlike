@@ -165,8 +165,13 @@ func Handlers(svc *service.Service) map[string]consumer.Handler {
 			}
 			return nil
 		}),
-		// 編輯貼文：通知新增的提及（之前的提及通知保留）
+		// 編輯貼文：通知新增的提及，撤回移除的提及
 		name(&eventsv1.TweetEdited{}): decode(func(ctx context.Context, ev *eventsv1.TweetEdited) error {
+			for _, uid := range ev.GetRemovedMentionedUserIds() {
+				if err := svc.Retract(ctx, uid, notificationv1.NotificationType_NOTIFICATION_TYPE_MENTION, ev.GetAuthorId(), ev.GetTweetId()); err != nil {
+					return err
+				}
+			}
 			for _, uid := range ev.GetNewlyMentionedUserIds() {
 				if err := svc.Notify(ctx, service.Event{
 					ID: ev.GetEventId(), Actor: ev.GetAuthorId(), SourceTweetID: ev.GetTweetId(), Time: ev.GetEditTime().AsTime(),

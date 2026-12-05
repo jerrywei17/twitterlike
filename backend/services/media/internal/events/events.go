@@ -49,6 +49,14 @@ func Handlers(svc *service.Service) map[string]consumer.Handler {
 			}
 			return svc.AttachToTweet(ctx, ev.GetAuthorId(), ev.GetTweetId(), ev.GetMediaIds())
 		},
+		// 編輯時新加入的媒體。移除的媒體仍屬於這則貼文（編輯紀錄），貼文刪除時才刪除。
+		string(proto.MessageName(&eventsv1.TweetEdited{})): func(ctx context.Context, e consumer.Event) error {
+			var ev eventsv1.TweetEdited
+			if err := proto.Unmarshal(e.Payload, &ev); err != nil {
+				return consumer.Permanent(fmt.Errorf("decode TweetEdited: %w", err))
+			}
+			return svc.AttachToTweet(ctx, ev.GetAuthorId(), ev.GetTweetId(), ev.GetAddedMediaIds())
+		},
 		string(proto.MessageName(&eventsv1.TweetDeleted{})): func(ctx context.Context, e consumer.Event) error {
 			var ev eventsv1.TweetDeleted
 			if err := proto.Unmarshal(e.Payload, &ev); err != nil {

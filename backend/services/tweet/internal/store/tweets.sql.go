@@ -76,6 +76,44 @@ func (q *Queries) AddRetweetCount(ctx context.Context, arg AddRetweetCountParams
 	return result.RowsAffected(), nil
 }
 
+const allMediaOfTweet = `-- name: AllMediaOfTweet :many
+SELECT media_id, tweet_id, position, url, width, height, alt_text, kind, poster_url, duration_ms, added_in, removed_in FROM tweet_media WHERE tweet_id = $1 ORDER BY position
+`
+
+// 所有版本的媒體（編輯紀錄）。
+func (q *Queries) AllMediaOfTweet(ctx context.Context, tweetID int64) ([]TweetMedia, error) {
+	rows, err := q.db.Query(ctx, allMediaOfTweet, tweetID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TweetMedia
+	for rows.Next() {
+		var i TweetMedia
+		if err := rows.Scan(
+			&i.MediaID,
+			&i.TweetID,
+			&i.Position,
+			&i.Url,
+			&i.Width,
+			&i.Height,
+			&i.AltText,
+			&i.Kind,
+			&i.PosterUrl,
+			&i.DurationMs,
+			&i.AddedIn,
+			&i.RemovedIn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const blockRelatedAmong = `-- name: BlockRelatedAmong :many
 SELECT b.blocked_id AS user_id FROM blocks b WHERE b.blocker_id = $1 AND b.blocked_id = ANY($2::BIGINT[])
 UNION
@@ -706,8 +744,8 @@ func (q *Queries) InsertSuspended(ctx context.Context, userID int64) error {
 }
 
 const insertTweetMedia = `-- name: InsertTweetMedia :exec
-INSERT INTO tweet_media (media_id, tweet_id, position, url, width, height, alt_text, kind, poster_url, duration_ms)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO tweet_media (media_id, tweet_id, position, url, width, height, alt_text, kind, poster_url, duration_ms, added_in)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 `
 
 type InsertTweetMediaParams struct {
@@ -721,6 +759,7 @@ type InsertTweetMediaParams struct {
 	Kind       int16
 	PosterUrl  string
 	DurationMs int32
+	AddedIn    int16
 }
 
 // 同一張圖片已用在別的貼文時違反主鍵（23505）。
@@ -736,6 +775,7 @@ func (q *Queries) InsertTweetMedia(ctx context.Context, arg InsertTweetMediaPara
 		arg.Kind,
 		arg.PosterUrl,
 		arg.DurationMs,
+		arg.AddedIn,
 	)
 	return err
 }
@@ -1074,7 +1114,7 @@ func (q *Queries) ListRetweetingUsers(ctx context.Context, arg ListRetweetingUse
 const listUserMediaTweets = `-- name: ListUserMediaTweets :many
 SELECT t.id, t.author_id, t.text, t.created_at, t.in_reply_to_tweet_id, t.in_reply_to_user_id, t.conversation_id, t.reply_count, t.retweet_of_tweet_id, t.retweet_of_user_id, t.like_count, t.retweet_count, t.mention_user_ids, t.mention_ranges, t.hashtags, t.quoted_tweet_id, t.quote_count, t.edit_count, t.edited_at FROM tweets t
 WHERE t.author_id = $1 AND t.id < $2
-  AND EXISTS (SELECT 1 FROM tweet_media m WHERE m.tweet_id = t.id)
+  AND EXISTS (SELECT 1 FROM tweet_media m WHERE m.tweet_id = t.id AND m.removed_in IS NULL)
 ORDER BY t.id DESC
 LIMIT $3
 `
@@ -1085,7 +1125,7 @@ type ListUserMediaTweetsParams struct {
 	MaxRows  int32
 }
 
-// 個人頁「媒體」分頁：自己附有媒體的貼文（含回覆；轉推沒有自己的 tweet_media，自然排除）。
+// 個人頁「媒體」分頁：自己目前附有媒體的貼文（含回覆；轉推沒有自己的 tweet_media，自然排除）。
 func (q *Queries) ListUserMediaTweets(ctx context.Context, arg ListUserMediaTweetsParams) ([]Tweet, error) {
 	rows, err := q.db.Query(ctx, listUserMediaTweets, arg.AuthorID, arg.BeforeID, arg.MaxRows)
 	if err != nil {
@@ -1233,9 +1273,10 @@ func (q *Queries) ListUserTweets(ctx context.Context, arg ListUserTweetsParams) 
 }
 
 const mediaOfTweets = `-- name: MediaOfTweets :many
-SELECT media_id, tweet_id, position, url, width, height, alt_text, kind, poster_url, duration_ms FROM tweet_media WHERE tweet_id = ANY($1::BIGINT[]) ORDER BY tweet_id, position
+SELECT media_id, tweet_id, position, url, width, height, alt_text, kind, poster_url, duration_ms, added_in, removed_in FROM tweet_media WHERE tweet_id = ANY($1::BIGINT[]) AND removed_in IS NULL ORDER BY tweet_id, position
 `
 
+// 目前的媒體（不含編輯時移除的）。
 func (q *Queries) MediaOfTweets(ctx context.Context, tweetIds []int64) ([]TweetMedia, error) {
 	rows, err := q.db.Query(ctx, mediaOfTweets, tweetIds)
 	if err != nil {
@@ -1256,6 +1297,8 @@ func (q *Queries) MediaOfTweets(ctx context.Context, tweetIds []int64) ([]TweetM
 			&i.Kind,
 			&i.PosterUrl,
 			&i.DurationMs,
+			&i.AddedIn,
+			&i.RemovedIn,
 		); err != nil {
 			return nil, err
 		}

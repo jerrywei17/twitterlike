@@ -30,7 +30,7 @@ message TweetCreated {
   int64 quoted_user_id = 13;
 }
 
-// 貼文的文字已編輯（key = author_id）。
+// 貼文已編輯：文字或媒體（key = author_id）。
 message TweetEdited {
   int64 event_id = 1;
   int64 tweet_id = 2;
@@ -38,6 +38,10 @@ message TweetEdited {
   google.protobuf.Timestamp edit_time = 4;
   // 這次編輯新增的 @提及（原本的版本沒有提及的使用者；不含被回覆、被引用的作者）。
   repeated int64 newly_mentioned_user_ids = 5;
+  // 這次編輯移除的 @提及（之前的版本有、這次沒有的使用者）。
+  repeated int64 removed_mentioned_user_ids = 6;
+  // 這次編輯新加入的媒體（media 服務據此標示為使用中）。移除的媒體仍屬於這則貼文（保留在編輯紀錄），貼文刪除時才刪除。
+  repeated int64 added_media_ids = 7;
 }
 
 // 貼文已刪除。消費端應移除其副本（timeline、搜尋索引、通知等）；media 服務刪除其圖片。
