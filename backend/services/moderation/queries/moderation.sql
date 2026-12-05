@@ -68,3 +68,13 @@ WHERE c.id = ANY(@ids::BIGINT[]);
 
 -- name: DeleteEmptyOpenCases :exec
 DELETE FROM cases WHERE id = ANY(@ids::BIGINT[]) AND status = 1 AND report_count = 0;
+
+-- 稽核紀錄，最新在前；user_id 為 0 時不篩選。貼文文字取自案件（案件已刪除時為空）。
+-- name: ListActions :many
+SELECT a.id, a.admin_id, a.action, a.user_id, a.tweet_id, a.case_id, a.created_at,
+       COALESCE(c.tweet_text, '')::TEXT AS tweet_text
+FROM actions a
+LEFT JOIN cases c ON c.id = a.case_id AND a.case_id <> 0
+WHERE a.id < @before_id AND (@user_id::BIGINT = 0 OR a.user_id = @user_id::BIGINT)
+ORDER BY a.id DESC
+LIMIT @max_rows;

@@ -141,6 +141,8 @@ const (
 	ModerationAction_MODERATION_ACTION_DISMISS      ModerationAction = 1
 	ModerationAction_MODERATION_ACTION_REMOVE_TWEET ModerationAction = 2
 	ModerationAction_MODERATION_ACTION_SUSPEND_USER ModerationAction = 3
+	// 解除停權：只出現在稽核紀錄，不能用於 ResolveReportCase。
+	ModerationAction_MODERATION_ACTION_UNSUSPEND_USER ModerationAction = 4
 )
 
 // Enum value maps for ModerationAction.
@@ -150,12 +152,14 @@ var (
 		1: "MODERATION_ACTION_DISMISS",
 		2: "MODERATION_ACTION_REMOVE_TWEET",
 		3: "MODERATION_ACTION_SUSPEND_USER",
+		4: "MODERATION_ACTION_UNSUSPEND_USER",
 	}
 	ModerationAction_value = map[string]int32{
-		"MODERATION_ACTION_UNSPECIFIED":  0,
-		"MODERATION_ACTION_DISMISS":      1,
-		"MODERATION_ACTION_REMOVE_TWEET": 2,
-		"MODERATION_ACTION_SUSPEND_USER": 3,
+		"MODERATION_ACTION_UNSPECIFIED":    0,
+		"MODERATION_ACTION_DISMISS":        1,
+		"MODERATION_ACTION_REMOVE_TWEET":   2,
+		"MODERATION_ACTION_SUSPEND_USER":   3,
+		"MODERATION_ACTION_UNSUSPEND_USER": 4,
 	}
 )
 
@@ -866,6 +870,225 @@ func (*UnsuspendUserResponse) Descriptor() ([]byte, []int) {
 	return file_twitterlike_moderation_v1_moderation_proto_rawDescGZIP(), []int{11}
 }
 
+type ModerationActionRecord struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// 執行的管理者。
+	AdminId int64            `protobuf:"varint,2,opt,name=admin_id,json=adminId,proto3" json:"admin_id,omitempty"`
+	Action  ModerationAction `protobuf:"varint,3,opt,name=action,proto3,enum=twitterlike.moderation.v1.ModerationAction" json:"action,omitempty"`
+	// 被處置的帳號（貼文案件為作者）。
+	UserId int64 `protobuf:"varint,4,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// 貼文案件時非 0。
+	TweetId int64 `protobuf:"varint,5,opt,name=tweet_id,json=tweetId,proto3" json:"tweet_id,omitempty"`
+	// 處理案件時非 0（解除停權為 0）。
+	CaseId int64 `protobuf:"varint,6,opt,name=case_id,json=caseId,proto3" json:"case_id,omitempty"`
+	// 貼文案件第一次被檢舉時的貼文文字（案件已因帳號刪除而移除時為空）。
+	TweetText     string                 `protobuf:"bytes,7,opt,name=tweet_text,json=tweetText,proto3" json:"tweet_text,omitempty"`
+	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModerationActionRecord) Reset() {
+	*x = ModerationActionRecord{}
+	mi := &file_twitterlike_moderation_v1_moderation_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModerationActionRecord) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModerationActionRecord) ProtoMessage() {}
+
+func (x *ModerationActionRecord) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_moderation_v1_moderation_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModerationActionRecord.ProtoReflect.Descriptor instead.
+func (*ModerationActionRecord) Descriptor() ([]byte, []int) {
+	return file_twitterlike_moderation_v1_moderation_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ModerationActionRecord) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *ModerationActionRecord) GetAdminId() int64 {
+	if x != nil {
+		return x.AdminId
+	}
+	return 0
+}
+
+func (x *ModerationActionRecord) GetAction() ModerationAction {
+	if x != nil {
+		return x.Action
+	}
+	return ModerationAction_MODERATION_ACTION_UNSPECIFIED
+}
+
+func (x *ModerationActionRecord) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *ModerationActionRecord) GetTweetId() int64 {
+	if x != nil {
+		return x.TweetId
+	}
+	return 0
+}
+
+func (x *ModerationActionRecord) GetCaseId() int64 {
+	if x != nil {
+		return x.CaseId
+	}
+	return 0
+}
+
+func (x *ModerationActionRecord) GetTweetText() string {
+	if x != nil {
+		return x.TweetText
+	}
+	return ""
+}
+
+func (x *ModerationActionRecord) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
+type ListModerationActionsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 非 0 時只列出針對這個帳號的紀錄。
+	UserId int64 `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// 1–50，預設 20。
+	PageSize      int32  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken     string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListModerationActionsRequest) Reset() {
+	*x = ListModerationActionsRequest{}
+	mi := &file_twitterlike_moderation_v1_moderation_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListModerationActionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListModerationActionsRequest) ProtoMessage() {}
+
+func (x *ListModerationActionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_moderation_v1_moderation_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListModerationActionsRequest.ProtoReflect.Descriptor instead.
+func (*ListModerationActionsRequest) Descriptor() ([]byte, []int) {
+	return file_twitterlike_moderation_v1_moderation_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ListModerationActionsRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *ListModerationActionsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListModerationActionsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+type ListModerationActionsResponse struct {
+	state         protoimpl.MessageState    `protogen:"open.v1"`
+	Actions       []*ModerationActionRecord `protobuf:"bytes,1,rep,name=actions,proto3" json:"actions,omitempty"`
+	NextPageToken string                    `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListModerationActionsResponse) Reset() {
+	*x = ListModerationActionsResponse{}
+	mi := &file_twitterlike_moderation_v1_moderation_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListModerationActionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListModerationActionsResponse) ProtoMessage() {}
+
+func (x *ListModerationActionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_moderation_v1_moderation_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListModerationActionsResponse.ProtoReflect.Descriptor instead.
+func (*ListModerationActionsResponse) Descriptor() ([]byte, []int) {
+	return file_twitterlike_moderation_v1_moderation_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ListModerationActionsResponse) GetActions() []*ModerationActionRecord {
+	if x != nil {
+		return x.Actions
+	}
+	return nil
+}
+
+func (x *ListModerationActionsResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
 var File_twitterlike_moderation_v1_moderation_proto protoreflect.FileDescriptor
 
 const file_twitterlike_moderation_v1_moderation_proto_rawDesc = "" +
@@ -919,7 +1142,26 @@ const file_twitterlike_moderation_v1_moderation_proto_rawDesc = "" +
 	"\x04case\x18\x01 \x01(\v2%.twitterlike.moderation.v1.ReportCaseR\x04case\"/\n" +
 	"\x14UnsuspendUserRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\"\x17\n" +
-	"\x15UnsuspendUserResponse*\xb3\x01\n" +
+	"\x15UnsuspendUserResponse\"\xb1\x02\n" +
+	"\x16ModerationActionRecord\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x19\n" +
+	"\badmin_id\x18\x02 \x01(\x03R\aadminId\x12C\n" +
+	"\x06action\x18\x03 \x01(\x0e2+.twitterlike.moderation.v1.ModerationActionR\x06action\x12\x17\n" +
+	"\auser_id\x18\x04 \x01(\x03R\x06userId\x12\x19\n" +
+	"\btweet_id\x18\x05 \x01(\x03R\atweetId\x12\x17\n" +
+	"\acase_id\x18\x06 \x01(\x03R\x06caseId\x12\x1d\n" +
+	"\n" +
+	"tweet_text\x18\a \x01(\tR\ttweetText\x12;\n" +
+	"\vcreate_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\"s\n" +
+	"\x1cListModerationActionsRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\"\x94\x01\n" +
+	"\x1dListModerationActionsResponse\x12K\n" +
+	"\aactions\x18\x01 \x03(\v21.twitterlike.moderation.v1.ModerationActionRecordR\aactions\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken*\xb3\x01\n" +
 	"\fReportReason\x12\x1d\n" +
 	"\x19REPORT_REASON_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12REPORT_REASON_SPAM\x10\x01\x12\x17\n" +
@@ -931,19 +1173,21 @@ const file_twitterlike_moderation_v1_moderation_proto_rawDesc = "" +
 	"CaseStatus\x12\x1b\n" +
 	"\x17CASE_STATUS_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10CASE_STATUS_OPEN\x10\x01\x12\x18\n" +
-	"\x14CASE_STATUS_RESOLVED\x10\x02*\x9c\x01\n" +
+	"\x14CASE_STATUS_RESOLVED\x10\x02*\xc2\x01\n" +
 	"\x10ModerationAction\x12!\n" +
 	"\x1dMODERATION_ACTION_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19MODERATION_ACTION_DISMISS\x10\x01\x12\"\n" +
 	"\x1eMODERATION_ACTION_REMOVE_TWEET\x10\x02\x12\"\n" +
-	"\x1eMODERATION_ACTION_SUSPEND_USER\x10\x032\xf4\x04\n" +
+	"\x1eMODERATION_ACTION_SUSPEND_USER\x10\x03\x12$\n" +
+	" MODERATION_ACTION_UNSUSPEND_USER\x10\x042\x86\x06\n" +
 	"\x11ModerationService\x12q\n" +
 	"\vReportTweet\x12-.twitterlike.moderation.v1.ReportTweetRequest\x1a..twitterlike.moderation.v1.ReportTweetResponse\"\x03\x90\x02\x02\x12n\n" +
 	"\n" +
 	"ReportUser\x12,.twitterlike.moderation.v1.ReportUserRequest\x1a-.twitterlike.moderation.v1.ReportUserResponse\"\x03\x90\x02\x02\x12}\n" +
 	"\x0fListReportCases\x121.twitterlike.moderation.v1.ListReportCasesRequest\x1a2.twitterlike.moderation.v1.ListReportCasesResponse\"\x03\x90\x02\x01\x12\x83\x01\n" +
 	"\x11ResolveReportCase\x123.twitterlike.moderation.v1.ResolveReportCaseRequest\x1a4.twitterlike.moderation.v1.ResolveReportCaseResponse\"\x03\x90\x02\x02\x12w\n" +
-	"\rUnsuspendUser\x12/.twitterlike.moderation.v1.UnsuspendUserRequest\x1a0.twitterlike.moderation.v1.UnsuspendUserResponse\"\x03\x90\x02\x02B\x81\x02\n" +
+	"\rUnsuspendUser\x12/.twitterlike.moderation.v1.UnsuspendUserRequest\x1a0.twitterlike.moderation.v1.UnsuspendUserResponse\"\x03\x90\x02\x02\x12\x8f\x01\n" +
+	"\x15ListModerationActions\x127.twitterlike.moderation.v1.ListModerationActionsRequest\x1a8.twitterlike.moderation.v1.ListModerationActionsResponse\"\x03\x90\x02\x01B\x81\x02\n" +
 	"\x1dcom.twitterlike.moderation.v1B\x0fModerationProtoP\x01ZIgithub.com/twitterlike/backend/gen/twitterlike/moderation/v1;moderationv1\xa2\x02\x03TMX\xaa\x02\x19Twitterlike.Moderation.V1\xca\x02\x19Twitterlike\\Moderation\\V1\xe2\x02%Twitterlike\\Moderation\\V1\\GPBMetadata\xea\x02\x1bTwitterlike::Moderation::V1b\x06proto3"
 
 var (
@@ -959,54 +1203,62 @@ func file_twitterlike_moderation_v1_moderation_proto_rawDescGZIP() []byte {
 }
 
 var file_twitterlike_moderation_v1_moderation_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_twitterlike_moderation_v1_moderation_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_twitterlike_moderation_v1_moderation_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_twitterlike_moderation_v1_moderation_proto_goTypes = []any{
-	(ReportReason)(0),                 // 0: twitterlike.moderation.v1.ReportReason
-	(CaseStatus)(0),                   // 1: twitterlike.moderation.v1.CaseStatus
-	(ModerationAction)(0),             // 2: twitterlike.moderation.v1.ModerationAction
-	(*ReportTweetRequest)(nil),        // 3: twitterlike.moderation.v1.ReportTweetRequest
-	(*ReportTweetResponse)(nil),       // 4: twitterlike.moderation.v1.ReportTweetResponse
-	(*ReportUserRequest)(nil),         // 5: twitterlike.moderation.v1.ReportUserRequest
-	(*ReportUserResponse)(nil),        // 6: twitterlike.moderation.v1.ReportUserResponse
-	(*Report)(nil),                    // 7: twitterlike.moderation.v1.Report
-	(*ReportCase)(nil),                // 8: twitterlike.moderation.v1.ReportCase
-	(*ListReportCasesRequest)(nil),    // 9: twitterlike.moderation.v1.ListReportCasesRequest
-	(*ListReportCasesResponse)(nil),   // 10: twitterlike.moderation.v1.ListReportCasesResponse
-	(*ResolveReportCaseRequest)(nil),  // 11: twitterlike.moderation.v1.ResolveReportCaseRequest
-	(*ResolveReportCaseResponse)(nil), // 12: twitterlike.moderation.v1.ResolveReportCaseResponse
-	(*UnsuspendUserRequest)(nil),      // 13: twitterlike.moderation.v1.UnsuspendUserRequest
-	(*UnsuspendUserResponse)(nil),     // 14: twitterlike.moderation.v1.UnsuspendUserResponse
-	(*timestamppb.Timestamp)(nil),     // 15: google.protobuf.Timestamp
+	(ReportReason)(0),                     // 0: twitterlike.moderation.v1.ReportReason
+	(CaseStatus)(0),                       // 1: twitterlike.moderation.v1.CaseStatus
+	(ModerationAction)(0),                 // 2: twitterlike.moderation.v1.ModerationAction
+	(*ReportTweetRequest)(nil),            // 3: twitterlike.moderation.v1.ReportTweetRequest
+	(*ReportTweetResponse)(nil),           // 4: twitterlike.moderation.v1.ReportTweetResponse
+	(*ReportUserRequest)(nil),             // 5: twitterlike.moderation.v1.ReportUserRequest
+	(*ReportUserResponse)(nil),            // 6: twitterlike.moderation.v1.ReportUserResponse
+	(*Report)(nil),                        // 7: twitterlike.moderation.v1.Report
+	(*ReportCase)(nil),                    // 8: twitterlike.moderation.v1.ReportCase
+	(*ListReportCasesRequest)(nil),        // 9: twitterlike.moderation.v1.ListReportCasesRequest
+	(*ListReportCasesResponse)(nil),       // 10: twitterlike.moderation.v1.ListReportCasesResponse
+	(*ResolveReportCaseRequest)(nil),      // 11: twitterlike.moderation.v1.ResolveReportCaseRequest
+	(*ResolveReportCaseResponse)(nil),     // 12: twitterlike.moderation.v1.ResolveReportCaseResponse
+	(*UnsuspendUserRequest)(nil),          // 13: twitterlike.moderation.v1.UnsuspendUserRequest
+	(*UnsuspendUserResponse)(nil),         // 14: twitterlike.moderation.v1.UnsuspendUserResponse
+	(*ModerationActionRecord)(nil),        // 15: twitterlike.moderation.v1.ModerationActionRecord
+	(*ListModerationActionsRequest)(nil),  // 16: twitterlike.moderation.v1.ListModerationActionsRequest
+	(*ListModerationActionsResponse)(nil), // 17: twitterlike.moderation.v1.ListModerationActionsResponse
+	(*timestamppb.Timestamp)(nil),         // 18: google.protobuf.Timestamp
 }
 var file_twitterlike_moderation_v1_moderation_proto_depIdxs = []int32{
 	0,  // 0: twitterlike.moderation.v1.ReportTweetRequest.reason:type_name -> twitterlike.moderation.v1.ReportReason
 	0,  // 1: twitterlike.moderation.v1.ReportUserRequest.reason:type_name -> twitterlike.moderation.v1.ReportReason
 	0,  // 2: twitterlike.moderation.v1.Report.reason:type_name -> twitterlike.moderation.v1.ReportReason
-	15, // 3: twitterlike.moderation.v1.Report.create_time:type_name -> google.protobuf.Timestamp
+	18, // 3: twitterlike.moderation.v1.Report.create_time:type_name -> google.protobuf.Timestamp
 	7,  // 4: twitterlike.moderation.v1.ReportCase.recent_reports:type_name -> twitterlike.moderation.v1.Report
-	15, // 5: twitterlike.moderation.v1.ReportCase.last_report_time:type_name -> google.protobuf.Timestamp
+	18, // 5: twitterlike.moderation.v1.ReportCase.last_report_time:type_name -> google.protobuf.Timestamp
 	1,  // 6: twitterlike.moderation.v1.ReportCase.status:type_name -> twitterlike.moderation.v1.CaseStatus
 	2,  // 7: twitterlike.moderation.v1.ReportCase.action:type_name -> twitterlike.moderation.v1.ModerationAction
-	15, // 8: twitterlike.moderation.v1.ReportCase.resolve_time:type_name -> google.protobuf.Timestamp
+	18, // 8: twitterlike.moderation.v1.ReportCase.resolve_time:type_name -> google.protobuf.Timestamp
 	1,  // 9: twitterlike.moderation.v1.ListReportCasesRequest.status:type_name -> twitterlike.moderation.v1.CaseStatus
 	8,  // 10: twitterlike.moderation.v1.ListReportCasesResponse.cases:type_name -> twitterlike.moderation.v1.ReportCase
 	2,  // 11: twitterlike.moderation.v1.ResolveReportCaseRequest.action:type_name -> twitterlike.moderation.v1.ModerationAction
 	8,  // 12: twitterlike.moderation.v1.ResolveReportCaseResponse.case:type_name -> twitterlike.moderation.v1.ReportCase
-	3,  // 13: twitterlike.moderation.v1.ModerationService.ReportTweet:input_type -> twitterlike.moderation.v1.ReportTweetRequest
-	5,  // 14: twitterlike.moderation.v1.ModerationService.ReportUser:input_type -> twitterlike.moderation.v1.ReportUserRequest
-	9,  // 15: twitterlike.moderation.v1.ModerationService.ListReportCases:input_type -> twitterlike.moderation.v1.ListReportCasesRequest
-	11, // 16: twitterlike.moderation.v1.ModerationService.ResolveReportCase:input_type -> twitterlike.moderation.v1.ResolveReportCaseRequest
-	13, // 17: twitterlike.moderation.v1.ModerationService.UnsuspendUser:input_type -> twitterlike.moderation.v1.UnsuspendUserRequest
-	4,  // 18: twitterlike.moderation.v1.ModerationService.ReportTweet:output_type -> twitterlike.moderation.v1.ReportTweetResponse
-	6,  // 19: twitterlike.moderation.v1.ModerationService.ReportUser:output_type -> twitterlike.moderation.v1.ReportUserResponse
-	10, // 20: twitterlike.moderation.v1.ModerationService.ListReportCases:output_type -> twitterlike.moderation.v1.ListReportCasesResponse
-	12, // 21: twitterlike.moderation.v1.ModerationService.ResolveReportCase:output_type -> twitterlike.moderation.v1.ResolveReportCaseResponse
-	14, // 22: twitterlike.moderation.v1.ModerationService.UnsuspendUser:output_type -> twitterlike.moderation.v1.UnsuspendUserResponse
-	18, // [18:23] is the sub-list for method output_type
-	13, // [13:18] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	2,  // 13: twitterlike.moderation.v1.ModerationActionRecord.action:type_name -> twitterlike.moderation.v1.ModerationAction
+	18, // 14: twitterlike.moderation.v1.ModerationActionRecord.create_time:type_name -> google.protobuf.Timestamp
+	15, // 15: twitterlike.moderation.v1.ListModerationActionsResponse.actions:type_name -> twitterlike.moderation.v1.ModerationActionRecord
+	3,  // 16: twitterlike.moderation.v1.ModerationService.ReportTweet:input_type -> twitterlike.moderation.v1.ReportTweetRequest
+	5,  // 17: twitterlike.moderation.v1.ModerationService.ReportUser:input_type -> twitterlike.moderation.v1.ReportUserRequest
+	9,  // 18: twitterlike.moderation.v1.ModerationService.ListReportCases:input_type -> twitterlike.moderation.v1.ListReportCasesRequest
+	11, // 19: twitterlike.moderation.v1.ModerationService.ResolveReportCase:input_type -> twitterlike.moderation.v1.ResolveReportCaseRequest
+	13, // 20: twitterlike.moderation.v1.ModerationService.UnsuspendUser:input_type -> twitterlike.moderation.v1.UnsuspendUserRequest
+	16, // 21: twitterlike.moderation.v1.ModerationService.ListModerationActions:input_type -> twitterlike.moderation.v1.ListModerationActionsRequest
+	4,  // 22: twitterlike.moderation.v1.ModerationService.ReportTweet:output_type -> twitterlike.moderation.v1.ReportTweetResponse
+	6,  // 23: twitterlike.moderation.v1.ModerationService.ReportUser:output_type -> twitterlike.moderation.v1.ReportUserResponse
+	10, // 24: twitterlike.moderation.v1.ModerationService.ListReportCases:output_type -> twitterlike.moderation.v1.ListReportCasesResponse
+	12, // 25: twitterlike.moderation.v1.ModerationService.ResolveReportCase:output_type -> twitterlike.moderation.v1.ResolveReportCaseResponse
+	14, // 26: twitterlike.moderation.v1.ModerationService.UnsuspendUser:output_type -> twitterlike.moderation.v1.UnsuspendUserResponse
+	17, // 27: twitterlike.moderation.v1.ModerationService.ListModerationActions:output_type -> twitterlike.moderation.v1.ListModerationActionsResponse
+	22, // [22:28] is the sub-list for method output_type
+	16, // [16:22] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_moderation_v1_moderation_proto_init() }
@@ -1020,7 +1272,7 @@ func file_twitterlike_moderation_v1_moderation_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_moderation_v1_moderation_proto_rawDesc), len(file_twitterlike_moderation_v1_moderation_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   12,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

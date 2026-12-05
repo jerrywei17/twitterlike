@@ -35,6 +35,11 @@ service ModerationService {
   rpc UnsuspendUser(UnsuspendUserRequest) returns (UnsuspendUserResponse) {
     option idempotency_level = IDEMPOTENT;
   }
+  // 稽核紀錄：管理者做過的處置（處理案件、解除停權），最新在前。user_id 非 0 時只列出針對該帳號的。
+  // 停權時一併結案的其他案件不另外記錄。帳號刪除後，針對他的紀錄仍保留。
+  rpc ListModerationActions(ListModerationActionsRequest) returns (ListModerationActionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 enum ReportReason {
@@ -79,6 +84,8 @@ enum ModerationAction {
   MODERATION_ACTION_DISMISS = 1;
   MODERATION_ACTION_REMOVE_TWEET = 2;
   MODERATION_ACTION_SUSPEND_USER = 3;
+  // 解除停權：只出現在稽核紀錄，不能用於 ResolveReportCase。
+  MODERATION_ACTION_UNSUSPEND_USER = 4;
 }
 
 message Report {
@@ -134,3 +141,32 @@ message UnsuspendUserRequest {
 }
 
 message UnsuspendUserResponse {}
+
+message ModerationActionRecord {
+  int64 id = 1;
+  // 執行的管理者。
+  int64 admin_id = 2;
+  ModerationAction action = 3;
+  // 被處置的帳號（貼文案件為作者）。
+  int64 user_id = 4;
+  // 貼文案件時非 0。
+  int64 tweet_id = 5;
+  // 處理案件時非 0（解除停權為 0）。
+  int64 case_id = 6;
+  // 貼文案件第一次被檢舉時的貼文文字（案件已因帳號刪除而移除時為空）。
+  string tweet_text = 7;
+  google.protobuf.Timestamp create_time = 8;
+}
+
+message ListModerationActionsRequest {
+  // 非 0 時只列出針對這個帳號的紀錄。
+  int64 user_id = 1;
+  // 1–50，預設 20。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListModerationActionsResponse {
+  repeated ModerationActionRecord actions = 1;
+  string next_page_token = 2;
+}

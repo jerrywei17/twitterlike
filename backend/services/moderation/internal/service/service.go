@@ -37,7 +37,7 @@ const (
 	statusOpen     = int16(modv1.CaseStatus_CASE_STATUS_OPEN)
 	statusResolved = int16(modv1.CaseStatus_CASE_STATUS_RESOLVED)
 	// actionUnsuspend 只出現在 actions 紀錄中。
-	actionUnsuspend = 4
+	actionUnsuspend = int16(modv1.ModerationAction_MODERATION_ACTION_UNSUSPEND_USER)
 
 	// TopicModerationEvents 是以 outbox 發出的事件（ReportCaseResolved）。
 	TopicModerationEvents = "moderation.events.v1"
@@ -345,6 +345,45 @@ func (s *Service) emitResolved(ctx context.Context, tx pgx.Tx, c store.Case, act
 		}
 	}
 	return nil
+}
+
+// ActionPage 是一頁稽核紀錄。
+type ActionPage struct {
+	Actions []store.ListActionsRow
+	Next    string
+}
+
+const actionsPageTokenPrefix = "act1:"
+
+// ListActions 列出管理動作，最新在前；userID 非 0 時只列出針對該帳號的（管理者）。
+func (s *Service) ListActions(ctx context.Context, userID int64, pageSize int32, pageToken string) (ActionPage, error) {
+	if pageSize == 0 {
+		pageSize = DefaultPageSize
+	}
+	if pageSize < 1 || pageSize > MaxPageSize {
+		return ActionPage{}, fmt.Errorf("%w: page_size must be 1-%d", ErrInvalidArgument, MaxPageSize)
+	}
+	if userID < 0 {
+		return ActionPage{}, fmt.Errorf("%w: user_id must be >= 0", ErrInvalidArgument)
+	}
+	before := int64(1<<63 - 1)
+	if pageToken != "" {
+		v, err := pagetoken.Decode(actionsPageTokenPrefix, pageToken)
+		if err != nil {
+			return ActionPage{}, fmt.Errorf("%w: %w", ErrInvalidArgument, err)
+		}
+		before = v
+	}
+	rows, err := store.New(s.pool).ListActions(ctx, store.ListActionsParams{BeforeID: before, UserID: userID, MaxRows: pageSize + 1})
+	if err != nil {
+		return ActionPage{}, fmt.Errorf("list actions: %w", err)
+	}
+	var next string
+	if len(rows) > int(pageSize) {
+		rows = rows[:pageSize]
+		next = pagetoken.Encode(actionsPageTokenPrefix, rows[len(rows)-1].ID)
+	}
+	return ActionPage{Actions: rows, Next: next}, nil
 }
 
 // Unsuspend 解除停權（管理者）。

@@ -83,6 +83,24 @@ func (h *Handler) UnsuspendUser(ctx context.Context, req *modv1.UnsuspendUserReq
 	return &modv1.UnsuspendUserResponse{}, nil
 }
 
+func (h *Handler) ListModerationActions(ctx context.Context, req *modv1.ListModerationActionsRequest) (*modv1.ListModerationActionsResponse, error) {
+	if _, err := authctx.RequireUserID(ctx); err != nil {
+		return nil, err
+	}
+	p, err := h.svc.ListActions(ctx, req.GetUserId(), req.GetPageSize(), req.GetPageToken())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	out := &modv1.ListModerationActionsResponse{NextPageToken: p.Next}
+	for _, a := range p.Actions {
+		out.Actions = append(out.Actions, &modv1.ModerationActionRecord{
+			Id: a.ID, AdminId: a.AdminID, Action: modv1.ModerationAction(a.Action), UserId: a.UserID,
+			TweetId: a.TweetID, CaseId: a.CaseID, TweetText: a.TweetText, CreateTime: timestamppb.New(a.CreatedAt),
+		})
+	}
+	return out, nil
+}
+
 func caseProto(c service.Case) *modv1.ReportCase {
 	out := &modv1.ReportCase{
 		Id:             c.ID,

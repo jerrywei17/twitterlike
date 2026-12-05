@@ -48,6 +48,9 @@ const (
 	// ModerationServiceUnsuspendUserProcedure is the fully-qualified name of the ModerationService's
 	// UnsuspendUser RPC.
 	ModerationServiceUnsuspendUserProcedure = "/twitterlike.moderation.v1.ModerationService/UnsuspendUser"
+	// ModerationServiceListModerationActionsProcedure is the fully-qualified name of the
+	// ModerationService's ListModerationActions RPC.
+	ModerationServiceListModerationActionsProcedure = "/twitterlike.moderation.v1.ModerationService/ListModerationActions"
 )
 
 // ModerationServiceClient is a client for the twitterlike.moderation.v1.ModerationService service.
@@ -65,6 +68,9 @@ type ModerationServiceClient interface {
 	ResolveReportCase(context.Context, *v1.ResolveReportCaseRequest) (*v1.ResolveReportCaseResponse, error)
 	// 解除停權。
 	UnsuspendUser(context.Context, *v1.UnsuspendUserRequest) (*v1.UnsuspendUserResponse, error)
+	// 稽核紀錄：管理者做過的處置（處理案件、解除停權），最新在前。user_id 非 0 時只列出針對該帳號的。
+	// 停權時一併結案的其他案件不另外記錄。帳號刪除後，針對他的紀錄仍保留。
+	ListModerationActions(context.Context, *v1.ListModerationActionsRequest) (*v1.ListModerationActionsResponse, error)
 }
 
 // NewModerationServiceClient constructs a client for the
@@ -114,16 +120,24 @@ func NewModerationServiceClient(httpClient connect.HTTPClient, baseURL string, o
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
+		listModerationActions: connect.NewClient[v1.ListModerationActionsRequest, v1.ListModerationActionsResponse](
+			httpClient,
+			baseURL+ModerationServiceListModerationActionsProcedure,
+			connect.WithSchema(moderationServiceMethods.ByName("ListModerationActions")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // moderationServiceClient implements ModerationServiceClient.
 type moderationServiceClient struct {
-	reportTweet       *connect.Client[v1.ReportTweetRequest, v1.ReportTweetResponse]
-	reportUser        *connect.Client[v1.ReportUserRequest, v1.ReportUserResponse]
-	listReportCases   *connect.Client[v1.ListReportCasesRequest, v1.ListReportCasesResponse]
-	resolveReportCase *connect.Client[v1.ResolveReportCaseRequest, v1.ResolveReportCaseResponse]
-	unsuspendUser     *connect.Client[v1.UnsuspendUserRequest, v1.UnsuspendUserResponse]
+	reportTweet           *connect.Client[v1.ReportTweetRequest, v1.ReportTweetResponse]
+	reportUser            *connect.Client[v1.ReportUserRequest, v1.ReportUserResponse]
+	listReportCases       *connect.Client[v1.ListReportCasesRequest, v1.ListReportCasesResponse]
+	resolveReportCase     *connect.Client[v1.ResolveReportCaseRequest, v1.ResolveReportCaseResponse]
+	unsuspendUser         *connect.Client[v1.UnsuspendUserRequest, v1.UnsuspendUserResponse]
+	listModerationActions *connect.Client[v1.ListModerationActionsRequest, v1.ListModerationActionsResponse]
 }
 
 // ReportTweet calls twitterlike.moderation.v1.ModerationService.ReportTweet.
@@ -171,6 +185,15 @@ func (c *moderationServiceClient) UnsuspendUser(ctx context.Context, req *v1.Uns
 	return nil, err
 }
 
+// ListModerationActions calls twitterlike.moderation.v1.ModerationService.ListModerationActions.
+func (c *moderationServiceClient) ListModerationActions(ctx context.Context, req *v1.ListModerationActionsRequest) (*v1.ListModerationActionsResponse, error) {
+	response, err := c.listModerationActions.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // ModerationServiceHandler is an implementation of the twitterlike.moderation.v1.ModerationService
 // service.
 type ModerationServiceHandler interface {
@@ -187,6 +210,9 @@ type ModerationServiceHandler interface {
 	ResolveReportCase(context.Context, *v1.ResolveReportCaseRequest) (*v1.ResolveReportCaseResponse, error)
 	// 解除停權。
 	UnsuspendUser(context.Context, *v1.UnsuspendUserRequest) (*v1.UnsuspendUserResponse, error)
+	// 稽核紀錄：管理者做過的處置（處理案件、解除停權），最新在前。user_id 非 0 時只列出針對該帳號的。
+	// 停權時一併結案的其他案件不另外記錄。帳號刪除後，針對他的紀錄仍保留。
+	ListModerationActions(context.Context, *v1.ListModerationActionsRequest) (*v1.ListModerationActionsResponse, error)
 }
 
 // NewModerationServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -231,6 +257,13 @@ func NewModerationServiceHandler(svc ModerationServiceHandler, opts ...connect.H
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
+	moderationServiceListModerationActionsHandler := connect.NewUnaryHandlerSimple(
+		ModerationServiceListModerationActionsProcedure,
+		svc.ListModerationActions,
+		connect.WithSchema(moderationServiceMethods.ByName("ListModerationActions")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/twitterlike.moderation.v1.ModerationService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ModerationServiceReportTweetProcedure:
@@ -243,6 +276,8 @@ func NewModerationServiceHandler(svc ModerationServiceHandler, opts ...connect.H
 			moderationServiceResolveReportCaseHandler.ServeHTTP(w, r)
 		case ModerationServiceUnsuspendUserProcedure:
 			moderationServiceUnsuspendUserHandler.ServeHTTP(w, r)
+		case ModerationServiceListModerationActionsProcedure:
+			moderationServiceListModerationActionsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -270,4 +305,8 @@ func (UnimplementedModerationServiceHandler) ResolveReportCase(context.Context, 
 
 func (UnimplementedModerationServiceHandler) UnsuspendUser(context.Context, *v1.UnsuspendUserRequest) (*v1.UnsuspendUserResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.moderation.v1.ModerationService.UnsuspendUser is not implemented"))
+}
+
+func (UnimplementedModerationServiceHandler) ListModerationActions(context.Context, *v1.ListModerationActionsRequest) (*v1.ListModerationActionsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.moderation.v1.ModerationService.ListModerationActions is not implemented"))
 }

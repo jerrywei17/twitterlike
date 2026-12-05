@@ -106,6 +106,63 @@ func (q *Queries) InsertAction(ctx context.Context, arg InsertActionParams) erro
 	return err
 }
 
+const listActions = `-- name: ListActions :many
+SELECT a.id, a.admin_id, a.action, a.user_id, a.tweet_id, a.case_id, a.created_at,
+       COALESCE(c.tweet_text, '')::TEXT AS tweet_text
+FROM actions a
+LEFT JOIN cases c ON c.id = a.case_id AND a.case_id <> 0
+WHERE a.id < $1 AND ($2::BIGINT = 0 OR a.user_id = $2::BIGINT)
+ORDER BY a.id DESC
+LIMIT $3
+`
+
+type ListActionsParams struct {
+	BeforeID int64
+	UserID   int64
+	MaxRows  int32
+}
+
+type ListActionsRow struct {
+	ID        int64
+	AdminID   int64
+	Action    int16
+	UserID    int64
+	TweetID   int64
+	CaseID    int64
+	CreatedAt time.Time
+	TweetText string
+}
+
+// 稽核紀錄，最新在前；user_id 為 0 時不篩選。貼文文字取自案件（案件已刪除時為空）。
+func (q *Queries) ListActions(ctx context.Context, arg ListActionsParams) ([]ListActionsRow, error) {
+	rows, err := q.db.Query(ctx, listActions, arg.BeforeID, arg.UserID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListActionsRow
+	for rows.Next() {
+		var i ListActionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.AdminID,
+			&i.Action,
+			&i.UserID,
+			&i.TweetID,
+			&i.CaseID,
+			&i.CreatedAt,
+			&i.TweetText,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCases = `-- name: ListCases :many
 SELECT id, tweet_id, user_id, tweet_text, status, report_count, last_report_at, sort_key, action, resolved_by, resolved_at, created_at FROM cases
 WHERE status = $1 AND sort_key < $2
