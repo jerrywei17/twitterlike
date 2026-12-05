@@ -7,6 +7,7 @@ import { TweetService, type Tweet } from "@/gen/twitterlike/tweet/v1/tweet_pb";
 import { errorMessage } from "@/lib/api/errors";
 import { Dialog } from "@/components/ui/dialog";
 import { fullTime } from "@/features/tweet/format";
+import { TweetMedia } from "@/features/tweet/tweet-media";
 
 /** 編輯過的貼文顯示「已編輯」，點開列出所有版本。 */
 export function EditedLabel({ tweet }: { tweet: Tweet }) {
@@ -46,6 +47,7 @@ function EditHistoryDialog({ tweet, onClose }: { tweet: Tweet; onClose: () => vo
                 {i === 0 ? "目前的版本" : i === versions.data.versions.length - 1 ? "原始版本" : "之前的版本"} · {fullTime(v.createTime)}
               </p>
               <p className="mt-1 text-body break-words whitespace-pre-wrap">{v.text || "（沒有文字）"}</p>
+              {v.media.length > 0 && <TweetMedia media={v.media} className="mt-2" />}
             </li>
           ))}
         </ol>

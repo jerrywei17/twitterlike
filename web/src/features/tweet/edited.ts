@@ -30,10 +30,12 @@ export function useEdited<T extends Tweet | undefined>(t: T): T {
     () => 0,
   );
   const e = t && edited.get(t.id);
-  if (!t || !e || e.editCount <= t.editCount) return t;
+  // 同一個版本也套用：只改替代文字時 editCount 不變
+  if (!t || !e || e.editCount < t.editCount) return t;
   return {
     ...t,
     text: e.text,
+    media: e.media,
     mentions: e.mentions,
     hashtags: e.hashtags,
     editCount: e.editCount,

@@ -3,6 +3,7 @@
 import { ImagePlus, LoaderCircle, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { MediaType, type MediaAttachment } from "@/gen/twitterlike/tweet/v1/tweet_pb";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -17,8 +18,10 @@ export const SOLO_ONLY = "影片或 GIF 一則貼文只能附加一個，且不�
 export type Attachment = {
   key: string;
   kind: MediaKind;
-  /** 本機預覽（object URL）。 */
+  /** 預覽：新選的檔案是本機 object URL；已在貼文上的媒體是它的網址。 */
   preview: string;
+  /** 已在貼文上的影片與 GIF：以封面圖預覽。 */
+  poster?: string;
   /** 上傳並處理完成後才有。 */
   mediaId?: bigint;
   /** 已上傳、服務端轉檔中（影片與 GIF）。 */
@@ -32,12 +35,25 @@ export function attachmentName(a: Pick<Attachment, "kind">, i: number) {
   return a.kind === "video" ? "影片" : a.kind === "gif" ? "GIF" : `第 ${i + 1} 張圖片`;
 }
 
+/** 貼文上已有的媒體轉成附件（編輯貼文用）。 */
+export function existingAttachments(media: MediaAttachment[]): Attachment[] {
+  return media.map((m) => ({
+    key: `media:${m.mediaId}`,
+    kind: m.type === MediaType.VIDEO ? "video" : m.type === MediaType.GIF ? "gif" : "image",
+    preview: m.url,
+    poster: m.type === MediaType.IMAGE ? undefined : m.posterUrl || undefined,
+    mediaId: m.mediaId,
+    alt: m.altText,
+  }));
+}
+
 /**
  * 發文框的附加媒體：選檔後立即上傳，全部完成（且沒有失敗的）才能發文。
+ * @param initial 一開始就有的媒體（編輯貼文時是貼文目前的媒體）；新選的接在後面。
  */
-export function useAttachments() {
+export function useAttachments(initial: Attachment[] = []) {
   const upload = useMediaUpload();
-  const [items, setItems] = useState<Attachment[]>([]);
+  const [items, setItems] = useState<Attachment[]>(initial);
   const [notice, setNotice] = useState<string | null>(null);
   const urls = useRef(new Set<string>());
 
@@ -50,6 +66,7 @@ export function useAttachments() {
   const update = (key: string, patch: Partial<Attachment>) => setItems((xs) => xs.map((x) => (x.key === key ? { ...x, ...patch } : x)));
 
   const release = (a: Attachment) => {
+    if (!urls.current.has(a.preview)) return; // 已在貼文上的媒體不是 object URL
     URL.revokeObjectURL(a.preview);
     urls.current.delete(a.preview);
   };
@@ -252,8 +269,12 @@ function AltTextDialog({ attachment, onSave, onClose }: { attachment: Attachment
   );
 }
 
-/** 本機預覽（blob: URL，不經過 next/image）：影片顯示第一格（不播放），圖片與 GIF 直接顯示。 */
+/** 預覽（不經過 next/image）：已在貼文上的影片與 GIF 顯示封面；新選的影片顯示第一格（不播放），圖片與 GIF 直接顯示。 */
 function Preview({ attachment: a, label, className }: { attachment: Attachment; label: string; className?: string }) {
+  if (a.poster) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={a.poster} alt={label} className={className} />;
+  }
   if (a.kind === "video") {
     return <video src={a.preview} muted playsInline preload="metadata" aria-label={label || undefined} className={className} />;
   }
