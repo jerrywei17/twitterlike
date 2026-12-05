@@ -11,7 +11,7 @@ const SOLO = "影片或 GIF 一則貼文只能附加一個，且不能和圖片�
 // Playwright 內建的 Chromium 沒有 H.264 解碼器：只驗證元素、屬性與檔案確實可取得，不驗證播放。
 test("貼文附加影片與 GIF：轉檔、只能單獨一個、顯示、刪除後檔案移除", async ({ page, request }, testInfo) => {
   test.setTimeout(120_000);
-  await signUp(page, testInfo, "vid");
+  const { handle } = await signUp(page, testInfo, "vid");
   const composer = page.locator("form").filter({ has: page.getByLabel("貼文內容") });
   const picker = composer.getByLabel("選擇圖片或影片");
   const list = composer.getByRole("list", { name: "已加入的媒體" });
@@ -69,6 +69,17 @@ test("貼文附加影片與 GIF：轉檔、只能單獨一個、顯示、刪除�
       .filter({ has: gif })
       .getByRole("button", { name: /^(暫停|播放) GIF$/ }),
   ).toBeVisible();
+
+  // 個人頁「媒體」分頁：影片與 GIF 各一格，顯示封面與標籤（影片附長度）
+  await page.goto(`/${handle}/media`);
+  const grid = page.locator("main").filter({ visible: true }).getByRole("list", { name: "媒體" });
+  await expect(grid.getByRole("listitem")).toHaveCount(2);
+  await expect(grid.getByRole("link", { name: "GIF：跳動的測試圖案" })).toContainText("GIF");
+  await expect(grid.getByRole("link", { name: "影片 1，開啟貼文" })).toContainText(/^\d+:\d{2}$/);
+  for (const img of await grid.locator("img").all()) {
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+  }
+  await page.goto("/home");
 
   // 刪除影片貼文：MP4 也從物件儲存移除（media 服務處理 TweetDeleted，非同步）
   await card.getByRole("button", { name: "更多" }).click();

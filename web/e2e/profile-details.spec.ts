@@ -56,8 +56,13 @@ test("個人頁：封面、所在地、網站與媒體分頁", async ({ page }, 
   await expect(page).toHaveURL(new RegExp(`/${handle}/media$`));
   const media = page.locator("main").filter({ visible: true });
   await expect(media.getByRole("link", { name: "媒體", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(media.locator("article").filter({ hasText: "有圖的貼文" })).toBeVisible();
-  await expect(media.locator("article").filter({ hasText: "純文字貼文" })).toHaveCount(0);
+  // 縮圖格狀：每張圖一格，點了開啟所屬的貼文
+  const grid = media.getByRole("list", { name: "媒體" });
+  await expect(grid.getByRole("listitem")).toHaveCount(1);
+  await expect.poll(() => grid.locator("img").evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+  await grid.getByRole("link", { name: "圖片 1，開啟貼文" }).click();
+  await expect(page).toHaveURL(/\/status\/\d+$/);
+  await expect(page.locator("article").filter({ hasText: "有圖的貼文", visible: true })).toBeVisible();
 
   // 移除封面
   await page.goto("/settings");

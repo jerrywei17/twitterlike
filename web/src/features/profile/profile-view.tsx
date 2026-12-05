@@ -19,6 +19,7 @@ import { MoreMenu } from "@/components/ui/menu";
 import type { ProfilePageData } from "@/features/profile/data";
 import { LoadMore } from "@/components/load-more";
 import { LinkTabs } from "@/components/tabs";
+import { MediaGrid } from "@/features/profile/media-grid";
 import { AddToListsDialog } from "@/features/lists/add-to-lists-dialog";
 import { SuspendedNotice } from "@/features/moderation/admin-cases";
 import { ReportDialog } from "@/features/moderation/report-dialog";
@@ -205,10 +206,21 @@ export function ProfileView({ initial, tab = "posts" }: { initial: ProfilePageDa
               {list.length === 0 && !pinned && !tweets.isFetching && (
                 <p className="p-8 text-center text-body text-muted-foreground">{tab === "media" ? "還沒有照片或影片。" : "還沒有貼文。"}</p>
               )}
-              {pinned && <TweetCard tweet={pinned} author={profile} pinned />}
-              {list.map((t) => (
-                <TweetCard key={String(t.id)} tweet={t} author={profile} originalAuthor={authors.get(t.retweetedTweet?.authorId ?? 0n)} />
-              ))}
+              {tab === "media" ? (
+                <MediaGrid tweets={list} handle={profile.handle} />
+              ) : (
+                <>
+                  {pinned && <TweetCard tweet={pinned} author={profile} pinned />}
+                  {list.map((t) => (
+                    <TweetCard
+                      key={String(t.id)}
+                      tweet={t}
+                      author={profile}
+                      originalAuthor={authors.get(t.retweetedTweet?.authorId ?? 0n)}
+                    />
+                  ))}
+                </>
+              )}
               {tweets.isFetchingNextPage && <TweetSkeleton />}
               {tweets.isError && <p className="p-4 text-center text-body-sm text-destructive">{errorMessage(tweets.error)}</p>}
               <LoadMore onVisible={() => void tweets.fetchNextPage()} disabled={!tweets.hasNextPage || tweets.isFetchingNextPage} />
