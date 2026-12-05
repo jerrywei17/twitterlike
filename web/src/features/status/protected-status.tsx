@@ -10,7 +10,7 @@ import { StatusView } from "@/features/status/status-view";
 import { TweetSkeleton } from "@/features/tweet/tweet-card";
 
 /**
- * 受保護帳號的貼文：SSR 匿名看不到，改在瀏覽器以觀看者身分取得；追蹤者看到一般的貼文頁（不含往上的討論串）。
+ * 受保護帳號的貼文：SSR 匿名看不到，改在瀏覽器以觀看者身分取得；追蹤者看到一般的貼文頁。
  */
 export function ProtectedStatus({ id }: { id: bigint }) {
   const tweet = useQuery(TweetService.method.getTweet, { id }, { retry: (n, err) => errorInfoReason(err) !== "PROTECTED" && n < 3 });
@@ -35,7 +35,9 @@ export function ProtectedStatus({ id }: { id: bigint }) {
         kind: "tweet",
         tweet: tweet.data.tweet,
         ancestors: [],
-        parentDeleted: false,
+        // 往上的討論串由 StatusView 以觀看者身分取得
+        ancestorStop:
+          tweet.data.tweet.inReplyToTweetId !== 0n ? { kind: "hidden", id: tweet.data.tweet.inReplyToTweetId } : { kind: "none" },
         replies: replies.data,
         authors: profiles.data.profiles,
       }}

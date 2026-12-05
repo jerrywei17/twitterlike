@@ -55,4 +55,23 @@ test("私人帳號", async ({ browser }, testInfo) => {
   await anon.goto(href!);
   await expect(anon.getByText("這則貼文受到保護")).toBeVisible();
   await expect(anon.getByText(text)).toHaveCount(0);
+
+  // B（公開帳號）回覆 A 的貼文；B 的回覆頁往上的討論串：追蹤者 B 看得到 A 的貼文，未登入只看到「受到保護」
+  const reply = `回覆受保護的貼文 ${Date.now()}`;
+  await b.goto(href!);
+  const replyBox = b.locator("form").filter({ has: b.getByPlaceholder("發佈你的回覆") });
+  await replyBox.getByPlaceholder("發佈你的回覆").fill(reply);
+  await replyBox.getByRole("button", { name: "回覆", exact: true }).click();
+  const replyCard = b.getByRole("article").filter({ hasText: reply, visible: true });
+  await expect(replyCard).toBeVisible();
+  const replyHref = await replyCard.locator('a[href*="/status/"]').first().getAttribute("href");
+  expect(replyHref).toBeTruthy();
+  await b.goto(replyHref!);
+  await expect(b.getByRole("article").filter({ hasText: reply, visible: true })).toBeVisible();
+  await expect(b.getByRole("article").filter({ hasText: text, visible: true })).toBeVisible();
+  await expect(b.getByText("這則貼文已刪除")).toHaveCount(0);
+  await anon.goto(replyHref!);
+  await expect(anon.getByRole("article").filter({ hasText: reply, visible: true })).toBeVisible();
+  await expect(anon.getByText("這則貼文受到保護，只有作者核准的追蹤者才能看到。")).toBeVisible();
+  await expect(anon.getByText(text)).toHaveCount(0);
 });

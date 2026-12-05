@@ -1,7 +1,9 @@
 "use client";
 
 import { create } from "@bufbuild/protobuf";
-import { useInfiniteQuery, useQuery } from "@connectrpc/connect-query";
+import { createClient } from "@connectrpc/connect";
+import { useInfiniteQuery, useQuery, useTransport } from "@connectrpc/connect-query";
+import { useQuery as useTanstackQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -13,6 +15,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useOptionalCurrentUser } from "@/features/session/current-user";
 import { useViewerRefetch } from "@/features/session/use-viewer-refetch";
+import { fetchAncestors, MAX_ANCESTORS, type AncestorStop } from "@/features/status/ancestors";
 import type { StatusPageData } from "@/features/status/data";
 import { REPLIES_PAGE_SIZE, REPLY_TEXTAREA_ID } from "@/features/status/shared";
 import { Composer } from "@/features/timeline/composer";
@@ -54,6 +57,19 @@ export function StatusView({ initial }: { initial: StatusPageData }) {
       initialData: { pages: [initial.replies], pageParams: [""] },
     },
   );
+  // SSR（匿名）停在受保護的貼文：以觀看者身分接著往上找（追蹤者看得到）
+  const transport = useTransport();
+  const hiddenFrom = initial.ancestorStop.kind === "hidden" ? initial.ancestorStop.id : 0n;
+  const above = useTanstackQuery({
+    queryKey: ["status-ancestors", String(hiddenFrom), String(viewer?.profile.userId ?? 0n)],
+    queryFn: () => {
+      const client = createClient(TweetService, transport);
+      return fetchAncestors((id) => client.getTweet({ id }).then((r) => r.tweet), hiddenFrom, MAX_ANCESTORS - initial.ancestors.length);
+    },
+    enabled: hiddenFrom !== 0n && !!viewer,
+  });
+  const aboveTweets = above.data?.tweets ?? [];
+  const stop = above.data?.stop ?? initial.ancestorStop;
   useViewerRefetch(main.refetch, replies.refetch, ...(ancestorIds.length ? [ancestors.refetch] : []));
 
   // 剛送出的回覆：回覆列表最早在前，新回覆可能在還沒載入的頁面裡，所以先接在回覆框下方。
@@ -65,6 +81,7 @@ export function StatusView({ initial }: { initial: StatusPageData }) {
   const authors = useAuthors(viewer ? [...initial.authors, viewer.profile] : initial.authors, [
     ...replyList.map((t) => t.authorId),
     ...(ancestors.data?.tweets ?? []).map((t) => t.authorId),
+    ...aboveTweets.map((t) => t.authorId),
   ]);
   const author = authors.get(tweet.authorId);
   const mainDeleted = useIsDeleted(tweet.id);
@@ -72,8 +89,8 @@ export function StatusView({ initial }: { initial: StatusPageData }) {
 
   return (
     <>
-      {initial.parentDeleted && <p className="border-b px-4 py-3 text-body text-muted-foreground">這則貼文已刪除。</p>}
-      {(ancestors.data?.tweets ?? initial.ancestors).map((t) => (
+      {above.isLoading ? <TweetSkeleton /> : <AncestorStopNotice stop={stop} />}
+      {[...aboveTweets, ...(ancestors.data?.tweets ?? initial.ancestors)].map((t) => (
         <TweetCard key={String(t.id)} tweet={t} author={authors.get(t.authorId)} thread />
       ))}
 
@@ -112,6 +129,16 @@ export function StatusView({ initial }: { initial: StatusPageData }) {
 }
 
 const num = new Intl.NumberFormat("zh-Hant");
+
+/** 討論串往上停下的原因（已刪除、受保護而看不到）。 */
+function AncestorStopNotice({ stop }: { stop: AncestorStop }) {
+  if (stop.kind === "none") return null;
+  return (
+    <p className="border-b px-4 py-3 text-body text-muted-foreground">
+      {stop.kind === "deleted" ? "這則貼文已刪除。" : "這則貼文受到保護，只有作者核准的追蹤者才能看到。"}
+    </p>
+  );
+}
 
 function TweetDetail({ tweet: original, author, onReply }: { tweet: Tweet; author: Profile; onReply: () => void }) {
   const tweet = useEdited(original);
