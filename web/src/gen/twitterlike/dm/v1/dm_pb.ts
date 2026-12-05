@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file twitterlike/dm/v1/dm.proto.
  */
 export const file_twitterlike_dm_v1_dm: GenFile = /*@__PURE__*/
-  fileDesc("Chp0d2l0dGVybGlrZS9kbS92MS9kbS5wcm90bxIRdHdpdHRlcmxpa2UuZG0udjEiuQEKDURpcmVjdE1lc3NhZ2USCgoCaWQYASABKAMSEQoJc2VuZGVyX2lkGAIgASgDEhQKDHJlY2lwaWVudF9pZBgDIAEoAxIMCgR0ZXh0GAQgASgJEi8KC2NyZWF0ZV90aW1lGAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI0CgVtZWRpYRgGIAMoCzIlLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2VNZWRpYSJkChJEaXJlY3RNZXNzYWdlTWVkaWESEAoIbWVkaWFfaWQYASABKAMSCwoDdXJsGAIgASgJEg0KBXdpZHRoGAMgASgFEg4KBmhlaWdodBgEIAEoBRIQCghhbHRfdGV4dBgFIAEoCSI9ChdEaXJlY3RNZXNzYWdlTWVkaWFJbnB1dBIQCghtZWRpYV9pZBgBIAEoAxIQCghhbHRfdGV4dBgCIAEoCSJyCgxDb252ZXJzYXRpb24SFAoMcGVlcl91c2VyX2lkGAEgASgDEjYKDGxhc3RfbWVzc2FnZRgCIAEoCzIgLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2USFAoMdW5yZWFkX2NvdW50GAMgASgFInkKGFNlbmREaXJlY3RNZXNzYWdlUmVxdWVzdBIUCgxyZWNpcGllbnRfaWQYASABKAMSDAoEdGV4dBgCIAEoCRI5CgVtZWRpYRgDIAMoCzIqLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2VNZWRpYUlucHV0Ik4KGVNlbmREaXJlY3RNZXNzYWdlUmVzcG9uc2USMQoHbWVzc2FnZRgBIAEoCzIgLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2UiQQoYTGlzdENvbnZlcnNhdGlvbnNSZXF1ZXN0EhEKCXBhZ2Vfc2l6ZRgBIAEoBRISCgpwYWdlX3Rva2VuGAIgASgJImwKGUxpc3RDb252ZXJzYXRpb25zUmVzcG9uc2USNgoNY29udmVyc2F0aW9ucxgBIAMoCzIfLnR3aXR0ZXJsaWtlLmRtLnYxLkNvbnZlcnNhdGlvbhIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiWAoZTGlzdERpcmVjdE1lc3NhZ2VzUmVxdWVzdBIUCgxwZWVyX3VzZXJfaWQYASABKAMSEQoJcGFnZV9zaXplGAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAki2AEKGkxpc3REaXJlY3RNZXNzYWdlc1Jlc3BvbnNlEjIKCG1lc3NhZ2VzGAEgAygLMiAudHdpdHRlcmxpa2UuZG0udjEuRGlyZWN0TWVzc2FnZRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSIQoZcGVlcl9sYXN0X3JlYWRfbWVzc2FnZV9pZBgDIAEoAxIQCghjYW5fc2VuZBgEIAEoCBI4Cg1kZW5pZWRfcmVhc29uGAUgASgOMiEudHdpdHRlcmxpa2UuZG0udjEuRG1EZW5pZWRSZWFzb24iTQobTWFya0NvbnZlcnNhdGlvblJlYWRSZXF1ZXN0EhQKDHBlZXJfdXNlcl9pZBgBIAEoAxIYChB1cF90b19tZXNzYWdlX2lkGAIgASgDIh4KHE1hcmtDb252ZXJzYXRpb25SZWFkUmVzcG9uc2UiIwohR2V0VW5yZWFkQ29udmVyc2F0aW9uQ291bnRSZXF1ZXN0IjMKIkdldFVucmVhZENvbnZlcnNhdGlvbkNvdW50UmVzcG9uc2USDQoFY291bnQYASABKAMiEwoRV2F0Y2hJbmJveFJlcXVlc3QiaAoSV2F0Y2hJbmJveFJlc3BvbnNlEiEKGXVucmVhZF9jb252ZXJzYXRpb25fY291bnQYASABKAMSGQoRbGF0ZXN0X21lc3NhZ2VfaWQYAiABKAMSFAoMcmVhZF92ZXJzaW9uGAMgASgDKpIBCg5EbURlbmllZFJlYXNvbhIgChxETV9ERU5JRURfUkVBU09OX1VOU1BFQ0lGSUVEEAASHAoYRE1fREVOSUVEX1JFQVNPTl9CTE9DS0VEEAESIAocRE1fREVOSUVEX1JFQVNPTl9OT1RfQUxMT1dFRBACEh4KGkRNX0RFTklFRF9SRUFTT05fU1VTUEVOREVEEAMy5AUKFERpcmVjdE1lc3NhZ2VTZXJ2aWNlEm4KEVNlbmREaXJlY3RNZXNzYWdlEisudHdpdHRlcmxpa2UuZG0udjEuU2VuZERpcmVjdE1lc3NhZ2VSZXF1ZXN0GiwudHdpdHRlcmxpa2UuZG0udjEuU2VuZERpcmVjdE1lc3NhZ2VSZXNwb25zZRJzChFMaXN0Q29udmVyc2F0aW9ucxIrLnR3aXR0ZXJsaWtlLmRtLnYxLkxpc3RDb252ZXJzYXRpb25zUmVxdWVzdBosLnR3aXR0ZXJsaWtlLmRtLnYxLkxpc3RDb252ZXJzYXRpb25zUmVzcG9uc2UiA5ACARJ2ChJMaXN0RGlyZWN0TWVzc2FnZXMSLC50d2l0dGVybGlrZS5kbS52MS5MaXN0RGlyZWN0TWVzc2FnZXNSZXF1ZXN0Gi0udHdpdHRlcmxpa2UuZG0udjEuTGlzdERpcmVjdE1lc3NhZ2VzUmVzcG9uc2UiA5ACARJ8ChRNYXJrQ29udmVyc2F0aW9uUmVhZBIuLnR3aXR0ZXJsaWtlLmRtLnYxLk1hcmtDb252ZXJzYXRpb25SZWFkUmVxdWVzdBovLnR3aXR0ZXJsaWtlLmRtLnYxLk1hcmtDb252ZXJzYXRpb25SZWFkUmVzcG9uc2UiA5ACAhKOAQoaR2V0VW5yZWFkQ29udmVyc2F0aW9uQ291bnQSNC50d2l0dGVybGlrZS5kbS52MS5HZXRVbnJlYWRDb252ZXJzYXRpb25Db3VudFJlcXVlc3QaNS50d2l0dGVybGlrZS5kbS52MS5HZXRVbnJlYWRDb252ZXJzYXRpb25Db3VudFJlc3BvbnNlIgOQAgESYAoKV2F0Y2hJbmJveBIkLnR3aXR0ZXJsaWtlLmRtLnYxLldhdGNoSW5ib3hSZXF1ZXN0GiUudHdpdHRlcmxpa2UuZG0udjEuV2F0Y2hJbmJveFJlc3BvbnNlIgOQAgEwAWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("Chp0d2l0dGVybGlrZS9kbS92MS9kbS5wcm90bxIRdHdpdHRlcmxpa2UuZG0udjEioAIKDURpcmVjdE1lc3NhZ2USCgoCaWQYASABKAMSEQoJc2VuZGVyX2lkGAIgASgDEhQKDHJlY2lwaWVudF9pZBgDIAEoAxIMCgR0ZXh0GAQgASgJEi8KC2NyZWF0ZV90aW1lGAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI0CgVtZWRpYRgGIAMoCzIlLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2VNZWRpYRIvCgt1bnNlbmRfdGltZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASNAoQdW5zZW5kYWJsZV91bnRpbBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiZAoSRGlyZWN0TWVzc2FnZU1lZGlhEhAKCG1lZGlhX2lkGAEgASgDEgsKA3VybBgCIAEoCRINCgV3aWR0aBgDIAEoBRIOCgZoZWlnaHQYBCABKAUSEAoIYWx0X3RleHQYBSABKAkiPQoXRGlyZWN0TWVzc2FnZU1lZGlhSW5wdXQSEAoIbWVkaWFfaWQYASABKAMSEAoIYWx0X3RleHQYAiABKAkicgoMQ29udmVyc2F0aW9uEhQKDHBlZXJfdXNlcl9pZBgBIAEoAxI2CgxsYXN0X21lc3NhZ2UYAiABKAsyIC50d2l0dGVybGlrZS5kbS52MS5EaXJlY3RNZXNzYWdlEhQKDHVucmVhZF9jb3VudBgDIAEoBSJ5ChhTZW5kRGlyZWN0TWVzc2FnZVJlcXVlc3QSFAoMcmVjaXBpZW50X2lkGAEgASgDEgwKBHRleHQYAiABKAkSOQoFbWVkaWEYAyADKAsyKi50d2l0dGVybGlrZS5kbS52MS5EaXJlY3RNZXNzYWdlTWVkaWFJbnB1dCJOChlTZW5kRGlyZWN0TWVzc2FnZVJlc3BvbnNlEjEKB21lc3NhZ2UYASABKAsyIC50d2l0dGVybGlrZS5kbS52MS5EaXJlY3RNZXNzYWdlIkEKGExpc3RDb252ZXJzYXRpb25zUmVxdWVzdBIRCglwYWdlX3NpemUYASABKAUSEgoKcGFnZV90b2tlbhgCIAEoCSJsChlMaXN0Q29udmVyc2F0aW9uc1Jlc3BvbnNlEjYKDWNvbnZlcnNhdGlvbnMYASADKAsyHy50d2l0dGVybGlrZS5kbS52MS5Db252ZXJzYXRpb24SFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIlgKGUxpc3REaXJlY3RNZXNzYWdlc1JlcXVlc3QSFAoMcGVlcl91c2VyX2lkGAEgASgDEhEKCXBhZ2Vfc2l6ZRgCIAEoBRISCgpwYWdlX3Rva2VuGAMgASgJItgBChpMaXN0RGlyZWN0TWVzc2FnZXNSZXNwb25zZRIyCghtZXNzYWdlcxgBIAMoCzIgLnR3aXR0ZXJsaWtlLmRtLnYxLkRpcmVjdE1lc3NhZ2USFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEiEKGXBlZXJfbGFzdF9yZWFkX21lc3NhZ2VfaWQYAyABKAMSEAoIY2FuX3NlbmQYBCABKAgSOAoNZGVuaWVkX3JlYXNvbhgFIAEoDjIhLnR3aXR0ZXJsaWtlLmRtLnYxLkRtRGVuaWVkUmVhc29uIk0KG01hcmtDb252ZXJzYXRpb25SZWFkUmVxdWVzdBIUCgxwZWVyX3VzZXJfaWQYASABKAMSGAoQdXBfdG9fbWVzc2FnZV9pZBgCIAEoAyIeChxNYXJrQ29udmVyc2F0aW9uUmVhZFJlc3BvbnNlIiMKIUdldFVucmVhZENvbnZlcnNhdGlvbkNvdW50UmVxdWVzdCIzCiJHZXRVbnJlYWRDb252ZXJzYXRpb25Db3VudFJlc3BvbnNlEg0KBWNvdW50GAEgASgDIhMKEVdhdGNoSW5ib3hSZXF1ZXN0IoABChJXYXRjaEluYm94UmVzcG9uc2USIQoZdW5yZWFkX2NvbnZlcnNhdGlvbl9jb3VudBgBIAEoAxIZChFsYXRlc3RfbWVzc2FnZV9pZBgCIAEoAxIUCgxyZWFkX3ZlcnNpb24YAyABKAMSFgoOY2hhbmdlX3ZlcnNpb24YBCABKAMiRgoaVW5zZW5kRGlyZWN0TWVzc2FnZVJlcXVlc3QSFAoMcGVlcl91c2VyX2lkGAEgASgDEhIKCm1lc3NhZ2VfaWQYAiABKAMiUAobVW5zZW5kRGlyZWN0TWVzc2FnZVJlc3BvbnNlEjEKB21lc3NhZ2UYASABKAsyIC50d2l0dGVybGlrZS5kbS52MS5EaXJlY3RNZXNzYWdlIkYKGkRlbGV0ZURpcmVjdE1lc3NhZ2VSZXF1ZXN0EhQKDHBlZXJfdXNlcl9pZBgBIAEoAxISCgptZXNzYWdlX2lkGAIgASgDIh0KG0RlbGV0ZURpcmVjdE1lc3NhZ2VSZXNwb25zZSIxChlEZWxldGVDb252ZXJzYXRpb25SZXF1ZXN0EhQKDHBlZXJfdXNlcl9pZBgBIAEoAyIcChpEZWxldGVDb252ZXJzYXRpb25SZXNwb25zZSqSAQoORG1EZW5pZWRSZWFzb24SIAocRE1fREVOSUVEX1JFQVNPTl9VTlNQRUNJRklFRBAAEhwKGERNX0RFTklFRF9SRUFTT05fQkxPQ0tFRBABEiAKHERNX0RFTklFRF9SRUFTT05fTk9UX0FMTE9XRUQQAhIeChpETV9ERU5JRURfUkVBU09OX1NVU1BFTkRFRBADMtIIChREaXJlY3RNZXNzYWdlU2VydmljZRJuChFTZW5kRGlyZWN0TWVzc2FnZRIrLnR3aXR0ZXJsaWtlLmRtLnYxLlNlbmREaXJlY3RNZXNzYWdlUmVxdWVzdBosLnR3aXR0ZXJsaWtlLmRtLnYxLlNlbmREaXJlY3RNZXNzYWdlUmVzcG9uc2UScwoRTGlzdENvbnZlcnNhdGlvbnMSKy50d2l0dGVybGlrZS5kbS52MS5MaXN0Q29udmVyc2F0aW9uc1JlcXVlc3QaLC50d2l0dGVybGlrZS5kbS52MS5MaXN0Q29udmVyc2F0aW9uc1Jlc3BvbnNlIgOQAgESdgoSTGlzdERpcmVjdE1lc3NhZ2VzEiwudHdpdHRlcmxpa2UuZG0udjEuTGlzdERpcmVjdE1lc3NhZ2VzUmVxdWVzdBotLnR3aXR0ZXJsaWtlLmRtLnYxLkxpc3REaXJlY3RNZXNzYWdlc1Jlc3BvbnNlIgOQAgESfAoUTWFya0NvbnZlcnNhdGlvblJlYWQSLi50d2l0dGVybGlrZS5kbS52MS5NYXJrQ29udmVyc2F0aW9uUmVhZFJlcXVlc3QaLy50d2l0dGVybGlrZS5kbS52MS5NYXJrQ29udmVyc2F0aW9uUmVhZFJlc3BvbnNlIgOQAgISjgEKGkdldFVucmVhZENvbnZlcnNhdGlvbkNvdW50EjQudHdpdHRlcmxpa2UuZG0udjEuR2V0VW5yZWFkQ29udmVyc2F0aW9uQ291bnRSZXF1ZXN0GjUudHdpdHRlcmxpa2UuZG0udjEuR2V0VW5yZWFkQ29udmVyc2F0aW9uQ291bnRSZXNwb25zZSIDkAIBEnkKE1Vuc2VuZERpcmVjdE1lc3NhZ2USLS50d2l0dGVybGlrZS5kbS52MS5VbnNlbmREaXJlY3RNZXNzYWdlUmVxdWVzdBouLnR3aXR0ZXJsaWtlLmRtLnYxLlVuc2VuZERpcmVjdE1lc3NhZ2VSZXNwb25zZSIDkAICEnkKE0RlbGV0ZURpcmVjdE1lc3NhZ2USLS50d2l0dGVybGlrZS5kbS52MS5EZWxldGVEaXJlY3RNZXNzYWdlUmVxdWVzdBouLnR3aXR0ZXJsaWtlLmRtLnYxLkRlbGV0ZURpcmVjdE1lc3NhZ2VSZXNwb25zZSIDkAICEnYKEkRlbGV0ZUNvbnZlcnNhdGlvbhIsLnR3aXR0ZXJsaWtlLmRtLnYxLkRlbGV0ZUNvbnZlcnNhdGlvblJlcXVlc3QaLS50d2l0dGVybGlrZS5kbS52MS5EZWxldGVDb252ZXJzYXRpb25SZXNwb25zZSIDkAICEmAKCldhdGNoSW5ib3gSJC50d2l0dGVybGlrZS5kbS52MS5XYXRjaEluYm94UmVxdWVzdBolLnR3aXR0ZXJsaWtlLmRtLnYxLldhdGNoSW5ib3hSZXNwb25zZSIDkAIBMAFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message twitterlike.dm.v1.DirectMessage
@@ -53,6 +53,20 @@ export type DirectMessage = Message<"twitterlike.dm.v1.DirectMessage"> & {
    * @generated from field: repeated twitterlike.dm.v1.DirectMessageMedia media = 6;
    */
   media: DirectMessageMedia[];
+
+  /**
+   * 已收回時有值（此時 text 與 media 為空）。
+   *
+   * @generated from field: google.protobuf.Timestamp unsend_time = 7;
+   */
+  unsendTime?: Timestamp | undefined;
+
+  /**
+   * 自己傳送、尚未收回的訊息可收回的期限；其他情況為空。
+   *
+   * @generated from field: google.protobuf.Timestamp unsendable_until = 8;
+   */
+  unsendableUntil?: Timestamp | undefined;
 };
 
 /**
@@ -141,6 +155,8 @@ export type Conversation = Message<"twitterlike.dm.v1.Conversation"> & {
   peerUserId: bigint;
 
   /**
+   * 自己看得到的最新一則（不含自己刪除的）；都刪除了時為空。
+   *
    * @generated from field: twitterlike.dm.v1.DirectMessage last_message = 2;
    */
   lastMessage?: DirectMessage | undefined;
@@ -430,6 +446,13 @@ export type WatchInboxResponse = Message<"twitterlike.dm.v1.WatchInboxResponse">
    * @generated from field: int64 read_version = 3;
    */
   readVersion: bigint;
+
+  /**
+   * 訊息被收回、或自己（在其他裝置）刪除訊息或對話時改變（客戶端重新取得列表與目前開啟的對話）。
+   *
+   * @generated from field: int64 change_version = 4;
+   */
+  changeVersion: bigint;
 };
 
 /**
@@ -438,6 +461,112 @@ export type WatchInboxResponse = Message<"twitterlike.dm.v1.WatchInboxResponse">
  */
 export const WatchInboxResponseSchema: GenMessage<WatchInboxResponse> = /*@__PURE__*/
   messageDesc(file_twitterlike_dm_v1_dm, 15);
+
+/**
+ * @generated from message twitterlike.dm.v1.UnsendDirectMessageRequest
+ */
+export type UnsendDirectMessageRequest = Message<"twitterlike.dm.v1.UnsendDirectMessageRequest"> & {
+  /**
+   * @generated from field: int64 peer_user_id = 1;
+   */
+  peerUserId: bigint;
+
+  /**
+   * @generated from field: int64 message_id = 2;
+   */
+  messageId: bigint;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.UnsendDirectMessageRequest.
+ * Use `create(UnsendDirectMessageRequestSchema)` to create a new message.
+ */
+export const UnsendDirectMessageRequestSchema: GenMessage<UnsendDirectMessageRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 16);
+
+/**
+ * @generated from message twitterlike.dm.v1.UnsendDirectMessageResponse
+ */
+export type UnsendDirectMessageResponse = Message<"twitterlike.dm.v1.UnsendDirectMessageResponse"> & {
+  /**
+   * 收回後的訊息。
+   *
+   * @generated from field: twitterlike.dm.v1.DirectMessage message = 1;
+   */
+  message?: DirectMessage | undefined;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.UnsendDirectMessageResponse.
+ * Use `create(UnsendDirectMessageResponseSchema)` to create a new message.
+ */
+export const UnsendDirectMessageResponseSchema: GenMessage<UnsendDirectMessageResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 17);
+
+/**
+ * @generated from message twitterlike.dm.v1.DeleteDirectMessageRequest
+ */
+export type DeleteDirectMessageRequest = Message<"twitterlike.dm.v1.DeleteDirectMessageRequest"> & {
+  /**
+   * @generated from field: int64 peer_user_id = 1;
+   */
+  peerUserId: bigint;
+
+  /**
+   * @generated from field: int64 message_id = 2;
+   */
+  messageId: bigint;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.DeleteDirectMessageRequest.
+ * Use `create(DeleteDirectMessageRequestSchema)` to create a new message.
+ */
+export const DeleteDirectMessageRequestSchema: GenMessage<DeleteDirectMessageRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 18);
+
+/**
+ * @generated from message twitterlike.dm.v1.DeleteDirectMessageResponse
+ */
+export type DeleteDirectMessageResponse = Message<"twitterlike.dm.v1.DeleteDirectMessageResponse"> & {
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.DeleteDirectMessageResponse.
+ * Use `create(DeleteDirectMessageResponseSchema)` to create a new message.
+ */
+export const DeleteDirectMessageResponseSchema: GenMessage<DeleteDirectMessageResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 19);
+
+/**
+ * @generated from message twitterlike.dm.v1.DeleteConversationRequest
+ */
+export type DeleteConversationRequest = Message<"twitterlike.dm.v1.DeleteConversationRequest"> & {
+  /**
+   * @generated from field: int64 peer_user_id = 1;
+   */
+  peerUserId: bigint;
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.DeleteConversationRequest.
+ * Use `create(DeleteConversationRequestSchema)` to create a new message.
+ */
+export const DeleteConversationRequestSchema: GenMessage<DeleteConversationRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 20);
+
+/**
+ * @generated from message twitterlike.dm.v1.DeleteConversationResponse
+ */
+export type DeleteConversationResponse = Message<"twitterlike.dm.v1.DeleteConversationResponse"> & {
+};
+
+/**
+ * Describes the message twitterlike.dm.v1.DeleteConversationResponse.
+ * Use `create(DeleteConversationResponseSchema)` to create a new message.
+ */
+export const DeleteConversationResponseSchema: GenMessage<DeleteConversationResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_dm_v1_dm, 21);
 
 /**
  * PERMISSION_DENIED 時放在 ErrorInfo.reason（domain "twitterlike"）。
@@ -541,7 +670,40 @@ export const DirectMessageService: GenService<{
     output: typeof GetUnreadConversationCountResponseSchema;
   },
   /**
-   * 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀）。
+   * 收回自己傳送的訊息（對雙方，需 email 已驗證）：傳送後 24 小時內。收回後雙方都看到「已收回」（unsend_time 有值），文字與圖片刪除。
+   * 不是對話中的訊息：NOT_FOUND；不是自己傳送的：PERMISSION_DENIED；
+   * 超過 24 小時：FAILED_PRECONDITION（ErrorInfo.reason 為 "UNSEND_WINDOW_CLOSED"）。已收回時視為成功。
+   *
+   * @generated from rpc twitterlike.dm.v1.DirectMessageService.UnsendDirectMessage
+   */
+  unsendDirectMessage: {
+    methodKind: "unary";
+    input: typeof UnsendDirectMessageRequestSchema;
+    output: typeof UnsendDirectMessageResponseSchema;
+  },
+  /**
+   * 刪除一則訊息（只對自己，需 email 已驗證）：之後自己看不到，對方不受影響。不是對話中的訊息：NOT_FOUND；已刪除時視為成功。
+   *
+   * @generated from rpc twitterlike.dm.v1.DirectMessageService.DeleteDirectMessage
+   */
+  deleteDirectMessage: {
+    methodKind: "unary";
+    input: typeof DeleteDirectMessageRequestSchema;
+    output: typeof DeleteDirectMessageResponseSchema;
+  },
+  /**
+   * 刪除對話（只對自己，需 email 已驗證）：目前所有訊息自己都看不到，對話從列表移除（也標示為已讀）；之後有新訊息時重新出現。對方不受影響。
+   * 沒有對話時視為成功。
+   *
+   * @generated from rpc twitterlike.dm.v1.DirectMessageService.DeleteConversation
+   */
+  deleteConversation: {
+    methodKind: "unary";
+    input: typeof DeleteConversationRequestSchema;
+    output: typeof DeleteConversationResponseSchema;
+  },
+  /**
+   * 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀、收回或刪除）。
    * 伺服器會在數分鐘後正常結束串流；客戶端應在結束或斷線後重新呼叫。
    *
    * @generated from rpc twitterlike.dm.v1.DirectMessageService.WatchInbox
