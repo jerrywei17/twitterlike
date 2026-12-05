@@ -389,7 +389,20 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 | `graph.events.v1` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted`、`UserProtectionChanged` |
 | `tweet.events.v1` | `TweetCreated`（含回覆、轉推、提及的使用者）、`TweetEdited`（新增的提及）、`TweetDeleted`、`TweetLiked`、`TweetUnliked` |
 
+## 部署注意事項
+
+目前只有本機開發環境（Kubernetes／Helm 尚未建立）。第一次部署時：
+
+- Kafka topic 要先建立（正式環境不自動建立）：`auth.events.v1`、`graph.events.v1`、`tweet.events.v1`、`user.events.v1`、
+  `moderation.events.v1`、`dm.events.v1`。user、moderation、dm 都會發事件，需要 Kafka producer。
+- 各服務需要的上游網址（見各服務的 `make run-*`）：media 需要 `USER_URL`；notification 需要 `GRAPH_URL`；dm 需要 `MEDIA_URL`
+  （另有 `GRAPH_URL`、`USER_URL`）。gateway 需要 Kafka 與 Redis（停權名單）。
+- media 的映像需要 ffmpeg／ffprobe（目前的 distroless 映像沒有）。bucket 中 `dm/` 不可公開讀取。
+- 部署後執行一次 `authctl suspensions republish`，補齊各服務的停權副本（`NODE_ID` 不可與 auth 相同，預設 1023）。
+- dm 訂閱 `graph.events.v1` 建立靜音副本，只涵蓋 Kafka 保留期內的事件（見已知限制）。
+
 ## 已知限制
+
 
 - 熱門帳號的追蹤數、熱門貼文的回覆／按讚／轉推數都是單列更新，大量同時寫入時會成為瓶頸；量大時改為分片計數或 Redis 累計。
 - 刪除原文時其轉推、按讚在同一交易刪除；極熱門的貼文會是大交易。
@@ -410,3 +423,7 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   （留到傳送者刪除帳號）。dm 的靜音副本只從 Kafka 保留期內的事件建立
   （新部署沒有影響；對既有環境首次部署時，保留期之前的靜音不會反映在私訊上）。檢舉私訊時管理者看不到圖片（只知道張數）。
   訊息以明文存放（沒有端對端加密）。對話列表每頁對每個對話計算未讀數。
+- 推薦追蹤每次即時查詢（共同追蹤最多 200×200 列）；查詢變慢時改為離線計算或快取。
+- 停權：追蹤數仍包含停權的帳號；gateway 的 Redis 無法使用時停權檢查放行（與限流相同，最多 access token 效期 15 分鐘）。
+- 即時更新（只影響開發環境）：HTTP/1.1 下每個分頁佔一條連線（瀏覽器每網域上限 6 條），正式環境用 HTTP/2 不受影響；
+  需要時可用 BroadcastChannel 讓分頁共用一條。
