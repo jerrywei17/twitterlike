@@ -1,4 +1,4 @@
-// moderation 服務：檢舉與管理後台（處理案件：移除貼文、停權）。
+// moderation 服務：檢舉與管理後台（處理案件：移除貼文、停權）。以 outbox 發出結案事件（moderation.events.v1）。
 package main
 
 import (
@@ -24,6 +24,7 @@ import (
 	"github.com/twitterlike/backend/libs/idgen"
 	"github.com/twitterlike/backend/libs/kafkax"
 	"github.com/twitterlike/backend/libs/observability"
+	"github.com/twitterlike/backend/libs/outbox"
 	"github.com/twitterlike/backend/libs/pgxutil"
 	"github.com/twitterlike/backend/libs/rpcclient"
 	"github.com/twitterlike/backend/libs/server"
@@ -91,6 +92,13 @@ func run() error {
 		authv1connect.NewAuthServiceClient(hc, cfg.AuthURL, grpc),
 	)
 
+	producer, err := kafkax.NewClient(ctx, cfg.Kafka, cfg.ServiceName)
+	if err != nil {
+		return err
+	}
+	defer producer.Close()
+	relay := outbox.NewRelay(pool, producer)
+
 	cons, err := consumer.New(ctx, cfg.Kafka, cfg.ServiceName, consumer.Config{
 		Group:    cfg.ConsumerGroup,
 		Topics:   []string{events.TopicAuthEvents},
@@ -109,6 +117,7 @@ func run() error {
 
 	g, ctx := errgroup.WithContext(ctx)
 	g.Go(func() error { return cons.Run(ctx) })
+	g.Go(func() error { return relay.Run(ctx) })
 	g.Go(func() error {
 		return server.Run(ctx, server.Options{Addr: cfg.HTTPAddr, Handler: mux, Ready: []server.Check{pool.Ping}})
 	})

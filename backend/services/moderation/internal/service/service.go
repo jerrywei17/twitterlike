@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -15,10 +16,14 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	authv1 "github.com/twitterlike/backend/gen/twitterlike/auth/v1"
+	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
 	modv1 "github.com/twitterlike/backend/gen/twitterlike/moderation/v1"
 	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
 	userv1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
+	"github.com/twitterlike/backend/libs/outbox"
 	"github.com/twitterlike/backend/libs/pagetoken"
 	"github.com/twitterlike/backend/services/moderation/internal/store"
 )
@@ -33,6 +38,11 @@ const (
 	statusResolved = int16(modv1.CaseStatus_CASE_STATUS_RESOLVED)
 	// actionUnsuspend 只出現在 actions 紀錄中。
 	actionUnsuspend = 4
+
+	// TopicModerationEvents 是以 outbox 發出的事件（ReportCaseResolved）。
+	TopicModerationEvents = "moderation.events.v1"
+	// MaxResolvedReporters 是一個 ReportCaseResolved 最多帶的檢舉者數。
+	MaxResolvedReporters = 1000
 )
 
 var (
@@ -267,16 +277,30 @@ func (s *Service) Resolve(ctx context.Context, admin, caseID int64, action modv1
 		}
 		resolved := pgtype.Timestamptz{Time: now, Valid: true}
 		if action == modv1.ModerationAction_MODERATION_ACTION_SUSPEND_USER {
-			if _, err := q.ResolveOpenCasesOfUser(ctx, store.ResolveOpenCasesOfUserParams{
+			others, err := q.ResolveOpenCasesOfUser(ctx, store.ResolveOpenCasesOfUserParams{
 				UserID: c.UserID, Action: int16(action), ResolvedBy: admin, ResolvedAt: resolved, SortKey: key,
-			}); err != nil {
+			})
+			if err != nil {
 				return fmt.Errorf("resolve cases of user: %w", err)
+			}
+			// 一併結案的其他案件：只告知檢舉者
+			for _, o := range others {
+				if o.ID == caseID {
+					continue
+				}
+				if err := s.emitResolved(ctx, tx, store.Case{ID: o.ID, TweetID: o.TweetID, UserID: o.UserID, TweetText: o.TweetText}, action, false, now); err != nil {
+					return err
+				}
 			}
 		}
 		if err := q.ResolveCase(ctx, store.ResolveCaseParams{
 			ID: caseID, Action: int16(action), ResolvedBy: admin, ResolvedAt: resolved, SortKey: key,
 		}); err != nil {
 			return fmt.Errorf("resolve case: %w", err)
+		}
+		notifySubject := action != modv1.ModerationAction_MODERATION_ACTION_DISMISS
+		if err := s.emitResolved(ctx, tx, c, action, notifySubject, now); err != nil {
+			return err
 		}
 		return q.InsertAction(ctx, store.InsertActionParams{
 			ID: key, AdminID: admin, Action: int16(action), UserID: c.UserID, TweetID: c.TweetID, CaseID: caseID, CreatedAt: now,
@@ -295,6 +319,32 @@ func (s *Service) Resolve(ctx context.Context, admin, caseID int64, action modv1
 		return Case{}, err
 	}
 	return cs[0], nil
+}
+
+// emitResolved 發出 ReportCaseResolved；檢舉者多時每 MaxResolvedReporters 位一個事件。
+func (s *Service) emitResolved(ctx context.Context, tx pgx.Tx, c store.Case, action modv1.ModerationAction, notifySubject bool, now time.Time) error {
+	reporters, err := store.New(tx).ReporterIDsOfCase(ctx, c.ID)
+	if err != nil {
+		return fmt.Errorf("reporters: %w", err)
+	}
+	for first := true; first || len(reporters) > 0; first = false {
+		chunk := reporters[:min(len(reporters), MaxResolvedReporters)]
+		reporters = reporters[len(chunk):]
+		id, err := s.ids.Next()
+		if err != nil {
+			return err
+		}
+		if err := outbox.Enqueue(ctx, tx, outbox.Message{
+			ID: id, Topic: TopicModerationEvents, Key: []byte(strconv.FormatInt(c.UserID, 10)),
+			Event: &eventsv1.ReportCaseResolved{
+				EventId: id, CaseId: c.ID, TweetId: c.TweetID, UserId: c.UserID, TweetText: c.TweetText,
+				Action: action, ReporterIds: chunk, NotifySubject: notifySubject, ResolveTime: timestamppb.New(now),
+			},
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Unsuspend 解除停權（管理者）。

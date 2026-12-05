@@ -42,11 +42,15 @@ UPDATE cases
 SET status = 2, action = @action, resolved_by = @resolved_by, resolved_at = @resolved_at, sort_key = @sort_key
 WHERE id = @id;
 
--- name: ResolveOpenCasesOfUser :execrows
+-- name: ResolveOpenCasesOfUser :many
 -- 停權時一併結案該帳號所有未處理的案件。
 UPDATE cases
 SET status = 2, action = @action, resolved_by = @resolved_by, resolved_at = @resolved_at, sort_key = @sort_key
-WHERE user_id = @user_id AND status = 1;
+WHERE user_id = @user_id AND status = 1
+RETURNING id, tweet_id, user_id, tweet_text;
+
+-- name: ReporterIDsOfCase :many
+SELECT reporter_id FROM reports WHERE case_id = $1 ORDER BY reporter_id;
 
 -- name: InsertAction :exec
 INSERT INTO actions (id, admin_id, action, user_id, tweet_id, case_id, created_at)

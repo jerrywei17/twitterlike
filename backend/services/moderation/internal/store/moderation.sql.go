@@ -238,6 +238,30 @@ func (q *Queries) RecountReports(ctx context.Context, id int64) error {
 	return err
 }
 
+const reporterIDsOfCase = `-- name: ReporterIDsOfCase :many
+SELECT reporter_id FROM reports WHERE case_id = $1 ORDER BY reporter_id
+`
+
+func (q *Queries) ReporterIDsOfCase(ctx context.Context, caseID int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, reporterIDsOfCase, caseID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var reporter_id int64
+		if err := rows.Scan(&reporter_id); err != nil {
+			return nil, err
+		}
+		items = append(items, reporter_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const resolveCase = `-- name: ResolveCase :exec
 UPDATE cases
 SET status = 2, action = $1, resolved_by = $2, resolved_at = $3, sort_key = $4
@@ -263,10 +287,11 @@ func (q *Queries) ResolveCase(ctx context.Context, arg ResolveCaseParams) error 
 	return err
 }
 
-const resolveOpenCasesOfUser = `-- name: ResolveOpenCasesOfUser :execrows
+const resolveOpenCasesOfUser = `-- name: ResolveOpenCasesOfUser :many
 UPDATE cases
 SET status = 2, action = $1, resolved_by = $2, resolved_at = $3, sort_key = $4
 WHERE user_id = $5 AND status = 1
+RETURNING id, tweet_id, user_id, tweet_text
 `
 
 type ResolveOpenCasesOfUserParams struct {
@@ -277,9 +302,16 @@ type ResolveOpenCasesOfUserParams struct {
 	UserID     int64
 }
 
+type ResolveOpenCasesOfUserRow struct {
+	ID        int64
+	TweetID   int64
+	UserID    int64
+	TweetText string
+}
+
 // 停權時一併結案該帳號所有未處理的案件。
-func (q *Queries) ResolveOpenCasesOfUser(ctx context.Context, arg ResolveOpenCasesOfUserParams) (int64, error) {
-	result, err := q.db.Exec(ctx, resolveOpenCasesOfUser,
+func (q *Queries) ResolveOpenCasesOfUser(ctx context.Context, arg ResolveOpenCasesOfUserParams) ([]ResolveOpenCasesOfUserRow, error) {
+	rows, err := q.db.Query(ctx, resolveOpenCasesOfUser,
 		arg.Action,
 		arg.ResolvedBy,
 		arg.ResolvedAt,
@@ -287,9 +319,26 @@ func (q *Queries) ResolveOpenCasesOfUser(ctx context.Context, arg ResolveOpenCas
 		arg.UserID,
 	)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected(), nil
+	defer rows.Close()
+	var items []ResolveOpenCasesOfUserRow
+	for rows.Next() {
+		var i ResolveOpenCasesOfUserRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TweetID,
+			&i.UserID,
+			&i.TweetText,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const upsertOpenCase = `-- name: UpsertOpenCase :one

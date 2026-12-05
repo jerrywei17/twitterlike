@@ -35,6 +35,16 @@ type Case struct {
 	CreatedAt    time.Time
 }
 
+type Outbox struct {
+	ID          int64
+	Topic       string
+	Key         []byte
+	EventType   string
+	Payload     []byte
+	CreatedAt   time.Time
+	PublishedAt pgtype.Timestamptz
+}
+
 type Report struct {
 	ID         int64
 	CaseID     int64
