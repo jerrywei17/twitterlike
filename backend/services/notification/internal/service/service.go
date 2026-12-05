@@ -83,9 +83,10 @@ type Event struct {
 
 // Moderation 是檢舉結果通知的內容。
 type Moderation struct {
-	Action     modv1.ModerationAction
-	AboutTweet bool
-	TweetText  string
+	Action             modv1.ModerationAction
+	AboutTweet         bool
+	AboutDirectMessage bool
+	TweetText          string
 }
 
 // Notify 建立通知（冪等）。自己對自己的行為（AllowSelf 除外）、或任一方帳號已刪除時不建立。
@@ -114,7 +115,7 @@ func (s *Service) Notify(ctx context.Context, e Event) error {
 		return q.InsertNotification(ctx, store.InsertNotificationParams{
 			ID: e.ID, RecipientID: e.Recipient, Type: int16(e.Type), ActorID: e.Actor,
 			TweetID: e.TweetID, SourceTweetID: e.SourceTweetID, SubjectID: e.SubjectID,
-			ModerationAction: int16(mod.Action), AboutTweet: mod.AboutTweet, Text: mod.TweetText,
+			ModerationAction: int16(mod.Action), AboutTweet: mod.AboutTweet, AboutDirectMessage: mod.AboutDirectMessage, Text: mod.TweetText,
 			CreatedAt: e.Time.UTC(),
 		})
 	})
@@ -340,6 +341,7 @@ func (s *Service) hydrate(ctx context.Context, rows []store.Notification, lastRe
 		if r.ModerationAction != 0 {
 			n.Moderation = &notificationv1.ModerationNotice{
 				Action: modv1.ModerationAction(r.ModerationAction), AboutTweet: r.AboutTweet, TweetText: r.Text,
+				AboutDirectMessage: r.AboutDirectMessage,
 			}
 		}
 		out = append(out, n)

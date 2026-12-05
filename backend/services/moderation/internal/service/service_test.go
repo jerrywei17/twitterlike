@@ -95,7 +95,7 @@ func newTest(t *testing.T) (*Service, *fakeTweets, *fakeAccounts) {
 	pool := pgtest.New(t, migrations.FS)
 	tw := &fakeTweets{authors: map[int64]int64{100: 1, 101: 1, 102: 2}}
 	acc := &fakeAccounts{suspended: map[int64]bool{}}
-	return New(pool, &seqIDs{}, tw, fakeUsers{}, acc), tw, acc
+	return New(pool, &seqIDs{}, tw, fakeUsers{}, acc, fakeDMs{}), tw, acc
 }
 
 func list(t *testing.T, svc *Service, st modv1.CaseStatus) []Case {

@@ -55,7 +55,7 @@ func (q *Queries) DeleteReportsBy(ctx context.Context, reporterID int64) ([]int6
 }
 
 const getCase = `-- name: GetCase :one
-SELECT id, tweet_id, user_id, tweet_text, status, report_count, last_report_at, sort_key, action, resolved_by, resolved_at, created_at FROM cases WHERE id = $1
+SELECT id, tweet_id, user_id, tweet_text, status, report_count, last_report_at, sort_key, action, resolved_by, resolved_at, created_at, dm_message_id, message_text, message_image_count FROM cases WHERE id = $1
 `
 
 func (q *Queries) GetCase(ctx context.Context, id int64) (Case, error) {
@@ -74,23 +74,27 @@ func (q *Queries) GetCase(ctx context.Context, id int64) (Case, error) {
 		&i.ResolvedBy,
 		&i.ResolvedAt,
 		&i.CreatedAt,
+		&i.DmMessageID,
+		&i.MessageText,
+		&i.MessageImageCount,
 	)
 	return i, err
 }
 
 const insertAction = `-- name: InsertAction :exec
-INSERT INTO actions (id, admin_id, action, user_id, tweet_id, case_id, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO actions (id, admin_id, action, user_id, tweet_id, dm_message_id, case_id, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 `
 
 type InsertActionParams struct {
-	ID        int64
-	AdminID   int64
-	Action    int16
-	UserID    int64
-	TweetID   int64
-	CaseID    int64
-	CreatedAt time.Time
+	ID          int64
+	AdminID     int64
+	Action      int16
+	UserID      int64
+	TweetID     int64
+	DmMessageID int64
+	CaseID      int64
+	CreatedAt   time.Time
 }
 
 func (q *Queries) InsertAction(ctx context.Context, arg InsertActionParams) error {
@@ -100,6 +104,7 @@ func (q *Queries) InsertAction(ctx context.Context, arg InsertActionParams) erro
 		arg.Action,
 		arg.UserID,
 		arg.TweetID,
+		arg.DmMessageID,
 		arg.CaseID,
 		arg.CreatedAt,
 	)
@@ -107,8 +112,8 @@ func (q *Queries) InsertAction(ctx context.Context, arg InsertActionParams) erro
 }
 
 const listActions = `-- name: ListActions :many
-SELECT a.id, a.admin_id, a.action, a.user_id, a.tweet_id, a.case_id, a.created_at,
-       COALESCE(c.tweet_text, '')::TEXT AS tweet_text
+SELECT a.id, a.admin_id, a.action, a.user_id, a.tweet_id, a.dm_message_id, a.case_id, a.created_at,
+       COALESCE(c.tweet_text, '')::TEXT AS tweet_text, COALESCE(c.message_text, '')::TEXT AS message_text
 FROM actions a
 LEFT JOIN cases c ON c.id = a.case_id AND a.case_id <> 0
 WHERE a.id < $1 AND ($2::BIGINT = 0 OR a.user_id = $2::BIGINT)
@@ -123,17 +128,19 @@ type ListActionsParams struct {
 }
 
 type ListActionsRow struct {
-	ID        int64
-	AdminID   int64
-	Action    int16
-	UserID    int64
-	TweetID   int64
-	CaseID    int64
-	CreatedAt time.Time
-	TweetText string
+	ID          int64
+	AdminID     int64
+	Action      int16
+	UserID      int64
+	TweetID     int64
+	DmMessageID int64
+	CaseID      int64
+	CreatedAt   time.Time
+	TweetText   string
+	MessageText string
 }
 
-// 稽核紀錄，最新在前；user_id 為 0 時不篩選。貼文文字取自案件（案件已刪除時為空）。
+// 稽核紀錄，最新在前；user_id 為 0 時不篩選。貼文、訊息文字取自案件（案件已刪除時為空）。
 func (q *Queries) ListActions(ctx context.Context, arg ListActionsParams) ([]ListActionsRow, error) {
 	rows, err := q.db.Query(ctx, listActions, arg.BeforeID, arg.UserID, arg.MaxRows)
 	if err != nil {
@@ -149,9 +156,11 @@ func (q *Queries) ListActions(ctx context.Context, arg ListActionsParams) ([]Lis
 			&i.Action,
 			&i.UserID,
 			&i.TweetID,
+			&i.DmMessageID,
 			&i.CaseID,
 			&i.CreatedAt,
 			&i.TweetText,
+			&i.MessageText,
 		); err != nil {
 			return nil, err
 		}
@@ -164,7 +173,7 @@ func (q *Queries) ListActions(ctx context.Context, arg ListActionsParams) ([]Lis
 }
 
 const listCases = `-- name: ListCases :many
-SELECT id, tweet_id, user_id, tweet_text, status, report_count, last_report_at, sort_key, action, resolved_by, resolved_at, created_at FROM cases
+SELECT id, tweet_id, user_id, tweet_text, status, report_count, last_report_at, sort_key, action, resolved_by, resolved_at, created_at, dm_message_id, message_text, message_image_count FROM cases
 WHERE status = $1 AND sort_key < $2
 ORDER BY sort_key DESC
 LIMIT $3
@@ -198,6 +207,9 @@ func (q *Queries) ListCases(ctx context.Context, arg ListCasesParams) ([]Case, e
 			&i.ResolvedBy,
 			&i.ResolvedAt,
 			&i.CreatedAt,
+			&i.DmMessageID,
+			&i.MessageText,
+			&i.MessageImageCount,
 		); err != nil {
 			return nil, err
 		}
@@ -210,7 +222,7 @@ func (q *Queries) ListCases(ctx context.Context, arg ListCasesParams) ([]Case, e
 }
 
 const lockCase = `-- name: LockCase :one
-SELECT id, tweet_id, user_id, tweet_text, status, report_count, last_report_at, sort_key, action, resolved_by, resolved_at, created_at FROM cases WHERE id = $1 FOR UPDATE
+SELECT id, tweet_id, user_id, tweet_text, status, report_count, last_report_at, sort_key, action, resolved_by, resolved_at, created_at, dm_message_id, message_text, message_image_count FROM cases WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockCase(ctx context.Context, id int64) (Case, error) {
@@ -229,6 +241,9 @@ func (q *Queries) LockCase(ctx context.Context, id int64) (Case, error) {
 		&i.ResolvedBy,
 		&i.ResolvedAt,
 		&i.CreatedAt,
+		&i.DmMessageID,
+		&i.MessageText,
+		&i.MessageImageCount,
 	)
 	return i, err
 }
@@ -348,7 +363,7 @@ const resolveOpenCasesOfUser = `-- name: ResolveOpenCasesOfUser :many
 UPDATE cases
 SET status = 2, action = $1, resolved_by = $2, resolved_at = $3, sort_key = $4
 WHERE user_id = $5 AND status = 1
-RETURNING id, tweet_id, user_id, tweet_text
+RETURNING id, tweet_id, dm_message_id, user_id, tweet_text
 `
 
 type ResolveOpenCasesOfUserParams struct {
@@ -360,10 +375,11 @@ type ResolveOpenCasesOfUserParams struct {
 }
 
 type ResolveOpenCasesOfUserRow struct {
-	ID        int64
-	TweetID   int64
-	UserID    int64
-	TweetText string
+	ID          int64
+	TweetID     int64
+	DmMessageID int64
+	UserID      int64
+	TweetText   string
 }
 
 // 停權時一併結案該帳號所有未處理的案件。
@@ -385,6 +401,7 @@ func (q *Queries) ResolveOpenCasesOfUser(ctx context.Context, arg ResolveOpenCas
 		if err := rows.Scan(
 			&i.ID,
 			&i.TweetID,
+			&i.DmMessageID,
 			&i.UserID,
 			&i.TweetText,
 		); err != nil {
@@ -399,20 +416,23 @@ func (q *Queries) ResolveOpenCasesOfUser(ctx context.Context, arg ResolveOpenCas
 }
 
 const upsertOpenCase = `-- name: UpsertOpenCase :one
-INSERT INTO cases (id, tweet_id, user_id, tweet_text, status, last_report_at, sort_key, created_at)
-VALUES ($1, $2, $3, $4, 1, $5, $6, $5)
-ON CONFLICT (tweet_id, user_id) WHERE status = 1
+INSERT INTO cases (id, tweet_id, dm_message_id, user_id, tweet_text, message_text, message_image_count, status, last_report_at, sort_key, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, 1, $8, $9, $8)
+ON CONFLICT (tweet_id, dm_message_id, user_id) WHERE status = 1
 DO UPDATE SET last_report_at = EXCLUDED.last_report_at, sort_key = EXCLUDED.sort_key
 RETURNING id
 `
 
 type UpsertOpenCaseParams struct {
-	ID        int64
-	TweetID   int64
-	UserID    int64
-	TweetText string
-	Now       time.Time
-	SortKey   int64
+	ID                int64
+	TweetID           int64
+	DmMessageID       int64
+	UserID            int64
+	TweetText         string
+	MessageText       string
+	MessageImageCount int32
+	Now               time.Time
+	SortKey           int64
 }
 
 // 未處理的案件已存在時更新最近被檢舉的時間。
@@ -420,8 +440,11 @@ func (q *Queries) UpsertOpenCase(ctx context.Context, arg UpsertOpenCaseParams) 
 	row := q.db.QueryRow(ctx, upsertOpenCase,
 		arg.ID,
 		arg.TweetID,
+		arg.DmMessageID,
 		arg.UserID,
 		arg.TweetText,
+		arg.MessageText,
+		arg.MessageImageCount,
 		arg.Now,
 		arg.SortKey,
 	)

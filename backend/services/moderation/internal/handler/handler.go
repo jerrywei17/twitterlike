@@ -45,6 +45,17 @@ func (h *Handler) ReportUser(ctx context.Context, req *modv1.ReportUserRequest) 
 	return &modv1.ReportUserResponse{}, nil
 }
 
+func (h *Handler) ReportDirectMessage(ctx context.Context, req *modv1.ReportDirectMessageRequest) (*modv1.ReportDirectMessageResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.ReportDirectMessage(ctx, uid, req.GetPeerUserId(), req.GetMessageId(), req.GetReason(), req.GetComment()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &modv1.ReportDirectMessageResponse{}, nil
+}
+
 func (h *Handler) ListReportCases(ctx context.Context, req *modv1.ListReportCasesRequest) (*modv1.ListReportCasesResponse, error) {
 	if _, err := authctx.RequireUserID(ctx); err != nil {
 		return nil, err
@@ -96,6 +107,7 @@ func (h *Handler) ListModerationActions(ctx context.Context, req *modv1.ListMode
 		out.Actions = append(out.Actions, &modv1.ModerationActionRecord{
 			Id: a.ID, AdminId: a.AdminID, Action: modv1.ModerationAction(a.Action), UserId: a.UserID,
 			TweetId: a.TweetID, CaseId: a.CaseID, TweetText: a.TweetText, CreateTime: timestamppb.New(a.CreatedAt),
+			DirectMessageId: a.DmMessageID, DirectMessageText: a.MessageText,
 		})
 	}
 	return out, nil
@@ -112,6 +124,10 @@ func caseProto(c service.Case) *modv1.ReportCase {
 		Status:         modv1.CaseStatus(c.Status),
 		Action:         modv1.ModerationAction(c.Action),
 		ResolvedBy:     c.ResolvedBy,
+
+		DirectMessageId:         c.DmMessageID,
+		DirectMessageText:       c.MessageText,
+		DirectMessageImageCount: c.MessageImageCount,
 	}
 	if c.ResolvedAt.Valid {
 		out.ResolveTime = timestamppb.New(c.ResolvedAt.Time)

@@ -6,7 +6,7 @@ import "google/protobuf/timestamp.proto";
 
 // 檢舉與管理後台。
 //
-// 同一個對象（貼文或帳號）尚未處理的檢舉合併成一個「案件」，管理者一次處理一個案件。
+// 同一個對象（貼文、私訊或帳號）尚未處理的檢舉合併成一個「案件」，管理者一次處理一個案件。
 // 案件處理後再被檢舉會開新的案件。
 service ModerationService {
   // 檢舉貼文（需登入且 email 已驗證）。同一人重複檢舉同一個未處理案件時更新理由與說明。
@@ -19,6 +19,12 @@ service ModerationService {
     option idempotency_level = IDEMPOTENT;
   }
 
+  // 檢舉收到的私訊（需登入且 email 已驗證）。只有收件者能檢舉，案件只保存這一則訊息的文字與圖片數（不含對話其他內容）。
+  // 訊息不存在、不是你收到的、你已刪除或已收回：NOT_FOUND；檢舉自己傳的訊息：INVALID_ARGUMENT。
+  rpc ReportDirectMessage(ReportDirectMessageRequest) returns (ReportDirectMessageResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+
   // 以下限管理者（gateway：PERMISSION_DENIED）。
 
   // 案件列表：未處理的依最近一次被檢舉時間排序（最新在前）；已處理的依處理時間排序。
@@ -27,7 +33,7 @@ service ModerationService {
   }
   // 處理案件。案件已處理：FAILED_PRECONDITION，ErrorInfo reason CASE_RESOLVED。
   // REMOVE_TWEET 只適用於貼文案件（否則 INVALID_ARGUMENT）；貼文已不存在時仍視為成功。
-  // SUSPEND_USER 停權被檢舉的帳號（貼文案件為作者），並一併結案該帳號所有未處理的案件。
+  // SUSPEND_USER 停權被檢舉的帳號（貼文案件為作者、私訊案件為傳送者），並一併結案該帳號所有未處理的案件。
   rpc ResolveReportCase(ResolveReportCaseRequest) returns (ResolveReportCaseResponse) {
     option idempotency_level = IDEMPOTENT;
   }
@@ -72,6 +78,16 @@ message ReportUserRequest {
 
 message ReportUserResponse {}
 
+message ReportDirectMessageRequest {
+  // 傳送這則訊息的人（對話的對方）。
+  int64 peer_user_id = 1;
+  int64 message_id = 2;
+  ReportReason reason = 3;
+  string comment = 4;
+}
+
+message ReportDirectMessageResponse {}
+
 enum CaseStatus {
   CASE_STATUS_UNSPECIFIED = 0;
   CASE_STATUS_OPEN = 1;
@@ -99,7 +115,7 @@ message ReportCase {
   int64 id = 1;
   // 貼文案件時非 0。
   int64 tweet_id = 2;
-  // 被檢舉的帳號（貼文案件為作者）。
+  // 被檢舉的帳號（貼文案件為作者、私訊案件為傳送者）。
   int64 user_id = 3;
   // 第一次被檢舉時的貼文文字（貼文之後可能被編輯或刪除）。
   string tweet_text = 4;
@@ -112,6 +128,12 @@ message ReportCase {
   ModerationAction action = 9;
   int64 resolved_by = 10;
   google.protobuf.Timestamp resolve_time = 11;
+  // 私訊案件時非 0。
+  int64 direct_message_id = 12;
+  // 私訊案件：被檢舉時的訊息文字（之後可能被收回或刪除）。
+  string direct_message_text = 13;
+  // 私訊案件：訊息附加的圖片數（管理者看不到圖片本身）。
+  int32 direct_message_image_count = 14;
 }
 
 message ListReportCasesRequest {
@@ -156,6 +178,10 @@ message ModerationActionRecord {
   // 貼文案件第一次被檢舉時的貼文文字（案件已因帳號刪除而移除時為空）。
   string tweet_text = 7;
   google.protobuf.Timestamp create_time = 8;
+  // 私訊案件時非 0。
+  int64 direct_message_id = 9;
+  // 私訊案件被檢舉時的訊息文字（案件已因帳號刪除而移除時為空）。
+  string direct_message_text = 10;
 }
 
 message ListModerationActionsRequest {

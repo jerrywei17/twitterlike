@@ -53,7 +53,7 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
       │                ├────────────────► notification :8087
       │                ├────────────────► media :8088 ──► S3（MinIO）
       │                ├────────────────► dm :8089 ──► graph、user（傳送時檢查）、media（私訊圖片）
-      │                ├────────────────► moderation :8090 ──► tweet（移除貼文）、auth（停權）
+      │                ├────────────────► moderation :8090 ──► tweet（移除貼文）、dm（檢舉私訊）、auth（停權）
       │                └────────────────► timeline :8085 ──► Redis ◄── fanout（worker）
       │                                         │ hydrate：tweet、user、graph
       └── 上傳檔案（presigned POST）直接到 S3
@@ -69,7 +69,7 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
 | `tweet` | 貼文、回覆、@提及、圖片、轉推、按讚、書籤、釘選、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetEdited`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料）、graph（封鎖） |
 | `notification` | 通知產生、列表、已讀狀態 | Postgres `notification` | — | auth、graph、tweet |
 | `dm` | 一對一私訊：對話、訊息、圖片、已讀狀態 | Postgres `dm` | `DirectMessageSent`、`DirectMessageUnsent` | auth（刪除帳號、停權） |
-| `moderation` | 檢舉（合併成案件）與管理後台：移除貼文、停權 | Postgres `moderation` | — | auth（刪除帳號） |
+| `moderation` | 檢舉貼文、帳號、私訊（合併成案件）與管理後台：移除貼文、停權 | Postgres `moderation` | — | auth（刪除帳號） |
 | `media` | 上傳（presigned POST）、圖片處理、公開網址與私訊圖片的簽章網址 | Postgres `media`、S3 | — | auth、tweet（貼文圖片的使用與刪除）、user（換掉的頭像、封面）、dm（私訊圖片的使用與收回） |
 | `timeline` | 首頁與列表 timeline 讀取（合併、重建、hydrate） | Redis | — | — |
 | `fanout` | 把貼文推入追蹤者的首頁（與 timeline 同目錄，獨立部署） | Redis | — | tweet、graph、auth |
@@ -346,6 +346,9 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - 刪除（只對自己）：單則訊息記在 `hidden_messages`；刪除對話把 `participants.cleared_message_id` 設為目前最新一則（並標示已讀），
   在有新訊息前不出現在列表。列表的最後一則是自己看得到的最新一則（`LEFT JOIN LATERAL`）。
 - 收回（兩位參與者）與自己刪除時更新 `participants.changed_at`（trigger 送出 NOTIFY），`WatchInbox` 的 `change_version` 隨之改變，其他分頁、裝置重新取得。
+- 檢舉（moderation 的 `ReportDirectMessage`）：moderation 以檢舉者身分呼叫 dm 的內部 RPC `GetDirectMessage`（gateway 不開放），
+  只有收件者能檢舉、已收回的不能檢舉；案件只快照這一則的文字與圖片數（`cases.dm_message_id`、`message_text`），管理者看不到對話其他內容與圖片。
+  處置只有不處置或停權傳送者（訊息只有雙方看得到，收件者可以自己刪除）。
 - 事件：每則訊息在同一交易以 outbox 發出 `DirectMessageSent`、收回時發出 `DirectMessageUnsent`（`dm.events.v1`，key 為傳送者）。
 - **即時更新**（`WatchInbox`）：`participants` 的 trigger `NOTIFY dm_inbox` 給兩位參與者；串流送出未讀對話數、最新訊息 ID、
   對方已讀的版本（對方最後一次已讀的時間），任一改變時客戶端重新取得列表與目前開啟的對話。`WATCH_MIN_INTERVAL` 預設 500ms。
@@ -382,5 +385,5 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   每個串流在每次訊號時都會向 tweet、user、graph 取資料（有最短間隔）；同時在線的人很多時，大帳號發文會讓所有追蹤者的串流同時重新計算。
 - 私人帳號：成為受保護之前的轉推與引用保留（讀取時對非追蹤者略過）；追蹤請求不會產生通知（在追蹤請求頁查看），
   核准後對方也不會收到通知。改為受保護後約 1 秒內（Kafka 延遲）tweet 仍以公開處理。
-- 私訊：只有文字（沒有圖片、表情回應、刪除或收回）、沒有群組、沒有訊息請求（不能傳的人就是不能傳）、沒有檢舉；靜音不影響私訊。
+- 私訊：沒有表情回應、群組、「正在輸入…」；靜音不影響私訊。檢舉私訊時管理者看不到圖片（只知道張數）。
   訊息以明文存放（沒有端對端加密）。對話列表每頁對每個對話計算未讀數。

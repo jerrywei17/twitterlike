@@ -172,3 +172,10 @@ ON CONFLICT (user_id) DO UPDATE SET allow_message_requests = EXCLUDED.allow_mess
 
 -- name: DeleteSettings :exec
 DELETE FROM settings WHERE user_id = $1;
+
+-- viewer 看得到的一則訊息（不含自己已刪除、刪除對話前的）。
+-- name: GetVisibleMessage :one
+SELECT m.* FROM messages m
+WHERE m.user_low = @user_low AND m.user_high = @user_high AND m.id = @id
+  AND m.id > COALESCE((SELECT p.cleared_message_id FROM participants p WHERE p.user_id = @viewer_id AND p.peer_id = @peer_id), 0)
+  AND NOT EXISTS (SELECT 1 FROM hidden_messages h WHERE h.user_id = @viewer_id AND h.message_id = m.id);

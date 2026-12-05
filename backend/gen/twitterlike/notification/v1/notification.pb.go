@@ -228,9 +228,11 @@ type ModerationNotice struct {
 	// 被檢舉的是貼文（否則是帳號）。
 	AboutTweet bool `protobuf:"varint,2,opt,name=about_tweet,json=aboutTweet,proto3" json:"about_tweet,omitempty"`
 	// about_tweet 時，貼文第一次被檢舉時的文字（貼文之後可能被編輯或移除）。
-	TweetText     string `protobuf:"bytes,3,opt,name=tweet_text,json=tweetText,proto3" json:"tweet_text,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	TweetText string `protobuf:"bytes,3,opt,name=tweet_text,json=tweetText,proto3" json:"tweet_text,omitempty"`
+	// 被檢舉的是私訊（about_tweet 為 false；不附訊息文字）。
+	AboutDirectMessage bool `protobuf:"varint,4,opt,name=about_direct_message,json=aboutDirectMessage,proto3" json:"about_direct_message,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *ModerationNotice) Reset() {
@@ -282,6 +284,13 @@ func (x *ModerationNotice) GetTweetText() string {
 		return x.TweetText
 	}
 	return ""
+}
+
+func (x *ModerationNotice) GetAboutDirectMessage() bool {
+	if x != nil {
+		return x.AboutDirectMessage
+	}
+	return false
 }
 
 type ListNotificationsRequest struct {
@@ -646,13 +655,14 @@ const file_twitterlike_notification_v1_notification_proto_rawDesc = "" +
 	"\x04list\x18\a \x01(\v2\x19.twitterlike.list.v1.ListR\x04list\x12M\n" +
 	"\n" +
 	"moderation\x18\b \x01(\v2-.twitterlike.notification.v1.ModerationNoticeR\n" +
-	"moderation\"\x97\x01\n" +
+	"moderation\"\xc9\x01\n" +
 	"\x10ModerationNotice\x12C\n" +
 	"\x06action\x18\x01 \x01(\x0e2+.twitterlike.moderation.v1.ModerationActionR\x06action\x12\x1f\n" +
 	"\vabout_tweet\x18\x02 \x01(\bR\n" +
 	"aboutTweet\x12\x1d\n" +
 	"\n" +
-	"tweet_text\x18\x03 \x01(\tR\ttweetText\"V\n" +
+	"tweet_text\x18\x03 \x01(\tR\ttweetText\x120\n" +
+	"\x14about_direct_message\x18\x04 \x01(\bR\x12aboutDirectMessage\"V\n" +
 	"\x18ListNotificationsRequest\x12\x1b\n" +
 	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +

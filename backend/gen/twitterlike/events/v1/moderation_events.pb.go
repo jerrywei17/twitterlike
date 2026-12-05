@@ -41,8 +41,10 @@ type ReportCaseResolved struct {
 	// 是否應告知被檢舉者（管理者直接處理的案件，且處置是移除貼文或停權）。
 	NotifySubject bool                   `protobuf:"varint,8,opt,name=notify_subject,json=notifySubject,proto3" json:"notify_subject,omitempty"`
 	ResolveTime   *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=resolve_time,json=resolveTime,proto3" json:"resolve_time,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// 私訊案件時非 0（tweet_id 為 0）。
+	DirectMessageId int64 `protobuf:"varint,10,opt,name=direct_message_id,json=directMessageId,proto3" json:"direct_message_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ReportCaseResolved) Reset() {
@@ -138,11 +140,18 @@ func (x *ReportCaseResolved) GetResolveTime() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *ReportCaseResolved) GetDirectMessageId() int64 {
+	if x != nil {
+		return x.DirectMessageId
+	}
+	return 0
+}
+
 var File_twitterlike_events_v1_moderation_events_proto protoreflect.FileDescriptor
 
 const file_twitterlike_events_v1_moderation_events_proto_rawDesc = "" +
 	"\n" +
-	"-twitterlike/events/v1/moderation_events.proto\x12\x15twitterlike.events.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a*twitterlike/moderation/v1/moderation.proto\"\xe9\x02\n" +
+	"-twitterlike/events/v1/moderation_events.proto\x12\x15twitterlike.events.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a*twitterlike/moderation/v1/moderation.proto\"\x95\x03\n" +
 	"\x12ReportCaseResolved\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x17\n" +
 	"\acase_id\x18\x02 \x01(\x03R\x06caseId\x12\x19\n" +
@@ -153,7 +162,9 @@ const file_twitterlike_events_v1_moderation_events_proto_rawDesc = "" +
 	"\x06action\x18\x06 \x01(\x0e2+.twitterlike.moderation.v1.ModerationActionR\x06action\x12!\n" +
 	"\freporter_ids\x18\a \x03(\x03R\vreporterIds\x12%\n" +
 	"\x0enotify_subject\x18\b \x01(\bR\rnotifySubject\x12=\n" +
-	"\fresolve_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\vresolveTimeB\xeb\x01\n" +
+	"\fresolve_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\vresolveTime\x12*\n" +
+	"\x11direct_message_id\x18\n" +
+	" \x01(\x03R\x0fdirectMessageIdB\xeb\x01\n" +
 	"\x19com.twitterlike.events.v1B\x15ModerationEventsProtoP\x01ZAgithub.com/twitterlike/backend/gen/twitterlike/events/v1;eventsv1\xa2\x02\x03TEX\xaa\x02\x15Twitterlike.Events.V1\xca\x02\x15Twitterlike\\Events\\V1\xe2\x02!Twitterlike\\Events\\V1\\GPBMetadata\xea\x02\x17Twitterlike::Events::V1b\x06proto3"
 
 var (

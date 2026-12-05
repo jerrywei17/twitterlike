@@ -184,6 +184,7 @@ func Routes() map[string]Route {
 		// moderation（檢舉需要已驗證；其餘限管理者）
 		moderationv1connect.ModerationServiceReportTweetProcedure:           {UpstreamModeration, Verified, RateWrite},
 		moderationv1connect.ModerationServiceReportUserProcedure:            {UpstreamModeration, Verified, RateWrite},
+		moderationv1connect.ModerationServiceReportDirectMessageProcedure:   {UpstreamModeration, Verified, RateWrite},
 		moderationv1connect.ModerationServiceListReportCasesProcedure:       {UpstreamModeration, Admin, RateRead},
 		moderationv1connect.ModerationServiceResolveReportCaseProcedure:     {UpstreamModeration, Admin, RateWrite},
 		moderationv1connect.ModerationServiceUnsuspendUserProcedure:         {UpstreamModeration, Admin, RateWrite},

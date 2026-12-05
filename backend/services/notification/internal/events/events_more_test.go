@@ -38,6 +38,7 @@ type item struct {
 	Action  modv1.ModerationAction
 	Text    string
 	OnTweet bool
+	OnDM    bool
 }
 
 const (
@@ -50,6 +51,7 @@ const (
 
 	removeTweet = modv1.ModerationAction_MODERATION_ACTION_REMOVE_TWEET
 	dismiss     = modv1.ModerationAction_MODERATION_ACTION_DISMISS
+	suspend     = modv1.ModerationAction_MODERATION_ACTION_SUSPEND_USER
 )
 
 func TestMoreNotificationTypes(t *testing.T) {
@@ -85,6 +87,7 @@ func TestMoreNotificationTypes(t *testing.T) {
 			out = append(out, item{
 				n.GetType(), n.GetActor().GetUserId(), n.GetTweet().GetId(), n.GetList().GetId(),
 				n.GetModeration().GetAction(), n.GetModeration().GetTweetText(), n.GetModeration().GetAboutTweet(),
+				n.GetModeration().GetAboutDirectMessage(),
 			})
 		}
 		return out
@@ -182,5 +185,11 @@ func TestMoreNotificationTypes(t *testing.T) {
 		if n, _ := svc.UnreadCount(ctx, 7); n != 2 {
 			t.Errorf("reporter unread = %d, want 2", n)
 		}
+		// 案件 11：私訊案件，傳送者 31 被停權，檢舉者 32
+		handle(&eventsv1.ReportCaseResolved{
+			EventId: id(), CaseId: 11, DirectMessageId: 600, UserId: 31, Action: suspend, ReporterIds: []int64{32}, NotifySubject: true, ResolveTime: now,
+		})
+		expect(32, item{Type: reportResolved, Action: suspend, OnDM: true})
+		expect(31, item{Type: modAction, Action: suspend, OnDM: true})
 	})
 }

@@ -253,6 +253,43 @@ func (q *Queries) GetSettings(ctx context.Context, userID int64) (bool, error) {
 	return allow_message_requests, err
 }
 
+const getVisibleMessage = `-- name: GetVisibleMessage :one
+SELECT m.user_low, m.user_high, m.id, m.sender_id, m.text, m.created_at, m.unsent_at FROM messages m
+WHERE m.user_low = $1 AND m.user_high = $2 AND m.id = $3
+  AND m.id > COALESCE((SELECT p.cleared_message_id FROM participants p WHERE p.user_id = $4 AND p.peer_id = $5), 0)
+  AND NOT EXISTS (SELECT 1 FROM hidden_messages h WHERE h.user_id = $4 AND h.message_id = m.id)
+`
+
+type GetVisibleMessageParams struct {
+	UserLow  int64
+	UserHigh int64
+	ID       int64
+	ViewerID int64
+	PeerID   int64
+}
+
+// viewer 看得到的一則訊息（不含自己已刪除、刪除對話前的）。
+func (q *Queries) GetVisibleMessage(ctx context.Context, arg GetVisibleMessageParams) (Message, error) {
+	row := q.db.QueryRow(ctx, getVisibleMessage,
+		arg.UserLow,
+		arg.UserHigh,
+		arg.ID,
+		arg.ViewerID,
+		arg.PeerID,
+	)
+	var i Message
+	err := row.Scan(
+		&i.UserLow,
+		&i.UserHigh,
+		&i.ID,
+		&i.SenderID,
+		&i.Text,
+		&i.CreatedAt,
+		&i.UnsentAt,
+	)
+	return i, err
+}
+
 const hasMessageFrom = `-- name: HasMessageFrom :one
 SELECT EXISTS (
     SELECT 1 FROM messages WHERE user_low = $1 AND user_high = $2 AND sender_id = $3

@@ -25,4 +25,6 @@ message ReportCaseResolved {
   // 是否應告知被檢舉者（管理者直接處理的案件，且處置是移除貼文或停權）。
   bool notify_subject = 8;
   google.protobuf.Timestamp resolve_time = 9;
+  // 私訊案件時非 0（tweet_id 為 0）。
+  int64 direct_message_id = 10;
 }

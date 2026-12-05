@@ -19,10 +19,12 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	authv1 "github.com/twitterlike/backend/gen/twitterlike/auth/v1"
+	dmv1 "github.com/twitterlike/backend/gen/twitterlike/dm/v1"
 	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
 	modv1 "github.com/twitterlike/backend/gen/twitterlike/moderation/v1"
 	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
 	userv1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
+	"github.com/twitterlike/backend/libs/authctx"
 	"github.com/twitterlike/backend/libs/outbox"
 	"github.com/twitterlike/backend/libs/pagetoken"
 	"github.com/twitterlike/backend/services/moderation/internal/store"
@@ -68,6 +70,11 @@ type Accounts interface {
 	UnsuspendAccount(context.Context, *authv1.UnsuspendAccountRequest) (*authv1.UnsuspendAccountResponse, error)
 }
 
+// DirectMessages 是 dm 服務中用到的部分（GetDirectMessage 以檢舉者身分呼叫）。
+type DirectMessages interface {
+	GetDirectMessage(context.Context, *dmv1.GetDirectMessageRequest) (*dmv1.GetDirectMessageResponse, error)
+}
+
 type IDGenerator interface{ Next() (int64, error) }
 
 type Service struct {
@@ -76,11 +83,12 @@ type Service struct {
 	tweets   Tweets
 	users    Users
 	accounts Accounts
+	dms      DirectMessages
 	now      func() time.Time
 }
 
-func New(pool *pgxpool.Pool, ids IDGenerator, tweets Tweets, users Users, accounts Accounts) *Service {
-	return &Service{pool: pool, ids: ids, tweets: tweets, users: users, accounts: accounts, now: time.Now}
+func New(pool *pgxpool.Pool, ids IDGenerator, tweets Tweets, users Users, accounts Accounts, dms DirectMessages) *Service {
+	return &Service{pool: pool, ids: ids, tweets: tweets, users: users, accounts: accounts, dms: dms, now: time.Now}
 }
 
 // Case 是案件與最近的檢舉。
@@ -121,7 +129,7 @@ func (s *Service) ReportTweet(ctx context.Context, reporter, tweetID int64, reas
 	if t.GetAuthorId() == reporter {
 		return fmt.Errorf("%w: cannot report your own tweet", ErrInvalidArgument)
 	}
-	return s.report(ctx, reporter, t.GetId(), t.GetAuthorId(), t.GetText(), reason, comment)
+	return s.report(ctx, reporter, target{tweetID: t.GetId(), userID: t.GetAuthorId(), tweetText: t.GetText()}, reason, comment)
 }
 
 // ReportUser 檢舉帳號。
@@ -139,10 +147,46 @@ func (s *Service) ReportUser(ctx context.Context, reporter, userID int64, reason
 		}
 		return fmt.Errorf("%w: user: %w", ErrUpstream, err)
 	}
-	return s.report(ctx, reporter, 0, userID, "", reason, comment)
+	return s.report(ctx, reporter, target{userID: userID}, reason, comment)
 }
 
-func (s *Service) report(ctx context.Context, reporter, tweetID, userID int64, text string, reason modv1.ReportReason, comment string) error {
+// ReportDirectMessage 檢舉 peer 傳給 reporter 的訊息 messageID：以檢舉者身分向 dm 取得訊息，只保存這一則的文字與圖片數。
+func (s *Service) ReportDirectMessage(ctx context.Context, reporter, peer, messageID int64, reason modv1.ReportReason, comment string) error {
+	comment, err := validateReport(reason, comment)
+	if err != nil {
+		return err
+	}
+	if peer <= 0 || messageID <= 0 || peer == reporter {
+		return fmt.Errorf("%w: invalid peer_user_id or message_id", ErrInvalidArgument)
+	}
+	resp, err := s.dms.GetDirectMessage(authctx.WithUserID(ctx, reporter), &dmv1.GetDirectMessageRequest{PeerUserId: peer, MessageId: messageID})
+	if err != nil {
+		switch connect.CodeOf(err) {
+		case connect.CodeNotFound, connect.CodeInvalidArgument:
+			return ErrNotFound
+		}
+		return fmt.Errorf("%w: dm: %w", ErrUpstream, err)
+	}
+	m := resp.GetMessage()
+	if m.GetSenderId() == reporter {
+		return fmt.Errorf("%w: cannot report your own message", ErrInvalidArgument)
+	}
+	if m.GetUnsendTime() != nil {
+		return ErrNotFound // 已收回：沒有內容可以審查
+	}
+	return s.report(ctx, reporter, target{
+		dmMessageID: m.GetId(), userID: m.GetSenderId(), messageText: m.GetText(), messageImages: int32(len(m.GetMedia())),
+	}, reason, comment)
+}
+
+// target 是被檢舉的對象：貼文（tweetID）、私訊（dmMessageID）或帳號（兩者皆 0）。
+type target struct {
+	tweetID, dmMessageID, userID int64
+	tweetText, messageText       string
+	messageImages                int32
+}
+
+func (s *Service) report(ctx context.Context, reporter int64, t target, reason modv1.ReportReason, comment string) error {
 	caseID, err := s.ids.Next()
 	if err != nil {
 		return err
@@ -155,7 +199,8 @@ func (s *Service) report(ctx context.Context, reporter, tweetID, userID int64, t
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := store.New(tx)
 		id, err := q.UpsertOpenCase(ctx, store.UpsertOpenCaseParams{
-			ID: caseID, TweetID: tweetID, UserID: userID, TweetText: text, Now: now, SortKey: reportID,
+			ID: caseID, TweetID: t.tweetID, DmMessageID: t.dmMessageID, UserID: t.userID,
+			TweetText: t.tweetText, MessageText: t.messageText, MessageImageCount: t.messageImages, Now: now, SortKey: reportID,
 		})
 		if err != nil {
 			return fmt.Errorf("upsert case: %w", err)
@@ -288,7 +333,7 @@ func (s *Service) Resolve(ctx context.Context, admin, caseID int64, action modv1
 				if o.ID == caseID {
 					continue
 				}
-				if err := s.emitResolved(ctx, tx, store.Case{ID: o.ID, TweetID: o.TweetID, UserID: o.UserID, TweetText: o.TweetText}, action, false, now); err != nil {
+				if err := s.emitResolved(ctx, tx, store.Case{ID: o.ID, TweetID: o.TweetID, DmMessageID: o.DmMessageID, UserID: o.UserID, TweetText: o.TweetText}, action, false, now); err != nil {
 					return err
 				}
 			}
@@ -303,7 +348,7 @@ func (s *Service) Resolve(ctx context.Context, admin, caseID int64, action modv1
 			return err
 		}
 		return q.InsertAction(ctx, store.InsertActionParams{
-			ID: key, AdminID: admin, Action: int16(action), UserID: c.UserID, TweetID: c.TweetID, CaseID: caseID, CreatedAt: now,
+			ID: key, AdminID: admin, Action: int16(action), UserID: c.UserID, TweetID: c.TweetID, DmMessageID: c.DmMessageID, CaseID: caseID, CreatedAt: now,
 		})
 	})
 	if err != nil {
@@ -337,7 +382,7 @@ func (s *Service) emitResolved(ctx context.Context, tx pgx.Tx, c store.Case, act
 		if err := outbox.Enqueue(ctx, tx, outbox.Message{
 			ID: id, Topic: TopicModerationEvents, Key: []byte(strconv.FormatInt(c.UserID, 10)),
 			Event: &eventsv1.ReportCaseResolved{
-				EventId: id, CaseId: c.ID, TweetId: c.TweetID, UserId: c.UserID, TweetText: c.TweetText,
+				EventId: id, CaseId: c.ID, TweetId: c.TweetID, DirectMessageId: c.DmMessageID, UserId: c.UserID, TweetText: c.TweetText,
 				Action: action, ReporterIds: chunk, NotifySubject: notifySubject, ResolveTime: timestamppb.New(now),
 			},
 		}); err != nil {

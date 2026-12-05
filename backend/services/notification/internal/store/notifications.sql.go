@@ -203,23 +203,24 @@ func (q *Queries) InsertHidden(ctx context.Context, arg InsertHiddenParams) erro
 }
 
 const insertNotification = `-- name: InsertNotification :exec
-INSERT INTO notifications (id, recipient_id, type, actor_id, tweet_id, source_tweet_id, subject_id, moderation_action, about_tweet, text, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+INSERT INTO notifications (id, recipient_id, type, actor_id, tweet_id, source_tweet_id, subject_id, moderation_action, about_tweet, about_direct_message, text, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 ON CONFLICT DO NOTHING
 `
 
 type InsertNotificationParams struct {
-	ID               int64
-	RecipientID      int64
-	Type             int16
-	ActorID          int64
-	TweetID          int64
-	SourceTweetID    int64
-	SubjectID        int64
-	ModerationAction int16
-	AboutTweet       bool
-	Text             string
-	CreatedAt        time.Time
+	ID                 int64
+	RecipientID        int64
+	Type               int16
+	ActorID            int64
+	TweetID            int64
+	SourceTweetID      int64
+	SubjectID          int64
+	ModerationAction   int16
+	AboutTweet         bool
+	AboutDirectMessage bool
+	Text               string
+	CreatedAt          time.Time
 }
 
 func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotificationParams) error {
@@ -233,6 +234,7 @@ func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotification
 		arg.SubjectID,
 		arg.ModerationAction,
 		arg.AboutTweet,
+		arg.AboutDirectMessage,
 		arg.Text,
 		arg.CreatedAt,
 	)
@@ -276,7 +278,7 @@ func (q *Queries) LatestNotificationID(ctx context.Context, recipientID int64) (
 }
 
 const listNotifications = `-- name: ListNotifications :many
-SELECT n.id, n.recipient_id, n.type, n.actor_id, n.tweet_id, n.source_tweet_id, n.created_at, n.subject_id, n.moderation_action, n.about_tweet, n.text FROM notifications n
+SELECT n.id, n.recipient_id, n.type, n.actor_id, n.tweet_id, n.source_tweet_id, n.created_at, n.subject_id, n.moderation_action, n.about_tweet, n.text, n.about_direct_message FROM notifications n
 WHERE n.recipient_id = $1 AND n.id < $2
   AND NOT EXISTS (SELECT 1 FROM hidden_actors h WHERE h.user_id = n.recipient_id AND h.actor_id = n.actor_id)
   AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = n.actor_id)
@@ -312,6 +314,7 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 			&i.ModerationAction,
 			&i.AboutTweet,
 			&i.Text,
+			&i.AboutDirectMessage,
 		); err != nil {
 			return nil, err
 		}

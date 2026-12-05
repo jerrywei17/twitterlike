@@ -190,3 +190,50 @@ func TestDeleteMessageAndConversation(t *testing.T) {
 		t.Errorf("reply after delete: %v", err)
 	}
 }
+
+func TestGetMessage(t *testing.T) {
+	svc, g, _ := newTest(t)
+	ctx := context.Background()
+	g.set(&g.follows, 2, 1, true)
+	m1, err := svc.Send(ctx, 1, 2, "第一則", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m2, err := svc.Send(ctx, 1, 2, "第二則", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, viewer := range [][2]int64{{1, 2}, {2, 1}} {
+		got, err := svc.GetMessage(ctx, viewer[0], viewer[1], m1.ID)
+		if err != nil || got.Text != "第一則" || got.SenderID != 1 || got.RecipientID != 2 {
+			t.Errorf("viewer %d: %+v, %v", viewer[0], got, err)
+		}
+	}
+	// 不是參與者（對方填錯）：找不到
+	if _, err := svc.GetMessage(ctx, 3, 1, m1.ID); !errors.Is(err, ErrMessageNotFound) {
+		t.Errorf("outsider: %v", err)
+	}
+	// 自己刪除的、刪除對話之前的：找不到；對方仍看得到
+	if err := svc.DeleteMessage(ctx, 2, 1, m2.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.GetMessage(ctx, 2, 1, m2.ID); !errors.Is(err, ErrMessageNotFound) {
+		t.Errorf("hidden: %v", err)
+	}
+	if err := svc.DeleteConversation(ctx, 2, 1); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.GetMessage(ctx, 2, 1, m1.ID); !errors.Is(err, ErrMessageNotFound) {
+		t.Errorf("cleared: %v", err)
+	}
+	if _, err := svc.GetMessage(ctx, 1, 2, m1.ID); err != nil {
+		t.Errorf("sender after recipient cleared: %v", err)
+	}
+	// 收回的照常回傳，文字為空
+	if _, err := svc.Unsend(ctx, 1, 2, m1.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := svc.GetMessage(ctx, 1, 2, m1.ID); err != nil || got.Text != "" || got.UnsentAt.IsZero() {
+		t.Errorf("unsent: %+v, %v", got, err)
+	}
+}

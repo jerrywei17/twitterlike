@@ -15,6 +15,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/twitterlike/backend/gen/twitterlike/auth/v1/authv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/dm/v1/dmv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/moderation/v1/moderationv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
@@ -44,6 +45,7 @@ type Config struct {
 	AuthURL         string        `env:"AUTH_URL,required"`
 	TweetURL        string        `env:"TWEET_URL,required"`
 	UserURL         string        `env:"USER_URL,required"`
+	DMURL           string        `env:"DM_URL,required"`
 	UpstreamTimeout time.Duration `env:"UPSTREAM_TIMEOUT" envDefault:"2s"`
 }
 
@@ -84,12 +86,13 @@ func run() error {
 
 	hc := rpcclient.NewHTTPClient(cfg.UpstreamTimeout)
 	grpc := connect.WithGRPC()
-	// 檢舉時以檢舉者身分取得貼文（看不到的貼文不能檢舉）。
+	// 檢舉時以檢舉者身分取得貼文與私訊（看不到的不能檢舉）。
 	asUser := connect.WithInterceptors(authctx.Interceptor())
 	svc := service.New(pool, ids,
 		tweetv1connect.NewTweetServiceClient(hc, cfg.TweetURL, grpc, asUser),
 		userv1connect.NewUserServiceClient(hc, cfg.UserURL, grpc),
 		authv1connect.NewAuthServiceClient(hc, cfg.AuthURL, grpc),
+		dmv1connect.NewDirectMessageServiceClient(hc, cfg.DMURL, grpc, asUser),
 	)
 
 	producer, err := kafkax.NewClient(ctx, cfg.Kafka, cfg.ServiceName)

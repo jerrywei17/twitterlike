@@ -57,7 +57,7 @@ run-auth:
 run-moderation:
 	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/moderation?sslmode=disable \
 	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8090 KAFKA_AUTO_CREATE_TOPICS=true \
-	AUTH_URL=http://localhost:8082 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 \
+	AUTH_URL=http://localhost:8082 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 DM_URL=http://localhost:8089 \
 	go run ./services/moderation/cmd/moderation
 
 run-gateway:

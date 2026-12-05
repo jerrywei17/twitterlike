@@ -79,6 +79,8 @@ message ModerationNotice {
   bool about_tweet = 2;
   // about_tweet 時，貼文第一次被檢舉時的文字（貼文之後可能被編輯或移除）。
   string tweet_text = 3;
+  // 被檢舉的是私訊（about_tweet 為 false；不附訊息文字）。
+  bool about_direct_message = 4;
 }
 
 message ListNotificationsRequest {

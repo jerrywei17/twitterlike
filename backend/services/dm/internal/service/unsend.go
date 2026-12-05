@@ -139,3 +139,24 @@ func (s *Service) DeleteConversation(ctx context.Context, userID, peer int64) er
 	}
 	return nil
 }
+
+// GetMessage 回傳 userID 與 peer 的對話中，userID 看得到的一則訊息（含圖片）。
+func (s *Service) GetMessage(ctx context.Context, userID, peer, messageID int64) (Message, error) {
+	if userID == peer || peer <= 0 || messageID <= 0 {
+		return Message{}, fmt.Errorf("%w: invalid peer_user_id or message_id", ErrInvalidArgument)
+	}
+	low, high := pair(userID, peer)
+	q := store.New(s.pool)
+	row, err := q.GetVisibleMessage(ctx, store.GetVisibleMessageParams{UserLow: low, UserHigh: high, ID: messageID, ViewerID: userID, PeerID: peer})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Message{}, ErrMessageNotFound
+	}
+	if err != nil {
+		return Message{}, fmt.Errorf("get message: %w", err)
+	}
+	m := fromRow(row)
+	if err := s.attachMedia(ctx, q, []*Message{&m}); err != nil {
+		return Message{}, err
+	}
+	return m, nil
+}

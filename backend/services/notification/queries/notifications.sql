@@ -1,6 +1,6 @@
 -- name: InsertNotification :exec
-INSERT INTO notifications (id, recipient_id, type, actor_id, tweet_id, source_tweet_id, subject_id, moderation_action, about_tweet, text, created_at)
-VALUES (@id, @recipient_id, @type, @actor_id, @tweet_id, @source_tweet_id, @subject_id, @moderation_action, @about_tweet, @text, @created_at)
+INSERT INTO notifications (id, recipient_id, type, actor_id, tweet_id, source_tweet_id, subject_id, moderation_action, about_tweet, about_direct_message, text, created_at)
+VALUES (@id, @recipient_id, @type, @actor_id, @tweet_id, @source_tweet_id, @subject_id, @moderation_action, @about_tweet, @about_direct_message, @text, @created_at)
 ON CONFLICT DO NOTHING;
 
 -- name: DeleteNotification :exec

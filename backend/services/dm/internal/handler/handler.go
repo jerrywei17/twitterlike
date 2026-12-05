@@ -116,6 +116,19 @@ func (h *Handler) UnsendDirectMessage(ctx context.Context, req *dmv1.UnsendDirec
 	return &dmv1.UnsendDirectMessageResponse{Message: toProto(m, uid)}, nil
 }
 
+// GetDirectMessage 是內部服務用（gateway 不開放）。
+func (h *Handler) GetDirectMessage(ctx context.Context, req *dmv1.GetDirectMessageRequest) (*dmv1.GetDirectMessageResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := h.svc.GetMessage(ctx, uid, req.GetPeerUserId(), req.GetMessageId())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &dmv1.GetDirectMessageResponse{Message: toProto(m, uid)}, nil
+}
+
 func (h *Handler) DeleteDirectMessage(ctx context.Context, req *dmv1.DeleteDirectMessageRequest) (*dmv1.DeleteDirectMessageResponse, error) {
 	uid, err := authctx.RequireUserID(ctx)
 	if err != nil {

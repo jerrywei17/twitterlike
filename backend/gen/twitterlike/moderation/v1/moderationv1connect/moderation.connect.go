@@ -39,6 +39,9 @@ const (
 	// ModerationServiceReportUserProcedure is the fully-qualified name of the ModerationService's
 	// ReportUser RPC.
 	ModerationServiceReportUserProcedure = "/twitterlike.moderation.v1.ModerationService/ReportUser"
+	// ModerationServiceReportDirectMessageProcedure is the fully-qualified name of the
+	// ModerationService's ReportDirectMessage RPC.
+	ModerationServiceReportDirectMessageProcedure = "/twitterlike.moderation.v1.ModerationService/ReportDirectMessage"
 	// ModerationServiceListReportCasesProcedure is the fully-qualified name of the ModerationService's
 	// ListReportCases RPC.
 	ModerationServiceListReportCasesProcedure = "/twitterlike.moderation.v1.ModerationService/ListReportCases"
@@ -60,11 +63,14 @@ type ModerationServiceClient interface {
 	ReportTweet(context.Context, *v1.ReportTweetRequest) (*v1.ReportTweetResponse, error)
 	// 檢舉帳號（需登入且 email 已驗證）。帳號不存在：NOT_FOUND；檢舉自己：INVALID_ARGUMENT。
 	ReportUser(context.Context, *v1.ReportUserRequest) (*v1.ReportUserResponse, error)
+	// 檢舉收到的私訊（需登入且 email 已驗證）。只有收件者能檢舉，案件只保存這一則訊息的文字與圖片數（不含對話其他內容）。
+	// 訊息不存在、不是你收到的、你已刪除或已收回：NOT_FOUND；檢舉自己傳的訊息：INVALID_ARGUMENT。
+	ReportDirectMessage(context.Context, *v1.ReportDirectMessageRequest) (*v1.ReportDirectMessageResponse, error)
 	// 案件列表：未處理的依最近一次被檢舉時間排序（最新在前）；已處理的依處理時間排序。
 	ListReportCases(context.Context, *v1.ListReportCasesRequest) (*v1.ListReportCasesResponse, error)
 	// 處理案件。案件已處理：FAILED_PRECONDITION，ErrorInfo reason CASE_RESOLVED。
 	// REMOVE_TWEET 只適用於貼文案件（否則 INVALID_ARGUMENT）；貼文已不存在時仍視為成功。
-	// SUSPEND_USER 停權被檢舉的帳號（貼文案件為作者），並一併結案該帳號所有未處理的案件。
+	// SUSPEND_USER 停權被檢舉的帳號（貼文案件為作者、私訊案件為傳送者），並一併結案該帳號所有未處理的案件。
 	ResolveReportCase(context.Context, *v1.ResolveReportCaseRequest) (*v1.ResolveReportCaseResponse, error)
 	// 解除停權。
 	UnsuspendUser(context.Context, *v1.UnsuspendUserRequest) (*v1.UnsuspendUserResponse, error)
@@ -96,6 +102,13 @@ func NewModerationServiceClient(httpClient connect.HTTPClient, baseURL string, o
 			httpClient,
 			baseURL+ModerationServiceReportUserProcedure,
 			connect.WithSchema(moderationServiceMethods.ByName("ReportUser")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
+		reportDirectMessage: connect.NewClient[v1.ReportDirectMessageRequest, v1.ReportDirectMessageResponse](
+			httpClient,
+			baseURL+ModerationServiceReportDirectMessageProcedure,
+			connect.WithSchema(moderationServiceMethods.ByName("ReportDirectMessage")),
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
@@ -134,6 +147,7 @@ func NewModerationServiceClient(httpClient connect.HTTPClient, baseURL string, o
 type moderationServiceClient struct {
 	reportTweet           *connect.Client[v1.ReportTweetRequest, v1.ReportTweetResponse]
 	reportUser            *connect.Client[v1.ReportUserRequest, v1.ReportUserResponse]
+	reportDirectMessage   *connect.Client[v1.ReportDirectMessageRequest, v1.ReportDirectMessageResponse]
 	listReportCases       *connect.Client[v1.ListReportCasesRequest, v1.ListReportCasesResponse]
 	resolveReportCase     *connect.Client[v1.ResolveReportCaseRequest, v1.ResolveReportCaseResponse]
 	unsuspendUser         *connect.Client[v1.UnsuspendUserRequest, v1.UnsuspendUserResponse]
@@ -152,6 +166,15 @@ func (c *moderationServiceClient) ReportTweet(ctx context.Context, req *v1.Repor
 // ReportUser calls twitterlike.moderation.v1.ModerationService.ReportUser.
 func (c *moderationServiceClient) ReportUser(ctx context.Context, req *v1.ReportUserRequest) (*v1.ReportUserResponse, error) {
 	response, err := c.reportUser.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// ReportDirectMessage calls twitterlike.moderation.v1.ModerationService.ReportDirectMessage.
+func (c *moderationServiceClient) ReportDirectMessage(ctx context.Context, req *v1.ReportDirectMessageRequest) (*v1.ReportDirectMessageResponse, error) {
+	response, err := c.reportDirectMessage.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -202,11 +225,14 @@ type ModerationServiceHandler interface {
 	ReportTweet(context.Context, *v1.ReportTweetRequest) (*v1.ReportTweetResponse, error)
 	// 檢舉帳號（需登入且 email 已驗證）。帳號不存在：NOT_FOUND；檢舉自己：INVALID_ARGUMENT。
 	ReportUser(context.Context, *v1.ReportUserRequest) (*v1.ReportUserResponse, error)
+	// 檢舉收到的私訊（需登入且 email 已驗證）。只有收件者能檢舉，案件只保存這一則訊息的文字與圖片數（不含對話其他內容）。
+	// 訊息不存在、不是你收到的、你已刪除或已收回：NOT_FOUND；檢舉自己傳的訊息：INVALID_ARGUMENT。
+	ReportDirectMessage(context.Context, *v1.ReportDirectMessageRequest) (*v1.ReportDirectMessageResponse, error)
 	// 案件列表：未處理的依最近一次被檢舉時間排序（最新在前）；已處理的依處理時間排序。
 	ListReportCases(context.Context, *v1.ListReportCasesRequest) (*v1.ListReportCasesResponse, error)
 	// 處理案件。案件已處理：FAILED_PRECONDITION，ErrorInfo reason CASE_RESOLVED。
 	// REMOVE_TWEET 只適用於貼文案件（否則 INVALID_ARGUMENT）；貼文已不存在時仍視為成功。
-	// SUSPEND_USER 停權被檢舉的帳號（貼文案件為作者），並一併結案該帳號所有未處理的案件。
+	// SUSPEND_USER 停權被檢舉的帳號（貼文案件為作者、私訊案件為傳送者），並一併結案該帳號所有未處理的案件。
 	ResolveReportCase(context.Context, *v1.ResolveReportCaseRequest) (*v1.ResolveReportCaseResponse, error)
 	// 解除停權。
 	UnsuspendUser(context.Context, *v1.UnsuspendUserRequest) (*v1.UnsuspendUserResponse, error)
@@ -233,6 +259,13 @@ func NewModerationServiceHandler(svc ModerationServiceHandler, opts ...connect.H
 		ModerationServiceReportUserProcedure,
 		svc.ReportUser,
 		connect.WithSchema(moderationServiceMethods.ByName("ReportUser")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
+	moderationServiceReportDirectMessageHandler := connect.NewUnaryHandlerSimple(
+		ModerationServiceReportDirectMessageProcedure,
+		svc.ReportDirectMessage,
+		connect.WithSchema(moderationServiceMethods.ByName("ReportDirectMessage")),
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
@@ -270,6 +303,8 @@ func NewModerationServiceHandler(svc ModerationServiceHandler, opts ...connect.H
 			moderationServiceReportTweetHandler.ServeHTTP(w, r)
 		case ModerationServiceReportUserProcedure:
 			moderationServiceReportUserHandler.ServeHTTP(w, r)
+		case ModerationServiceReportDirectMessageProcedure:
+			moderationServiceReportDirectMessageHandler.ServeHTTP(w, r)
 		case ModerationServiceListReportCasesProcedure:
 			moderationServiceListReportCasesHandler.ServeHTTP(w, r)
 		case ModerationServiceResolveReportCaseProcedure:
@@ -293,6 +328,10 @@ func (UnimplementedModerationServiceHandler) ReportTweet(context.Context, *v1.Re
 
 func (UnimplementedModerationServiceHandler) ReportUser(context.Context, *v1.ReportUserRequest) (*v1.ReportUserResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.moderation.v1.ModerationService.ReportUser is not implemented"))
+}
+
+func (UnimplementedModerationServiceHandler) ReportDirectMessage(context.Context, *v1.ReportDirectMessageRequest) (*v1.ReportDirectMessageResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.moderation.v1.ModerationService.ReportDirectMessage is not implemented"))
 }
 
 func (UnimplementedModerationServiceHandler) ListReportCases(context.Context, *v1.ListReportCasesRequest) (*v1.ListReportCasesResponse, error) {

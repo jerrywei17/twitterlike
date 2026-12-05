@@ -11,28 +11,32 @@ import (
 )
 
 type Action struct {
-	ID        int64
-	AdminID   int64
-	Action    int16
-	UserID    int64
-	TweetID   int64
-	CaseID    int64
-	CreatedAt time.Time
+	ID          int64
+	AdminID     int64
+	Action      int16
+	UserID      int64
+	TweetID     int64
+	CaseID      int64
+	CreatedAt   time.Time
+	DmMessageID int64
 }
 
 type Case struct {
-	ID           int64
-	TweetID      int64
-	UserID       int64
-	TweetText    string
-	Status       int16
-	ReportCount  int32
-	LastReportAt time.Time
-	SortKey      int64
-	Action       int16
-	ResolvedBy   int64
-	ResolvedAt   pgtype.Timestamptz
-	CreatedAt    time.Time
+	ID                int64
+	TweetID           int64
+	UserID            int64
+	TweetText         string
+	Status            int16
+	ReportCount       int32
+	LastReportAt      time.Time
+	SortKey           int64
+	Action            int16
+	ResolvedBy        int64
+	ResolvedAt        pgtype.Timestamptz
+	CreatedAt         time.Time
+	DmMessageID       int64
+	MessageText       string
+	MessageImageCount int32
 }
 
 type Outbox struct {

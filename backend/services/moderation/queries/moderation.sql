@@ -1,8 +1,8 @@
 -- name: UpsertOpenCase :one
 -- 未處理的案件已存在時更新最近被檢舉的時間。
-INSERT INTO cases (id, tweet_id, user_id, tweet_text, status, last_report_at, sort_key, created_at)
-VALUES (@id, @tweet_id, @user_id, @tweet_text, 1, @now, @sort_key, @now)
-ON CONFLICT (tweet_id, user_id) WHERE status = 1
+INSERT INTO cases (id, tweet_id, dm_message_id, user_id, tweet_text, message_text, message_image_count, status, last_report_at, sort_key, created_at)
+VALUES (@id, @tweet_id, @dm_message_id, @user_id, @tweet_text, @message_text, @message_image_count, 1, @now, @sort_key, @now)
+ON CONFLICT (tweet_id, dm_message_id, user_id) WHERE status = 1
 DO UPDATE SET last_report_at = EXCLUDED.last_report_at, sort_key = EXCLUDED.sort_key
 RETURNING id;
 
@@ -47,14 +47,14 @@ WHERE id = @id;
 UPDATE cases
 SET status = 2, action = @action, resolved_by = @resolved_by, resolved_at = @resolved_at, sort_key = @sort_key
 WHERE user_id = @user_id AND status = 1
-RETURNING id, tweet_id, user_id, tweet_text;
+RETURNING id, tweet_id, dm_message_id, user_id, tweet_text;
 
 -- name: ReporterIDsOfCase :many
 SELECT reporter_id FROM reports WHERE case_id = $1 ORDER BY reporter_id;
 
 -- name: InsertAction :exec
-INSERT INTO actions (id, admin_id, action, user_id, tweet_id, case_id, created_at)
-VALUES (@id, @admin_id, @action, @user_id, @tweet_id, @case_id, @created_at);
+INSERT INTO actions (id, admin_id, action, user_id, tweet_id, dm_message_id, case_id, created_at)
+VALUES (@id, @admin_id, @action, @user_id, @tweet_id, @dm_message_id, @case_id, @created_at);
 
 -- name: DeleteCasesOfUser :exec
 DELETE FROM cases WHERE user_id = $1;
@@ -69,10 +69,10 @@ WHERE c.id = ANY(@ids::BIGINT[]);
 -- name: DeleteEmptyOpenCases :exec
 DELETE FROM cases WHERE id = ANY(@ids::BIGINT[]) AND status = 1 AND report_count = 0;
 
--- 稽核紀錄，最新在前；user_id 為 0 時不篩選。貼文文字取自案件（案件已刪除時為空）。
+-- 稽核紀錄，最新在前；user_id 為 0 時不篩選。貼文、訊息文字取自案件（案件已刪除時為空）。
 -- name: ListActions :many
-SELECT a.id, a.admin_id, a.action, a.user_id, a.tweet_id, a.case_id, a.created_at,
-       COALESCE(c.tweet_text, '')::TEXT AS tweet_text
+SELECT a.id, a.admin_id, a.action, a.user_id, a.tweet_id, a.dm_message_id, a.case_id, a.created_at,
+       COALESCE(c.tweet_text, '')::TEXT AS tweet_text, COALESCE(c.message_text, '')::TEXT AS message_text
 FROM actions a
 LEFT JOIN cases c ON c.id = a.case_id AND a.case_id <> 0
 WHERE a.id < @before_id AND (@user_id::BIGINT = 0 OR a.user_id = @user_id::BIGINT)

@@ -61,6 +61,11 @@ service DirectMessageService {
   }
   // 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀、收回或刪除）。
   // 伺服器會在數分鐘後正常結束串流；客戶端應在結束或斷線後重新呼叫。
+  // 內部服務用（moderation 檢舉時以檢舉者身分呼叫；gateway 不開放）：取得一則自己參與的訊息。
+  // 不存在、不是自己參與的對話、或自己已刪除：NOT_FOUND。已收回的訊息照常回傳（text 與 media 為空）。
+  rpc GetDirectMessage(GetDirectMessageRequest) returns (GetDirectMessageResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   rpc WatchInbox(WatchInboxRequest) returns (stream WatchInboxResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -261,3 +266,13 @@ message DeleteConversationRequest {
 }
 
 message DeleteConversationResponse {}
+
+message GetDirectMessageRequest {
+  // 對話的對方。
+  int64 peer_user_id = 1;
+  int64 message_id = 2;
+}
+
+message GetDirectMessageResponse {
+  DirectMessage message = 1;
+}

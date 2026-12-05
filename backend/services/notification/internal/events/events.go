@@ -101,7 +101,9 @@ func Handlers(svc *service.Service) map[string]consumer.Handler {
 		}),
 		// 檢舉結果：檢舉者都會收到；被檢舉者只在被處置時收到（同一案件的分批事件以去重保證只有一則）
 		name(&eventsv1.ReportCaseResolved{}): decode(func(ctx context.Context, ev *eventsv1.ReportCaseResolved) error {
-			mod := &service.Moderation{Action: ev.GetAction(), AboutTweet: ev.GetTweetId() != 0, TweetText: ev.GetTweetText()}
+			mod := &service.Moderation{
+				Action: ev.GetAction(), AboutTweet: ev.GetTweetId() != 0, AboutDirectMessage: ev.GetDirectMessageId() != 0, TweetText: ev.GetTweetText(),
+			}
 			base := service.Event{ID: ev.GetEventId(), SubjectID: ev.GetCaseId(), Moderation: mod, Time: ev.GetResolveTime().AsTime()}
 			if ev.GetNotifySubject() {
 				e := base

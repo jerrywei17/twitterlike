@@ -66,6 +66,9 @@ const (
 	// DirectMessageServiceUpdateDirectMessageSettingsProcedure is the fully-qualified name of the
 	// DirectMessageService's UpdateDirectMessageSettings RPC.
 	DirectMessageServiceUpdateDirectMessageSettingsProcedure = "/twitterlike.dm.v1.DirectMessageService/UpdateDirectMessageSettings"
+	// DirectMessageServiceGetDirectMessageProcedure is the fully-qualified name of the
+	// DirectMessageService's GetDirectMessage RPC.
+	DirectMessageServiceGetDirectMessageProcedure = "/twitterlike.dm.v1.DirectMessageService/GetDirectMessage"
 	// DirectMessageServiceWatchInboxProcedure is the fully-qualified name of the DirectMessageService's
 	// WatchInbox RPC.
 	DirectMessageServiceWatchInboxProcedure = "/twitterlike.dm.v1.DirectMessageService/WatchInbox"
@@ -104,6 +107,9 @@ type DirectMessageServiceClient interface {
 	UpdateDirectMessageSettings(context.Context, *v1.UpdateDirectMessageSettingsRequest) (*v1.UpdateDirectMessageSettingsResponse, error)
 	// 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀、收回或刪除）。
 	// 伺服器會在數分鐘後正常結束串流；客戶端應在結束或斷線後重新呼叫。
+	// 內部服務用（moderation 檢舉時以檢舉者身分呼叫；gateway 不開放）：取得一則自己參與的訊息。
+	// 不存在、不是自己參與的對話、或自己已刪除：NOT_FOUND。已收回的訊息照常回傳（text 與 media 為空）。
+	GetDirectMessage(context.Context, *v1.GetDirectMessageRequest) (*v1.GetDirectMessageResponse, error)
 	WatchInbox(context.Context, *v1.WatchInboxRequest) (*connect.ServerStreamForClient[v1.WatchInboxResponse], error)
 }
 
@@ -194,6 +200,13 @@ func NewDirectMessageServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
+		getDirectMessage: connect.NewClient[v1.GetDirectMessageRequest, v1.GetDirectMessageResponse](
+			httpClient,
+			baseURL+DirectMessageServiceGetDirectMessageProcedure,
+			connect.WithSchema(directMessageServiceMethods.ByName("GetDirectMessage")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 		watchInbox: connect.NewClient[v1.WatchInboxRequest, v1.WatchInboxResponse](
 			httpClient,
 			baseURL+DirectMessageServiceWatchInboxProcedure,
@@ -217,6 +230,7 @@ type directMessageServiceClient struct {
 	acceptMessageRequest        *connect.Client[v1.AcceptMessageRequestRequest, v1.AcceptMessageRequestResponse]
 	getDirectMessageSettings    *connect.Client[v1.GetDirectMessageSettingsRequest, v1.GetDirectMessageSettingsResponse]
 	updateDirectMessageSettings *connect.Client[v1.UpdateDirectMessageSettingsRequest, v1.UpdateDirectMessageSettingsResponse]
+	getDirectMessage            *connect.Client[v1.GetDirectMessageRequest, v1.GetDirectMessageResponse]
 	watchInbox                  *connect.Client[v1.WatchInboxRequest, v1.WatchInboxResponse]
 }
 
@@ -321,6 +335,15 @@ func (c *directMessageServiceClient) UpdateDirectMessageSettings(ctx context.Con
 	return nil, err
 }
 
+// GetDirectMessage calls twitterlike.dm.v1.DirectMessageService.GetDirectMessage.
+func (c *directMessageServiceClient) GetDirectMessage(ctx context.Context, req *v1.GetDirectMessageRequest) (*v1.GetDirectMessageResponse, error) {
+	response, err := c.getDirectMessage.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // WatchInbox calls twitterlike.dm.v1.DirectMessageService.WatchInbox.
 func (c *directMessageServiceClient) WatchInbox(ctx context.Context, req *v1.WatchInboxRequest) (*connect.ServerStreamForClient[v1.WatchInboxResponse], error) {
 	return c.watchInbox.CallServerStream(ctx, connect.NewRequest(req))
@@ -360,6 +383,9 @@ type DirectMessageServiceHandler interface {
 	UpdateDirectMessageSettings(context.Context, *v1.UpdateDirectMessageSettingsRequest) (*v1.UpdateDirectMessageSettingsResponse, error)
 	// 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀、收回或刪除）。
 	// 伺服器會在數分鐘後正常結束串流；客戶端應在結束或斷線後重新呼叫。
+	// 內部服務用（moderation 檢舉時以檢舉者身分呼叫；gateway 不開放）：取得一則自己參與的訊息。
+	// 不存在、不是自己參與的對話、或自己已刪除：NOT_FOUND。已收回的訊息照常回傳（text 與 media 為空）。
+	GetDirectMessage(context.Context, *v1.GetDirectMessageRequest) (*v1.GetDirectMessageResponse, error)
 	WatchInbox(context.Context, *v1.WatchInboxRequest, *connect.ServerStream[v1.WatchInboxResponse]) error
 }
 
@@ -446,6 +472,13 @@ func NewDirectMessageServiceHandler(svc DirectMessageServiceHandler, opts ...con
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
+	directMessageServiceGetDirectMessageHandler := connect.NewUnaryHandlerSimple(
+		DirectMessageServiceGetDirectMessageProcedure,
+		svc.GetDirectMessage,
+		connect.WithSchema(directMessageServiceMethods.ByName("GetDirectMessage")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	directMessageServiceWatchInboxHandler := connect.NewServerStreamHandlerSimple(
 		DirectMessageServiceWatchInboxProcedure,
 		svc.WatchInbox,
@@ -477,6 +510,8 @@ func NewDirectMessageServiceHandler(svc DirectMessageServiceHandler, opts ...con
 			directMessageServiceGetDirectMessageSettingsHandler.ServeHTTP(w, r)
 		case DirectMessageServiceUpdateDirectMessageSettingsProcedure:
 			directMessageServiceUpdateDirectMessageSettingsHandler.ServeHTTP(w, r)
+		case DirectMessageServiceGetDirectMessageProcedure:
+			directMessageServiceGetDirectMessageHandler.ServeHTTP(w, r)
 		case DirectMessageServiceWatchInboxProcedure:
 			directMessageServiceWatchInboxHandler.ServeHTTP(w, r)
 		default:
@@ -530,6 +565,10 @@ func (UnimplementedDirectMessageServiceHandler) GetDirectMessageSettings(context
 
 func (UnimplementedDirectMessageServiceHandler) UpdateDirectMessageSettings(context.Context, *v1.UpdateDirectMessageSettingsRequest) (*v1.UpdateDirectMessageSettingsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.dm.v1.DirectMessageService.UpdateDirectMessageSettings is not implemented"))
+}
+
+func (UnimplementedDirectMessageServiceHandler) GetDirectMessage(context.Context, *v1.GetDirectMessageRequest) (*v1.GetDirectMessageResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.dm.v1.DirectMessageService.GetDirectMessage is not implemented"))
 }
 
 func (UnimplementedDirectMessageServiceHandler) WatchInbox(context.Context, *v1.WatchInboxRequest, *connect.ServerStream[v1.WatchInboxResponse]) error {
