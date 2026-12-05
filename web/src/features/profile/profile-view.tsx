@@ -154,6 +154,9 @@ export function ProfileView({ initial, tab = "posts" }: { initial: ProfilePageDa
             <strong>{num.format(initial.counts.followersCount + BigInt(followerDelta))}</strong>{" "}
             <span className="text-muted-foreground">位跟隨者</span>
           </Link>
+          <Link href={`/${profile.handle}/lists`} className="text-muted-foreground hover:underline">
+            列表
+          </Link>
         </p>
         {rel?.muting && !rel.blocking && (
           <p className="mt-3 rounded-md bg-muted px-3 py-2 text-body-sm">

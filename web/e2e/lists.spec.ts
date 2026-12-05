@@ -10,7 +10,7 @@ test("列表", async ({ browser }, testInfo) => {
   const a = await (await browser.newContext()).newPage();
   const b = await (await browser.newContext()).newPage();
   const anon = await (await browser.newContext()).newPage();
-  await signUp(a, testInfo, "lista");
+  const userA = await signUp(a, testInfo, "lista");
   const userB = await signUp(b, testInfo, "listb");
 
   const text = `列表測試貼文 ${Date.now()}`;
@@ -52,6 +52,14 @@ test("列表", async ({ browser }, testInfo) => {
   await anon.goto(listUrl);
   await expect(visible(anon.locator("article").filter({ hasText: text }))).toHaveCount(1);
 
+  // B 從 A 的個人頁進入 A 的列表
+  await b.goto(`/${userA.handle}`);
+  await visible(b.locator("main").getByRole("link", { name: "列表", exact: true })).click();
+  await expect(b).toHaveURL(new RegExp(`/${userA.handle}/lists$`));
+  await expect(visible(b.getByRole("heading", { name: `@${userA.handle} 的列表` }))).toBeVisible();
+  await visible(b.locator("main").getByRole("link", { name: /我的朋友/ })).click();
+  await expect(b).toHaveURL(listUrl);
+
   // 改成私人：別人看不到
   await visible(a.getByRole("button", { name: "編輯列表" })).click();
   const edit = a.getByRole("dialog", { name: "編輯列表" });
@@ -60,6 +68,13 @@ test("列表", async ({ browser }, testInfo) => {
   await expect(visible(a.locator("main")).getByLabel("私人列表")).toBeVisible();
   await anon.reload();
   await expect(visible(anon.getByText("找不到這個列表。"))).toBeVisible();
+  // A 的列表頁：B 看不到私人列表，A 自己看得到
+  await b.goto(`/${userA.handle}/lists`);
+  await expect(visible(b.getByText(`@${userA.handle} 還沒有公開的列表。`))).toBeVisible();
+  await a.goto(`/${userA.handle}/lists`);
+  await expect(visible(a.getByRole("heading", { name: "你的列表" }))).toBeVisible();
+  await expect(visible(a.locator("main").getByRole("link", { name: /我的朋友/ })).getByLabel("私人列表")).toBeVisible();
+  await a.goto(listUrl);
 
   // 成員頁：移除 B
   await visible(a.locator("main"))
