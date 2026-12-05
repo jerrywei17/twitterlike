@@ -1,7 +1,7 @@
 "use client";
 
 import { createQueryOptions, useMutation, useTransport } from "@connectrpc/connect-query";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, Volume2, VolumeX } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
@@ -43,6 +43,26 @@ export function useRelationship(userId: bigint, enabled = true): Relationship | 
     enabled,
   });
   return q.data?.relationships.find((r) => r.userId === userId);
+}
+
+/**
+ * userIds 中你封鎖的人（user ID 字串）。查詢方式與快取同 useRelationship（合併成一個請求），
+ * 所以封鎖、解除封鎖後照常更新；還沒取得或查詢失敗的人視為沒有封鎖。
+ */
+export function useBlockedUsers(userIds: bigint[]): Set<string> {
+  const transport = useTransport();
+  const ids = [...new Set(userIds.filter((id) => id > 0n).map(String))].sort().map(BigInt);
+  const results = useQueries({
+    queries: ids.map((userId) => ({
+      ...createQueryOptions(GraphService.method.getRelationships, { userIds: [userId] }, { transport }),
+      queryFn: () => relationshipLoader(transport).load(userId),
+    })),
+  });
+  const blocked = new Set<string>();
+  results.forEach((r, i) => {
+    if (r.data?.relationships.find((x) => x.userId === ids[i])?.blocking) blocked.add(String(ids[i]));
+  });
+  return blocked;
 }
 
 type Action = "block" | "unblock" | "mute" | "unmute";

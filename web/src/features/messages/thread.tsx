@@ -128,7 +128,7 @@ function Thread({ peer }: { peer: Profile }) {
               <Bubble
                 key={String(m.id)}
                 m={m}
-                peerUserId={peer.userId}
+                target={{ peerUserId: peer.userId }}
                 mine={m.senderId === me.userId}
                 seen={seen && m.id === lastMine?.id}
               />
@@ -165,32 +165,48 @@ function Thread({ peer }: { peer: Profile }) {
 }
 
 /**
- * 一則訊息。群組時 sender 顯示在別人的訊息上方（連續同一人時省略），readers 是讀到這一則為止的成員（顯示頭像）。
- * 群組訊息目前沒有選單（收回、刪除、檢舉在下一階段）。
+ * 一則訊息（含選單：收回、刪除、檢舉）。群組時 sender 顯示在別人的訊息上方（連續同一人時省略），
+ * readers 是讀到這一則為止的成員（顯示頭像）。blocked：你封鎖了傳送者，先摺疊成「已封鎖的使用者的訊息」，點擊後展開。
  */
 export function Bubble({
   m,
-  peerUserId,
+  target,
   mine,
   seen = false,
   sender,
   readers,
+  blocked = false,
 }: {
   m: DirectMessage;
-  peerUserId?: bigint;
+  target: ThreadTarget;
   mine: boolean;
   seen?: boolean;
   sender?: Profile;
   readers?: Profile[];
+  blocked?: boolean;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const folded = blocked && !expanded && !m.unsendTime;
   return (
     <li className={cn("group flex flex-col", mine ? "items-end" : "items-start")}>
-      {sender && <span className="mb-0.5 px-1 text-caption text-muted-foreground">{sender.displayName || `@${sender.handle}`}</span>}
+      {sender && !folded && (
+        <span className="mb-0.5 px-1 text-caption text-muted-foreground">{sender.displayName || `@${sender.handle}`}</span>
+      )}
       <div className={cn("flex max-w-[85%] items-center gap-1", mine ? "flex-row-reverse" : "flex-row")}>
         <div className={cn("flex min-w-0 flex-col", mine ? "items-end" : "items-start")}>
-          {m.unsendTime ? (
+          {folded ? (
+            <button
+              type="button"
+              className="rounded-xl border px-4 py-2 text-left text-body text-muted-foreground hover:bg-muted"
+              aria-expanded={false}
+              onClick={() => setExpanded(true)}
+            >
+              已封鎖的使用者的訊息
+              <span className="ml-2 text-link">顯示</span>
+            </button>
+          ) : m.unsendTime ? (
             <p className="rounded-xl border px-4 py-2 text-body text-muted-foreground italic">
-              {mine ? "你收回了一則訊息" : "對方收回了一則訊息"}
+              {mine ? "你收回了一則訊息" : target.groupId !== undefined ? "這則訊息已收回" : "對方收回了一則訊息"}
             </p>
           ) : (
             <>
@@ -209,7 +225,7 @@ export function Bubble({
             </>
           )}
         </div>
-        {peerUserId !== undefined && <MessageMenu m={m} peerUserId={peerUserId} />}
+        <MessageMenu m={m} target={target} mine={mine} />
       </div>
       <span className="mt-0.5 text-caption text-muted-foreground">
         <time title={fullTime(m.createTime)}>{shortTime(m.createTime)}</time>
@@ -264,13 +280,15 @@ function canUnsend(m: DirectMessage, now = Date.now()) {
   return !!m.unsendableUntil && now < timestampDate(m.unsendableUntil).getTime();
 }
 
-/** 每則訊息的選單：收回（自己的、24 小時內，對雙方）、刪除（只對自己）。 */
-function MessageMenu({ m, peerUserId }: { m: DirectMessage; peerUserId: bigint }) {
+/** 每則訊息的選單：收回（自己的、24 小時內，對所有人）、檢舉（別人傳的）、刪除（只對自己）。 */
+function MessageMenu({ m, target, mine }: { m: DirectMessage; target: ThreadTarget; mine: boolean }) {
   const queryClient = useQueryClient();
   const [confirm, setConfirm] = useState<"unsend" | "delete" | null>(null);
   const [reporting, setReporting] = useState(false);
-  // 對方傳來、還沒收回的訊息可以檢舉
-  const canReport = m.senderId === peerUserId && !m.unsendTime;
+  const { peerUserId, groupId } = target;
+  const group = groupId !== undefined;
+  // 別人傳來、還沒收回的訊息可以檢舉
+  const canReport = !mine && !m.unsendTime;
   const done = () => {
     setConfirm(null);
     void invalidateDm(queryClient);
@@ -296,22 +314,28 @@ function MessageMenu({ m, peerUserId }: { m: DirectMessage; peerUserId: bigint }
           { label: "刪除（只對你）", icon: Trash2, destructive: true, onSelect: () => open("delete") },
         ]}
       />
-      {reporting && <ReportDialog target={{ kind: "message", peerUserId, messageId: m.id }} onClose={() => setReporting(false)} />}
+      {reporting && <ReportDialog target={{ kind: "message", peerUserId, groupId, messageId: m.id }} onClose={() => setReporting(false)} />}
       {confirm && (
         <ConfirmDialog
           open
           title={confirm === "unsend" ? "要收回這則訊息嗎？" : "要刪除這則訊息嗎？"}
           description={
             confirm === "unsend"
-              ? "訊息和圖片會從雙方的對話中移除，對方會看到「對方收回了一則訊息」。"
-              : "只會從你的對話中刪除，對方仍看得到。"
+              ? group
+                ? "訊息和圖片會從所有成員的對話中移除，其他成員會看到「這則訊息已收回」。"
+                : "訊息和圖片會從雙方的對話中移除，對方會看到「對方收回了一則訊息」。"
+              : group
+                ? "只會從你的對話中刪除，其他成員仍看得到。"
+                : "只會從你的對話中刪除，對方仍看得到。"
           }
           confirmLabel={confirm === "unsend" ? "收回" : "刪除"}
           destructive
           pending={pending}
           error={error ? messageActionError(error) : undefined}
           onConfirm={() =>
-            confirm === "unsend" ? unsend.mutate({ peerUserId, messageId: m.id }) : del.mutate({ peerUserId, messageId: m.id })
+            confirm === "unsend"
+              ? unsend.mutate({ peerUserId, groupId, messageId: m.id })
+              : del.mutate({ peerUserId, groupId, messageId: m.id })
           }
           onClose={() => setConfirm(null)}
         />
@@ -479,12 +503,12 @@ export function useScrollToNewest(newestId: bigint | undefined) {
   return end;
 }
 
-/** textOnly：對方還沒接受的訊息請求，不能附加圖片。群組目前不送「正在輸入」（下一階段）。 */
+/** textOnly：對方還沒接受的訊息請求，不能附加圖片。 */
 export function MessageComposer({ target, textOnly = false }: { target: ThreadTarget; textOnly?: boolean }) {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   // 訊息請求尚未被接受時對方看不到（後端也會略過），不送
-  const typingSignal = useTypingSignal(target.peerUserId ?? 0n, text, target.peerUserId !== undefined && !textOnly);
+  const typingSignal = useTypingSignal(target, text, !textOnly);
   const attachments = useAttachments([], { imagePurpose: MediaPurpose.DM_IMAGE, unit: "訊息" });
   const send = useMutation(DirectMessageService.method.sendDirectMessage, {
     onSuccess: () => {

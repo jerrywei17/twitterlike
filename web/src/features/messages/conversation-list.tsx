@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { LoadMore } from "@/components/load-more";
 import { eventText, GroupAvatar, groupTitle, useProfiles } from "@/features/messages/group";
 import { useInboxSync, useRequestCount } from "@/features/messages/inbox";
+import { useBlockedUsers } from "@/features/profile/relationship";
 import { useCurrentUser } from "@/features/session/current-user";
 import { fullTime, shortTime } from "@/features/tweet/format";
 import { TweetSkeleton } from "@/features/tweet/tweet-card";
@@ -86,20 +87,47 @@ function ConversationPage({ conversations }: { conversations: Conversation[] }) 
       ...(c.lastMessage ? [c.lastMessage.senderId, ...(c.lastMessage.groupEvent?.targetUserIds ?? [])] : []),
     ]),
   );
+  // 群組最後一則的傳送者是你封鎖的人時不顯示內容
+  const blocked = useBlockedUsers(
+    conversations.flatMap((c) => (c.group && c.lastMessage && !c.lastMessage.groupEvent ? [c.lastMessage.senderId] : [])),
+  );
   if (pending) return <TweetSkeleton />;
   return conversations.map((c) => {
-    if (c.group) return <GroupRow key={`g${c.group.id}`} c={c} group={c.group} profiles={profiles} myId={me.userId} />;
+    if (c.group)
+      return (
+        <GroupRow
+          key={`g${c.group.id}`}
+          c={c}
+          group={c.group}
+          profiles={profiles}
+          myId={me.userId}
+          blocked={!!c.lastMessage && blocked.has(String(c.lastMessage.senderId))}
+        />
+      );
     const p = profiles.get(String(c.peerUserId));
     return p ? <ConversationRow key={String(c.peerUserId)} c={c} peer={p} /> : null;
   });
 }
 
-function GroupRow({ c, group, profiles, myId }: { c: Conversation; group: Group; profiles: Map<string, Profile>; myId: bigint }) {
+function GroupRow({
+  c,
+  group,
+  profiles,
+  myId,
+  blocked,
+}: {
+  c: Conversation;
+  group: Group;
+  profiles: Map<string, Profile>;
+  myId: bigint;
+  blocked: boolean;
+}) {
   const title = groupTitle(group, profiles, myId);
   const m = c.lastMessage;
   const unread = c.unreadCount > 0;
   let preview = "";
   if (m?.groupEvent) preview = eventText(m, profiles, myId);
+  else if (m && blocked && !m.unsendTime) preview = "已封鎖的使用者的訊息";
   else if (m) {
     const sender = m.senderId === myId ? "你" : profiles.get(String(m.senderId))?.displayName || profiles.get(String(m.senderId))?.handle;
     preview = `${sender ? `${sender}：` : ""}${messagePreview(m)}`;

@@ -14,7 +14,8 @@ import { MAX_REPORT_COMMENT, REPORT_REASONS } from "@/features/moderation/reason
 export type ReportTarget =
   | { kind: "tweet"; tweetId: bigint }
   | { kind: "user"; userId: bigint; handle: string }
-  | { kind: "message"; peerUserId: bigint; messageId: bigint };
+  /** 一對一（peerUserId 是傳送者）或群組（groupId）中別人傳的訊息。 */
+  | { kind: "message"; peerUserId?: bigint; groupId?: bigint; messageId: bigint };
 
 const NOUN = { tweet: "則貼文", user: "個帳號", message: "則訊息" } as const;
 
@@ -36,7 +37,10 @@ export function ReportDialog({ target, onClose }: { target: ReportTarget; onClos
       <Dialog open title="已收到你的檢舉" onClose={onClose}>
         <p className="text-body">
           我們會盡快審查。感謝你協助維護社群。
-          {target.kind === "message" && " 審查人員只會看到你檢舉的這則訊息。如果不想再收到對方的訊息，可以封鎖對方。"}
+          {target.kind === "message" &&
+            (target.groupId
+              ? " 審查人員只會看到你檢舉的這則訊息。如果不想再看到對方的訊息，可以封鎖對方或退出群組。"
+              : " 審查人員只會看到你檢舉的這則訊息。如果不想再收到對方的訊息，可以封鎖對方。")}
         </p>
         <Button size="lg" onClick={onClose}>
           關閉
@@ -54,7 +58,14 @@ export function ReportDialog({ target, onClose }: { target: ReportTarget; onClos
           if (!valid) return;
           if (target.kind === "tweet") reportTweet.mutate({ tweetId: target.tweetId, reason, comment });
           else if (target.kind === "user") reportUser.mutate({ userId: target.userId, reason, comment });
-          else reportMessage.mutate({ peerUserId: target.peerUserId, messageId: target.messageId, reason, comment });
+          else
+            reportMessage.mutate({
+              peerUserId: target.peerUserId,
+              groupId: target.groupId,
+              messageId: target.messageId,
+              reason,
+              comment,
+            });
         }}
       >
         <fieldset className="flex flex-col gap-1" aria-label="檢舉原因">

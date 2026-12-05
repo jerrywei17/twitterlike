@@ -3,7 +3,7 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useInfiniteQuery, useMutation, useQuery } from "@connectrpc/connect-query";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Info, LogOut, ShieldCheck, ShieldOff, UserMinus, UserPlus, Users } from "lucide-react";
+import { ArrowLeft, Info, LogOut, ShieldCheck, ShieldOff, Trash2, UserMinus, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -18,9 +18,10 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog } from "@/components/ui/dialog";
 import { FormError, Input, Label } from "@/components/ui/input";
 import { MoreMenu } from "@/components/ui/menu";
-import { invalidateDm, useInboxSync } from "@/features/messages/inbox";
+import { invalidateDm, useInboxSync, useTypingUsers } from "@/features/messages/inbox";
 import { Bubble, MessageComposer, useMarkRead, useScrollToNewest } from "@/features/messages/thread";
 import { UserPicker } from "@/features/messages/user-picker";
+import { useBlockedUsers } from "@/features/profile/relationship";
 import { useCurrentUser } from "@/features/session/current-user";
 import { AppShell } from "@/features/shell/app-shell";
 import { TweetSkeleton } from "@/features/tweet/tweet-card";
@@ -115,6 +116,8 @@ export function GroupThreadPage({ groupId }: { groupId: bigint }) {
   const group = q.data?.pages[0]?.group;
   const messages = (q.data?.pages.flatMap((p) => p.messages) ?? []).slice().reverse();
   const { profiles, pending } = useProfiles(userIdsOf(group, messages));
+  // 你封鎖的成員（與傳送者）：訊息摺疊、不顯示正在輸入
+  const blocked = useBlockedUsers(userIdsOf(group, messages).filter((id) => id !== me.userId));
   useMarkRead({ groupId }, messages, me.userId);
   const end = useScrollToNewest(messages.at(-1)?.id);
   const title = group ? groupTitle(group, profiles, me.userId) : "群組";
@@ -147,6 +150,7 @@ export function GroupThreadPage({ groupId }: { groupId: bigint }) {
               <Info className="size-icon-md" aria-hidden />
             </Link>
           )}
+          {group && account.emailVerified && <GroupConversationMenu groupId={groupId} />}
         </div>
       }
     >
@@ -174,7 +178,9 @@ export function GroupThreadPage({ groupId }: { groupId: bigint }) {
                   <Bubble
                     key={String(m.id)}
                     m={m}
+                    target={{ groupId }}
                     mine={m.senderId === me.userId}
+                    blocked={blocked.has(String(m.senderId))}
                     // 別人的訊息標上名字；同一人連續傳時只標第一則
                     sender={
                       m.senderId !== me.userId && (messages[i - 1]?.senderId !== m.senderId || !!messages[i - 1]?.groupEvent)
@@ -186,6 +192,7 @@ export function GroupThreadPage({ groupId }: { groupId: bigint }) {
                 ),
               )}
             </ol>
+            <GroupTypingStatus groupId={groupId} profiles={profiles} blocked={blocked} />
             <div ref={end} />
           </div>
           <div className="sticky bottom-14 border-t bg-background sm:bottom-0">
@@ -203,6 +210,59 @@ export function GroupThreadPage({ groupId }: { groupId: bigint }) {
         </div>
       )}
     </AppShell>
+  );
+}
+
+/** 群組中正在輸入的成員（不含你封鎖的人）。 */
+function GroupTypingStatus({ groupId, profiles, blocked }: { groupId: bigint; profiles: Profiles; blocked: Set<string> }) {
+  const typing = useTypingUsers({ groupId }).filter((id) => !blocked.has(String(id)) && profiles.has(String(id)));
+  const names = typing.map((id) => {
+    const p = profiles.get(String(id))!;
+    return p.displayName || `@${p.handle}`;
+  });
+  const text =
+    names.length === 0 ? "" : names.length <= 2 ? `${names.join("、")} 正在輸入…` : `${names[0]} 和其他 ${names.length - 1} 人正在輸入…`;
+  return (
+    <p role="status" className="mt-2 min-h-5 text-body-sm text-muted-foreground">
+      {text}
+    </p>
+  );
+}
+
+/** 群組對話頁標題列的選單：刪除對話（只對自己，仍在群組中）。 */
+function GroupConversationMenu({ groupId }: { groupId: bigint }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const del = useMutation(DirectMessageService.method.deleteConversation, {
+    onSuccess: () => {
+      // 先關閉：Next 會保留前一頁的隱藏副本，開著的 modal 會讓新頁面無法操作
+      setConfirming(false);
+      void invalidateDm(queryClient);
+      router.push("/messages");
+    },
+  });
+  return (
+    <>
+      <MoreMenu
+        label="對話選項"
+        className="shrink-0"
+        items={[{ label: "刪除對話", icon: Trash2, destructive: true, onSelect: () => (del.reset(), setConfirming(true)) }]}
+      />
+      {confirming && (
+        <ConfirmDialog
+          open
+          title="要刪除對話嗎？"
+          description="目前的訊息會從你的對話中刪除，其他成員仍看得到。你仍在群組中：有新訊息時對話會重新出現。要離開群組請在群組資訊中退出。"
+          confirmLabel="刪除"
+          destructive
+          pending={del.isPending}
+          error={del.isError ? errorMessage(del.error) : undefined}
+          onConfirm={() => del.mutate({ groupId })}
+          onClose={() => setConfirming(false)}
+        />
+      )}
+    </>
   );
 }
 

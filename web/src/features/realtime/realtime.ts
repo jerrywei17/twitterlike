@@ -28,11 +28,11 @@ export type InboxState = {
   readVersion: string;
   changeVersion: string;
   requests: number;
-  /** 正在輸入給你的人；expireAt 是本機時間（收到時加上剩餘毫秒數）。 */
-  typing: { userId: string; expireAt: number }[];
+  /** 正在輸入給你的人（groupId 為 "0" 是一對一，否則是在該群組中）；expireAt 是本機時間（收到時加上剩餘毫秒數）。 */
+  typing: { userId: string; groupId: string; expireAt: number }[];
 };
 
-type InboxWire = Omit<InboxState, "typing"> & { typing?: { userId: string; ttlMs: number }[] };
+type InboxWire = Omit<InboxState, "typing"> & { typing?: { userId: string; groupId?: string; ttlMs: number }[] };
 
 const INITIAL: RealtimeState = { connected: false, unread: null, homeNew: 0, listNew: 0, inbox: null };
 const MIN_BACKOFF_MS = 5_000;
@@ -93,7 +93,7 @@ function connect() {
   source.addEventListener("inbox", (e) => {
     const { typing = [], ...rest } = JSON.parse(e.data) as InboxWire;
     const now = Date.now();
-    set({ inbox: { ...rest, typing: typing.map((t) => ({ userId: t.userId, expireAt: now + t.ttlMs })) } });
+    set({ inbox: { ...rest, typing: typing.map((t) => ({ userId: t.userId, groupId: t.groupId ?? "0", expireAt: now + t.ttlMs })) } });
   });
   source.addEventListener("inbox-closed", () => set({ inbox: null }));
   source.onerror = () => {

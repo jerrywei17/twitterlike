@@ -14,7 +14,8 @@ import { forwardSession, isSameOrigin } from "@/lib/session/request";
 // - event: list    data: {"newItemCount":N}     有 list 與 list_since 時：該列表 timeline 比它新的項目數（WatchListTimeline）
 // - event: list-closed                         列表串流失敗（例如看不到列表）：只停止這一項
 // - event: inbox   data: {"unread":N,"latestMessageId":"…","readVersion":"…","changeVersion":"…","requests":N,
-//                   "typing":[{"userId":"…","ttlMs":N}]}  私訊收件匣（WatchInbox；ID 為字串；typing 以剩餘毫秒數表示，不受瀏覽器時鐘偏差影響）
+//                   "typing":[{"userId":"…","groupId":"…","ttlMs":N}]}  私訊收件匣（WatchInbox；ID 為字串；typing 以剩餘毫秒數表示，
+//                   不受瀏覽器時鐘偏差影響；groupId 為 "0" 表示一對一）
 // - event: inbox-closed                        私訊串流失敗：只停止這一項（客戶端改用輪詢），不中斷其他即時更新
 // 後端約 4 分鐘後正常結束串流，這裡隨之結束回應；EventSource 自動重新連線（此時續期 access token）。
 
@@ -125,7 +126,11 @@ export async function GET(req: NextRequest) {
             changeVersion: String(m.changeVersion),
             requests: Number(m.requestCount),
             typing: m.typing
-              .map((t) => ({ userId: String(t.userId), ttlMs: t.expireTime ? timestampMs(t.expireTime) - Date.now() : 0 }))
+              .map((t) => ({
+                userId: String(t.userId),
+                groupId: String(t.groupId),
+                ttlMs: t.expireTime ? timestampMs(t.expireTime) - Date.now() : 0,
+              }))
               .filter((t) => t.ttlMs > 0),
           }),
         () => send("inbox-closed", {}),

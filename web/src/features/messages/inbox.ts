@@ -61,48 +61,60 @@ export function invalidateDm(queryClient: QueryClient) {
   });
 }
 
-/** 對方是否正在輸入要給你的訊息（只在即時更新連線中時有）。到期後自動變回 false。 */
-export function usePeerTyping(peerUserId: bigint): boolean {
+/**
+ * 正在輸入給你的人（只在即時更新連線中時有）：一對一時只看 peerUserId，群組時是該群組中正在輸入的成員（依 user ID 排序）。
+ * 每一位到期後自動移除。
+ */
+export function useTypingUsers(target: { peerUserId?: bigint; groupId?: bigint }): bigint[] {
   const rt = useRealtime(true);
-  const entry = rt.inbox?.typing.find((t) => t.userId === String(peerUserId));
-  const expireAt = entry?.expireAt ?? 0;
-  // 到期時記下是哪一次（新的 expireAt 不同，自然重新顯示）
-  const [expired, setExpired] = useState(0);
+  const groupKey = String(target.groupId ?? 0n);
+  const entries = (rt.inbox?.typing ?? []).filter(
+    (t) => t.groupId === groupKey && (target.groupId !== undefined || t.userId === String(target.peerUserId)),
+  );
+  // now：上次有人到期的時間（收到的項目都是收到時才開始計時，一定晚於它）
+  const [now, setNow] = useState(() => Date.now());
+  const next = Math.min(...entries.map((t) => t.expireAt).filter((at) => at > now));
   useEffect(() => {
-    if (!expireAt) return;
-    const id = setTimeout(() => setExpired(expireAt), Math.max(0, expireAt - Date.now()) + 50);
+    if (!Number.isFinite(next)) return;
+    const id = setTimeout(() => setNow(Date.now()), Math.max(0, next - Date.now()) + 50);
     return () => clearTimeout(id);
-  }, [expireAt]);
-  return expireAt !== 0 && expired !== expireAt;
+  }, [next]);
+  return entries.filter((t) => t.expireAt > now).map((t) => BigInt(t.userId));
+}
+
+/** 對方是否正在輸入要給你的訊息（一對一）。 */
+export function usePeerTyping(peerUserId: bigint): boolean {
+  return useTypingUsers({ peerUserId }).length > 0;
 }
 
 /** 對方能看到「正在輸入」的間隔：持續輸入時最多每 TYPING_REFRESH_MS 告知一次（後端有效 7 秒）。 */
 export const TYPING_REFRESH_MS = 4_000;
 
 /**
- * 輸入框使用：有內容且持續輸入時告知對方「正在輸入」；清空、停用或離開時清除。
+ * 輸入框使用：有內容且持續輸入時告知對方（群組時是其他成員）「正在輸入」；清空、停用或離開時清除。
  * 呼叫 sent() 表示訊息已送出（後端已清除，下次輸入重新告知）。失敗不影響輸入。
  */
-export function useTypingSignal(peerUserId: bigint, text: string, enabled: boolean): { sent: () => void } {
+export function useTypingSignal(target: { peerUserId?: bigint; groupId?: bigint }, text: string, enabled: boolean): { sent: () => void } {
   const { mutate } = useMutation(DirectMessageService.method.setTyping);
   const last = useRef(0); // 上次告知「正在輸入」的時間；0 表示目前沒有
   const active = enabled && text.trim() !== "";
+  const { peerUserId, groupId } = target;
   useEffect(() => {
     if (active) {
       if (Date.now() - last.current >= TYPING_REFRESH_MS) {
         last.current = Date.now();
-        mutate({ peerUserId, typing: true });
+        mutate({ peerUserId, groupId, typing: true });
       }
     } else if (last.current !== 0) {
       last.current = 0;
-      mutate({ peerUserId, typing: false });
+      mutate({ peerUserId, groupId, typing: false });
     }
-  }, [active, text, peerUserId, mutate]);
+  }, [active, text, peerUserId, groupId, mutate]);
   useEffect(
     () => () => {
-      if (last.current !== 0) mutate({ peerUserId, typing: false });
+      if (last.current !== 0) mutate({ peerUserId, groupId, typing: false });
     },
-    [peerUserId, mutate],
+    [peerUserId, groupId, mutate],
   );
   return { sent: () => (last.current = 0) };
 }

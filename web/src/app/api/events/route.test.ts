@@ -182,15 +182,18 @@ describe("串流", () => {
           changeVersion: 0n,
           requestCount: 0n,
           typing: [
-            { userId: 7n, expireTime: timestampFromMs(now + 7_000) },
+            { userId: 7n, expireTime: timestampFromMs(now + 7_000), groupId: 9n },
             { userId: 8n, expireTime: timestampFromMs(now - 1_000) },
           ],
         };
       })();
     const text = await readAll(await get());
-    const data = JSON.parse(/event: inbox\ndata: (.*)\n/.exec(text)![1]!) as { typing: { userId: string; ttlMs: number }[] };
+    const data = JSON.parse(/event: inbox\ndata: (.*)\n/.exec(text)![1]!) as {
+      typing: { userId: string; groupId: string; ttlMs: number }[];
+    };
     expect(data.typing).toHaveLength(1);
     expect(data.typing[0]!.userId).toBe("7");
+    expect(data.typing[0]!.groupId).toBe("9");
     expect(data.typing[0]!.ttlMs).toBeGreaterThan(5_000);
     expect(data.typing[0]!.ttlMs).toBeLessThanOrEqual(7_000);
   });
