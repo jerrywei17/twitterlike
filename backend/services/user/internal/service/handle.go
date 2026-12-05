@@ -22,7 +22,7 @@ func init() {
 		official staff team moderator mod abuse report postmaster webmaster
 		twitterlike twitter
 		home explore search notifications messages settings account profile
-		lists bookmarks connect
+		lists bookmarks connect requests
 		login logout signin signout signup register auth oauth verify
 		api www mail email null undefined anonymous everyone`) {
 		reservedHandles[h] = true
