@@ -68,7 +68,7 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
 | `graph` | 追蹤關係與追蹤數、封鎖、靜音、私人帳號與追蹤請求、列表（`ListService`） | Postgres `graph` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted`、`UserProtectionChanged` | auth |
 | `tweet` | 貼文、回覆、@提及、圖片、轉推、按讚、書籤、釘選、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetEdited`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料）、graph（封鎖） |
 | `notification` | 通知產生、列表、已讀狀態 | Postgres `notification` | — | auth、graph、tweet |
-| `dm` | 一對一私訊：對話、訊息、圖片、已讀狀態 | Postgres `dm` | `DirectMessageSent`、`DirectMessageUnsent` | auth（刪除帳號、停權）、graph（靜音） |
+| `dm` | 私訊（一對一與群組）：對話、訊息、圖片、已讀狀態 | Postgres `dm` | `DirectMessageSent`、`DirectMessageUnsent` | auth（刪除帳號、停權）、graph（靜音） |
 | `moderation` | 檢舉貼文、帳號、私訊（合併成案件）與管理後台：移除貼文、停權 | Postgres `moderation` | — | auth（刪除帳號） |
 | `media` | 上傳（presigned POST）、圖片處理、公開網址與私訊圖片的簽章網址 | Postgres `media`、S3 | — | auth、tweet（貼文圖片的使用與刪除）、user（換掉的頭像、封面）、dm（私訊圖片的使用與收回） |
 | `timeline` | 首頁與列表 timeline 讀取（合併、重建、hydrate） | Redis | — | — |
@@ -346,6 +346,12 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - 刪除（只對自己）：單則訊息記在 `hidden_messages`；刪除對話把 `participants.cleared_message_id` 設為目前最新一則（並標示已讀），
   在有新訊息前不出現在列表。列表的最後一則是自己看得到的最新一則（`LEFT JOIN LATERAL`）。
 - 收回（兩位參與者）與自己刪除時更新 `participants.changed_at`（trigger 送出 NOTIFY），`WatchInbox` 的 `change_version` 隨之改變，其他分頁、裝置重新取得。
+- 群組（`groups`、`group_members`、`group_messages`）：3–50 人。只能加入加入者能直接傳訊息的人（`denied` 不是訊息請求），
+  任何成員可以加人，改名、移除、設定管理員限管理員；最後一位管理員退出時最早加入的成員接任，最後一位成員退出時刪除群組。
+  新成員只看得到 `joined_message_id`（加入時的系統訊息）之後的訊息；退出、被移除時刪除成員列（`inbox_changes` 記錄時間供 change_version）。
+  系統訊息是 `kind` 非 0 的 `group_messages`（`GroupEventType`），不算未讀。訊息 ID 與一對一來自同一個產生器，
+  對話列表各取一頁後依最新訊息 ID 合併。新訊息、已讀時以 `NotifyGroupMembers` 通知所有成員；成員之間的封鎖不影響同在一個群組。
+  媒體一次只能用在一則訊息：一對一與群組都先寫入 `media_uses`。群組訊息的 `DirectMessageSent` 帶 `group_id`（recipient_id 為 0）。
 - 靜音：dm 以 `UserMuted`／`UserUnmuted` 維護副本（`muted`），靜音的人仍可傳訊息（對方不會知道），
   但對話不計入未讀對話數與訊息請求數，列表與對話標示 `muted`；變更時 NOTIFY 讓 `WatchInbox` 重新計算。
 - 「正在輸入…」：`SetTyping` 寫入 UNLOGGED 的 `typing`（到期時間 7 秒，客戶端持續輸入時每 4 秒更新；停止、傳送時刪除），
@@ -390,6 +396,7 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   每個串流在每次訊號時都會向 tweet、user、graph 取資料（有最短間隔）；同時在線的人很多時，大帳號發文會讓所有追蹤者的串流同時重新計算。
 - 私人帳號：成為受保護之前的轉推與引用保留（讀取時對非追蹤者略過）；追蹤請求不會產生通知（在追蹤請求頁查看），
   核准後對方也不會收到通知。改為受保護後約 1 秒內（Kafka 延遲）tweet 仍以公開處理。
-- 私訊：沒有表情回應、群組。「正在輸入」沒有開關可關閉。dm 的靜音副本只從 Kafka 保留期內的事件建立
+- 私訊：沒有表情回應。「正在輸入」沒有開關可關閉。群組目前（第 1 階段）不支援收回、刪除、正在輸入、檢舉；
+  刪除帳號時不會移出群組；群組刪除時圖片檔留到傳送者刪除帳號；被你封鎖的成員的訊息照常顯示。dm 的靜音副本只從 Kafka 保留期內的事件建立
   （新部署沒有影響；對既有環境首次部署時，保留期之前的靜音不會反映在私訊上）。檢舉私訊時管理者看不到圖片（只知道張數）。
   訊息以明文存放（沒有端對端加密）。對話列表每頁對每個對話計算未讀數。

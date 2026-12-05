@@ -15,11 +15,60 @@ type DeletedUser struct {
 	DeletedAt time.Time
 }
 
+type Group struct {
+	ID            int64
+	Name          string
+	LastMessageID int64
+	CreatedAt     time.Time
+}
+
+type GroupMember struct {
+	GroupID           int64
+	UserID            int64
+	IsAdmin           bool
+	JoinedMessageID   int64
+	JoinedAt          time.Time
+	LastReadMessageID int64
+	ReadAt            pgtype.Timestamptz
+	ClearedMessageID  int64
+	ChangedAt         pgtype.Timestamptz
+}
+
+type GroupMessage struct {
+	GroupID   int64
+	ID        int64
+	SenderID  int64
+	Kind      int16
+	TargetIds []int64
+	Text      string
+	CreatedAt time.Time
+	UnsentAt  pgtype.Timestamptz
+}
+
+type GroupMessageMedium struct {
+	GroupID   int64
+	MessageID int64
+	Position  int16
+	MediaID   int64
+	AltText   string
+	Width     int32
+	Height    int32
+}
+
 type HiddenMessage struct {
 	UserID    int64
 	UserLow   int64
 	UserHigh  int64
 	MessageID int64
+}
+
+type InboxChange struct {
+	UserID    int64
+	ChangedAt time.Time
+}
+
+type MediaUse struct {
+	MediaID int64
 }
 
 type Message struct {

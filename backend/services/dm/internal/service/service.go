@@ -5,10 +5,12 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -106,6 +108,10 @@ type Message struct {
 	Media []MessageMedia
 	// 收回的時間；零值表示沒有收回。
 	UnsentAt time.Time
+	// 群組訊息時非 0（RecipientID 為 0）。
+	GroupID int64
+	// 群組的系統訊息時有值。
+	Event *GroupEvent
 }
 
 func fromRow(m store.Message) Message {
@@ -177,6 +183,9 @@ func (s *Service) Send(ctx context.Context, sender, recipient int64, text string
 		mediaIDs := make([]int64, len(media))
 		for i, m := range media {
 			mediaIDs[i] = m.MediaID
+			if err := insertMediaUse(ctx, q, m.MediaID); err != nil {
+				return err
+			}
 			err := q.InsertMessageMedia(ctx, store.InsertMessageMediaParams{
 				UserLow: low, UserHigh: high, MessageID: id, Position: int16(i),
 				MediaID: m.MediaID, AltText: m.AltText, Width: m.Width, Height: m.Height,
@@ -290,6 +299,10 @@ type Conversation struct {
 	LastMessage *Message
 	Unread      int32
 	Muted       bool // 自己靜音了對方
+	// 群組對話時有值（PeerID 為 0）。
+	Group *Group
+	// 排序與分頁用：對話的最新訊息 ID。
+	lastID int64
 }
 
 type ConversationPage struct {
@@ -297,24 +310,42 @@ type ConversationPage struct {
 	NextPageToken string
 }
 
-// Conversations 回傳 userID 的對話，最近有訊息的在前。
+// Conversations 回傳 userID 的對話（收件匣含群組），最近有訊息的在前。
+// 一對一與群組的訊息 ID 來自同一個產生器，各取一頁後依最新訊息 ID 合併。
 func (s *Service) Conversations(ctx context.Context, userID int64, requests bool, pageSize int32, pageToken string) (ConversationPage, error) {
 	limit, cursor, err := pageArgs(pageSize, pageToken, DefaultConversationPageSize, MaxConversationPageSize)
 	if err != nil {
 		return ConversationPage{}, err
 	}
 	q := store.New(s.pool)
-	rows, err := q.ListConversations(ctx, store.ListConversationsParams{UserID: userID, Requests: requests, BeforeID: cursor, MaxRows: limit + 1})
+	convs, err := s.directConversations(ctx, q, userID, requests, cursor, limit+1)
 	if err != nil {
-		return ConversationPage{}, fmt.Errorf("list conversations: %w", err)
+		return ConversationPage{}, err
+	}
+	if !requests {
+		groups, err := s.groupConversations(ctx, q, userID, cursor, limit+1)
+		if err != nil {
+			return ConversationPage{}, err
+		}
+		convs = append(convs, groups...)
+		slices.SortFunc(convs, func(a, b Conversation) int { return cmp.Compare(b.lastID, a.lastID) })
 	}
 	var page ConversationPage
-	if len(rows) > int(limit) {
-		rows = rows[:limit]
-		page.NextPageToken = pagetoken.Encode(pageTokenPrefix, rows[len(rows)-1].LastMessageID)
+	if len(convs) > int(limit) {
+		convs = convs[:limit]
+		page.NextPageToken = pagetoken.Encode(pageTokenPrefix, convs[len(convs)-1].lastID)
+	}
+	page.Conversations = convs
+	return page, nil
+}
+
+func (s *Service) directConversations(ctx context.Context, q *store.Queries, userID int64, requests bool, cursor int64, maxRows int32) ([]Conversation, error) {
+	rows, err := q.ListConversations(ctx, store.ListConversationsParams{UserID: userID, Requests: requests, BeforeID: cursor, MaxRows: maxRows})
+	if err != nil {
+		return nil, fmt.Errorf("list conversations: %w", err)
 	}
 	if len(rows) == 0 {
-		return page, nil
+		return nil, nil
 	}
 	peers := make([]int64, len(rows))
 	for i, r := range rows {
@@ -323,14 +354,15 @@ func (s *Service) Conversations(ctx context.Context, userID int64, requests bool
 	unread := map[int64]int32{}
 	counts, err := q.UnreadCounts(ctx, store.UnreadCountsParams{UserID: userID, PeerIds: peers, MaxCount: MaxUnread})
 	if err != nil {
-		return ConversationPage{}, fmt.Errorf("unread counts: %w", err)
+		return nil, fmt.Errorf("unread counts: %w", err)
 	}
 	for _, c := range counts {
 		unread[c.PeerID] = c.Unread
 	}
+	var out []Conversation
 	var last []*Message
 	for _, r := range rows {
-		c := Conversation{PeerID: r.PeerID, Unread: unread[r.PeerID], Muted: r.Muted}
+		c := Conversation{PeerID: r.PeerID, Unread: unread[r.PeerID], Muted: r.Muted, lastID: r.LastMessageID}
 		if r.ShownID != 0 { // 自己看得到的最新一則
 			recipient := r.PeerID
 			if r.SenderID == r.PeerID {
@@ -340,14 +372,73 @@ func (s *Service) Conversations(ctx context.Context, userID int64, requests bool
 			if r.UnsentAt.Valid {
 				c.LastMessage.UnsentAt = r.UnsentAt.Time
 			}
-			last = append(last, c.LastMessage)
 		}
-		page.Conversations = append(page.Conversations, c)
+		out = append(out, c)
+	}
+	for i := range out {
+		if out[i].LastMessage != nil {
+			last = append(last, out[i].LastMessage)
+		}
 	}
 	if err := s.attachMedia(ctx, q, last); err != nil {
-		return ConversationPage{}, err
+		return nil, err
 	}
-	return page, nil
+	return out, nil
+}
+
+func (s *Service) groupConversations(ctx context.Context, q *store.Queries, userID, cursor int64, maxRows int32) ([]Conversation, error) {
+	rows, err := q.ListGroupConversations(ctx, store.ListGroupConversationsParams{UserID: userID, BeforeID: cursor, MaxRows: maxRows})
+	if err != nil {
+		return nil, fmt.Errorf("list group conversations: %w", err)
+	}
+	if len(rows) == 0 {
+		return nil, nil
+	}
+	ids := make([]int64, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ID
+	}
+	unread := map[int64]int32{}
+	counts, err := q.GroupUnreadCounts(ctx, store.GroupUnreadCountsParams{UserID: userID, GroupIds: ids, MaxCount: MaxUnread})
+	if err != nil {
+		return nil, fmt.Errorf("group unread counts: %w", err)
+	}
+	for _, c := range counts {
+		unread[c.GroupID] = c.Unread
+	}
+	members := map[int64][]GroupMember{}
+	ms, err := q.ListMembersOfGroups(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("list members: %w", err)
+	}
+	for _, m := range ms {
+		members[m.GroupID] = append(members[m.GroupID], memberFromRow(m))
+	}
+	var out []Conversation
+	for _, r := range rows {
+		c := Conversation{
+			Unread: unread[r.ID], lastID: r.LastMessageID,
+			Group: &Group{ID: r.ID, Name: r.Name, CreatedAt: r.CreatedAt, Members: members[r.ID]},
+		}
+		if r.ShownID != 0 {
+			m := fromGroupRow(store.GroupMessage{
+				GroupID: r.ID, ID: r.ShownID, SenderID: r.SenderID, Kind: r.Kind, TargetIds: r.TargetIds, Text: r.Text,
+				CreatedAt: r.MsgCreatedAt, UnsentAt: r.UnsentAt,
+			})
+			c.LastMessage = &m
+		}
+		out = append(out, c)
+	}
+	var last []*Message
+	for i := range out {
+		if out[i].LastMessage != nil {
+			last = append(last, out[i].LastMessage)
+		}
+	}
+	if err := s.attachGroupMedia(ctx, q, last); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 type MessagePage struct {
@@ -431,9 +522,18 @@ func (s *Service) MarkRead(ctx context.Context, userID, peer, upTo int64) error 
 	return nil
 }
 
-// UnreadConversations 回傳有未讀訊息的對話數（上限 MaxUnread）。
+// UnreadConversations 回傳有未讀訊息的對話數（一對一與群組，上限 MaxUnread）。
 func (s *Service) UnreadConversations(ctx context.Context, userID int64) (int64, error) {
-	return store.New(s.pool).CountUnreadConversations(ctx, store.CountUnreadConversationsParams{UserID: userID, MaxCount: MaxUnread})
+	q := store.New(s.pool)
+	n, err := q.CountUnreadConversations(ctx, store.CountUnreadConversationsParams{UserID: userID, MaxCount: MaxUnread})
+	if err != nil {
+		return 0, err
+	}
+	g, err := q.CountUnreadGroups(ctx, store.CountUnreadGroupsParams{UserID: userID, MaxCount: MaxUnread})
+	if err != nil {
+		return 0, err
+	}
+	return min(n+g, MaxUnread), nil
 }
 
 func pageArgs(pageSize int32, pageToken string, def, maxSize int32) (limit int32, cursor int64, err error) {

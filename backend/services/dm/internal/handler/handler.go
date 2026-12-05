@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"connectrpc.com/connect"
@@ -42,7 +43,29 @@ func toProto(m service.Message, viewer int64) *dmv1.DirectMessage {
 	if until := service.UnsendableUntil(m, viewer); !until.IsZero() && time.Now().Before(until) {
 		out.UnsendableUntil = timestamppb.New(until)
 	}
+	out.GroupId = m.GroupID
+	if m.Event != nil {
+		out.GroupEvent = &dmv1.GroupEvent{Type: m.Event.Type, TargetUserIds: m.Event.Targets, Name: m.Event.Name}
+	}
 	return out
+}
+
+func groupProto(g service.Group) *dmv1.Group {
+	out := &dmv1.Group{Id: g.ID, Name: g.Name, CreateTime: timestamppb.New(g.CreatedAt)}
+	for _, m := range g.Members {
+		out.Members = append(out.Members, &dmv1.GroupMember{
+			UserId: m.UserID, Admin: m.Admin, LastReadMessageId: m.LastReadID, JoinTime: timestamppb.New(m.JoinedAt),
+		})
+	}
+	return out
+}
+
+// oneTarget：peer_user_id 與 group_id 必須剛好一個非 0。
+func oneTarget(peer, group int64) error {
+	if (peer == 0) == (group == 0) {
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("exactly one of peer_user_id/recipient_id and group_id is required"))
+	}
+	return nil
 }
 
 func (h *Handler) SendDirectMessage(ctx context.Context, req *dmv1.SendDirectMessageRequest) (*dmv1.SendDirectMessageResponse, error) {
@@ -54,7 +77,15 @@ func (h *Handler) SendDirectMessage(ctx context.Context, req *dmv1.SendDirectMes
 	for i, in := range req.GetMedia() {
 		media[i] = service.MediaInput{MediaID: in.GetMediaId(), AltText: in.GetAltText()}
 	}
-	m, err := h.svc.Send(ctx, uid, req.GetRecipientId(), req.GetText(), media)
+	if err := oneTarget(req.GetRecipientId(), req.GetGroupId()); err != nil {
+		return nil, err
+	}
+	var m service.Message
+	if req.GetGroupId() != 0 {
+		m, err = h.svc.SendGroup(ctx, uid, req.GetGroupId(), req.GetText(), media)
+	} else {
+		m, err = h.svc.Send(ctx, uid, req.GetRecipientId(), req.GetText(), media)
+	}
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
@@ -74,6 +105,9 @@ func (h *Handler) ListConversations(ctx context.Context, req *dmv1.ListConversat
 	resp := &dmv1.ListConversationsResponse{NextPageToken: p.NextPageToken}
 	for _, c := range p.Conversations {
 		conv := &dmv1.Conversation{PeerUserId: c.PeerID, UnreadCount: c.Unread, Muted: c.Muted}
+		if c.Group != nil {
+			conv.Group = groupProto(*c.Group)
+		}
 		if c.LastMessage != nil {
 			conv.LastMessage = toProto(*c.LastMessage, uid)
 		}
@@ -86,6 +120,23 @@ func (h *Handler) ListDirectMessages(ctx context.Context, req *dmv1.ListDirectMe
 	uid, err := authctx.RequireUserID(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if err := oneTarget(req.GetPeerUserId(), req.GetGroupId()); err != nil {
+		return nil, err
+	}
+	if req.GetGroupId() != 0 {
+		gp, err := h.svc.GroupMessages(ctx, uid, req.GetGroupId(), req.GetPageSize(), req.GetPageToken())
+		if err != nil {
+			return nil, toConnectError(ctx, err)
+		}
+		resp := &dmv1.ListDirectMessagesResponse{
+			NextPageToken: gp.NextPageToken, CanSend: true, RequestState: dmv1.MessageRequestState_MESSAGE_REQUEST_STATE_NONE,
+			Group: groupProto(gp.Group),
+		}
+		for _, m := range gp.Messages {
+			resp.Messages = append(resp.Messages, toProto(m, uid))
+		}
+		return resp, nil
 	}
 	p, err := h.svc.Messages(ctx, uid, req.GetPeerUserId(), req.GetPageSize(), req.GetPageToken())
 	if err != nil {
@@ -115,6 +166,89 @@ func (h *Handler) UnsendDirectMessage(ctx context.Context, req *dmv1.UnsendDirec
 		return nil, toConnectError(ctx, err)
 	}
 	return &dmv1.UnsendDirectMessageResponse{Message: toProto(m, uid)}, nil
+}
+
+func (h *Handler) CreateGroup(ctx context.Context, req *dmv1.CreateGroupRequest) (*dmv1.CreateGroupResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	g, err := h.svc.CreateGroup(ctx, uid, req.GetMemberUserIds(), req.GetName())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &dmv1.CreateGroupResponse{Group: groupProto(g)}, nil
+}
+
+func (h *Handler) GetGroup(ctx context.Context, req *dmv1.GetGroupRequest) (*dmv1.GetGroupResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	g, err := h.svc.GetGroup(ctx, uid, req.GetGroupId())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &dmv1.GetGroupResponse{Group: groupProto(g)}, nil
+}
+
+func (h *Handler) RenameGroup(ctx context.Context, req *dmv1.RenameGroupRequest) (*dmv1.RenameGroupResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	g, err := h.svc.RenameGroup(ctx, uid, req.GetGroupId(), req.GetName())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &dmv1.RenameGroupResponse{Group: groupProto(g)}, nil
+}
+
+func (h *Handler) AddGroupMembers(ctx context.Context, req *dmv1.AddGroupMembersRequest) (*dmv1.AddGroupMembersResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	g, err := h.svc.AddMembers(ctx, uid, req.GetGroupId(), req.GetUserIds())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &dmv1.AddGroupMembersResponse{Group: groupProto(g)}, nil
+}
+
+func (h *Handler) RemoveGroupMember(ctx context.Context, req *dmv1.RemoveGroupMemberRequest) (*dmv1.RemoveGroupMemberResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	g, err := h.svc.RemoveMember(ctx, uid, req.GetGroupId(), req.GetUserId())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &dmv1.RemoveGroupMemberResponse{Group: groupProto(g)}, nil
+}
+
+func (h *Handler) SetGroupAdmin(ctx context.Context, req *dmv1.SetGroupAdminRequest) (*dmv1.SetGroupAdminResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	g, err := h.svc.SetAdmin(ctx, uid, req.GetGroupId(), req.GetUserId(), req.GetAdmin())
+	if err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &dmv1.SetGroupAdminResponse{Group: groupProto(g)}, nil
+}
+
+func (h *Handler) LeaveGroup(ctx context.Context, req *dmv1.LeaveGroupRequest) (*dmv1.LeaveGroupResponse, error) {
+	uid, err := authctx.RequireUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.LeaveGroup(ctx, uid, req.GetGroupId()); err != nil {
+		return nil, toConnectError(ctx, err)
+	}
+	return &dmv1.LeaveGroupResponse{}, nil
 }
 
 func (h *Handler) SetTyping(ctx context.Context, req *dmv1.SetTypingRequest) (*dmv1.SetTypingResponse, error) {
@@ -214,7 +348,15 @@ func (h *Handler) MarkConversationRead(ctx context.Context, req *dmv1.MarkConver
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.MarkRead(ctx, uid, req.GetPeerUserId(), req.GetUpToMessageId()); err != nil {
+	if err := oneTarget(req.GetPeerUserId(), req.GetGroupId()); err != nil {
+		return nil, err
+	}
+	if req.GetGroupId() != 0 {
+		err = h.svc.MarkGroupRead(ctx, uid, req.GetGroupId(), req.GetUpToMessageId())
+	} else {
+		err = h.svc.MarkRead(ctx, uid, req.GetPeerUserId(), req.GetUpToMessageId())
+	}
+	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
 	return &dmv1.MarkConversationReadResponse{}, nil
@@ -255,7 +397,23 @@ func (h *Handler) WatchInbox(ctx context.Context, _ *dmv1.WatchInboxRequest, str
 
 func toConnectError(ctx context.Context, err error) error {
 	var denied *service.DeniedError
+	var addDenied *service.AddDeniedError
 	switch {
+	case errors.As(err, &addDenied):
+		cerr := connect.NewError(connect.CodePermissionDenied, err)
+		if d, derr := connect.NewErrorDetail(&errdetails.ErrorInfo{
+			Reason: addDenied.Reason.String(), Domain: "twitterlike",
+			Metadata: map[string]string{"user_id": strconv.FormatInt(addDenied.UserID, 10)},
+		}); derr == nil {
+			cerr.AddDetail(d)
+		}
+		return cerr
+	case errors.Is(err, service.ErrGroupNotFound):
+		return connect.NewError(connect.CodeNotFound, err)
+	case errors.Is(err, service.ErrNotGroupAdmin):
+		return withReason(connect.CodePermissionDenied, err, "NOT_GROUP_ADMIN")
+	case errors.Is(err, service.ErrGroupFull):
+		return withReason(connect.CodeFailedPrecondition, err, "GROUP_FULL")
 	case errors.As(err, &denied):
 		return withReason(connect.CodePermissionDenied, err, denied.Reason.String())
 	case errors.Is(err, service.ErrMessageNotFound):

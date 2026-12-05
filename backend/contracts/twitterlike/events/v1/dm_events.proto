@@ -16,6 +16,8 @@ message DirectMessageSent {
   // 附加的媒體（MEDIA_PURPOSE_DM_IMAGE，擁有者為 sender_id），依順序。
   repeated int64 media_ids = 5;
   google.protobuf.Timestamp create_time = 6;
+  // 群組訊息時非 0（此時 recipient_id 為 0）。
+  int64 group_id = 7;
 }
 
 // 傳送者收回一則私訊。media 服務據此刪除訊息的圖片。

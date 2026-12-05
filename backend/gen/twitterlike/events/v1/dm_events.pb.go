@@ -30,8 +30,10 @@ type DirectMessageSent struct {
 	SenderId    int64                  `protobuf:"varint,3,opt,name=sender_id,json=senderId,proto3" json:"sender_id,omitempty"`
 	RecipientId int64                  `protobuf:"varint,4,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"`
 	// 附加的媒體（MEDIA_PURPOSE_DM_IMAGE，擁有者為 sender_id），依順序。
-	MediaIds      []int64                `protobuf:"varint,5,rep,packed,name=media_ids,json=mediaIds,proto3" json:"media_ids,omitempty"`
-	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	MediaIds   []int64                `protobuf:"varint,5,rep,packed,name=media_ids,json=mediaIds,proto3" json:"media_ids,omitempty"`
+	CreateTime *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	// 群組訊息時非 0（此時 recipient_id 為 0）。
+	GroupId       int64 `protobuf:"varint,7,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -106,6 +108,13 @@ func (x *DirectMessageSent) GetCreateTime() *timestamppb.Timestamp {
 		return x.CreateTime
 	}
 	return nil
+}
+
+func (x *DirectMessageSent) GetGroupId() int64 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
 }
 
 // 傳送者收回一則私訊。media 服務據此刪除訊息的圖片。
@@ -198,7 +207,7 @@ var File_twitterlike_events_v1_dm_events_proto protoreflect.FileDescriptor
 
 const file_twitterlike_events_v1_dm_events_proto_rawDesc = "" +
 	"\n" +
-	"%twitterlike/events/v1/dm_events.proto\x12\x15twitterlike.events.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe7\x01\n" +
+	"%twitterlike/events/v1/dm_events.proto\x12\x15twitterlike.events.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x82\x02\n" +
 	"\x11DirectMessageSent\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x1d\n" +
 	"\n" +
@@ -207,7 +216,8 @@ const file_twitterlike_events_v1_dm_events_proto_rawDesc = "" +
 	"\frecipient_id\x18\x04 \x01(\x03R\vrecipientId\x12\x1b\n" +
 	"\tmedia_ids\x18\x05 \x03(\x03R\bmediaIds\x12;\n" +
 	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"createTime\"\xe9\x01\n" +
+	"createTime\x12\x19\n" +
+	"\bgroup_id\x18\a \x01(\x03R\agroupId\"\xe9\x01\n" +
 	"\x13DirectMessageUnsent\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x1d\n" +
 	"\n" +

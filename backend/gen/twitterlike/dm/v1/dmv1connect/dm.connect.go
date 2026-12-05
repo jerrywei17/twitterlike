@@ -66,6 +66,27 @@ const (
 	// DirectMessageServiceUpdateDirectMessageSettingsProcedure is the fully-qualified name of the
 	// DirectMessageService's UpdateDirectMessageSettings RPC.
 	DirectMessageServiceUpdateDirectMessageSettingsProcedure = "/twitterlike.dm.v1.DirectMessageService/UpdateDirectMessageSettings"
+	// DirectMessageServiceCreateGroupProcedure is the fully-qualified name of the
+	// DirectMessageService's CreateGroup RPC.
+	DirectMessageServiceCreateGroupProcedure = "/twitterlike.dm.v1.DirectMessageService/CreateGroup"
+	// DirectMessageServiceGetGroupProcedure is the fully-qualified name of the DirectMessageService's
+	// GetGroup RPC.
+	DirectMessageServiceGetGroupProcedure = "/twitterlike.dm.v1.DirectMessageService/GetGroup"
+	// DirectMessageServiceRenameGroupProcedure is the fully-qualified name of the
+	// DirectMessageService's RenameGroup RPC.
+	DirectMessageServiceRenameGroupProcedure = "/twitterlike.dm.v1.DirectMessageService/RenameGroup"
+	// DirectMessageServiceAddGroupMembersProcedure is the fully-qualified name of the
+	// DirectMessageService's AddGroupMembers RPC.
+	DirectMessageServiceAddGroupMembersProcedure = "/twitterlike.dm.v1.DirectMessageService/AddGroupMembers"
+	// DirectMessageServiceRemoveGroupMemberProcedure is the fully-qualified name of the
+	// DirectMessageService's RemoveGroupMember RPC.
+	DirectMessageServiceRemoveGroupMemberProcedure = "/twitterlike.dm.v1.DirectMessageService/RemoveGroupMember"
+	// DirectMessageServiceSetGroupAdminProcedure is the fully-qualified name of the
+	// DirectMessageService's SetGroupAdmin RPC.
+	DirectMessageServiceSetGroupAdminProcedure = "/twitterlike.dm.v1.DirectMessageService/SetGroupAdmin"
+	// DirectMessageServiceLeaveGroupProcedure is the fully-qualified name of the DirectMessageService's
+	// LeaveGroup RPC.
+	DirectMessageServiceLeaveGroupProcedure = "/twitterlike.dm.v1.DirectMessageService/LeaveGroup"
 	// DirectMessageServiceSetTypingProcedure is the fully-qualified name of the DirectMessageService's
 	// SetTyping RPC.
 	DirectMessageServiceSetTypingProcedure = "/twitterlike.dm.v1.DirectMessageService/SetTyping"
@@ -85,12 +106,14 @@ type DirectMessageServiceClient interface {
 	// 媒體不存在、不是自己的、不是處理完成的 DM_IMAGE、已用在別的訊息、或上傳超過 6 小時：
 	// FAILED_PRECONDITION（ErrorInfo.reason 為 "MEDIA_NOT_USABLE"，請重新上傳）；
 	// 有封鎖關係、對方已停權、或不能直接傳且對方不接受訊息請求：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
+	// 群組（group_id）：不是成員時 NOT_FOUND；封鎖與訊息請求的規則不適用。
 	SendDirectMessage(context.Context, *v1.SendDirectMessageRequest) (*v1.SendDirectMessageResponse, error)
 	// 對話列表（收件匣或訊息請求，見 folder），最近有訊息的在前。不含對方已停權的對話。
 	ListConversations(context.Context, *v1.ListConversationsRequest) (*v1.ListConversationsResponse, error)
 	// 與 peer_user_id 的訊息，最新在前。沒有對話時回傳空列表（不是錯誤）。
+	// 群組（group_id）：加入之後的訊息（含系統訊息）；不是成員時 NOT_FOUND。
 	ListDirectMessages(context.Context, *v1.ListDirectMessagesRequest) (*v1.ListDirectMessagesResponse, error)
-	// 把與 peer_user_id 的對話中 id <= up_to_message_id 的訊息標示為已讀；0 表示全部。已讀位置只會前進。
+	// 把與 peer_user_id（或群組 group_id）的對話中 id <= up_to_message_id 的訊息標示為已讀；0 表示全部。已讀位置只會前進。
 	MarkConversationRead(context.Context, *v1.MarkConversationReadRequest) (*v1.MarkConversationReadResponse, error)
 	// 有未讀訊息的對話數（上限 99），不含訊息請求、你靜音的人與對方已停權的對話；另外回傳訊息請求數。
 	GetUnreadConversationCount(context.Context, *v1.GetUnreadConversationCountRequest) (*v1.GetUnreadConversationCountResponse, error)
@@ -110,6 +133,23 @@ type DirectMessageServiceClient interface {
 	UpdateDirectMessageSettings(context.Context, *v1.UpdateDirectMessageSettingsRequest) (*v1.UpdateDirectMessageSettingsResponse, error)
 	// 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀、收回或刪除）。
 	// 伺服器會在數分鐘後正常結束串流；客戶端應在結束或斷線後重新呼叫。
+	// 建立群組（需 email 已驗證）：自己是管理員，member_user_ids 是其他 2–49 人（不可重複、不含自己）。
+	// 人數不合、名稱太長：INVALID_ARGUMENT；不能直接傳訊息給其中某人（封鎖、停權、不存在、或只能以訊息請求傳送）：
+	// PERMISSION_DENIED（ErrorInfo.reason 為 DmDeniedReason，metadata["user_id"] 為那個人）。
+	CreateGroup(context.Context, *v1.CreateGroupRequest) (*v1.CreateGroupResponse, error)
+	// 群組資訊與成員（含各自的已讀位置）。不是成員：NOT_FOUND。
+	GetGroup(context.Context, *v1.GetGroupRequest) (*v1.GetGroupResponse, error)
+	// 改名（管理員，需 email 已驗證）；空字串表示沒有名稱。不是管理員：PERMISSION_DENIED（reason "NOT_GROUP_ADMIN"）。
+	RenameGroup(context.Context, *v1.RenameGroupRequest) (*v1.RenameGroupResponse, error)
+	// 加入成員（任何成員，需 email 已驗證）。已是成員的略過。超過 50 人：FAILED_PRECONDITION（reason "GROUP_FULL"）；
+	// 不能直接傳訊息給其中某人：同 CreateGroup。
+	AddGroupMembers(context.Context, *v1.AddGroupMembersRequest) (*v1.AddGroupMembersResponse, error)
+	// 移除成員（管理員，需 email 已驗證；不能移除自己，請用 LeaveGroup）。對方不是成員時視為成功。
+	RemoveGroupMember(context.Context, *v1.RemoveGroupMemberRequest) (*v1.RemoveGroupMemberResponse, error)
+	// 設定或取消管理員（管理員，需 email 已驗證）。不能取消自己（請用 LeaveGroup 或先指定其他管理員）。
+	SetGroupAdmin(context.Context, *v1.SetGroupAdminRequest) (*v1.SetGroupAdminResponse, error)
+	// 退出群組（需 email 已驗證）。最後一位管理員退出時，最早加入的成員成為管理員；最後一位成員退出時群組刪除。
+	LeaveGroup(context.Context, *v1.LeaveGroupRequest) (*v1.LeaveGroupResponse, error)
 	// 「正在輸入…」（需 email 已驗證）：typing 為 true 時，對方在 TypingTTL（7 秒）內會在 WatchInboxResponse.typing 看到你；
 	// 客戶端在持續輸入時每隔幾秒（建議 4 秒）再呼叫一次。false（清空輸入框、離開對話）立即清除；傳送訊息也會清除。
 	// 對方看不到時（不能直接傳給他：封鎖、停權、訊息請求尚未被接受）不動作，仍回傳成功。
@@ -207,6 +247,53 @@ func NewDirectMessageServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
+		createGroup: connect.NewClient[v1.CreateGroupRequest, v1.CreateGroupResponse](
+			httpClient,
+			baseURL+DirectMessageServiceCreateGroupProcedure,
+			connect.WithSchema(directMessageServiceMethods.ByName("CreateGroup")),
+			connect.WithClientOptions(opts...),
+		),
+		getGroup: connect.NewClient[v1.GetGroupRequest, v1.GetGroupResponse](
+			httpClient,
+			baseURL+DirectMessageServiceGetGroupProcedure,
+			connect.WithSchema(directMessageServiceMethods.ByName("GetGroup")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		renameGroup: connect.NewClient[v1.RenameGroupRequest, v1.RenameGroupResponse](
+			httpClient,
+			baseURL+DirectMessageServiceRenameGroupProcedure,
+			connect.WithSchema(directMessageServiceMethods.ByName("RenameGroup")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
+		addGroupMembers: connect.NewClient[v1.AddGroupMembersRequest, v1.AddGroupMembersResponse](
+			httpClient,
+			baseURL+DirectMessageServiceAddGroupMembersProcedure,
+			connect.WithSchema(directMessageServiceMethods.ByName("AddGroupMembers")),
+			connect.WithClientOptions(opts...),
+		),
+		removeGroupMember: connect.NewClient[v1.RemoveGroupMemberRequest, v1.RemoveGroupMemberResponse](
+			httpClient,
+			baseURL+DirectMessageServiceRemoveGroupMemberProcedure,
+			connect.WithSchema(directMessageServiceMethods.ByName("RemoveGroupMember")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
+		setGroupAdmin: connect.NewClient[v1.SetGroupAdminRequest, v1.SetGroupAdminResponse](
+			httpClient,
+			baseURL+DirectMessageServiceSetGroupAdminProcedure,
+			connect.WithSchema(directMessageServiceMethods.ByName("SetGroupAdmin")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
+		leaveGroup: connect.NewClient[v1.LeaveGroupRequest, v1.LeaveGroupResponse](
+			httpClient,
+			baseURL+DirectMessageServiceLeaveGroupProcedure,
+			connect.WithSchema(directMessageServiceMethods.ByName("LeaveGroup")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 		setTyping: connect.NewClient[v1.SetTypingRequest, v1.SetTypingResponse](
 			httpClient,
 			baseURL+DirectMessageServiceSetTypingProcedure,
@@ -244,6 +331,13 @@ type directMessageServiceClient struct {
 	acceptMessageRequest        *connect.Client[v1.AcceptMessageRequestRequest, v1.AcceptMessageRequestResponse]
 	getDirectMessageSettings    *connect.Client[v1.GetDirectMessageSettingsRequest, v1.GetDirectMessageSettingsResponse]
 	updateDirectMessageSettings *connect.Client[v1.UpdateDirectMessageSettingsRequest, v1.UpdateDirectMessageSettingsResponse]
+	createGroup                 *connect.Client[v1.CreateGroupRequest, v1.CreateGroupResponse]
+	getGroup                    *connect.Client[v1.GetGroupRequest, v1.GetGroupResponse]
+	renameGroup                 *connect.Client[v1.RenameGroupRequest, v1.RenameGroupResponse]
+	addGroupMembers             *connect.Client[v1.AddGroupMembersRequest, v1.AddGroupMembersResponse]
+	removeGroupMember           *connect.Client[v1.RemoveGroupMemberRequest, v1.RemoveGroupMemberResponse]
+	setGroupAdmin               *connect.Client[v1.SetGroupAdminRequest, v1.SetGroupAdminResponse]
+	leaveGroup                  *connect.Client[v1.LeaveGroupRequest, v1.LeaveGroupResponse]
 	setTyping                   *connect.Client[v1.SetTypingRequest, v1.SetTypingResponse]
 	getDirectMessage            *connect.Client[v1.GetDirectMessageRequest, v1.GetDirectMessageResponse]
 	watchInbox                  *connect.Client[v1.WatchInboxRequest, v1.WatchInboxResponse]
@@ -350,6 +444,69 @@ func (c *directMessageServiceClient) UpdateDirectMessageSettings(ctx context.Con
 	return nil, err
 }
 
+// CreateGroup calls twitterlike.dm.v1.DirectMessageService.CreateGroup.
+func (c *directMessageServiceClient) CreateGroup(ctx context.Context, req *v1.CreateGroupRequest) (*v1.CreateGroupResponse, error) {
+	response, err := c.createGroup.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// GetGroup calls twitterlike.dm.v1.DirectMessageService.GetGroup.
+func (c *directMessageServiceClient) GetGroup(ctx context.Context, req *v1.GetGroupRequest) (*v1.GetGroupResponse, error) {
+	response, err := c.getGroup.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// RenameGroup calls twitterlike.dm.v1.DirectMessageService.RenameGroup.
+func (c *directMessageServiceClient) RenameGroup(ctx context.Context, req *v1.RenameGroupRequest) (*v1.RenameGroupResponse, error) {
+	response, err := c.renameGroup.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// AddGroupMembers calls twitterlike.dm.v1.DirectMessageService.AddGroupMembers.
+func (c *directMessageServiceClient) AddGroupMembers(ctx context.Context, req *v1.AddGroupMembersRequest) (*v1.AddGroupMembersResponse, error) {
+	response, err := c.addGroupMembers.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// RemoveGroupMember calls twitterlike.dm.v1.DirectMessageService.RemoveGroupMember.
+func (c *directMessageServiceClient) RemoveGroupMember(ctx context.Context, req *v1.RemoveGroupMemberRequest) (*v1.RemoveGroupMemberResponse, error) {
+	response, err := c.removeGroupMember.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// SetGroupAdmin calls twitterlike.dm.v1.DirectMessageService.SetGroupAdmin.
+func (c *directMessageServiceClient) SetGroupAdmin(ctx context.Context, req *v1.SetGroupAdminRequest) (*v1.SetGroupAdminResponse, error) {
+	response, err := c.setGroupAdmin.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
+// LeaveGroup calls twitterlike.dm.v1.DirectMessageService.LeaveGroup.
+func (c *directMessageServiceClient) LeaveGroup(ctx context.Context, req *v1.LeaveGroupRequest) (*v1.LeaveGroupResponse, error) {
+	response, err := c.leaveGroup.CallUnary(ctx, connect.NewRequest(req))
+	if response != nil {
+		return response.Msg, err
+	}
+	return nil, err
+}
+
 // SetTyping calls twitterlike.dm.v1.DirectMessageService.SetTyping.
 func (c *directMessageServiceClient) SetTyping(ctx context.Context, req *v1.SetTypingRequest) (*v1.SetTypingResponse, error) {
 	response, err := c.setTyping.CallUnary(ctx, connect.NewRequest(req))
@@ -382,12 +539,14 @@ type DirectMessageServiceHandler interface {
 	// 媒體不存在、不是自己的、不是處理完成的 DM_IMAGE、已用在別的訊息、或上傳超過 6 小時：
 	// FAILED_PRECONDITION（ErrorInfo.reason 為 "MEDIA_NOT_USABLE"，請重新上傳）；
 	// 有封鎖關係、對方已停權、或不能直接傳且對方不接受訊息請求：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
+	// 群組（group_id）：不是成員時 NOT_FOUND；封鎖與訊息請求的規則不適用。
 	SendDirectMessage(context.Context, *v1.SendDirectMessageRequest) (*v1.SendDirectMessageResponse, error)
 	// 對話列表（收件匣或訊息請求，見 folder），最近有訊息的在前。不含對方已停權的對話。
 	ListConversations(context.Context, *v1.ListConversationsRequest) (*v1.ListConversationsResponse, error)
 	// 與 peer_user_id 的訊息，最新在前。沒有對話時回傳空列表（不是錯誤）。
+	// 群組（group_id）：加入之後的訊息（含系統訊息）；不是成員時 NOT_FOUND。
 	ListDirectMessages(context.Context, *v1.ListDirectMessagesRequest) (*v1.ListDirectMessagesResponse, error)
-	// 把與 peer_user_id 的對話中 id <= up_to_message_id 的訊息標示為已讀；0 表示全部。已讀位置只會前進。
+	// 把與 peer_user_id（或群組 group_id）的對話中 id <= up_to_message_id 的訊息標示為已讀；0 表示全部。已讀位置只會前進。
 	MarkConversationRead(context.Context, *v1.MarkConversationReadRequest) (*v1.MarkConversationReadResponse, error)
 	// 有未讀訊息的對話數（上限 99），不含訊息請求、你靜音的人與對方已停權的對話；另外回傳訊息請求數。
 	GetUnreadConversationCount(context.Context, *v1.GetUnreadConversationCountRequest) (*v1.GetUnreadConversationCountResponse, error)
@@ -407,6 +566,23 @@ type DirectMessageServiceHandler interface {
 	UpdateDirectMessageSettings(context.Context, *v1.UpdateDirectMessageSettingsRequest) (*v1.UpdateDirectMessageSettingsResponse, error)
 	// 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀、收回或刪除）。
 	// 伺服器會在數分鐘後正常結束串流；客戶端應在結束或斷線後重新呼叫。
+	// 建立群組（需 email 已驗證）：自己是管理員，member_user_ids 是其他 2–49 人（不可重複、不含自己）。
+	// 人數不合、名稱太長：INVALID_ARGUMENT；不能直接傳訊息給其中某人（封鎖、停權、不存在、或只能以訊息請求傳送）：
+	// PERMISSION_DENIED（ErrorInfo.reason 為 DmDeniedReason，metadata["user_id"] 為那個人）。
+	CreateGroup(context.Context, *v1.CreateGroupRequest) (*v1.CreateGroupResponse, error)
+	// 群組資訊與成員（含各自的已讀位置）。不是成員：NOT_FOUND。
+	GetGroup(context.Context, *v1.GetGroupRequest) (*v1.GetGroupResponse, error)
+	// 改名（管理員，需 email 已驗證）；空字串表示沒有名稱。不是管理員：PERMISSION_DENIED（reason "NOT_GROUP_ADMIN"）。
+	RenameGroup(context.Context, *v1.RenameGroupRequest) (*v1.RenameGroupResponse, error)
+	// 加入成員（任何成員，需 email 已驗證）。已是成員的略過。超過 50 人：FAILED_PRECONDITION（reason "GROUP_FULL"）；
+	// 不能直接傳訊息給其中某人：同 CreateGroup。
+	AddGroupMembers(context.Context, *v1.AddGroupMembersRequest) (*v1.AddGroupMembersResponse, error)
+	// 移除成員（管理員，需 email 已驗證；不能移除自己，請用 LeaveGroup）。對方不是成員時視為成功。
+	RemoveGroupMember(context.Context, *v1.RemoveGroupMemberRequest) (*v1.RemoveGroupMemberResponse, error)
+	// 設定或取消管理員（管理員，需 email 已驗證）。不能取消自己（請用 LeaveGroup 或先指定其他管理員）。
+	SetGroupAdmin(context.Context, *v1.SetGroupAdminRequest) (*v1.SetGroupAdminResponse, error)
+	// 退出群組（需 email 已驗證）。最後一位管理員退出時，最早加入的成員成為管理員；最後一位成員退出時群組刪除。
+	LeaveGroup(context.Context, *v1.LeaveGroupRequest) (*v1.LeaveGroupResponse, error)
 	// 「正在輸入…」（需 email 已驗證）：typing 為 true 時，對方在 TypingTTL（7 秒）內會在 WatchInboxResponse.typing 看到你；
 	// 客戶端在持續輸入時每隔幾秒（建議 4 秒）再呼叫一次。false（清空輸入框、離開對話）立即清除；傳送訊息也會清除。
 	// 對方看不到時（不能直接傳給他：封鎖、停權、訊息請求尚未被接受）不動作，仍回傳成功。
@@ -500,6 +676,53 @@ func NewDirectMessageServiceHandler(svc DirectMessageServiceHandler, opts ...con
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
+	directMessageServiceCreateGroupHandler := connect.NewUnaryHandlerSimple(
+		DirectMessageServiceCreateGroupProcedure,
+		svc.CreateGroup,
+		connect.WithSchema(directMessageServiceMethods.ByName("CreateGroup")),
+		connect.WithHandlerOptions(opts...),
+	)
+	directMessageServiceGetGroupHandler := connect.NewUnaryHandlerSimple(
+		DirectMessageServiceGetGroupProcedure,
+		svc.GetGroup,
+		connect.WithSchema(directMessageServiceMethods.ByName("GetGroup")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	directMessageServiceRenameGroupHandler := connect.NewUnaryHandlerSimple(
+		DirectMessageServiceRenameGroupProcedure,
+		svc.RenameGroup,
+		connect.WithSchema(directMessageServiceMethods.ByName("RenameGroup")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
+	directMessageServiceAddGroupMembersHandler := connect.NewUnaryHandlerSimple(
+		DirectMessageServiceAddGroupMembersProcedure,
+		svc.AddGroupMembers,
+		connect.WithSchema(directMessageServiceMethods.ByName("AddGroupMembers")),
+		connect.WithHandlerOptions(opts...),
+	)
+	directMessageServiceRemoveGroupMemberHandler := connect.NewUnaryHandlerSimple(
+		DirectMessageServiceRemoveGroupMemberProcedure,
+		svc.RemoveGroupMember,
+		connect.WithSchema(directMessageServiceMethods.ByName("RemoveGroupMember")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
+	directMessageServiceSetGroupAdminHandler := connect.NewUnaryHandlerSimple(
+		DirectMessageServiceSetGroupAdminProcedure,
+		svc.SetGroupAdmin,
+		connect.WithSchema(directMessageServiceMethods.ByName("SetGroupAdmin")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
+	directMessageServiceLeaveGroupHandler := connect.NewUnaryHandlerSimple(
+		DirectMessageServiceLeaveGroupProcedure,
+		svc.LeaveGroup,
+		connect.WithSchema(directMessageServiceMethods.ByName("LeaveGroup")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	directMessageServiceSetTypingHandler := connect.NewUnaryHandlerSimple(
 		DirectMessageServiceSetTypingProcedure,
 		svc.SetTyping,
@@ -545,6 +768,20 @@ func NewDirectMessageServiceHandler(svc DirectMessageServiceHandler, opts ...con
 			directMessageServiceGetDirectMessageSettingsHandler.ServeHTTP(w, r)
 		case DirectMessageServiceUpdateDirectMessageSettingsProcedure:
 			directMessageServiceUpdateDirectMessageSettingsHandler.ServeHTTP(w, r)
+		case DirectMessageServiceCreateGroupProcedure:
+			directMessageServiceCreateGroupHandler.ServeHTTP(w, r)
+		case DirectMessageServiceGetGroupProcedure:
+			directMessageServiceGetGroupHandler.ServeHTTP(w, r)
+		case DirectMessageServiceRenameGroupProcedure:
+			directMessageServiceRenameGroupHandler.ServeHTTP(w, r)
+		case DirectMessageServiceAddGroupMembersProcedure:
+			directMessageServiceAddGroupMembersHandler.ServeHTTP(w, r)
+		case DirectMessageServiceRemoveGroupMemberProcedure:
+			directMessageServiceRemoveGroupMemberHandler.ServeHTTP(w, r)
+		case DirectMessageServiceSetGroupAdminProcedure:
+			directMessageServiceSetGroupAdminHandler.ServeHTTP(w, r)
+		case DirectMessageServiceLeaveGroupProcedure:
+			directMessageServiceLeaveGroupHandler.ServeHTTP(w, r)
 		case DirectMessageServiceSetTypingProcedure:
 			directMessageServiceSetTypingHandler.ServeHTTP(w, r)
 		case DirectMessageServiceGetDirectMessageProcedure:
@@ -602,6 +839,34 @@ func (UnimplementedDirectMessageServiceHandler) GetDirectMessageSettings(context
 
 func (UnimplementedDirectMessageServiceHandler) UpdateDirectMessageSettings(context.Context, *v1.UpdateDirectMessageSettingsRequest) (*v1.UpdateDirectMessageSettingsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.dm.v1.DirectMessageService.UpdateDirectMessageSettings is not implemented"))
+}
+
+func (UnimplementedDirectMessageServiceHandler) CreateGroup(context.Context, *v1.CreateGroupRequest) (*v1.CreateGroupResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.dm.v1.DirectMessageService.CreateGroup is not implemented"))
+}
+
+func (UnimplementedDirectMessageServiceHandler) GetGroup(context.Context, *v1.GetGroupRequest) (*v1.GetGroupResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.dm.v1.DirectMessageService.GetGroup is not implemented"))
+}
+
+func (UnimplementedDirectMessageServiceHandler) RenameGroup(context.Context, *v1.RenameGroupRequest) (*v1.RenameGroupResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.dm.v1.DirectMessageService.RenameGroup is not implemented"))
+}
+
+func (UnimplementedDirectMessageServiceHandler) AddGroupMembers(context.Context, *v1.AddGroupMembersRequest) (*v1.AddGroupMembersResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.dm.v1.DirectMessageService.AddGroupMembers is not implemented"))
+}
+
+func (UnimplementedDirectMessageServiceHandler) RemoveGroupMember(context.Context, *v1.RemoveGroupMemberRequest) (*v1.RemoveGroupMemberResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.dm.v1.DirectMessageService.RemoveGroupMember is not implemented"))
+}
+
+func (UnimplementedDirectMessageServiceHandler) SetGroupAdmin(context.Context, *v1.SetGroupAdminRequest) (*v1.SetGroupAdminResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.dm.v1.DirectMessageService.SetGroupAdmin is not implemented"))
+}
+
+func (UnimplementedDirectMessageServiceHandler) LeaveGroup(context.Context, *v1.LeaveGroupRequest) (*v1.LeaveGroupResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("twitterlike.dm.v1.DirectMessageService.LeaveGroup is not implemented"))
 }
 
 func (UnimplementedDirectMessageServiceHandler) SetTyping(context.Context, *v1.SetTypingRequest) (*v1.SetTypingResponse, error) {

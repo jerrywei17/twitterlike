@@ -33,6 +33,9 @@ func (s *Service) DeleteUser(ctx context.Context, userID int64) error {
 	if err := q.DeleteSuspended(ctx, userID); err != nil {
 		return fmt.Errorf("delete suspended: %w", err)
 	}
+	if err := q.DeleteInboxChanges(ctx, userID); err != nil {
+		return fmt.Errorf("delete inbox changes: %w", err)
+	}
 	if err := q.DeleteMutedOfUser(ctx, userID); err != nil {
 		return fmt.Errorf("delete muted: %w", err)
 	}

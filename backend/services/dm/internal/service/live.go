@@ -38,6 +38,13 @@ func (s *Service) WatchInbox(ctx context.Context, l *live.PGListener, cfg live.W
 		if err != nil {
 			return InboxState{}, err
 		}
+		gst, err := q.GroupInboxState(ctx, userID)
+		if err != nil {
+			return InboxState{}, err
+		}
+		st.LatestMessageID = max(st.LatestMessageID, gst.LatestMessageID)
+		st.ReadVersion = max(st.ReadVersion, gst.ReadVersion)
+		st.ChangeVersion = max(st.ChangeVersion, gst.ChangeVersion)
 		reqs, err := s.Requests(ctx, userID)
 		if err != nil {
 			return InboxState{}, err

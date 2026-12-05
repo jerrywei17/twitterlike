@@ -106,8 +106,26 @@ func (s *Service) resolveMedia(ctx context.Context, sender int64, in []MediaInpu
 	return out, nil
 }
 
-// attachMedia 為 msgs 填上附加的圖片與網址。media 服務無法使用時網址留空（訊息仍照常回傳）。
+// attachMedia 為一對一訊息 msgs 填上附加的圖片與網址。media 服務無法使用時網址留空（訊息仍照常回傳）。
 func (s *Service) attachMedia(ctx context.Context, q *store.Queries, msgs []*Message) error {
+	return s.attachMediaRows(ctx, msgs, func(ids []int64) ([]store.ListMediaOfMessagesRow, error) {
+		return q.ListMediaOfMessages(ctx, ids)
+	})
+}
+
+// attachGroupMedia 同 attachMedia，用於群組訊息。
+func (s *Service) attachGroupMedia(ctx context.Context, q *store.Queries, msgs []*Message) error {
+	return s.attachMediaRows(ctx, msgs, func(ids []int64) ([]store.ListMediaOfMessagesRow, error) {
+		rows, err := q.ListMediaOfGroupMessages(ctx, ids)
+		out := make([]store.ListMediaOfMessagesRow, len(rows))
+		for i, r := range rows {
+			out[i] = store.ListMediaOfMessagesRow(r)
+		}
+		return out, err
+	})
+}
+
+func (s *Service) attachMediaRows(ctx context.Context, msgs []*Message, list func([]int64) ([]store.ListMediaOfMessagesRow, error)) error {
 	if len(msgs) == 0 {
 		return nil
 	}
@@ -117,7 +135,7 @@ func (s *Service) attachMedia(ctx context.Context, q *store.Queries, msgs []*Mes
 		ids[i] = m.ID
 		byID[m.ID] = m
 	}
-	rows, err := q.ListMediaOfMessages(ctx, ids)
+	rows, err := list(ids)
 	if err != nil {
 		return fmt.Errorf("list media: %w", err)
 	}
