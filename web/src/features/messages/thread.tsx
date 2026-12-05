@@ -19,6 +19,7 @@ import {
 } from "@/gen/twitterlike/dm/v1/dm_pb";
 import { MediaPurpose } from "@/gen/twitterlike/media/v1/media_pb";
 import { MediaAttachmentSchema, MediaType } from "@/gen/twitterlike/tweet/v1/tweet_pb";
+import { GraphService } from "@/gen/twitterlike/graph/v1/graph_pb";
 import { UserService, type Profile } from "@/gen/twitterlike/user/v1/user_pb";
 import { errorInfoReason, errorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
@@ -135,6 +136,7 @@ function Thread({ peer }: { peer: Profile }) {
         <div ref={end} />
       </div>
       <div className="sticky bottom-14 border-t bg-background sm:bottom-0">
+        {first?.muted && <MutedNotice peer={peer} />}
         {first?.requestState === MessageRequestState.RECEIVED ? (
           <RequestActions peer={peer} canAct={account.emailVerified} />
         ) : first && !first.canSend ? (
@@ -374,6 +376,31 @@ function deniedText(r: DmDeniedReason): string {
     default:
       return "對方只接受追蹤的人或聊過的人傳來的訊息。";
   }
+}
+
+/** 你靜音了對方：訊息照收，但不計入未讀。可以直接解除（私訊端的副本約 1 秒後更新，再重新取得）。 */
+function MutedNotice({ peer }: { peer: Profile }) {
+  const queryClient = useQueryClient();
+  const unmute = useMutation(GraphService.method.unmute, {
+    onSuccess: () => setTimeout(() => void invalidateDm(queryClient), 1_500),
+  });
+  if (unmute.isSuccess) return null;
+  return (
+    <div className="flex flex-col gap-1 px-4 pt-2">
+      <p className="flex flex-wrap items-center gap-x-2 text-body-sm text-muted-foreground">
+        <span>你已靜音 @{peer.handle}：他的訊息不會計入未讀。</span>
+        <button
+          type="button"
+          className="text-link hover:underline disabled:opacity-50"
+          disabled={unmute.isPending}
+          onClick={() => unmute.mutate({ userId: peer.userId })}
+        >
+          解除靜音
+        </button>
+      </p>
+      {unmute.error && <FormError>{errorMessage(unmute.error)}</FormError>}
+    </div>
+  );
 }
 
 /** 對方正在輸入時顯示（螢幕閱讀器以 status 播報）。 */

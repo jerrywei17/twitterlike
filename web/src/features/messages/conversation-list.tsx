@@ -3,7 +3,7 @@
 import { useInfiniteQuery, useQuery } from "@connectrpc/connect-query";
 import Link from "next/link";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, VolumeX } from "lucide-react";
 
 import { ConversationFolder, DirectMessageService, type Conversation, type DirectMessage } from "@/gen/twitterlike/dm/v1/dm_pb";
 import { UserService, type Profile } from "@/gen/twitterlike/user/v1/user_pb";
@@ -97,7 +97,7 @@ function ConversationRow({ c, peer }: { c: Conversation; peer: Profile }) {
     <li>
       <Link
         href={`/messages/${peer.handle}`}
-        aria-label={`與 ${name}（@${peer.handle}）的對話${unread ? `，${c.unreadCount} 則未讀` : ""}`}
+        aria-label={`與 ${name}（@${peer.handle}）的對話${unread ? `，${c.unreadCount} 則未讀` : ""}${c.muted ? "，已靜音" : ""}`}
         className="flex gap-3 border-b px-4 py-3 hover:bg-muted"
       >
         <Avatar src={peer.avatarUrl} name={name} />
@@ -105,6 +105,7 @@ function ConversationRow({ c, peer }: { c: Conversation; peer: Profile }) {
           <div className="flex items-baseline gap-1">
             <span className="truncate text-body-strong">{name}</span>
             <span className="truncate text-body text-muted-foreground">@{peer.handle}</span>
+            {c.muted && <VolumeX className="size-icon-sm shrink-0 self-center text-muted-foreground" aria-hidden />}
             {m?.createTime && (
               <time className="shrink-0 text-body text-muted-foreground" title={fullTime(m.createTime)}>
                 · {shortTime(m.createTime)}
@@ -117,7 +118,13 @@ function ConversationRow({ c, peer }: { c: Conversation; peer: Profile }) {
               {m && messagePreview(m)}
             </p>
             {unread && (
-              <span className="min-w-4.5 shrink-0 rounded-full bg-primary px-1 text-center text-caption leading-4.5 font-bold text-primary-foreground">
+              <span
+                className={cn(
+                  "min-w-4.5 shrink-0 rounded-full px-1 text-center text-caption leading-4.5 font-bold",
+                  // 靜音的對話不計入導覽列的未讀數：這裡也不強調
+                  c.muted ? "bg-muted text-muted-foreground" : "bg-primary text-primary-foreground",
+                )}
+              >
                 {c.unreadCount > 99 ? "99+" : c.unreadCount}
               </span>
             )}

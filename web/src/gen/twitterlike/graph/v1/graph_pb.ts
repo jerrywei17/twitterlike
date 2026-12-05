@@ -1145,7 +1145,8 @@ export const GraphService: GenService<{
     output: typeof UnblockResponseSchema;
   },
   /**
-   * 靜音 user_id（需登入，對方不會知道）。保留追蹤關係，但首頁不再出現他的貼文，也不再收到他造成的通知。
+   * 靜音 user_id（需登入，對方不會知道）。保留追蹤關係，但首頁不再出現他的貼文，也不再收到他造成的通知；
+   * 他仍可傳私訊給你，但不計入未讀對話數與訊息請求數。
    *
    * @generated from rpc twitterlike.graph.v1.GraphService.Mute
    */
