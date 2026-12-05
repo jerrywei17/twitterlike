@@ -510,10 +510,13 @@ export function MessageComposer({ target, textOnly = false }: { target: ThreadTa
   // 訊息請求尚未被接受時對方看不到（後端也會略過），不送
   const typingSignal = useTypingSignal(target, text, !textOnly);
   const attachments = useAttachments([], { imagePurpose: MediaPurpose.DM_IMAGE, unit: "訊息" });
+  // 送出時輸入框的內容：成功後只在內容沒變時清空（送出期間繼續輸入的下一則保留）
+  const sentText = useRef<string | null>(null);
   const send = useMutation(DirectMessageService.method.sendDirectMessage, {
     onSuccess: () => {
       typingSignal.sent();
-      setText("");
+      const sent = sentText.current;
+      setText((cur) => (cur === sent ? "" : cur));
       attachments.reset();
       void invalidateDm(queryClient);
     },
@@ -529,6 +532,7 @@ export function MessageComposer({ target, textOnly = false }: { target: ThreadTa
   const submit = () => {
     if (!canSend) return;
     const media = attachments.items.map((a) => ({ mediaId: a.mediaId!, altText: a.alt }));
+    sentText.current = text;
     send.mutate({
       recipientId: target.peerUserId,
       groupId: target.groupId,

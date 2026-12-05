@@ -64,11 +64,15 @@ test("私訊群組：收回、刪除、正在輸入、檢舉、封鎖", async ({
   await expect(typing).toHaveCount(0, { timeout: 15_000 });
 
   // B 傳兩則，收回其中一則：所有人看到「已收回」
-  // 等前一則送出再傳下一則（送出成功時會清空輸入框）
-  for (const text of ["打錯字的訊息", "第三章大家讀完了嗎"]) {
-    await send(b, text);
-    await expect(bThread.getByText(text, { exact: true })).toBeVisible();
-  }
+  // 送出期間接著輸入下一則：前一則送出成功後輸入框保留下一則
+  await send(b, "打錯字的訊息");
+  const bInput = b.getByLabel("訊息內容").filter({ visible: true });
+  await bInput.fill("第三章大家讀完了嗎");
+  await expect(bThread.getByText("打錯字的訊息", { exact: true })).toBeVisible();
+  await expect(bInput).toHaveValue("第三章大家讀完了嗎");
+  await bInput.press("Enter");
+  await expect(bThread.getByText("第三章大家讀完了嗎", { exact: true })).toBeVisible();
+  await expect(bInput).toHaveValue("");
   await expect(cThread.getByText("打錯字的訊息", { exact: true })).toBeVisible({ timeout: 15_000 });
   await openMenu(b, bThread, "打錯字的訊息");
   await b.getByRole("menuitem", { name: "收回" }).click();
