@@ -27,7 +27,7 @@ type View struct {
 
 // hydrate 依 rows 順序組出 View（含轉推的原文、引用的貼文）。原文已刪除的轉推、與讀者之間有封鎖關係的作者（含被轉推的原文作者）、
 // 讀者看不到的受保護作者會被略過；被引用的貼文已刪除、作者有封鎖關係或受保護時，只是不附上 Quoted；
-// viewer 為 0 表示未登入。
+// @提及以 handle 目前的擁有者重新解析（linkMentions）；viewer 為 0 表示未登入。
 func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, rows []store.Tweet) ([]View, error) {
 	if len(rows) == 0 {
 		return nil, nil
@@ -233,5 +233,6 @@ func (s *Service) hydrate(ctx context.Context, q *store.Queries, viewer int64, r
 			Tweet: o, Liked: liked[o.ID], Retweeted: retweeted[o.ID], Bookmarked: bookmarked[o.ID], Pinned: pinned[o.ID], Media: media[o.ID], Poll: pollFor(o), Quoted: quotedView(o),
 		}})
 	}
+	s.linkMentions(ctx, out)
 	return out, nil
 }

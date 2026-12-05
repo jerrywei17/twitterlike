@@ -103,7 +103,9 @@ type Tweet struct {
 	// 目前使用者是否已按讚／轉推此貼文；未登入時為 false。轉推列本身恆為 false，請看 retweeted_tweet。
 	Liked     bool `protobuf:"varint,14,opt,name=liked,proto3" json:"liked,omitempty"`
 	Retweeted bool `protobuf:"varint,15,opt,name=retweeted,proto3" json:"retweeted,omitempty"`
-	// text 中連結到使用者的 @提及，依出現順序（最多 10 個不同的使用者；找不到的 handle 不列出）。
+	// text 中連結到使用者的 @提及，依出現順序（只看前 10 個不同的 handle；目前沒有對應使用者的 handle 不列出）。
+	// 讀取時以 handle 目前的擁有者解析：之後才註冊或改名成該 handle 的使用者也會連結，改掉 handle 的使用者不再連到舊文字。
+	// 結果最多延遲約 30 秒；user 服務暫時無法使用時，退回發文（或最後一次編輯）時的解析結果。通知只在發文、編輯時依當時的結果發出。
 	Mentions []*Mention `protobuf:"bytes,16,rep,name=mentions,proto3" json:"mentions,omitempty"`
 	// 附加的媒體，依發文時的順序：最多 4 張圖片，或 1 支影片、或 1 個 GIF。轉推列本身為空，請看 retweeted_tweet。
 	Media []*MediaAttachment `protobuf:"bytes,17,rep,name=media,proto3" json:"media,omitempty"`
@@ -1175,7 +1177,7 @@ func (x *MediaInput) GetAltText() string {
 }
 
 // text 中的一個 @提及。start、end 以 Unicode code point 計算，[start, end) 含開頭的 @。
-// 使用者之後改 handle 時，text 仍是當時的 handle，請以 user_id 連結。
+// user_id 是讀取時擁有該 handle 的使用者（見 Tweet.mentions）。
 type Mention struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`

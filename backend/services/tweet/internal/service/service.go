@@ -63,10 +63,12 @@ type Service struct {
 	media MediaClient
 	graph Graph
 	trend *trendCache
+	// 讀取時解析 @提及用的 handle 快取
+	handles *handleCache
 }
 
 func New(pool *pgxpool.Pool, ids IDGenerator) *Service {
-	return &Service{pool: pool, ids: ids, now: time.Now, trend: &trendCache{}}
+	return &Service{pool: pool, ids: ids, now: time.Now, trend: &trendCache{}, handles: &handleCache{}}
 }
 
 // Create 是不引用貼文時的 Post（inReplyTo 非 0 時為回覆）。

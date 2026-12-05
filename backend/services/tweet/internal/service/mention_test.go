@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/protobuf/proto"
 
@@ -104,6 +105,79 @@ func TestCreateWithMentions(t *testing.T) {
 	users.err = errors.New("down")
 	if _, err := svc.Create(ctx, 1, "hi @alice_1", 0, nil); !errors.Is(err, ErrUpstream) {
 		t.Errorf("err = %v, want ErrUpstream", err)
+	}
+}
+
+func TestMentionsResolvedAtReadTime(t *testing.T) {
+	svc, ctx := newSvc(t)
+	users := &fakeUsers{byHandle: map[string]int64{"alice_1": 11}}
+	svc.WithUsers(users)
+	clock := time.Now()
+	svc.now = func() time.Time { return clock }
+
+	v, err := svc.Create(ctx, 1, "@alice_1 meet @later_1", 0, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []Mention{{11, 0, 8}}; !slices.Equal(v.Mentions(), want) {
+		t.Fatalf("created mentions = %v, want %v", v.Mentions(), want)
+	}
+	q, err := svc.Post(ctx, 2, Draft{Text: "quoting, cc @later_1", QuoteOf: v.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt, _ := svc.Retweet(ctx, 3, v.ID)
+
+	// later_1 註冊、alice 改名：快取期間內仍是舊的對照，也不再查詢 user 服務
+	users.byHandle["later_1"] = 20
+	delete(users.byHandle, "alice_1")
+	users.byHandle["alice_2"] = 11
+	before := users.calls
+	if got, _ := svc.Get(ctx, 0, v.ID); !slices.Equal(got.Mentions(), []Mention{{11, 0, 8}}) || users.calls != before {
+		t.Errorf("within TTL: mentions = %v, calls = %d", got.Mentions(), users.calls-before)
+	}
+
+	// 過期後：整批（含轉推的原文、被引用的貼文）只查詢一次，依目前的擁有者連結
+	clock = clock.Add(MentionCacheTTL + time.Second)
+	before = users.calls
+	vs, err := svc.BatchGet(ctx, 0, []int64{v.ID, q.ID, rt.ID})
+	if err != nil || len(vs) != 3 {
+		t.Fatalf("batch = %d, err = %v", len(vs), err)
+	}
+	if users.calls != before+1 {
+		t.Errorf("calls = %d, want 1", users.calls-before)
+	}
+	want := []Mention{{20, 14, 22}}
+	if !slices.Equal(vs[0].Mentions(), want) {
+		t.Errorf("tweet mentions = %v, want %v", vs[0].Mentions(), want)
+	}
+	if vs[1].Quoted == nil || !slices.Equal(vs[1].Quoted.Mentions(), want) || !slices.Equal(vs[1].Mentions(), []Mention{{20, 12, 20}}) {
+		t.Errorf("quote mentions = %v, quoted = %+v", vs[1].Mentions(), vs[1].Quoted)
+	}
+	if vs[2].Original == nil || !slices.Equal(vs[2].Original.Mentions(), want) {
+		t.Errorf("retweeted original = %+v", vs[2].Original)
+	}
+
+	// 編輯時解析的結果立即反映（更新快取），不必等過期
+	users.byHandle["newbie_1"] = 30
+	ev, err := svc.Edit(ctx, 1, v.ID, "@later_1 and @newbie_1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []Mention{{20, 0, 8}, {30, 13, 22}}; !slices.Equal(ev.Mentions(), want) {
+		t.Errorf("edited mentions = %v, want %v", ev.Mentions(), want)
+	}
+
+	// user 服務無法使用：讀取照常，退回存下的結果（編輯時的）
+	clock = clock.Add(MentionCacheTTL + time.Second)
+	users.err = errors.New("down")
+	delete(users.byHandle, "newbie_1")
+	got, err := svc.Get(ctx, 0, v.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []Mention{{20, 0, 8}, {30, 13, 22}}; !slices.Equal(got.Mentions(), want) {
+		t.Errorf("fallback mentions = %v, want %v", got.Mentions(), want)
 	}
 }
 
