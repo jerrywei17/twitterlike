@@ -25,7 +25,7 @@ export function TweetText({
   if (!text) return null; // 只有圖片的貼文
   const cps = Array.from(text);
   const entities: Entity[] = [
-    // 連結用文字中的 handle；之後若對方改了 handle，可改以 user_id 查詢最新 handle。
+    // 連結用文字中的 handle：mentions 是讀取時擁有該 handle 的使用者，與 /<handle> 一致。
     ...mentions.map((m) => ({ start: m.start, end: m.end, href: (label: string) => `/${label.replace(/^@/, "")}` })),
     ...hashtags.map((h) => ({ start: h.start, end: h.end, href: () => searchHref(`#${h.tag}`) })),
   ].sort((a, b) => a.start - b.start);
