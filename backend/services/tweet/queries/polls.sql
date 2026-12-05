@@ -34,3 +34,18 @@ UPDATE poll_options SET vote_count = vote_count + 1 WHERE tweet_id = @tweet_id A
 -- 帳號刪除：移除投票紀錄，票數保留（匿名）。
 DELETE FROM poll_votes
 WHERE (tweet_id, user_id) IN (SELECT v.tweet_id, v.user_id FROM poll_votes v WHERE v.user_id = @user_id LIMIT @max_rows);
+
+-- 已結束、尚未發出 PollEnded 的投票（鎖住，多個執行個體不會重複處理）。
+-- name: ClaimEndedPolls :many
+SELECT p.tweet_id, p.ends_at, t.author_id
+FROM polls p JOIN tweets t ON t.id = p.tweet_id
+WHERE p.ended_event_at IS NULL AND p.ends_at <= @now
+ORDER BY p.ends_at
+LIMIT @max_rows
+FOR UPDATE OF p SKIP LOCKED;
+
+-- name: PollVoterIDsAfter :many
+SELECT user_id FROM poll_votes WHERE tweet_id = @tweet_id AND user_id > @after_id ORDER BY user_id LIMIT @max_rows;
+
+-- name: MarkPollEndedEvent :exec
+UPDATE polls SET ended_event_at = @at WHERE tweet_id = @tweet_id;

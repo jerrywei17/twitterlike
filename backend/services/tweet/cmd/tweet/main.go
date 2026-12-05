@@ -1,4 +1,4 @@
-// tweet 服務：發文與讀取貼文。
+// tweet 服務：發文與讀取貼文。定期為已結束的投票發出 PollEnded。
 package main
 
 import (
@@ -122,6 +122,8 @@ func run() error {
 	}
 	defer cons.Close()
 	g.Go(func() error { return cons.Run(ctx) })
+	// 多個執行個體同時執行也不會重複發出（SKIP LOCKED）。
+	g.Go(func() error { return svc.RunPollEndedNotifier(ctx) })
 	g.Go(func() error {
 		return server.Run(ctx, server.Options{
 			Addr:    cfg.HTTPAddr,

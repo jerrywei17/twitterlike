@@ -8,6 +8,8 @@ package store
 import (
 	"context"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const addPollVote = `-- name: AddPollVote :exec
@@ -22,6 +24,47 @@ type AddPollVoteParams struct {
 func (q *Queries) AddPollVote(ctx context.Context, arg AddPollVoteParams) error {
 	_, err := q.db.Exec(ctx, addPollVote, arg.TweetID, arg.Position)
 	return err
+}
+
+const claimEndedPolls = `-- name: ClaimEndedPolls :many
+SELECT p.tweet_id, p.ends_at, t.author_id
+FROM polls p JOIN tweets t ON t.id = p.tweet_id
+WHERE p.ended_event_at IS NULL AND p.ends_at <= $1
+ORDER BY p.ends_at
+LIMIT $2
+FOR UPDATE OF p SKIP LOCKED
+`
+
+type ClaimEndedPollsParams struct {
+	Now     time.Time
+	MaxRows int32
+}
+
+type ClaimEndedPollsRow struct {
+	TweetID  int64
+	EndsAt   time.Time
+	AuthorID int64
+}
+
+// 已結束、尚未發出 PollEnded 的投票（鎖住，多個執行個體不會重複處理）。
+func (q *Queries) ClaimEndedPolls(ctx context.Context, arg ClaimEndedPollsParams) ([]ClaimEndedPollsRow, error) {
+	rows, err := q.db.Query(ctx, claimEndedPolls, arg.Now, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ClaimEndedPollsRow
+	for rows.Next() {
+		var i ClaimEndedPollsRow
+		if err := rows.Scan(&i.TweetID, &i.EndsAt, &i.AuthorID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const deletePollVotesOfUser = `-- name: DeletePollVotesOfUser :execrows
@@ -120,6 +163,20 @@ func (q *Queries) InsertPollVote(ctx context.Context, arg InsertPollVoteParams) 
 	return result.RowsAffected(), nil
 }
 
+const markPollEndedEvent = `-- name: MarkPollEndedEvent :exec
+UPDATE polls SET ended_event_at = $1 WHERE tweet_id = $2
+`
+
+type MarkPollEndedEventParams struct {
+	At      pgtype.Timestamptz
+	TweetID int64
+}
+
+func (q *Queries) MarkPollEndedEvent(ctx context.Context, arg MarkPollEndedEventParams) error {
+	_, err := q.db.Exec(ctx, markPollEndedEvent, arg.At, arg.TweetID)
+	return err
+}
+
 const pollOptionsAmong = `-- name: PollOptionsAmong :many
 SELECT tweet_id, position, label, vote_count FROM poll_options WHERE tweet_id = ANY($1::BIGINT[]) ORDER BY tweet_id, position
 `
@@ -142,6 +199,36 @@ func (q *Queries) PollOptionsAmong(ctx context.Context, tweetIds []int64) ([]Pol
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const pollVoterIDsAfter = `-- name: PollVoterIDsAfter :many
+SELECT user_id FROM poll_votes WHERE tweet_id = $1 AND user_id > $2 ORDER BY user_id LIMIT $3
+`
+
+type PollVoterIDsAfterParams struct {
+	TweetID int64
+	AfterID int64
+	MaxRows int32
+}
+
+func (q *Queries) PollVoterIDsAfter(ctx context.Context, arg PollVoterIDsAfterParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, pollVoterIDsAfter, arg.TweetID, arg.AfterID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var user_id int64
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -184,7 +271,7 @@ func (q *Queries) PollVotesAmong(ctx context.Context, arg PollVotesAmongParams) 
 }
 
 const pollsAmong = `-- name: PollsAmong :many
-SELECT tweet_id, ends_at FROM polls WHERE tweet_id = ANY($1::BIGINT[])
+SELECT tweet_id, ends_at, ended_event_at FROM polls WHERE tweet_id = ANY($1::BIGINT[])
 `
 
 func (q *Queries) PollsAmong(ctx context.Context, tweetIds []int64) ([]Poll, error) {
@@ -196,7 +283,7 @@ func (q *Queries) PollsAmong(ctx context.Context, tweetIds []int64) ([]Poll, err
 	var items []Poll
 	for rows.Next() {
 		var i Poll
-		if err := rows.Scan(&i.TweetID, &i.EndsAt); err != nil {
+		if err := rows.Scan(&i.TweetID, &i.EndsAt, &i.EndedEventAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -50,8 +50,9 @@ type PinnedTweet struct {
 }
 
 type Poll struct {
-	TweetID int64
-	EndsAt  time.Time
+	TweetID      int64
+	EndsAt       time.Time
+	EndedEventAt pgtype.Timestamptz
 }
 
 type PollOption struct {
