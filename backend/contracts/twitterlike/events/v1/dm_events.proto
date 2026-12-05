@@ -29,4 +29,14 @@ message DirectMessageUnsent {
   // 訊息原本附加的媒體（擁有者為 sender_id）。
   repeated int64 media_ids = 5;
   google.protobuf.Timestamp create_time = 6;
+  // 群組訊息時非 0（此時 recipient_id 為 0）。
+  int64 group_id = 7;
+}
+
+// 群組刪除（最後一位成員離開）。key 為群組 ID。media 服務據此刪除群組中所有訊息的圖片
+// （DirectMessageSent 的 group_id；在此之後才處理到的 DirectMessageSent 的圖片也直接刪除）。
+message DirectMessageGroupDeleted {
+  int64 event_id = 1;
+  int64 group_id = 2;
+  google.protobuf.Timestamp create_time = 3;
 }

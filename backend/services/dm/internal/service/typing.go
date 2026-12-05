@@ -2,12 +2,16 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	dmv1 "github.com/twitterlike/backend/gen/twitterlike/dm/v1"
+	"github.com/twitterlike/backend/libs/pgxutil"
 	"github.com/twitterlike/backend/services/dm/internal/store"
 )
 
@@ -17,10 +21,11 @@ const (
 	TypingRefresh = 4 * time.Second
 )
 
-// Typing 是「userID 正在輸入，到 Expires 為止」。
+// Typing 是「userID 正在輸入，到 Expires 為止」；GroupID 非 0 時是在群組中輸入。
 type Typing struct {
 	UserID  int64
 	Expires time.Time
+	GroupID int64
 }
 
 // SetTyping 設定或清除 userID 對 peer 的「正在輸入」。peer 看不到時（不能直接傳給他）不動作。
@@ -46,14 +51,52 @@ func (s *Service) SetTyping(ctx context.Context, userID, peer int64, typing bool
 	return q.UpsertTyping(ctx, store.UpsertTypingParams{UserID: userID, PeerID: peer, ExpiresAt: now.Add(TypingTTL)})
 }
 
-// typingKey 把正在輸入的人編碼成可比較的字串（WatchInbox 的狀態必須是 comparable）。
-func typingKey(rows []store.ListTypingRow) string {
+// SetGroupTyping 設定或清除成員 userID 在群組中的「正在輸入」，並通知其他成員。不是成員時 ErrGroupNotFound。
+func (s *Service) SetGroupTyping(ctx context.Context, userID, groupID int64, typing bool) error {
+	if groupID <= 0 {
+		return fmt.Errorf("%w: invalid group_id", ErrInvalidArgument)
+	}
+	return pgxutil.InTx(ctx, s.pool, func(tx pgx.Tx) error {
+		q := store.New(tx)
+		if _, err := q.GetGroupMember(ctx, store.GetGroupMemberParams{GroupID: groupID, UserID: userID}); errors.Is(err, pgx.ErrNoRows) {
+			return ErrGroupNotFound
+		} else if err != nil {
+			return fmt.Errorf("get member: %w", err)
+		}
+		if !typing {
+			n, err := q.DeleteGroupTyping(ctx, store.DeleteGroupTypingParams{GroupID: groupID, UserID: userID})
+			if err != nil || n == 0 {
+				return err
+			}
+			return q.NotifyGroupMembers(ctx, groupID)
+		}
+		now := s.nowUTC()
+		if err := q.DeleteExpiredGroupTypingBy(ctx, store.DeleteExpiredGroupTypingByParams{UserID: userID, Now: now}); err != nil {
+			return fmt.Errorf("delete expired typing: %w", err)
+		}
+		if err := q.UpsertGroupTyping(ctx, store.UpsertGroupTypingParams{GroupID: groupID, UserID: userID, ExpiresAt: now.Add(TypingTTL)}); err != nil {
+			return fmt.Errorf("upsert typing: %w", err)
+		}
+		return q.NotifyGroupMembers(ctx, groupID)
+	})
+}
+
+// typingKey 把正在輸入的人編碼成可比較的字串（WatchInbox 的狀態必須是 comparable）：每項為 group:user:expires。
+func typingKey(direct []store.ListTypingRow, groups []store.GroupTyping) string {
 	var b strings.Builder
-	for _, r := range rows {
-		b.WriteString(strconv.FormatInt(r.UserID, 10))
+	write := func(group, user int64, exp time.Time) {
+		b.WriteString(strconv.FormatInt(group, 10))
 		b.WriteByte(':')
-		b.WriteString(strconv.FormatInt(r.ExpiresAt.UnixMicro(), 10))
+		b.WriteString(strconv.FormatInt(user, 10))
+		b.WriteByte(':')
+		b.WriteString(strconv.FormatInt(exp.UnixMicro(), 10))
 		b.WriteByte(',')
+	}
+	for _, r := range direct {
+		write(0, r.UserID, r.ExpiresAt)
+	}
+	for _, r := range groups {
+		write(r.GroupID, r.UserID, r.ExpiresAt)
 	}
 	return b.String()
 }
@@ -62,14 +105,15 @@ func typingKey(rows []store.ListTypingRow) string {
 func (st InboxState) Typing() []Typing {
 	var out []Typing
 	for _, item := range strings.Split(strings.TrimSuffix(st.typing, ","), ",") {
-		uid, exp, ok := strings.Cut(item, ":")
-		if !ok {
+		parts := strings.Split(item, ":")
+		if len(parts) != 3 {
 			continue
 		}
-		u, err1 := strconv.ParseInt(uid, 10, 64)
-		e, err2 := strconv.ParseInt(exp, 10, 64)
-		if err1 == nil && err2 == nil {
-			out = append(out, Typing{UserID: u, Expires: time.UnixMicro(e).UTC()})
+		g, err1 := strconv.ParseInt(parts[0], 10, 64)
+		u, err2 := strconv.ParseInt(parts[1], 10, 64)
+		e, err3 := strconv.ParseInt(parts[2], 10, 64)
+		if err1 == nil && err2 == nil && err3 == nil {
+			out = append(out, Typing{GroupID: g, UserID: u, Expires: time.UnixMicro(e).UTC()})
 		}
 	}
 	return out

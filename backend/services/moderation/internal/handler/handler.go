@@ -50,7 +50,15 @@ func (h *Handler) ReportDirectMessage(ctx context.Context, req *modv1.ReportDire
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.ReportDirectMessage(ctx, uid, req.GetPeerUserId(), req.GetMessageId(), req.GetReason(), req.GetComment()); err != nil {
+	if (req.GetPeerUserId() == 0) == (req.GetGroupId() == 0) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("exactly one of peer_user_id and group_id is required"))
+	}
+	if req.GetGroupId() != 0 {
+		err = h.svc.ReportGroupMessage(ctx, uid, req.GetGroupId(), req.GetMessageId(), req.GetReason(), req.GetComment())
+	} else {
+		err = h.svc.ReportDirectMessage(ctx, uid, req.GetPeerUserId(), req.GetMessageId(), req.GetReason(), req.GetComment())
+	}
+	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
 	return &modv1.ReportDirectMessageResponse{}, nil

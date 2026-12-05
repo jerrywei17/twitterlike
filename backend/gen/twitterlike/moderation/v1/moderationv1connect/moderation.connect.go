@@ -64,6 +64,7 @@ type ModerationServiceClient interface {
 	// 檢舉帳號（需登入且 email 已驗證）。帳號不存在：NOT_FOUND；檢舉自己：INVALID_ARGUMENT。
 	ReportUser(context.Context, *v1.ReportUserRequest) (*v1.ReportUserResponse, error)
 	// 檢舉收到的私訊（需登入且 email 已驗證）。只有收件者能檢舉，案件只保存這一則訊息的文字與圖片數（不含對話其他內容）。
+	// 群組（group_id）：任何看得到這則訊息的成員都能檢舉別人傳的訊息（系統訊息不行：NOT_FOUND）。
 	// 訊息不存在、不是你收到的、你已刪除或已收回：NOT_FOUND；檢舉自己傳的訊息：INVALID_ARGUMENT。
 	ReportDirectMessage(context.Context, *v1.ReportDirectMessageRequest) (*v1.ReportDirectMessageResponse, error)
 	// 案件列表：未處理的依最近一次被檢舉時間排序（最新在前）；已處理的依處理時間排序。
@@ -226,6 +227,7 @@ type ModerationServiceHandler interface {
 	// 檢舉帳號（需登入且 email 已驗證）。帳號不存在：NOT_FOUND；檢舉自己：INVALID_ARGUMENT。
 	ReportUser(context.Context, *v1.ReportUserRequest) (*v1.ReportUserResponse, error)
 	// 檢舉收到的私訊（需登入且 email 已驗證）。只有收件者能檢舉，案件只保存這一則訊息的文字與圖片數（不含對話其他內容）。
+	// 群組（group_id）：任何看得到這則訊息的成員都能檢舉別人傳的訊息（系統訊息不行：NOT_FOUND）。
 	// 訊息不存在、不是你收到的、你已刪除或已收回：NOT_FOUND；檢舉自己傳的訊息：INVALID_ARGUMENT。
 	ReportDirectMessage(context.Context, *v1.ReportDirectMessageRequest) (*v1.ReportDirectMessageResponse, error)
 	// 案件列表：未處理的依最近一次被檢舉時間排序（最新在前）；已處理的依處理時間排序。

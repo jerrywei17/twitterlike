@@ -385,11 +385,12 @@ func (*ReportUserResponse) Descriptor() ([]byte, []int) {
 
 type ReportDirectMessageRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// 傳送這則訊息的人（對話的對方）。
+	// 傳送這則訊息的人（對話的對方）；群組訊息時為 0，改用 group_id。
 	PeerUserId    int64        `protobuf:"varint,1,opt,name=peer_user_id,json=peerUserId,proto3" json:"peer_user_id,omitempty"`
 	MessageId     int64        `protobuf:"varint,2,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
 	Reason        ReportReason `protobuf:"varint,3,opt,name=reason,proto3,enum=twitterlike.moderation.v1.ReportReason" json:"reason,omitempty"`
 	Comment       string       `protobuf:"bytes,4,opt,name=comment,proto3" json:"comment,omitempty"`
+	GroupId       int64        `protobuf:"varint,5,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -450,6 +451,13 @@ func (x *ReportDirectMessageRequest) GetComment() string {
 		return x.Comment
 	}
 	return ""
+}
+
+func (x *ReportDirectMessageRequest) GetGroupId() int64 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
 }
 
 type ReportDirectMessageResponse struct {
@@ -1253,14 +1261,15 @@ const file_twitterlike_moderation_v1_moderation_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12?\n" +
 	"\x06reason\x18\x02 \x01(\x0e2'.twitterlike.moderation.v1.ReportReasonR\x06reason\x12\x18\n" +
 	"\acomment\x18\x03 \x01(\tR\acomment\"\x14\n" +
-	"\x12ReportUserResponse\"\xb8\x01\n" +
+	"\x12ReportUserResponse\"\xd3\x01\n" +
 	"\x1aReportDirectMessageRequest\x12 \n" +
 	"\fpeer_user_id\x18\x01 \x01(\x03R\n" +
 	"peerUserId\x12\x1d\n" +
 	"\n" +
 	"message_id\x18\x02 \x01(\x03R\tmessageId\x12?\n" +
 	"\x06reason\x18\x03 \x01(\x0e2'.twitterlike.moderation.v1.ReportReasonR\x06reason\x12\x18\n" +
-	"\acomment\x18\x04 \x01(\tR\acomment\"\x1d\n" +
+	"\acomment\x18\x04 \x01(\tR\acomment\x12\x19\n" +
+	"\bgroup_id\x18\x05 \x01(\x03R\agroupId\"\x1d\n" +
 	"\x1bReportDirectMessageResponse\"\xc1\x01\n" +
 	"\x06Report\x12\x1f\n" +
 	"\vreporter_id\x18\x01 \x01(\x03R\n" +

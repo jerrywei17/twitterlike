@@ -68,7 +68,7 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
 | `graph` | 追蹤關係與追蹤數、封鎖、靜音、私人帳號與追蹤請求、列表（`ListService`） | Postgres `graph` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted`、`UserProtectionChanged` | auth |
 | `tweet` | 貼文、回覆、@提及、圖片、轉推、按讚、書籤、釘選、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetEdited`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料）、graph（封鎖） |
 | `notification` | 通知產生、列表、已讀狀態 | Postgres `notification` | — | auth、graph、tweet |
-| `dm` | 私訊（一對一與群組）：對話、訊息、圖片、已讀狀態 | Postgres `dm` | `DirectMessageSent`、`DirectMessageUnsent` | auth（刪除帳號、停權）、graph（靜音） |
+| `dm` | 私訊（一對一與群組）：對話、訊息、圖片、已讀狀態 | Postgres `dm` | `DirectMessageSent`、`DirectMessageUnsent`、`DirectMessageGroupDeleted` | auth（刪除帳號、停權）、graph（靜音） |
 | `moderation` | 檢舉貼文、帳號、私訊（合併成案件）與管理後台：移除貼文、停權 | Postgres `moderation` | — | auth（刪除帳號） |
 | `media` | 上傳（presigned POST）、圖片處理、公開網址與私訊圖片的簽章網址 | Postgres `media`、S3 | — | auth、tweet（貼文圖片的使用與刪除）、user（換掉的頭像、封面）、dm（私訊圖片的使用與收回） |
 | `timeline` | 首頁與列表 timeline 讀取（合併、重建、hydrate） | Redis | — | — |
@@ -211,6 +211,8 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   `S3_PUBLIC_ENDPOINT`），簽章時間對齊到 30 分鐘、有效 2 小時：同一時段內網址相同（瀏覽器可快取），取得後至少 1.5 小時可用。
   minio-go 的 presign 一律以當下時間簽章，所以自行實作（`internal/storage/presign.go`）。只有 dm 經 `BatchGetMedia` 取得網址，由 dm 負責檢查讀者是對話參與者。
   使用由 `DirectMessageSent.media_ids` 記錄（同時記下收件者）；任一方刪除帳號時，他傳的與別人傳給他的私訊圖片都刪除（對話已整個刪除）。
+  群組訊息的圖片記下群組（`dm_group_id`，沒有收件者）；`DirectMessageGroupDeleted` 時刪除群組所有圖片，並記在 `deleted_dm_groups`：
+  事件順序不保證（key 不同），之後才處理到的該群組的 `DirectMessageSent` 直接刪除圖片。
 - 貼文圖片的使用由 `TweetCreated.media_ids` 記錄（之後不會被清除）；`TweetDeleted` 時刪除該貼文的圖片。
   tweet 只接受 6 小時內上傳的圖片，與 24 小時的清除之間留有事件延遲的餘裕。
 - 影片（`TWEET_VIDEO`，MP4／MOV／WebM／MKV，≤ 140 秒，`MEDIA_MAX_VIDEO_BYTES` 預設 100 MiB）與 GIF 動畫（`TWEET_GIF`，≤ 60 秒，
@@ -352,15 +354,22 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   系統訊息是 `kind` 非 0 的 `group_messages`（`GroupEventType`），不算未讀。訊息 ID 與一對一來自同一個產生器，
   對話列表各取一頁後依最新訊息 ID 合併。新訊息、已讀時以 `NotifyGroupMembers` 通知所有成員；成員之間的封鎖不影響同在一個群組。
   媒體一次只能用在一則訊息：一對一與群組都先寫入 `media_uses`。群組訊息的 `DirectMessageSent` 帶 `group_id`（recipient_id 為 0）。
+  收回、刪除、正在輸入、檢舉同一對一，以 `group_id` 指定群組：收回後 `TouchGroupMembers` 讓所有成員的 change_version 前進；
+  自己刪除記在 `group_hidden_messages`、刪除對話用 `group_members.cleared_message_id`（仍是成員）；正在輸入寫入 UNLOGGED 的 `group_typing`
+  並通知所有成員（`TypingIndicator.group_id`）。已停權成員的一般訊息在列表、最新一則、未讀數中略過（查詢時看 `suspended_users`），
+  停權狀態改變時讓他所在群組的其他成員重新取得。刪除帳號時以 `afterLeave` 移出每個群組（不寫系統訊息，必要時自動指定管理員），
+  再分批刪除他在群組中傳的一般訊息（含已離開的群組）。群組刪除時發出 `DirectMessageGroupDeleted`（key 為群組 ID）。
+  你封鎖的成員的訊息由客戶端以 graph 的關係摺疊（dm 不保存封鎖副本）。
 - 靜音：dm 以 `UserMuted`／`UserUnmuted` 維護副本（`muted`），靜音的人仍可傳訊息（對方不會知道），
   但對話不計入未讀對話數與訊息請求數，列表與對話標示 `muted`；變更時 NOTIFY 讓 `WatchInbox` 重新計算。
 - 「正在輸入…」：`SetTyping` 寫入 UNLOGGED 的 `typing`（到期時間 7 秒，客戶端持續輸入時每 4 秒更新；停止、傳送時刪除），
   trigger 送出 `dm_inbox` NOTIFY 給對方，`WatchInbox` 的 `typing` 列出未過期的人；過期由客戶端依 `expire_time` 隱藏，不另外送出更新。
   對方看不到時（封鎖、停權、訊息請求未接受）不寫入。gateway 以獨立的限流類別 `typing`（每分鐘 30 次）計，不占寫入額度。
 - 檢舉（moderation 的 `ReportDirectMessage`）：moderation 以檢舉者身分呼叫 dm 的內部 RPC `GetDirectMessage`（gateway 不開放），
-  只有收件者能檢舉、已收回的不能檢舉；案件只快照這一則的文字與圖片數（`cases.dm_message_id`、`message_text`），管理者看不到對話其他內容與圖片。
+  只有收件者（群組：看得到這則訊息的其他成員）能檢舉、已收回的與系統訊息不能檢舉；案件只快照這一則的文字與圖片數（`cases.dm_message_id`、`message_text`），管理者看不到對話其他內容與圖片。
   處置只有不處置或停權傳送者（訊息只有雙方看得到，收件者可以自己刪除）。
-- 事件：每則訊息在同一交易以 outbox 發出 `DirectMessageSent`、收回時發出 `DirectMessageUnsent`（`dm.events.v1`，key 為傳送者）。
+- 事件：每則訊息在同一交易以 outbox 發出 `DirectMessageSent`、收回時發出 `DirectMessageUnsent`（`dm.events.v1`，key 為傳送者）；
+  群組刪除時發出 `DirectMessageGroupDeleted`（key 為群組 ID）。
 - **即時更新**（`WatchInbox`）：`participants` 的 trigger `NOTIFY dm_inbox` 給兩位參與者；串流送出未讀對話數、最新訊息 ID、
   對方已讀的版本（對方最後一次已讀的時間），任一改變時客戶端重新取得列表與目前開啟的對話。`WATCH_MIN_INTERVAL` 預設 500ms。
 
@@ -396,7 +405,8 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   每個串流在每次訊號時都會向 tweet、user、graph 取資料（有最短間隔）；同時在線的人很多時，大帳號發文會讓所有追蹤者的串流同時重新計算。
 - 私人帳號：成為受保護之前的轉推與引用保留（讀取時對非追蹤者略過）；追蹤請求不會產生通知（在追蹤請求頁查看），
   核准後對方也不會收到通知。改為受保護後約 1 秒內（Kafka 延遲）tweet 仍以公開處理。
-- 私訊：沒有表情回應。「正在輸入」沒有開關可關閉。群組目前（第 1 階段）不支援收回、刪除、正在輸入、檢舉；
-  刪除帳號時不會移出群組；群組刪除時圖片檔留到傳送者刪除帳號；被你封鎖的成員的訊息照常顯示。dm 的靜音副本只從 Kafka 保留期內的事件建立
+- 私訊：沒有表情回應。「正在輸入」沒有開關可關閉。群組成員刪除帳號時其他成員不會看到系統訊息（成員列表直接少一人）；
+  他做過的系統訊息（建立、加入…）保留。第 1 階段（contracts/v0.37.0）傳到群組的圖片沒有記下群組，群組刪除時不會一起刪除
+  （留到傳送者刪除帳號）。dm 的靜音副本只從 Kafka 保留期內的事件建立
   （新部署沒有影響；對既有環境首次部署時，保留期之前的靜音不會反映在私訊上）。檢舉私訊時管理者看不到圖片（只知道張數）。
   訊息以明文存放（沒有端對端加密）。對話列表每頁對每個對話計算未讀數。

@@ -32,8 +32,7 @@ var (
 
 // UnsendableUntil 回傳 viewer 可收回 m 的期限；不是自己傳送的、已收回的回傳零值（期限已過也照樣回傳，由呼叫者比較）。
 func UnsendableUntil(m Message, viewer int64) time.Time {
-	// 群組訊息的收回在下一階段支援
-	if m.SenderID != viewer || !m.UnsentAt.IsZero() || m.GroupID != 0 {
+	if m.SenderID != viewer || !m.UnsentAt.IsZero() || m.Event != nil {
 		return time.Time{}
 	}
 	return m.CreatedAt.Add(UnsendWindow)

@@ -8,8 +8,11 @@ import "google/protobuf/timestamp.proto";
 // 群組對話以 group_id 識別（3–50 人，見 CreateGroup）。可用於兩者的請求帶 peer_user_id 或 group_id 其中之一。
 //
 // 群組：成員只能加入「加入者能直接傳訊息給他」的人（不經過訊息請求）；管理員可以改名、移除成員、設定管理員。
-// 新成員只看得到加入之後的訊息；退出或被移除後整個群組從他的列表消失。成員之間的封鎖不影響同在一個群組。
+// 新成員只看得到加入之後的訊息；退出或被移除後整個群組從他的列表消失。成員之間的封鎖不影響同在一個群組
+// （客戶端以 graph 的關係把你封鎖的成員的訊息摺疊起來）。
 // 建立、加入、移除、退出、改名、設定管理員時在群組中產生一則系統訊息（DirectMessage.group_event）。
+// 已停權成員的一般訊息不回傳（列表、最新一則、未讀數都略過；系統訊息照常），解除停權後恢復。
+// 成員刪除帳號時移出所有群組（不產生系統訊息），他傳的訊息全部刪除；最後一位成員離開時群組刪除。
 //
 // 誰可以傳訊息給你：雙方之間有封鎖關係、或你已停權時一律不行。追蹤你的人、你曾經傳過訊息給他的人、你接受過他訊息請求的人，
 // 訊息直接進入你的收件匣；其他人在你允許訊息請求時（預設允許，見 DirectMessageSettings），訊息成為「訊息請求」，
@@ -41,17 +44,19 @@ service DirectMessageService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // 收回自己傳送的訊息（對雙方，需 email 已驗證）：傳送後 24 小時內。收回後雙方都看到「已收回」（unsend_time 有值），文字與圖片刪除。
-  // 不是對話中的訊息：NOT_FOUND；不是自己傳送的：PERMISSION_DENIED；
+  // 群組（group_id）：所有成員都看到「已收回」；系統訊息不能收回（PERMISSION_DENIED）。
+  // 不是對話中的訊息（群組：不是成員、或加入前的訊息）：NOT_FOUND；不是自己傳送的：PERMISSION_DENIED；
   // 超過 24 小時：FAILED_PRECONDITION（ErrorInfo.reason 為 "UNSEND_WINDOW_CLOSED"）。已收回時視為成功。
   rpc UnsendDirectMessage(UnsendDirectMessageRequest) returns (UnsendDirectMessageResponse) {
     option idempotency_level = IDEMPOTENT;
   }
   // 刪除一則訊息（只對自己，需 email 已驗證）：之後自己看不到，對方不受影響。不是對話中的訊息：NOT_FOUND；已刪除時視為成功。
+  // 群組（group_id）：同上，其他成員不受影響；系統訊息也可以刪除。
   rpc DeleteDirectMessage(DeleteDirectMessageRequest) returns (DeleteDirectMessageResponse) {
     option idempotency_level = IDEMPOTENT;
   }
   // 刪除對話（只對自己，需 email 已驗證）：目前所有訊息自己都看不到，對話從列表移除（也標示為已讀）；之後有新訊息時重新出現。對方不受影響。
-  // 沒有對話時視為成功。
+  // 沒有對話時視為成功。群組（group_id）：同上，仍是成員（要離開請用 LeaveGroup）；不是成員時視為成功。
   rpc DeleteConversation(DeleteConversationRequest) returns (DeleteConversationResponse) {
     option idempotency_level = IDEMPOTENT;
   }
@@ -98,11 +103,13 @@ service DirectMessageService {
   // 「正在輸入…」（需 email 已驗證）：typing 為 true 時，對方在 TypingTTL（7 秒）內會在 WatchInboxResponse.typing 看到你；
   // 客戶端在持續輸入時每隔幾秒（建議 4 秒）再呼叫一次。false（清空輸入框、離開對話）立即清除；傳送訊息也會清除。
   // 對方看不到時（不能直接傳給他：封鎖、停權、訊息請求尚未被接受）不動作，仍回傳成功。
+  // 群組（group_id）：其他成員都會看到（TypingIndicator.group_id）；不是成員：NOT_FOUND。
   rpc SetTyping(SetTypingRequest) returns (SetTypingResponse) {
     option idempotency_level = IDEMPOTENT;
   }
   // 內部服務用（moderation 檢舉時以檢舉者身分呼叫；gateway 不開放）：取得一則自己參與的訊息。
   // 不存在、不是自己參與的對話、或自己已刪除：NOT_FOUND。已收回的訊息照常回傳（text 與 media 為空）。
+  // 群組（group_id）：自己看得到的訊息（含系統訊息；傳送者已停權時 NOT_FOUND）。
   rpc GetDirectMessage(GetDirectMessageRequest) returns (GetDirectMessageResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -123,7 +130,7 @@ message DirectMessage {
   repeated DirectMessageMedia media = 6;
   // 已收回時有值（此時 text 與 media 為空）。
   google.protobuf.Timestamp unsend_time = 7;
-  // 自己傳送、尚未收回的訊息可收回的期限；其他情況為空。
+  // 自己傳送、尚未收回的訊息可收回的期限（群組訊息也是）；其他情況（含系統訊息）為空。
   google.protobuf.Timestamp unsendable_until = 8;
   // 群組訊息時非 0（此時 recipient_id 為 0）。
   int64 group_id = 9;
@@ -324,11 +331,15 @@ message WatchInboxResponse {
 message TypingIndicator {
   int64 user_id = 1;
   google.protobuf.Timestamp expire_time = 2;
+  // 在群組中輸入時非 0（一對一時為 0）。
+  int64 group_id = 3;
 }
 
 message SetTypingRequest {
+  // 與 group_id 擇一。
   int64 peer_user_id = 1;
   bool typing = 2;
+  int64 group_id = 3;
 }
 
 message SetTypingResponse {}
@@ -359,8 +370,10 @@ message UpdateDirectMessageSettingsResponse {
 }
 
 message UnsendDirectMessageRequest {
+  // 與 group_id 擇一。
   int64 peer_user_id = 1;
   int64 message_id = 2;
+  int64 group_id = 3;
 }
 
 message UnsendDirectMessageResponse {
@@ -369,22 +382,27 @@ message UnsendDirectMessageResponse {
 }
 
 message DeleteDirectMessageRequest {
+  // 與 group_id 擇一。
   int64 peer_user_id = 1;
   int64 message_id = 2;
+  int64 group_id = 3;
 }
 
 message DeleteDirectMessageResponse {}
 
 message DeleteConversationRequest {
+  // 與 group_id 擇一。
   int64 peer_user_id = 1;
+  int64 group_id = 2;
 }
 
 message DeleteConversationResponse {}
 
 message GetDirectMessageRequest {
-  // 對話的對方。
+  // 對話的對方；與 group_id 擇一。
   int64 peer_user_id = 1;
   int64 message_id = 2;
+  int64 group_id = 3;
 }
 
 message GetDirectMessageResponse {

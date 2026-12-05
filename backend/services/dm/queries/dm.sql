@@ -105,10 +105,10 @@ WHERE (user_low, user_high, id) IN (
 -- name: DeleteParticipantsOfUser :exec
 DELETE FROM participants WHERE user_id = @user_id OR peer_id = @user_id;
 
--- name: InsertSuspended :exec
+-- name: InsertSuspended :execrows
 INSERT INTO suspended_users (user_id) VALUES ($1) ON CONFLICT DO NOTHING;
 
--- name: DeleteSuspended :exec
+-- name: DeleteSuspended :execrows
 DELETE FROM suspended_users WHERE user_id = $1;
 
 -- name: IsSuspended :one

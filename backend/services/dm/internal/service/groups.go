@@ -363,6 +363,9 @@ func (s *Service) RemoveMember(ctx context.Context, actor, groupID, target int64
 		if err := q.TouchInbox(ctx, target); err != nil {
 			return fmt.Errorf("touch inbox: %w", err)
 		}
+		if _, err := q.DeleteGroupTyping(ctx, store.DeleteGroupTypingParams{GroupID: groupID, UserID: target}); err != nil {
+			return fmt.Errorf("delete typing: %w", err)
+		}
 		if _, err := s.insertEvent(ctx, q, groupID, actor, GroupEvent{Type: dmv1.GroupEventType_GROUP_EVENT_TYPE_MEMBER_REMOVED, Targets: []int64{target}}, now); err != nil {
 			return err
 		}
@@ -408,7 +411,10 @@ func (s *Service) LeaveGroup(ctx context.Context, actor, groupID int64) error {
 		if err := q.TouchInbox(ctx, actor); err != nil {
 			return fmt.Errorf("touch inbox: %w", err)
 		}
-		return s.afterLeave(ctx, q, groupID, actor, GroupEvent{Type: dmv1.GroupEventType_GROUP_EVENT_TYPE_MEMBER_LEFT}, now)
+		if _, err := q.DeleteGroupTyping(ctx, store.DeleteGroupTypingParams{GroupID: groupID, UserID: actor}); err != nil {
+			return fmt.Errorf("delete typing: %w", err)
+		}
+		return s.afterLeave(ctx, tx, groupID, actor, &GroupEvent{Type: dmv1.GroupEventType_GROUP_EVENT_TYPE_MEMBER_LEFT}, now)
 	})
 	if errors.Is(err, ErrGroupNotFound) {
 		return nil
@@ -416,17 +422,31 @@ func (s *Service) LeaveGroup(ctx context.Context, actor, groupID int64) error {
 	return err
 }
 
-// afterLeave：成員離開後寫入系統訊息、必要時指定新管理員；沒有成員時刪除群組。
-func (s *Service) afterLeave(ctx context.Context, q *store.Queries, groupID, actor int64, ev GroupEvent, now time.Time) error {
+// afterLeave：成員離開後寫入系統訊息（ev 為 nil 時不寫）、必要時指定新管理員；
+// 沒有成員時刪除群組，並寫入 DirectMessageGroupDeleted（media 刪除群組訊息的圖片）。
+func (s *Service) afterLeave(ctx context.Context, tx pgx.Tx, groupID, actor int64, ev *GroupEvent, now time.Time) error {
+	q := store.New(tx)
 	rest, err := q.ListGroupMembers(ctx, groupID)
 	if err != nil {
 		return fmt.Errorf("list members: %w", err)
 	}
 	if len(rest) == 0 {
-		return q.DeleteGroup(ctx, groupID)
+		if err := q.DeleteGroup(ctx, groupID); err != nil {
+			return fmt.Errorf("delete group: %w", err)
+		}
+		eventID, err := s.ids.Next()
+		if err != nil {
+			return err
+		}
+		return outbox.Enqueue(ctx, tx, outbox.Message{
+			ID: eventID, Topic: TopicDMEvents, Key: []byte(strconv.FormatInt(groupID, 10)),
+			Event: &eventsv1.DirectMessageGroupDeleted{EventId: eventID, GroupId: groupID, CreateTime: timestamppb.New(now)},
+		})
 	}
-	if _, err := s.insertEvent(ctx, q, groupID, actor, ev, now); err != nil {
-		return err
+	if ev != nil {
+		if _, err := s.insertEvent(ctx, q, groupID, actor, *ev, now); err != nil {
+			return err
+		}
 	}
 	if !slices.ContainsFunc(rest, func(m store.GroupMember) bool { return m.IsAdmin }) {
 		next := rest[0] // 依加入順序
@@ -498,6 +518,9 @@ func (s *Service) SendGroup(ctx context.Context, sender, groupID int64, text str
 		}
 		if err := q.AdvanceGroupReadOnSend(ctx, store.AdvanceGroupReadOnSendParams{GroupID: groupID, UserID: sender, MessageID: id}); err != nil {
 			return fmt.Errorf("advance read: %w", err)
+		}
+		if _, err := q.DeleteGroupTyping(ctx, store.DeleteGroupTypingParams{GroupID: groupID, UserID: sender}); err != nil {
+			return fmt.Errorf("delete typing: %w", err)
 		}
 		if err := q.NotifyGroupMembers(ctx, groupID); err != nil {
 			return err

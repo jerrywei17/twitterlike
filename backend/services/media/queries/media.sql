@@ -42,9 +42,9 @@ SELECT * FROM media WHERE id = ANY(@ids::BIGINT[]);
 UPDATE media SET tweet_id = @tweet_id
 WHERE id = ANY(@ids::BIGINT[]) AND owner_id = @owner_id AND purpose IN (2, 3, 4) AND state = 2 AND tweet_id IS NULL;
 
--- 只附加自己已完成、尚未使用的私訊圖片；重複處理同一事件時不會更新任何列。
+-- 只附加自己已完成、尚未使用的私訊圖片；重複處理同一事件時不會更新任何列。一對一時 peer_id、群組時 group_id 有值。
 -- name: AttachToDirectMessage :execrows
-UPDATE media SET dm_message_id = @message_id, dm_peer_id = @peer_id
+UPDATE media SET dm_message_id = @message_id, dm_peer_id = sqlc.narg('peer_id'), dm_group_id = sqlc.narg('group_id')
 WHERE id = ANY(@ids::BIGINT[]) AND owner_id = @owner_id AND purpose = 6 AND state = 2 AND dm_message_id IS NULL;
 
 -- 對方傳給 user_id 的私訊圖片（user_id 刪除帳號時，對話整個刪除）。
@@ -92,3 +92,12 @@ RETURNING id, purpose;
 
 -- name: ListMediaOfDirectMessage :many
 SELECT id, purpose FROM media WHERE dm_message_id = @message_id AND owner_id = @owner_id AND purpose = 6;
+
+-- name: ListMediaOfDirectMessageGroup :many
+SELECT id, purpose FROM media WHERE dm_group_id = @group_id ORDER BY id LIMIT @max_rows;
+
+-- name: InsertDeletedDirectMessageGroup :exec
+INSERT INTO deleted_dm_groups (group_id) VALUES ($1) ON CONFLICT DO NOTHING;
+
+-- name: IsDirectMessageGroupDeleted :one
+SELECT EXISTS (SELECT 1 FROM deleted_dm_groups WHERE group_id = $1);

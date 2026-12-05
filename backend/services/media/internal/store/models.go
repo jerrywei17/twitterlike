@@ -10,6 +10,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type DeletedDmGroup struct {
+	GroupID   int64
+	DeletedAt time.Time
+}
+
 type DeletedUser struct {
 	UserID    int64
 	DeletedAt time.Time
@@ -31,4 +36,5 @@ type Media struct {
 	InUse        bool
 	DmMessageID  pgtype.Int8
 	DmPeerID     pgtype.Int8
+	DmGroupID    pgtype.Int8
 }

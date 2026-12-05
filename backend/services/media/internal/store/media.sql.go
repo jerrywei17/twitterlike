@@ -13,22 +13,24 @@ import (
 )
 
 const attachToDirectMessage = `-- name: AttachToDirectMessage :execrows
-UPDATE media SET dm_message_id = $1, dm_peer_id = $2
-WHERE id = ANY($3::BIGINT[]) AND owner_id = $4 AND purpose = 6 AND state = 2 AND dm_message_id IS NULL
+UPDATE media SET dm_message_id = $1, dm_peer_id = $2, dm_group_id = $3
+WHERE id = ANY($4::BIGINT[]) AND owner_id = $5 AND purpose = 6 AND state = 2 AND dm_message_id IS NULL
 `
 
 type AttachToDirectMessageParams struct {
 	MessageID pgtype.Int8
 	PeerID    pgtype.Int8
+	GroupID   pgtype.Int8
 	Ids       []int64
 	OwnerID   int64
 }
 
-// 只附加自己已完成、尚未使用的私訊圖片；重複處理同一事件時不會更新任何列。
+// 只附加自己已完成、尚未使用的私訊圖片；重複處理同一事件時不會更新任何列。一對一時 peer_id、群組時 group_id 有值。
 func (q *Queries) AttachToDirectMessage(ctx context.Context, arg AttachToDirectMessageParams) (int64, error) {
 	result, err := q.db.Exec(ctx, attachToDirectMessage,
 		arg.MessageID,
 		arg.PeerID,
+		arg.GroupID,
 		arg.Ids,
 		arg.OwnerID,
 	)
@@ -59,7 +61,7 @@ func (q *Queries) AttachToTweet(ctx context.Context, arg AttachToTweetParams) (i
 }
 
 const batchGetMedia = `-- name: BatchGetMedia :many
-SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use, dm_message_id, dm_peer_id FROM media WHERE id = ANY($1::BIGINT[])
+SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use, dm_message_id, dm_peer_id, dm_group_id FROM media WHERE id = ANY($1::BIGINT[])
 `
 
 func (q *Queries) BatchGetMedia(ctx context.Context, ids []int64) ([]Media, error) {
@@ -87,6 +89,7 @@ func (q *Queries) BatchGetMedia(ctx context.Context, ids []int64) ([]Media, erro
 			&i.InUse,
 			&i.DmMessageID,
 			&i.DmPeerID,
+			&i.DmGroupID,
 		); err != nil {
 			return nil, err
 		}
@@ -194,7 +197,7 @@ func (q *Queries) DeleteUnusedProfileMedia(ctx context.Context, ids []int64) ([]
 }
 
 const getMedia = `-- name: GetMedia :one
-SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use, dm_message_id, dm_peer_id FROM media WHERE id = $1
+SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use, dm_message_id, dm_peer_id, dm_group_id FROM media WHERE id = $1
 `
 
 func (q *Queries) GetMedia(ctx context.Context, id int64) (Media, error) {
@@ -216,6 +219,7 @@ func (q *Queries) GetMedia(ctx context.Context, id int64) (Media, error) {
 		&i.InUse,
 		&i.DmMessageID,
 		&i.DmPeerID,
+		&i.DmGroupID,
 	)
 	return i, err
 }
@@ -240,6 +244,26 @@ func (q *Queries) GetProfileMedia(ctx context.Context, arg GetProfileMediaParams
 	var i GetProfileMediaRow
 	err := row.Scan(&i.ID, &i.Purpose)
 	return i, err
+}
+
+const insertDeletedDirectMessageGroup = `-- name: InsertDeletedDirectMessageGroup :exec
+INSERT INTO deleted_dm_groups (group_id) VALUES ($1) ON CONFLICT DO NOTHING
+`
+
+func (q *Queries) InsertDeletedDirectMessageGroup(ctx context.Context, groupID int64) error {
+	_, err := q.db.Exec(ctx, insertDeletedDirectMessageGroup, groupID)
+	return err
+}
+
+const isDirectMessageGroupDeleted = `-- name: IsDirectMessageGroupDeleted :one
+SELECT EXISTS (SELECT 1 FROM deleted_dm_groups WHERE group_id = $1)
+`
+
+func (q *Queries) IsDirectMessageGroupDeleted(ctx context.Context, groupID int64) (bool, error) {
+	row := q.db.QueryRow(ctx, isDirectMessageGroupDeleted, groupID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const listDirectMessageMediaFrom = `-- name: ListDirectMessageMediaFrom :many
@@ -333,6 +357,40 @@ func (q *Queries) ListMediaOfDirectMessage(ctx context.Context, arg ListMediaOfD
 	var items []ListMediaOfDirectMessageRow
 	for rows.Next() {
 		var i ListMediaOfDirectMessageRow
+		if err := rows.Scan(&i.ID, &i.Purpose); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMediaOfDirectMessageGroup = `-- name: ListMediaOfDirectMessageGroup :many
+SELECT id, purpose FROM media WHERE dm_group_id = $1 ORDER BY id LIMIT $2
+`
+
+type ListMediaOfDirectMessageGroupParams struct {
+	GroupID pgtype.Int8
+	MaxRows int32
+}
+
+type ListMediaOfDirectMessageGroupRow struct {
+	ID      int64
+	Purpose int16
+}
+
+func (q *Queries) ListMediaOfDirectMessageGroup(ctx context.Context, arg ListMediaOfDirectMessageGroupParams) ([]ListMediaOfDirectMessageGroupRow, error) {
+	rows, err := q.db.Query(ctx, listMediaOfDirectMessageGroup, arg.GroupID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMediaOfDirectMessageGroupRow
+	for rows.Next() {
+		var i ListMediaOfDirectMessageGroupRow
 		if err := rows.Scan(&i.ID, &i.Purpose); err != nil {
 			return nil, err
 		}
@@ -484,7 +542,7 @@ const markProcessing = `-- name: MarkProcessing :one
 UPDATE media
 SET state = 3, processing_at = $1
 WHERE id = $2 AND (state = 1 OR (state = 3 AND processing_at < $3))
-RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use, dm_message_id, dm_peer_id
+RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use, dm_message_id, dm_peer_id, dm_group_id
 `
 
 type MarkProcessingParams struct {
@@ -513,6 +571,7 @@ func (q *Queries) MarkProcessing(ctx context.Context, arg MarkProcessingParams) 
 		&i.InUse,
 		&i.DmMessageID,
 		&i.DmPeerID,
+		&i.DmGroupID,
 	)
 	return i, err
 }
@@ -521,7 +580,7 @@ const markReady = `-- name: MarkReady :one
 UPDATE media
 SET state = 2, width = $1, height = $2, ready_at = $3
 WHERE id = $4 AND state = 1
-RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use, dm_message_id, dm_peer_id
+RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use, dm_message_id, dm_peer_id, dm_group_id
 `
 
 type MarkReadyParams struct {
@@ -556,6 +615,7 @@ func (q *Queries) MarkReady(ctx context.Context, arg MarkReadyParams) (Media, er
 		&i.InUse,
 		&i.DmMessageID,
 		&i.DmPeerID,
+		&i.DmGroupID,
 	)
 	return i, err
 }
@@ -564,7 +624,7 @@ const markVideoReady = `-- name: MarkVideoReady :one
 UPDATE media
 SET state = 2, width = $1, height = $2, duration_ms = $3, ready_at = $4
 WHERE id = $5 AND state = 3 AND processing_at = $6
-RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use, dm_message_id, dm_peer_id
+RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use, dm_message_id, dm_peer_id, dm_group_id
 `
 
 type MarkVideoReadyParams struct {
@@ -603,6 +663,7 @@ func (q *Queries) MarkVideoReady(ctx context.Context, arg MarkVideoReadyParams) 
 		&i.InUse,
 		&i.DmMessageID,
 		&i.DmPeerID,
+		&i.DmGroupID,
 	)
 	return i, err
 }

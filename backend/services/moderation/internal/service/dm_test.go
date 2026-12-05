@@ -16,8 +16,23 @@ import (
 // fakeDMs：使用者 1 與 2 的對話。500 是 2 傳給 1（附 2 張圖）、501 是 1 傳給 2、502 是 2 傳給 1 但已收回。
 type fakeDMs struct{}
 
+// 群組 70 的成員是 1、2、3：600 是 2 傳的訊息、601 是系統訊息。
 func (fakeDMs) GetDirectMessage(ctx context.Context, req *dmv1.GetDirectMessageRequest) (*dmv1.GetDirectMessageResponse, error) {
 	viewer, _ := authctx.UserID(ctx)
+	if req.GetGroupId() != 0 {
+		if req.GetGroupId() != 70 || viewer < 1 || viewer > 3 {
+			return nil, connect.NewError(connect.CodeNotFound, errors.New("no group"))
+		}
+		switch req.GetMessageId() {
+		case 600:
+			return &dmv1.GetDirectMessageResponse{Message: &dmv1.DirectMessage{Id: 600, SenderId: 2, GroupId: 70, Text: "群組騷擾"}}, nil
+		case 601:
+			return &dmv1.GetDirectMessageResponse{Message: &dmv1.DirectMessage{
+				Id: 601, SenderId: 2, GroupId: 70, GroupEvent: &dmv1.GroupEvent{Type: dmv1.GroupEventType_GROUP_EVENT_TYPE_RENAMED},
+			}}, nil
+		}
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("no message"))
+	}
 	pair := map[int64]bool{viewer: true, req.GetPeerUserId(): true}
 	if !pair[1] || !pair[2] {
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("no message"))
@@ -93,5 +108,35 @@ func TestReportDirectMessage(t *testing.T) {
 	acts, err := svc.ListActions(ctx, 2, 10, "")
 	if err != nil || len(acts.Actions) != 1 || acts.Actions[0].DmMessageID != 500 || acts.Actions[0].MessageText != "滾開" {
 		t.Errorf("actions = %+v, %v", acts.Actions, err)
+	}
+}
+
+func TestReportGroupMessage(t *testing.T) {
+	svc, _, _ := newTest(t)
+	ctx := context.Background()
+	for _, tc := range []struct {
+		name            string
+		reporter, group int64
+		msg             int64
+		want            error
+	}{
+		{"own message", 2, 70, 600, ErrInvalidArgument},
+		{"system message", 1, 70, 601, ErrNotFound},
+		{"not a member", 4, 70, 600, ErrNotFound},
+		{"invalid group", 1, 0, 600, ErrInvalidArgument},
+	} {
+		if err := svc.ReportGroupMessage(ctx, tc.reporter, tc.group, tc.msg, spam, ""); !errors.Is(err, tc.want) {
+			t.Errorf("%s: err = %v, want %v", tc.name, err, tc.want)
+		}
+	}
+	// 兩位成員檢舉同一則：同一個案件
+	for _, reporter := range []int64{1, 3} {
+		if err := svc.ReportGroupMessage(ctx, reporter, 70, 600, abuse, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cases := list(t, svc, open)
+	if len(cases) != 1 || cases[0].DmMessageID != 600 || cases[0].UserID != 2 || cases[0].MessageText != "群組騷擾" || cases[0].ReportCount != 2 {
+		t.Fatalf("cases = %+v", cases)
 	}
 }

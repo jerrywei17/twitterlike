@@ -125,8 +125,10 @@ type DirectMessageUnsent struct {
 	SenderId    int64                  `protobuf:"varint,3,opt,name=sender_id,json=senderId,proto3" json:"sender_id,omitempty"`
 	RecipientId int64                  `protobuf:"varint,4,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"`
 	// 訊息原本附加的媒體（擁有者為 sender_id）。
-	MediaIds      []int64                `protobuf:"varint,5,rep,packed,name=media_ids,json=mediaIds,proto3" json:"media_ids,omitempty"`
-	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	MediaIds   []int64                `protobuf:"varint,5,rep,packed,name=media_ids,json=mediaIds,proto3" json:"media_ids,omitempty"`
+	CreateTime *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	// 群組訊息時非 0（此時 recipient_id 為 0）。
+	GroupId       int64 `protobuf:"varint,7,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -203,6 +205,75 @@ func (x *DirectMessageUnsent) GetCreateTime() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *DirectMessageUnsent) GetGroupId() int64 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
+}
+
+// 群組刪除（最後一位成員離開）。key 為群組 ID。media 服務據此刪除群組中所有訊息的圖片
+// （DirectMessageSent 的 group_id；在此之後才處理到的 DirectMessageSent 的圖片也直接刪除）。
+type DirectMessageGroupDeleted struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	EventId       int64                  `protobuf:"varint,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	GroupId       int64                  `protobuf:"varint,2,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DirectMessageGroupDeleted) Reset() {
+	*x = DirectMessageGroupDeleted{}
+	mi := &file_twitterlike_events_v1_dm_events_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DirectMessageGroupDeleted) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DirectMessageGroupDeleted) ProtoMessage() {}
+
+func (x *DirectMessageGroupDeleted) ProtoReflect() protoreflect.Message {
+	mi := &file_twitterlike_events_v1_dm_events_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DirectMessageGroupDeleted.ProtoReflect.Descriptor instead.
+func (*DirectMessageGroupDeleted) Descriptor() ([]byte, []int) {
+	return file_twitterlike_events_v1_dm_events_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *DirectMessageGroupDeleted) GetEventId() int64 {
+	if x != nil {
+		return x.EventId
+	}
+	return 0
+}
+
+func (x *DirectMessageGroupDeleted) GetGroupId() int64 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
+}
+
+func (x *DirectMessageGroupDeleted) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
 var File_twitterlike_events_v1_dm_events_proto protoreflect.FileDescriptor
 
 const file_twitterlike_events_v1_dm_events_proto_rawDesc = "" +
@@ -217,7 +288,7 @@ const file_twitterlike_events_v1_dm_events_proto_rawDesc = "" +
 	"\tmedia_ids\x18\x05 \x03(\x03R\bmediaIds\x12;\n" +
 	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"createTime\x12\x19\n" +
-	"\bgroup_id\x18\a \x01(\x03R\agroupId\"\xe9\x01\n" +
+	"\bgroup_id\x18\a \x01(\x03R\agroupId\"\x84\x02\n" +
 	"\x13DirectMessageUnsent\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x1d\n" +
 	"\n" +
@@ -226,6 +297,12 @@ const file_twitterlike_events_v1_dm_events_proto_rawDesc = "" +
 	"\frecipient_id\x18\x04 \x01(\x03R\vrecipientId\x12\x1b\n" +
 	"\tmedia_ids\x18\x05 \x03(\x03R\bmediaIds\x12;\n" +
 	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\x12\x19\n" +
+	"\bgroup_id\x18\a \x01(\x03R\agroupId\"\x8e\x01\n" +
+	"\x19DirectMessageGroupDeleted\x12\x19\n" +
+	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x19\n" +
+	"\bgroup_id\x18\x02 \x01(\x03R\agroupId\x12;\n" +
+	"\vcreate_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"createTimeB\xe3\x01\n" +
 	"\x19com.twitterlike.events.v1B\rDmEventsProtoP\x01ZAgithub.com/twitterlike/backend/gen/twitterlike/events/v1;eventsv1\xa2\x02\x03TEX\xaa\x02\x15Twitterlike.Events.V1\xca\x02\x15Twitterlike\\Events\\V1\xe2\x02!Twitterlike\\Events\\V1\\GPBMetadata\xea\x02\x17Twitterlike::Events::V1b\x06proto3"
 
@@ -241,20 +318,22 @@ func file_twitterlike_events_v1_dm_events_proto_rawDescGZIP() []byte {
 	return file_twitterlike_events_v1_dm_events_proto_rawDescData
 }
 
-var file_twitterlike_events_v1_dm_events_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_twitterlike_events_v1_dm_events_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_twitterlike_events_v1_dm_events_proto_goTypes = []any{
-	(*DirectMessageSent)(nil),     // 0: twitterlike.events.v1.DirectMessageSent
-	(*DirectMessageUnsent)(nil),   // 1: twitterlike.events.v1.DirectMessageUnsent
-	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
+	(*DirectMessageSent)(nil),         // 0: twitterlike.events.v1.DirectMessageSent
+	(*DirectMessageUnsent)(nil),       // 1: twitterlike.events.v1.DirectMessageUnsent
+	(*DirectMessageGroupDeleted)(nil), // 2: twitterlike.events.v1.DirectMessageGroupDeleted
+	(*timestamppb.Timestamp)(nil),     // 3: google.protobuf.Timestamp
 }
 var file_twitterlike_events_v1_dm_events_proto_depIdxs = []int32{
-	2, // 0: twitterlike.events.v1.DirectMessageSent.create_time:type_name -> google.protobuf.Timestamp
-	2, // 1: twitterlike.events.v1.DirectMessageUnsent.create_time:type_name -> google.protobuf.Timestamp
-	2, // [2:2] is the sub-list for method output_type
-	2, // [2:2] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	3, // 0: twitterlike.events.v1.DirectMessageSent.create_time:type_name -> google.protobuf.Timestamp
+	3, // 1: twitterlike.events.v1.DirectMessageUnsent.create_time:type_name -> google.protobuf.Timestamp
+	3, // 2: twitterlike.events.v1.DirectMessageGroupDeleted.create_time:type_name -> google.protobuf.Timestamp
+	3, // [3:3] is the sub-list for method output_type
+	3, // [3:3] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_twitterlike_events_v1_dm_events_proto_init() }
@@ -268,7 +347,7 @@ func file_twitterlike_events_v1_dm_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_twitterlike_events_v1_dm_events_proto_rawDesc), len(file_twitterlike_events_v1_dm_events_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

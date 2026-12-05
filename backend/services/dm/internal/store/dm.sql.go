@@ -213,13 +213,16 @@ func (q *Queries) DeleteSettings(ctx context.Context, userID int64) error {
 	return err
 }
 
-const deleteSuspended = `-- name: DeleteSuspended :exec
+const deleteSuspended = `-- name: DeleteSuspended :execrows
 DELETE FROM suspended_users WHERE user_id = $1
 `
 
-func (q *Queries) DeleteSuspended(ctx context.Context, userID int64) error {
-	_, err := q.db.Exec(ctx, deleteSuspended, userID)
-	return err
+func (q *Queries) DeleteSuspended(ctx context.Context, userID int64) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteSuspended, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deleteTyping = `-- name: DeleteTyping :exec
@@ -464,13 +467,16 @@ func (q *Queries) InsertMessageMedia(ctx context.Context, arg InsertMessageMedia
 	return err
 }
 
-const insertSuspended = `-- name: InsertSuspended :exec
+const insertSuspended = `-- name: InsertSuspended :execrows
 INSERT INTO suspended_users (user_id) VALUES ($1) ON CONFLICT DO NOTHING
 `
 
-func (q *Queries) InsertSuspended(ctx context.Context, userID int64) error {
-	_, err := q.db.Exec(ctx, insertSuspended, userID)
-	return err
+func (q *Queries) InsertSuspended(ctx context.Context, userID int64) (int64, error) {
+	result, err := q.db.Exec(ctx, insertSuspended, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const isMuted = `-- name: IsMuted :one

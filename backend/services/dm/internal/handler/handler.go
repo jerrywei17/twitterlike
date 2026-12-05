@@ -161,7 +161,15 @@ func (h *Handler) UnsendDirectMessage(ctx context.Context, req *dmv1.UnsendDirec
 	if err != nil {
 		return nil, err
 	}
-	m, err := h.svc.Unsend(ctx, uid, req.GetPeerUserId(), req.GetMessageId())
+	if err := oneTarget(req.GetPeerUserId(), req.GetGroupId()); err != nil {
+		return nil, err
+	}
+	var m service.Message
+	if req.GetGroupId() != 0 {
+		m, err = h.svc.UnsendGroup(ctx, uid, req.GetGroupId(), req.GetMessageId())
+	} else {
+		m, err = h.svc.Unsend(ctx, uid, req.GetPeerUserId(), req.GetMessageId())
+	}
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
@@ -256,7 +264,15 @@ func (h *Handler) SetTyping(ctx context.Context, req *dmv1.SetTypingRequest) (*d
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.SetTyping(ctx, uid, req.GetPeerUserId(), req.GetTyping()); err != nil {
+	if err := oneTarget(req.GetPeerUserId(), req.GetGroupId()); err != nil {
+		return nil, err
+	}
+	if req.GetGroupId() != 0 {
+		err = h.svc.SetGroupTyping(ctx, uid, req.GetGroupId(), req.GetTyping())
+	} else {
+		err = h.svc.SetTyping(ctx, uid, req.GetPeerUserId(), req.GetTyping())
+	}
+	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
 	return &dmv1.SetTypingResponse{}, nil
@@ -265,7 +281,7 @@ func (h *Handler) SetTyping(ctx context.Context, req *dmv1.SetTypingRequest) (*d
 func typingProto(ts []service.Typing) []*dmv1.TypingIndicator {
 	out := make([]*dmv1.TypingIndicator, len(ts))
 	for i, t := range ts {
-		out[i] = &dmv1.TypingIndicator{UserId: t.UserID, ExpireTime: timestamppb.New(t.Expires)}
+		out[i] = &dmv1.TypingIndicator{UserId: t.UserID, ExpireTime: timestamppb.New(t.Expires), GroupId: t.GroupID}
 	}
 	return out
 }
@@ -276,7 +292,15 @@ func (h *Handler) GetDirectMessage(ctx context.Context, req *dmv1.GetDirectMessa
 	if err != nil {
 		return nil, err
 	}
-	m, err := h.svc.GetMessage(ctx, uid, req.GetPeerUserId(), req.GetMessageId())
+	if err := oneTarget(req.GetPeerUserId(), req.GetGroupId()); err != nil {
+		return nil, err
+	}
+	var m service.Message
+	if req.GetGroupId() != 0 {
+		m, err = h.svc.GetGroupMessage(ctx, uid, req.GetGroupId(), req.GetMessageId())
+	} else {
+		m, err = h.svc.GetMessage(ctx, uid, req.GetPeerUserId(), req.GetMessageId())
+	}
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
@@ -288,7 +312,15 @@ func (h *Handler) DeleteDirectMessage(ctx context.Context, req *dmv1.DeleteDirec
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.DeleteMessage(ctx, uid, req.GetPeerUserId(), req.GetMessageId()); err != nil {
+	if err := oneTarget(req.GetPeerUserId(), req.GetGroupId()); err != nil {
+		return nil, err
+	}
+	if req.GetGroupId() != 0 {
+		err = h.svc.DeleteGroupMessage(ctx, uid, req.GetGroupId(), req.GetMessageId())
+	} else {
+		err = h.svc.DeleteMessage(ctx, uid, req.GetPeerUserId(), req.GetMessageId())
+	}
+	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
 	return &dmv1.DeleteDirectMessageResponse{}, nil
@@ -299,7 +331,15 @@ func (h *Handler) DeleteConversation(ctx context.Context, req *dmv1.DeleteConver
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.DeleteConversation(ctx, uid, req.GetPeerUserId()); err != nil {
+	if err := oneTarget(req.GetPeerUserId(), req.GetGroupId()); err != nil {
+		return nil, err
+	}
+	if req.GetGroupId() != 0 {
+		err = h.svc.DeleteGroupConversation(ctx, uid, req.GetGroupId())
+	} else {
+		err = h.svc.DeleteConversation(ctx, uid, req.GetPeerUserId())
+	}
+	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
 	return &dmv1.DeleteConversationResponse{}, nil

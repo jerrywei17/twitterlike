@@ -343,21 +343,54 @@ func (s *Service) AttachToTweet(ctx context.Context, ownerID, tweetID int64, med
 }
 
 // AttachToDirectMessage 記錄私訊圖片已用在 messageID（DirectMessageSent 事件），之後不會被當成未使用而清除。可重複執行。
-func (s *Service) AttachToDirectMessage(ctx context.Context, senderID, recipientID, messageID int64, mediaIDs []int64) error {
+// 群組訊息（groupID 非 0）記錄群組；群組已刪除時（事件晚於 DirectMessageGroupDeleted 處理）直接刪除圖片。
+func (s *Service) AttachToDirectMessage(ctx context.Context, senderID, recipientID, groupID, messageID int64, mediaIDs []int64) error {
 	if len(mediaIDs) == 0 {
 		return nil
 	}
-	n, err := store.New(s.pool).AttachToDirectMessage(ctx, store.AttachToDirectMessageParams{
-		MessageID: pgtype.Int8{Int64: messageID, Valid: true}, PeerID: pgtype.Int8{Int64: recipientID, Valid: true},
-		Ids: mediaIDs, OwnerID: senderID,
-	})
+	p := store.AttachToDirectMessageParams{MessageID: pgtype.Int8{Int64: messageID, Valid: true}, Ids: mediaIDs, OwnerID: senderID}
+	if groupID != 0 {
+		p.GroupID = pgtype.Int8{Int64: groupID, Valid: true}
+	} else {
+		p.PeerID = pgtype.Int8{Int64: recipientID, Valid: true}
+	}
+	q := store.New(s.pool)
+	n, err := q.AttachToDirectMessage(ctx, p)
 	if err != nil {
 		return fmt.Errorf("attach media: %w", err)
 	}
 	if n < int64(len(mediaIDs)) {
 		slog.InfoContext(ctx, "some media not attached", "message_id", messageID, "media", len(mediaIDs), "attached", n)
 	}
-	return nil
+	if groupID == 0 {
+		return nil
+	}
+	deleted, err := q.IsDirectMessageGroupDeleted(ctx, groupID)
+	if err != nil {
+		return fmt.Errorf("check group: %w", err)
+	}
+	if deleted {
+		_, err = s.DeleteDirectMessageGroupMedia(ctx, groupID)
+	}
+	return err
+}
+
+// DeleteDirectMessageGroupMedia 刪除群組中所有訊息的圖片（DirectMessageGroupDeleted 事件），並記錄群組已刪除。可重複執行。
+func (s *Service) DeleteDirectMessageGroupMedia(ctx context.Context, groupID int64) (int, error) {
+	q := store.New(s.pool)
+	if err := q.InsertDeletedDirectMessageGroup(ctx, groupID); err != nil {
+		return 0, fmt.Errorf("record deleted group: %w", err)
+	}
+	return s.purgeBatches(ctx, func() ([]mediaRef, error) {
+		rows, err := q.ListMediaOfDirectMessageGroup(ctx, store.ListMediaOfDirectMessageGroupParams{
+			GroupID: pgtype.Int8{Int64: groupID, Valid: true}, MaxRows: purgeBatchSize,
+		})
+		out := make([]mediaRef, len(rows))
+		for i, r := range rows {
+			out[i] = mediaRef{r.ID, r.Purpose}
+		}
+		return out, err
+	})
 }
 
 // DeleteDirectMessageMedia 刪除被收回的私訊的圖片（DirectMessageUnsent 事件）：先刪物件再刪資料列，失敗時可重試。

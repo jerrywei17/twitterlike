@@ -63,7 +63,19 @@ func Handlers(svc *service.Service) map[string]consumer.Handler {
 			if err := proto.Unmarshal(e.Payload, &ev); err != nil {
 				return consumer.Permanent(fmt.Errorf("decode DirectMessageSent: %w", err))
 			}
-			return svc.AttachToDirectMessage(ctx, ev.GetSenderId(), ev.GetRecipientId(), ev.GetMessageId(), ev.GetMediaIds())
+			return svc.AttachToDirectMessage(ctx, ev.GetSenderId(), ev.GetRecipientId(), ev.GetGroupId(), ev.GetMessageId(), ev.GetMediaIds())
+		},
+		string(proto.MessageName(&eventsv1.DirectMessageGroupDeleted{})): func(ctx context.Context, e consumer.Event) error {
+			var ev eventsv1.DirectMessageGroupDeleted
+			if err := proto.Unmarshal(e.Payload, &ev); err != nil {
+				return consumer.Permanent(fmt.Errorf("decode DirectMessageGroupDeleted: %w", err))
+			}
+			n, err := svc.DeleteDirectMessageGroupMedia(ctx, ev.GetGroupId())
+			if err != nil {
+				return err
+			}
+			slog.InfoContext(ctx, "deleted group media", "group_id", ev.GetGroupId(), "media", n)
+			return nil
 		},
 		string(proto.MessageName(&eventsv1.DirectMessageUnsent{})): func(ctx context.Context, e consumer.Event) error {
 			var ev eventsv1.DirectMessageUnsent

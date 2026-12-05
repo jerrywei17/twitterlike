@@ -90,18 +90,18 @@ func TestDMImageLifecycle(t *testing.T) {
 	tweetImg := readyImage(t, svc, ctx, 1, 20, 20)
 
 	for range 2 { // 重複處理同一事件
-		if err := svc.AttachToDirectMessage(ctx, 1, 2, 100, []int64{used.ID, tweetImg.ID}); err != nil {
+		if err := svc.AttachToDirectMessage(ctx, 1, 2, 0, 100, []int64{used.ID, tweetImg.ID}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := svc.AttachToDirectMessage(ctx, 1, 3, 101, []int64{toThird.ID}); err != nil {
+	if err := svc.AttachToDirectMessage(ctx, 1, 3, 0, 101, []int64{toThird.ID}); err != nil {
 		t.Fatal(err)
 	}
 	// 別人的、已用過的不會被附加
-	if err := svc.AttachToDirectMessage(ctx, 9, 2, 102, []int64{unused.ID}); err != nil {
+	if err := svc.AttachToDirectMessage(ctx, 9, 2, 0, 102, []int64{unused.ID}); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.AttachToDirectMessage(ctx, 1, 2, 103, []int64{used.ID}); err != nil {
+	if err := svc.AttachToDirectMessage(ctx, 1, 2, 0, 103, []int64{used.ID}); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := svc.Get(ctx, used.ID); got.DmMessageID.Int64 != 100 || got.DmPeerID.Int64 != 2 {
@@ -142,10 +142,10 @@ func TestDeleteDirectMessageMedia(t *testing.T) {
 	svc, ctx, _ := setup(t)
 	a := readyDMImage(t, svc, 1)
 	b := readyDMImage(t, svc, 1)
-	if err := svc.AttachToDirectMessage(ctx, 1, 2, 100, []int64{a.ID}); err != nil {
+	if err := svc.AttachToDirectMessage(ctx, 1, 2, 0, 100, []int64{a.ID}); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.AttachToDirectMessage(ctx, 1, 2, 101, []int64{b.ID}); err != nil {
+	if err := svc.AttachToDirectMessage(ctx, 1, 2, 0, 101, []int64{b.ID}); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := svc.DeleteDirectMessageMedia(ctx, 2, 100); err != nil || n != 0 { // 不是傳送者
@@ -164,5 +164,57 @@ func TestDeleteDirectMessageMedia(t *testing.T) {
 	}
 	if _, err := svc.Get(ctx, b.ID); err != nil {
 		t.Errorf("other message's image: %v", err)
+	}
+}
+
+// 群組圖片：群組刪除時刪除群組中所有人的圖片；群組刪除之後才處理到的 DirectMessageSent 的圖片也直接刪除；
+// 群組成員刪除帳號不影響別人傳到群組的圖片。
+func TestDirectMessageGroupMedia(t *testing.T) {
+	svc, ctx, _ := setup(t)
+	a := readyDMImage(t, svc, 1)
+	b := readyDMImage(t, svc, 2)
+	other := readyDMImage(t, svc, 1)
+	if err := svc.AttachToDirectMessage(ctx, 1, 0, 50, 100, []int64{a.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.AttachToDirectMessage(ctx, 2, 0, 50, 101, []int64{b.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.AttachToDirectMessage(ctx, 1, 0, 51, 102, []int64{other.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := svc.Get(ctx, a.ID); got.DmGroupID.Int64 != 50 || got.DmPeerID.Valid {
+		t.Errorf("group image = %+v", got)
+	}
+	if _, err := svc.PurgeUser(ctx, 3); err != nil { // 群組圖片沒有 dm_peer_id
+		t.Fatal(err)
+	}
+	if _, err := svc.Get(ctx, a.ID); err != nil {
+		t.Fatalf("group image after another user's deletion: %v", err)
+	}
+
+	for range 2 { // 可重複執行
+		if _, err := svc.DeleteDirectMessageGroupMedia(ctx, 50); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, m := range []store.Media{a, b} {
+		if _, err := svc.Get(ctx, m.ID); !errors.Is(err, ErrNotFound) {
+			t.Errorf("image %d of deleted group: %v", m.ID, err)
+		}
+		if _, err := svc.store.Get(ctx, objectKey(m.ID, m.Purpose), maxUpload); err == nil {
+			t.Errorf("object of image %d still exists", m.ID)
+		}
+	}
+	if _, err := svc.Get(ctx, other.ID); err != nil {
+		t.Errorf("image of another group: %v", err)
+	}
+
+	late := readyDMImage(t, svc, 4)
+	if err := svc.AttachToDirectMessage(ctx, 4, 0, 50, 103, []int64{late.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Get(ctx, late.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("image attached after group deletion: %v", err)
 	}
 }

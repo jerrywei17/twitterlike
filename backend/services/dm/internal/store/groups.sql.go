@@ -66,6 +66,30 @@ func (q *Queries) BumpGroup(ctx context.Context, arg BumpGroupParams) error {
 	return err
 }
 
+const clearGroupConversation = `-- name: ClearGroupConversation :execrows
+UPDATE group_members gm
+SET cleared_message_id   = g.last_message_id,
+    read_at              = CASE WHEN gm.last_read_message_id < g.last_message_id THEN now() ELSE gm.read_at END,
+    last_read_message_id = greatest(gm.last_read_message_id, g.last_message_id),
+    changed_at           = clock_timestamp()
+FROM groups g
+WHERE g.id = gm.group_id AND gm.group_id = $1 AND gm.user_id = $2 AND gm.cleared_message_id < g.last_message_id
+`
+
+type ClearGroupConversationParams struct {
+	GroupID int64
+	UserID  int64
+}
+
+// 刪除對話（只對自己）：清到目前最新一則，並標示為已讀。
+func (q *Queries) ClearGroupConversation(ctx context.Context, arg ClearGroupConversationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, clearGroupConversation, arg.GroupID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const countGroupMembers = `-- name: CountGroupMembers :one
 SELECT count(*) FROM group_members WHERE group_id = $1
 `
@@ -86,6 +110,7 @@ SELECT count(*) FROM (
           SELECT 1 FROM group_messages m
           WHERE m.group_id = gm.group_id AND m.id > gm.last_read_message_id AND m.id >= gm.joined_message_id
             AND m.kind = 0 AND m.sender_id <> gm.user_id AND m.unsent_at IS NULL
+            AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = m.sender_id)
       )
     LIMIT $2
 ) s
@@ -103,12 +128,35 @@ func (q *Queries) CountUnreadGroups(ctx context.Context, arg CountUnreadGroupsPa
 	return count, err
 }
 
+const deleteExpiredGroupTypingBy = `-- name: DeleteExpiredGroupTypingBy :exec
+DELETE FROM group_typing WHERE user_id = $1 AND expires_at <= $2
+`
+
+type DeleteExpiredGroupTypingByParams struct {
+	UserID int64
+	Now    time.Time
+}
+
+func (q *Queries) DeleteExpiredGroupTypingBy(ctx context.Context, arg DeleteExpiredGroupTypingByParams) error {
+	_, err := q.db.Exec(ctx, deleteExpiredGroupTypingBy, arg.UserID, arg.Now)
+	return err
+}
+
 const deleteGroup = `-- name: DeleteGroup :exec
 DELETE FROM groups WHERE id = $1
 `
 
 func (q *Queries) DeleteGroup(ctx context.Context, id int64) error {
 	_, err := q.db.Exec(ctx, deleteGroup, id)
+	return err
+}
+
+const deleteGroupHiddenOfUser = `-- name: DeleteGroupHiddenOfUser :exec
+DELETE FROM group_hidden_messages WHERE user_id = $1
+`
+
+func (q *Queries) DeleteGroupHiddenOfUser(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteGroupHiddenOfUser, userID)
 	return err
 }
 
@@ -129,6 +177,66 @@ func (q *Queries) DeleteGroupMember(ctx context.Context, arg DeleteGroupMemberPa
 	return result.RowsAffected(), nil
 }
 
+const deleteGroupMessagesOfUser = `-- name: DeleteGroupMessagesOfUser :many
+DELETE FROM group_messages
+WHERE (group_id, id) IN (
+    SELECT m.group_id, m.id FROM group_messages m WHERE m.sender_id = $1 AND m.kind = 0 LIMIT $2
+)
+RETURNING group_id
+`
+
+type DeleteGroupMessagesOfUserParams struct {
+	UserID  int64
+	MaxRows int32
+}
+
+// 刪除帳號：分批刪除他傳的一般訊息（圖片列 cascade；檔案由 media 依 UserDeleted 刪除），回傳涉及的群組。
+func (q *Queries) DeleteGroupMessagesOfUser(ctx context.Context, arg DeleteGroupMessagesOfUserParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, deleteGroupMessagesOfUser, arg.UserID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var group_id int64
+		if err := rows.Scan(&group_id); err != nil {
+			return nil, err
+		}
+		items = append(items, group_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const deleteGroupTyping = `-- name: DeleteGroupTyping :execrows
+DELETE FROM group_typing WHERE group_id = $1 AND user_id = $2
+`
+
+type DeleteGroupTypingParams struct {
+	GroupID int64
+	UserID  int64
+}
+
+func (q *Queries) DeleteGroupTyping(ctx context.Context, arg DeleteGroupTypingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteGroupTyping, arg.GroupID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteGroupTypingOfUser = `-- name: DeleteGroupTypingOfUser :exec
+DELETE FROM group_typing WHERE user_id = $1
+`
+
+func (q *Queries) DeleteGroupTypingOfUser(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteGroupTypingOfUser, userID)
+	return err
+}
+
 const deleteInboxChanges = `-- name: DeleteInboxChanges :exec
 DELETE FROM inbox_changes WHERE user_id = $1
 `
@@ -136,6 +244,35 @@ DELETE FROM inbox_changes WHERE user_id = $1
 func (q *Queries) DeleteInboxChanges(ctx context.Context, userID int64) error {
 	_, err := q.db.Exec(ctx, deleteInboxChanges, userID)
 	return err
+}
+
+const deleteMediaOfGroupMessage = `-- name: DeleteMediaOfGroupMessage :many
+DELETE FROM group_message_media WHERE group_id = $1 AND message_id = $2 RETURNING media_id
+`
+
+type DeleteMediaOfGroupMessageParams struct {
+	GroupID   int64
+	MessageID int64
+}
+
+func (q *Queries) DeleteMediaOfGroupMessage(ctx context.Context, arg DeleteMediaOfGroupMessageParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, deleteMediaOfGroupMessage, arg.GroupID, arg.MessageID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var media_id int64
+		if err := rows.Scan(&media_id); err != nil {
+			return nil, err
+		}
+		items = append(items, media_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getGroup = `-- name: GetGroup :one
@@ -180,6 +317,62 @@ func (q *Queries) GetGroupMember(ctx context.Context, arg GetGroupMemberParams) 
 	return i, err
 }
 
+const getGroupMessage = `-- name: GetGroupMessage :one
+SELECT group_id, id, sender_id, kind, target_ids, text, created_at, unsent_at FROM group_messages WHERE group_id = $1 AND id = $2
+`
+
+type GetGroupMessageParams struct {
+	GroupID int64
+	ID      int64
+}
+
+func (q *Queries) GetGroupMessage(ctx context.Context, arg GetGroupMessageParams) (GroupMessage, error) {
+	row := q.db.QueryRow(ctx, getGroupMessage, arg.GroupID, arg.ID)
+	var i GroupMessage
+	err := row.Scan(
+		&i.GroupID,
+		&i.ID,
+		&i.SenderID,
+		&i.Kind,
+		&i.TargetIds,
+		&i.Text,
+		&i.CreatedAt,
+		&i.UnsentAt,
+	)
+	return i, err
+}
+
+const getVisibleGroupMessage = `-- name: GetVisibleGroupMessage :one
+SELECT m.group_id, m.id, m.sender_id, m.kind, m.target_ids, m.text, m.created_at, m.unsent_at FROM group_messages m
+JOIN group_members gm ON gm.group_id = m.group_id AND gm.user_id = $1
+WHERE m.group_id = $2 AND m.id = $3 AND m.id >= gm.joined_message_id AND m.id > gm.cleared_message_id
+  AND NOT EXISTS (SELECT 1 FROM group_hidden_messages h WHERE h.user_id = $1 AND h.message_id = m.id)
+  AND NOT (m.kind = 0 AND EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = m.sender_id))
+`
+
+type GetVisibleGroupMessageParams struct {
+	ViewerID int64
+	GroupID  int64
+	ID       int64
+}
+
+// viewer 看得到的一則訊息：加入之後、刪除對話之後、自己沒刪除、傳送者未停權（系統訊息不看停權）。
+func (q *Queries) GetVisibleGroupMessage(ctx context.Context, arg GetVisibleGroupMessageParams) (GroupMessage, error) {
+	row := q.db.QueryRow(ctx, getVisibleGroupMessage, arg.ViewerID, arg.GroupID, arg.ID)
+	var i GroupMessage
+	err := row.Scan(
+		&i.GroupID,
+		&i.ID,
+		&i.SenderID,
+		&i.Kind,
+		&i.TargetIds,
+		&i.Text,
+		&i.CreatedAt,
+		&i.UnsentAt,
+	)
+	return i, err
+}
+
 const groupInboxState = `-- name: GroupInboxState :one
 SELECT
     COALESCE((SELECT max(g.last_message_id) FROM group_members gm JOIN groups g ON g.id = gm.group_id
@@ -213,6 +406,7 @@ SELECT gm.group_id, (
         SELECT 1 FROM group_messages m
         WHERE m.group_id = gm.group_id AND m.id > gm.last_read_message_id AND m.id >= gm.joined_message_id
           AND m.kind = 0 AND m.sender_id <> gm.user_id AND m.unsent_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = m.sender_id)
         LIMIT $1
     ) s
 )::INT AS unread
@@ -231,7 +425,7 @@ type GroupUnreadCountsRow struct {
 	Unread  int32
 }
 
-// 每個群組中別人傳來、尚未讀的一般訊息數（各自上限 @max_count；系統訊息不算）。
+// 每個群組中別人傳來、尚未讀的一般訊息數（各自上限 @max_count；系統訊息、已停權成員的訊息不算）。
 func (q *Queries) GroupUnreadCounts(ctx context.Context, arg GroupUnreadCountsParams) ([]GroupUnreadCountsRow, error) {
 	rows, err := q.db.Query(ctx, groupUnreadCounts, arg.MaxCount, arg.UserID, arg.GroupIds)
 	if err != nil {
@@ -250,6 +444,25 @@ func (q *Queries) GroupUnreadCounts(ctx context.Context, arg GroupUnreadCountsPa
 		return nil, err
 	}
 	return items, nil
+}
+
+const hideGroupMessage = `-- name: HideGroupMessage :execrows
+INSERT INTO group_hidden_messages (user_id, group_id, message_id) VALUES ($1, $2, $3)
+ON CONFLICT DO NOTHING
+`
+
+type HideGroupMessageParams struct {
+	UserID    int64
+	GroupID   int64
+	MessageID int64
+}
+
+func (q *Queries) HideGroupMessage(ctx context.Context, arg HideGroupMessageParams) (int64, error) {
+	result, err := q.db.Exec(ctx, hideGroupMessage, arg.UserID, arg.GroupID, arg.MessageID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const insertGroup = `-- name: InsertGroup :exec
@@ -364,6 +577,23 @@ func (q *Queries) InsertMediaUse(ctx context.Context, mediaID int64) error {
 	return err
 }
 
+const isGroupMessageHidden = `-- name: IsGroupMessageHidden :one
+SELECT EXISTS (SELECT 1 FROM group_hidden_messages WHERE user_id = $1 AND group_id = $2 AND message_id = $3)
+`
+
+type IsGroupMessageHiddenParams struct {
+	UserID    int64
+	GroupID   int64
+	MessageID int64
+}
+
+func (q *Queries) IsGroupMessageHidden(ctx context.Context, arg IsGroupMessageHiddenParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isGroupMessageHidden, arg.UserID, arg.GroupID, arg.MessageID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const listGroupConversations = `-- name: ListGroupConversations :many
 SELECT g.id, g.name, g.last_message_id, g.created_at, gm.last_read_message_id,
        COALESCE(lm.id, 0)::BIGINT AS shown_id, COALESCE(lm.sender_id, 0)::BIGINT AS sender_id,
@@ -374,6 +604,8 @@ JOIN groups g ON g.id = gm.group_id
 LEFT JOIN LATERAL (
     SELECT m.id, m.sender_id, m.kind, m.target_ids, m.text, m.created_at, m.unsent_at FROM group_messages m
     WHERE m.group_id = g.id AND m.id >= gm.joined_message_id AND m.id > gm.cleared_message_id
+      AND NOT EXISTS (SELECT 1 FROM group_hidden_messages h WHERE h.user_id = gm.user_id AND h.message_id = m.id)
+      AND NOT (m.kind = 0 AND EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = m.sender_id))
     ORDER BY m.id DESC
     LIMIT 1
 ) lm ON true
@@ -475,6 +707,8 @@ const listGroupMessages = `-- name: ListGroupMessages :many
 SELECT m.group_id, m.id, m.sender_id, m.kind, m.target_ids, m.text, m.created_at, m.unsent_at FROM group_messages m
 JOIN group_members gm ON gm.group_id = m.group_id AND gm.user_id = $1
 WHERE m.group_id = $2 AND m.id < $3 AND m.id >= gm.joined_message_id AND m.id > gm.cleared_message_id
+  AND NOT EXISTS (SELECT 1 FROM group_hidden_messages h WHERE h.user_id = $1 AND h.message_id = m.id)
+  AND NOT (m.kind = 0 AND EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = m.sender_id))
 ORDER BY m.id DESC
 LIMIT $4
 `
@@ -486,7 +720,7 @@ type ListGroupMessagesParams struct {
 	MaxRows  int32
 }
 
-// viewer 看得到的訊息：加入之後、刪除對話之後。
+// viewer 看得到的訊息：加入之後、刪除對話之後、自己沒刪除、傳送者未停權（系統訊息不看停權）。
 func (q *Queries) ListGroupMessages(ctx context.Context, arg ListGroupMessagesParams) ([]GroupMessage, error) {
 	rows, err := q.db.Query(ctx, listGroupMessages,
 		arg.ViewerID,
@@ -514,6 +748,66 @@ func (q *Queries) ListGroupMessages(ctx context.Context, arg ListGroupMessagesPa
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGroupTyping = `-- name: ListGroupTyping :many
+SELECT t.group_id, t.user_id, t.expires_at FROM group_typing t
+JOIN group_members gm ON gm.group_id = t.group_id AND gm.user_id = $1
+WHERE t.user_id <> $1 AND t.expires_at > $2
+  AND EXISTS (SELECT 1 FROM group_members o WHERE o.group_id = t.group_id AND o.user_id = t.user_id)
+  AND NOT EXISTS (SELECT 1 FROM suspended_users s WHERE s.user_id = t.user_id)
+ORDER BY t.group_id, t.user_id
+LIMIT 50
+`
+
+type ListGroupTypingParams struct {
+	ViewerID int64
+	Now      time.Time
+}
+
+// viewer 所在群組中正在輸入的其他成員（未過期、未停權）。
+func (q *Queries) ListGroupTyping(ctx context.Context, arg ListGroupTypingParams) ([]GroupTyping, error) {
+	rows, err := q.db.Query(ctx, listGroupTyping, arg.ViewerID, arg.Now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GroupTyping
+	for rows.Next() {
+		var i GroupTyping
+		if err := rows.Scan(&i.GroupID, &i.UserID, &i.ExpiresAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGroupsOfUser = `-- name: ListGroupsOfUser :many
+SELECT group_id FROM group_members WHERE user_id = $1 ORDER BY group_id
+`
+
+func (q *Queries) ListGroupsOfUser(ctx context.Context, userID int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, listGroupsOfUser, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var group_id int64
+		if err := rows.Scan(&group_id); err != nil {
+			return nil, err
+		}
+		items = append(items, group_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -655,6 +949,41 @@ func (q *Queries) SetGroupAdmin(ctx context.Context, arg SetGroupAdminParams) (i
 	return result.RowsAffected(), nil
 }
 
+const touchCoMembers = `-- name: TouchCoMembers :exec
+UPDATE group_members o SET changed_at = clock_timestamp()
+WHERE o.group_id IN (SELECT gm.group_id FROM group_members gm WHERE gm.user_id = $1) AND o.user_id <> $1
+`
+
+// 停權狀態改變：他所在群組的其他成員的 change_version 前進（他的訊息隱藏或恢復）。
+func (q *Queries) TouchCoMembers(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, touchCoMembers, userID)
+	return err
+}
+
+const touchGroupMember = `-- name: TouchGroupMember :exec
+UPDATE group_members SET changed_at = clock_timestamp() WHERE group_id = $1 AND user_id = $2
+`
+
+type TouchGroupMemberParams struct {
+	GroupID int64
+	UserID  int64
+}
+
+func (q *Queries) TouchGroupMember(ctx context.Context, arg TouchGroupMemberParams) error {
+	_, err := q.db.Exec(ctx, touchGroupMember, arg.GroupID, arg.UserID)
+	return err
+}
+
+const touchGroupMembers = `-- name: TouchGroupMembers :exec
+UPDATE group_members SET changed_at = clock_timestamp() WHERE group_id = $1
+`
+
+// 群組的訊息有變動（收回、成員刪除帳號、停權）：所有成員的 change_version 前進（trigger 通知各自的 WatchInbox）。
+func (q *Queries) TouchGroupMembers(ctx context.Context, groupID int64) error {
+	_, err := q.db.Exec(ctx, touchGroupMembers, groupID)
+	return err
+}
+
 const touchInbox = `-- name: TouchInbox :exec
 INSERT INTO inbox_changes (user_id, changed_at) VALUES ($1, clock_timestamp())
 ON CONFLICT (user_id) DO UPDATE SET changed_at = EXCLUDED.changed_at
@@ -663,5 +992,50 @@ ON CONFLICT (user_id) DO UPDATE SET changed_at = EXCLUDED.changed_at
 // 由刪除成員列的 trigger 通知（同一交易）。
 func (q *Queries) TouchInbox(ctx context.Context, userID int64) error {
 	_, err := q.db.Exec(ctx, touchInbox, userID)
+	return err
+}
+
+const unsendGroupMessage = `-- name: UnsendGroupMessage :one
+UPDATE group_messages SET text = '', unsent_at = $1
+WHERE group_id = $2 AND id = $3 AND kind = 0 AND unsent_at IS NULL
+RETURNING group_id, id, sender_id, kind, target_ids, text, created_at, unsent_at
+`
+
+type UnsendGroupMessageParams struct {
+	UnsentAt pgtype.Timestamptz
+	GroupID  int64
+	ID       int64
+}
+
+// 收回：清除文字（圖片由 DeleteMediaOfGroupMessage 刪除）。系統訊息、已收回的不更新。
+func (q *Queries) UnsendGroupMessage(ctx context.Context, arg UnsendGroupMessageParams) (GroupMessage, error) {
+	row := q.db.QueryRow(ctx, unsendGroupMessage, arg.UnsentAt, arg.GroupID, arg.ID)
+	var i GroupMessage
+	err := row.Scan(
+		&i.GroupID,
+		&i.ID,
+		&i.SenderID,
+		&i.Kind,
+		&i.TargetIds,
+		&i.Text,
+		&i.CreatedAt,
+		&i.UnsentAt,
+	)
+	return i, err
+}
+
+const upsertGroupTyping = `-- name: UpsertGroupTyping :exec
+INSERT INTO group_typing (group_id, user_id, expires_at) VALUES ($1, $2, $3)
+ON CONFLICT (group_id, user_id) DO UPDATE SET expires_at = EXCLUDED.expires_at
+`
+
+type UpsertGroupTypingParams struct {
+	GroupID   int64
+	UserID    int64
+	ExpiresAt time.Time
+}
+
+func (q *Queries) UpsertGroupTyping(ctx context.Context, arg UpsertGroupTypingParams) error {
+	_, err := q.db.Exec(ctx, upsertGroupTyping, arg.GroupID, arg.UserID, arg.ExpiresAt)
 	return err
 }

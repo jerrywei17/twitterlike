@@ -152,14 +152,26 @@ func (s *Service) ReportUser(ctx context.Context, reporter, userID int64, reason
 
 // ReportDirectMessage 檢舉 peer 傳給 reporter 的訊息 messageID：以檢舉者身分向 dm 取得訊息，只保存這一則的文字與圖片數。
 func (s *Service) ReportDirectMessage(ctx context.Context, reporter, peer, messageID int64, reason modv1.ReportReason, comment string) error {
+	if peer <= 0 || messageID <= 0 || peer == reporter {
+		return fmt.Errorf("%w: invalid peer_user_id or message_id", ErrInvalidArgument)
+	}
+	return s.reportMessage(ctx, reporter, &dmv1.GetDirectMessageRequest{PeerUserId: peer, MessageId: messageID}, reason, comment)
+}
+
+// ReportGroupMessage 檢舉群組 groupID 中別人傳的訊息 messageID（reporter 必須看得到它）；其餘同 ReportDirectMessage。
+func (s *Service) ReportGroupMessage(ctx context.Context, reporter, groupID, messageID int64, reason modv1.ReportReason, comment string) error {
+	if groupID <= 0 || messageID <= 0 {
+		return fmt.Errorf("%w: invalid group_id or message_id", ErrInvalidArgument)
+	}
+	return s.reportMessage(ctx, reporter, &dmv1.GetDirectMessageRequest{GroupId: groupID, MessageId: messageID}, reason, comment)
+}
+
+func (s *Service) reportMessage(ctx context.Context, reporter int64, get *dmv1.GetDirectMessageRequest, reason modv1.ReportReason, comment string) error {
 	comment, err := validateReport(reason, comment)
 	if err != nil {
 		return err
 	}
-	if peer <= 0 || messageID <= 0 || peer == reporter {
-		return fmt.Errorf("%w: invalid peer_user_id or message_id", ErrInvalidArgument)
-	}
-	resp, err := s.dms.GetDirectMessage(authctx.WithUserID(ctx, reporter), &dmv1.GetDirectMessageRequest{PeerUserId: peer, MessageId: messageID})
+	resp, err := s.dms.GetDirectMessage(authctx.WithUserID(ctx, reporter), get)
 	if err != nil {
 		switch connect.CodeOf(err) {
 		case connect.CodeNotFound, connect.CodeInvalidArgument:
@@ -168,6 +180,9 @@ func (s *Service) ReportDirectMessage(ctx context.Context, reporter, peer, messa
 		return fmt.Errorf("%w: dm: %w", ErrUpstream, err)
 	}
 	m := resp.GetMessage()
+	if m.GetGroupEvent() != nil {
+		return ErrNotFound // 群組的系統訊息：沒有內容可以審查
+	}
 	if m.GetSenderId() == reporter {
 		return fmt.Errorf("%w: cannot report your own message", ErrInvalidArgument)
 	}

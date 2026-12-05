@@ -53,9 +53,13 @@ func (s *Service) WatchInbox(ctx context.Context, l *live.PGListener, cfg live.W
 		if err != nil {
 			return InboxState{}, err
 		}
+		groupTyping, err := q.ListGroupTyping(ctx, store.ListGroupTypingParams{ViewerID: userID, Now: s.now().UTC()})
+		if err != nil {
+			return InboxState{}, err
+		}
 		return InboxState{
 			UnreadConversations: n, LatestMessageID: st.LatestMessageID, ReadVersion: st.ReadVersion, ChangeVersion: st.ChangeVersion,
-			Requests: reqs, typing: typingKey(typing),
+			Requests: reqs, typing: typingKey(typing, groupTyping),
 		}, nil
 	}, send)
 }

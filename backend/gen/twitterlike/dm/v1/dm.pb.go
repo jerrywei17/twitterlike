@@ -271,7 +271,7 @@ type DirectMessage struct {
 	Media []*DirectMessageMedia `protobuf:"bytes,6,rep,name=media,proto3" json:"media,omitempty"`
 	// 已收回時有值（此時 text 與 media 為空）。
 	UnsendTime *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=unsend_time,json=unsendTime,proto3" json:"unsend_time,omitempty"`
-	// 自己傳送、尚未收回的訊息可收回的期限；其他情況為空。
+	// 自己傳送、尚未收回的訊息可收回的期限（群組訊息也是）；其他情況（含系統訊息）為空。
 	UnsendableUntil *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=unsendable_until,json=unsendableUntil,proto3" json:"unsendable_until,omitempty"`
 	// 群組訊息時非 0（此時 recipient_id 為 0）。
 	GroupId int64 `protobuf:"varint,9,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
@@ -1511,9 +1511,11 @@ func (x *WatchInboxResponse) GetTyping() []*TypingIndicator {
 }
 
 type TypingIndicator struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	ExpireTime    *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	UserId     int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ExpireTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
+	// 在群組中輸入時非 0（一對一時為 0）。
+	GroupId       int64 `protobuf:"varint,3,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1562,10 +1564,19 @@ func (x *TypingIndicator) GetExpireTime() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *TypingIndicator) GetGroupId() int64 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
+}
+
 type SetTypingRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PeerUserId    int64                  `protobuf:"varint,1,opt,name=peer_user_id,json=peerUserId,proto3" json:"peer_user_id,omitempty"`
-	Typing        bool                   `protobuf:"varint,2,opt,name=typing,proto3" json:"typing,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 與 group_id 擇一。
+	PeerUserId    int64 `protobuf:"varint,1,opt,name=peer_user_id,json=peerUserId,proto3" json:"peer_user_id,omitempty"`
+	Typing        bool  `protobuf:"varint,2,opt,name=typing,proto3" json:"typing,omitempty"`
+	GroupId       int64 `protobuf:"varint,3,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1612,6 +1623,13 @@ func (x *SetTypingRequest) GetTyping() bool {
 		return x.Typing
 	}
 	return false
+}
+
+func (x *SetTypingRequest) GetGroupId() int64 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
 }
 
 type SetTypingResponse struct {
@@ -1944,9 +1962,11 @@ func (x *UpdateDirectMessageSettingsResponse) GetSettings() *DirectMessageSettin
 }
 
 type UnsendDirectMessageRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PeerUserId    int64                  `protobuf:"varint,1,opt,name=peer_user_id,json=peerUserId,proto3" json:"peer_user_id,omitempty"`
-	MessageId     int64                  `protobuf:"varint,2,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 與 group_id 擇一。
+	PeerUserId    int64 `protobuf:"varint,1,opt,name=peer_user_id,json=peerUserId,proto3" json:"peer_user_id,omitempty"`
+	MessageId     int64 `protobuf:"varint,2,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	GroupId       int64 `protobuf:"varint,3,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1991,6 +2011,13 @@ func (x *UnsendDirectMessageRequest) GetPeerUserId() int64 {
 func (x *UnsendDirectMessageRequest) GetMessageId() int64 {
 	if x != nil {
 		return x.MessageId
+	}
+	return 0
+}
+
+func (x *UnsendDirectMessageRequest) GetGroupId() int64 {
+	if x != nil {
+		return x.GroupId
 	}
 	return 0
 }
@@ -2041,9 +2068,11 @@ func (x *UnsendDirectMessageResponse) GetMessage() *DirectMessage {
 }
 
 type DeleteDirectMessageRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PeerUserId    int64                  `protobuf:"varint,1,opt,name=peer_user_id,json=peerUserId,proto3" json:"peer_user_id,omitempty"`
-	MessageId     int64                  `protobuf:"varint,2,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 與 group_id 擇一。
+	PeerUserId    int64 `protobuf:"varint,1,opt,name=peer_user_id,json=peerUserId,proto3" json:"peer_user_id,omitempty"`
+	MessageId     int64 `protobuf:"varint,2,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	GroupId       int64 `protobuf:"varint,3,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2092,6 +2121,13 @@ func (x *DeleteDirectMessageRequest) GetMessageId() int64 {
 	return 0
 }
 
+func (x *DeleteDirectMessageRequest) GetGroupId() int64 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
+}
+
 type DeleteDirectMessageResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -2129,8 +2165,10 @@ func (*DeleteDirectMessageResponse) Descriptor() ([]byte, []int) {
 }
 
 type DeleteConversationRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PeerUserId    int64                  `protobuf:"varint,1,opt,name=peer_user_id,json=peerUserId,proto3" json:"peer_user_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 與 group_id 擇一。
+	PeerUserId    int64 `protobuf:"varint,1,opt,name=peer_user_id,json=peerUserId,proto3" json:"peer_user_id,omitempty"`
+	GroupId       int64 `protobuf:"varint,2,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2168,6 +2206,13 @@ func (*DeleteConversationRequest) Descriptor() ([]byte, []int) {
 func (x *DeleteConversationRequest) GetPeerUserId() int64 {
 	if x != nil {
 		return x.PeerUserId
+	}
+	return 0
+}
+
+func (x *DeleteConversationRequest) GetGroupId() int64 {
+	if x != nil {
+		return x.GroupId
 	}
 	return 0
 }
@@ -2210,9 +2255,10 @@ func (*DeleteConversationResponse) Descriptor() ([]byte, []int) {
 
 type GetDirectMessageRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// 對話的對方。
+	// 對話的對方；與 group_id 擇一。
 	PeerUserId    int64 `protobuf:"varint,1,opt,name=peer_user_id,json=peerUserId,proto3" json:"peer_user_id,omitempty"`
 	MessageId     int64 `protobuf:"varint,2,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	GroupId       int64 `protobuf:"varint,3,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2257,6 +2303,13 @@ func (x *GetDirectMessageRequest) GetPeerUserId() int64 {
 func (x *GetDirectMessageRequest) GetMessageId() int64 {
 	if x != nil {
 		return x.MessageId
+	}
+	return 0
+}
+
+func (x *GetDirectMessageRequest) GetGroupId() int64 {
+	if x != nil {
+		return x.GroupId
 	}
 	return 0
 }
@@ -3062,15 +3115,17 @@ const file_twitterlike_dm_v1_dm_proto_rawDesc = "" +
 	"\fread_version\x18\x03 \x01(\x03R\vreadVersion\x12%\n" +
 	"\x0echange_version\x18\x04 \x01(\x03R\rchangeVersion\x12#\n" +
 	"\rrequest_count\x18\x05 \x01(\x03R\frequestCount\x12:\n" +
-	"\x06typing\x18\x06 \x03(\v2\".twitterlike.dm.v1.TypingIndicatorR\x06typing\"g\n" +
+	"\x06typing\x18\x06 \x03(\v2\".twitterlike.dm.v1.TypingIndicatorR\x06typing\"\x82\x01\n" +
 	"\x0fTypingIndicator\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12;\n" +
 	"\vexpire_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"expireTime\"L\n" +
+	"expireTime\x12\x19\n" +
+	"\bgroup_id\x18\x03 \x01(\x03R\agroupId\"g\n" +
 	"\x10SetTypingRequest\x12 \n" +
 	"\fpeer_user_id\x18\x01 \x01(\x03R\n" +
 	"peerUserId\x12\x16\n" +
-	"\x06typing\x18\x02 \x01(\bR\x06typing\"\x13\n" +
+	"\x06typing\x18\x02 \x01(\bR\x06typing\x12\x19\n" +
+	"\bgroup_id\x18\x03 \x01(\x03R\agroupId\"\x13\n" +
 	"\x11SetTypingResponse\"?\n" +
 	"\x1bAcceptMessageRequestRequest\x12 \n" +
 	"\fpeer_user_id\x18\x01 \x01(\x03R\n" +
@@ -3084,29 +3139,33 @@ const file_twitterlike_dm_v1_dm_proto_rawDesc = "" +
 	"\"UpdateDirectMessageSettingsRequest\x12D\n" +
 	"\bsettings\x18\x01 \x01(\v2(.twitterlike.dm.v1.DirectMessageSettingsR\bsettings\"k\n" +
 	"#UpdateDirectMessageSettingsResponse\x12D\n" +
-	"\bsettings\x18\x01 \x01(\v2(.twitterlike.dm.v1.DirectMessageSettingsR\bsettings\"]\n" +
+	"\bsettings\x18\x01 \x01(\v2(.twitterlike.dm.v1.DirectMessageSettingsR\bsettings\"x\n" +
 	"\x1aUnsendDirectMessageRequest\x12 \n" +
 	"\fpeer_user_id\x18\x01 \x01(\x03R\n" +
 	"peerUserId\x12\x1d\n" +
 	"\n" +
-	"message_id\x18\x02 \x01(\x03R\tmessageId\"Y\n" +
+	"message_id\x18\x02 \x01(\x03R\tmessageId\x12\x19\n" +
+	"\bgroup_id\x18\x03 \x01(\x03R\agroupId\"Y\n" +
 	"\x1bUnsendDirectMessageResponse\x12:\n" +
-	"\amessage\x18\x01 \x01(\v2 .twitterlike.dm.v1.DirectMessageR\amessage\"]\n" +
+	"\amessage\x18\x01 \x01(\v2 .twitterlike.dm.v1.DirectMessageR\amessage\"x\n" +
 	"\x1aDeleteDirectMessageRequest\x12 \n" +
 	"\fpeer_user_id\x18\x01 \x01(\x03R\n" +
 	"peerUserId\x12\x1d\n" +
 	"\n" +
-	"message_id\x18\x02 \x01(\x03R\tmessageId\"\x1d\n" +
-	"\x1bDeleteDirectMessageResponse\"=\n" +
+	"message_id\x18\x02 \x01(\x03R\tmessageId\x12\x19\n" +
+	"\bgroup_id\x18\x03 \x01(\x03R\agroupId\"\x1d\n" +
+	"\x1bDeleteDirectMessageResponse\"X\n" +
 	"\x19DeleteConversationRequest\x12 \n" +
 	"\fpeer_user_id\x18\x01 \x01(\x03R\n" +
-	"peerUserId\"\x1c\n" +
-	"\x1aDeleteConversationResponse\"Z\n" +
+	"peerUserId\x12\x19\n" +
+	"\bgroup_id\x18\x02 \x01(\x03R\agroupId\"\x1c\n" +
+	"\x1aDeleteConversationResponse\"u\n" +
 	"\x17GetDirectMessageRequest\x12 \n" +
 	"\fpeer_user_id\x18\x01 \x01(\x03R\n" +
 	"peerUserId\x12\x1d\n" +
 	"\n" +
-	"message_id\x18\x02 \x01(\x03R\tmessageId\"V\n" +
+	"message_id\x18\x02 \x01(\x03R\tmessageId\x12\x19\n" +
+	"\bgroup_id\x18\x03 \x01(\x03R\agroupId\"V\n" +
 	"\x18GetDirectMessageResponse\x12:\n" +
 	"\amessage\x18\x01 \x01(\v2 .twitterlike.dm.v1.DirectMessageR\amessage\"P\n" +
 	"\x12CreateGroupRequest\x12&\n" +

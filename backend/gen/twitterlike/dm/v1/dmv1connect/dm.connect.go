@@ -118,13 +118,15 @@ type DirectMessageServiceClient interface {
 	// 有未讀訊息的對話數（上限 99），不含訊息請求、你靜音的人與對方已停權的對話；另外回傳訊息請求數。
 	GetUnreadConversationCount(context.Context, *v1.GetUnreadConversationCountRequest) (*v1.GetUnreadConversationCountResponse, error)
 	// 收回自己傳送的訊息（對雙方，需 email 已驗證）：傳送後 24 小時內。收回後雙方都看到「已收回」（unsend_time 有值），文字與圖片刪除。
-	// 不是對話中的訊息：NOT_FOUND；不是自己傳送的：PERMISSION_DENIED；
+	// 群組（group_id）：所有成員都看到「已收回」；系統訊息不能收回（PERMISSION_DENIED）。
+	// 不是對話中的訊息（群組：不是成員、或加入前的訊息）：NOT_FOUND；不是自己傳送的：PERMISSION_DENIED；
 	// 超過 24 小時：FAILED_PRECONDITION（ErrorInfo.reason 為 "UNSEND_WINDOW_CLOSED"）。已收回時視為成功。
 	UnsendDirectMessage(context.Context, *v1.UnsendDirectMessageRequest) (*v1.UnsendDirectMessageResponse, error)
 	// 刪除一則訊息（只對自己，需 email 已驗證）：之後自己看不到，對方不受影響。不是對話中的訊息：NOT_FOUND；已刪除時視為成功。
+	// 群組（group_id）：同上，其他成員不受影響；系統訊息也可以刪除。
 	DeleteDirectMessage(context.Context, *v1.DeleteDirectMessageRequest) (*v1.DeleteDirectMessageResponse, error)
 	// 刪除對話（只對自己，需 email 已驗證）：目前所有訊息自己都看不到，對話從列表移除（也標示為已讀）；之後有新訊息時重新出現。對方不受影響。
-	// 沒有對話時視為成功。
+	// 沒有對話時視為成功。群組（group_id）：同上，仍是成員（要離開請用 LeaveGroup）；不是成員時視為成功。
 	DeleteConversation(context.Context, *v1.DeleteConversationRequest) (*v1.DeleteConversationResponse, error)
 	// 接受與 peer_user_id 的訊息請求（需 email 已驗證）：對話移到收件匣，之後對方的訊息直接進入收件匣。不是訊息請求時視為成功。
 	AcceptMessageRequest(context.Context, *v1.AcceptMessageRequestRequest) (*v1.AcceptMessageRequestResponse, error)
@@ -153,9 +155,11 @@ type DirectMessageServiceClient interface {
 	// 「正在輸入…」（需 email 已驗證）：typing 為 true 時，對方在 TypingTTL（7 秒）內會在 WatchInboxResponse.typing 看到你；
 	// 客戶端在持續輸入時每隔幾秒（建議 4 秒）再呼叫一次。false（清空輸入框、離開對話）立即清除；傳送訊息也會清除。
 	// 對方看不到時（不能直接傳給他：封鎖、停權、訊息請求尚未被接受）不動作，仍回傳成功。
+	// 群組（group_id）：其他成員都會看到（TypingIndicator.group_id）；不是成員：NOT_FOUND。
 	SetTyping(context.Context, *v1.SetTypingRequest) (*v1.SetTypingResponse, error)
 	// 內部服務用（moderation 檢舉時以檢舉者身分呼叫；gateway 不開放）：取得一則自己參與的訊息。
 	// 不存在、不是自己參與的對話、或自己已刪除：NOT_FOUND。已收回的訊息照常回傳（text 與 media 為空）。
+	// 群組（group_id）：自己看得到的訊息（含系統訊息；傳送者已停權時 NOT_FOUND）。
 	GetDirectMessage(context.Context, *v1.GetDirectMessageRequest) (*v1.GetDirectMessageResponse, error)
 	WatchInbox(context.Context, *v1.WatchInboxRequest) (*connect.ServerStreamForClient[v1.WatchInboxResponse], error)
 }
@@ -551,13 +555,15 @@ type DirectMessageServiceHandler interface {
 	// 有未讀訊息的對話數（上限 99），不含訊息請求、你靜音的人與對方已停權的對話；另外回傳訊息請求數。
 	GetUnreadConversationCount(context.Context, *v1.GetUnreadConversationCountRequest) (*v1.GetUnreadConversationCountResponse, error)
 	// 收回自己傳送的訊息（對雙方，需 email 已驗證）：傳送後 24 小時內。收回後雙方都看到「已收回」（unsend_time 有值），文字與圖片刪除。
-	// 不是對話中的訊息：NOT_FOUND；不是自己傳送的：PERMISSION_DENIED；
+	// 群組（group_id）：所有成員都看到「已收回」；系統訊息不能收回（PERMISSION_DENIED）。
+	// 不是對話中的訊息（群組：不是成員、或加入前的訊息）：NOT_FOUND；不是自己傳送的：PERMISSION_DENIED；
 	// 超過 24 小時：FAILED_PRECONDITION（ErrorInfo.reason 為 "UNSEND_WINDOW_CLOSED"）。已收回時視為成功。
 	UnsendDirectMessage(context.Context, *v1.UnsendDirectMessageRequest) (*v1.UnsendDirectMessageResponse, error)
 	// 刪除一則訊息（只對自己，需 email 已驗證）：之後自己看不到，對方不受影響。不是對話中的訊息：NOT_FOUND；已刪除時視為成功。
+	// 群組（group_id）：同上，其他成員不受影響；系統訊息也可以刪除。
 	DeleteDirectMessage(context.Context, *v1.DeleteDirectMessageRequest) (*v1.DeleteDirectMessageResponse, error)
 	// 刪除對話（只對自己，需 email 已驗證）：目前所有訊息自己都看不到，對話從列表移除（也標示為已讀）；之後有新訊息時重新出現。對方不受影響。
-	// 沒有對話時視為成功。
+	// 沒有對話時視為成功。群組（group_id）：同上，仍是成員（要離開請用 LeaveGroup）；不是成員時視為成功。
 	DeleteConversation(context.Context, *v1.DeleteConversationRequest) (*v1.DeleteConversationResponse, error)
 	// 接受與 peer_user_id 的訊息請求（需 email 已驗證）：對話移到收件匣，之後對方的訊息直接進入收件匣。不是訊息請求時視為成功。
 	AcceptMessageRequest(context.Context, *v1.AcceptMessageRequestRequest) (*v1.AcceptMessageRequestResponse, error)
@@ -586,9 +592,11 @@ type DirectMessageServiceHandler interface {
 	// 「正在輸入…」（需 email 已驗證）：typing 為 true 時，對方在 TypingTTL（7 秒）內會在 WatchInboxResponse.typing 看到你；
 	// 客戶端在持續輸入時每隔幾秒（建議 4 秒）再呼叫一次。false（清空輸入框、離開對話）立即清除；傳送訊息也會清除。
 	// 對方看不到時（不能直接傳給他：封鎖、停權、訊息請求尚未被接受）不動作，仍回傳成功。
+	// 群組（group_id）：其他成員都會看到（TypingIndicator.group_id）；不是成員：NOT_FOUND。
 	SetTyping(context.Context, *v1.SetTypingRequest) (*v1.SetTypingResponse, error)
 	// 內部服務用（moderation 檢舉時以檢舉者身分呼叫；gateway 不開放）：取得一則自己參與的訊息。
 	// 不存在、不是自己參與的對話、或自己已刪除：NOT_FOUND。已收回的訊息照常回傳（text 與 media 為空）。
+	// 群組（group_id）：自己看得到的訊息（含系統訊息；傳送者已停權時 NOT_FOUND）。
 	GetDirectMessage(context.Context, *v1.GetDirectMessageRequest) (*v1.GetDirectMessageResponse, error)
 	WatchInbox(context.Context, *v1.WatchInboxRequest, *connect.ServerStream[v1.WatchInboxResponse]) error
 }

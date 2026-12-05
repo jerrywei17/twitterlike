@@ -22,6 +22,12 @@ type Group struct {
 	CreatedAt     time.Time
 }
 
+type GroupHiddenMessage struct {
+	UserID    int64
+	GroupID   int64
+	MessageID int64
+}
+
 type GroupMember struct {
 	GroupID           int64
 	UserID            int64
@@ -53,6 +59,12 @@ type GroupMessageMedium struct {
 	AltText   string
 	Width     int32
 	Height    int32
+}
+
+type GroupTyping struct {
+	GroupID   int64
+	UserID    int64
+	ExpiresAt time.Time
 }
 
 type HiddenMessage struct {

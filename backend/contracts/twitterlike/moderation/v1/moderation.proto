@@ -20,6 +20,7 @@ service ModerationService {
   }
 
   // 檢舉收到的私訊（需登入且 email 已驗證）。只有收件者能檢舉，案件只保存這一則訊息的文字與圖片數（不含對話其他內容）。
+  // 群組（group_id）：任何看得到這則訊息的成員都能檢舉別人傳的訊息（系統訊息不行：NOT_FOUND）。
   // 訊息不存在、不是你收到的、你已刪除或已收回：NOT_FOUND；檢舉自己傳的訊息：INVALID_ARGUMENT。
   rpc ReportDirectMessage(ReportDirectMessageRequest) returns (ReportDirectMessageResponse) {
     option idempotency_level = IDEMPOTENT;
@@ -79,11 +80,12 @@ message ReportUserRequest {
 message ReportUserResponse {}
 
 message ReportDirectMessageRequest {
-  // 傳送這則訊息的人（對話的對方）。
+  // 傳送這則訊息的人（對話的對方）；群組訊息時為 0，改用 group_id。
   int64 peer_user_id = 1;
   int64 message_id = 2;
   ReportReason reason = 3;
   string comment = 4;
+  int64 group_id = 5;
 }
 
 message ReportDirectMessageResponse {}
