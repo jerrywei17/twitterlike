@@ -36,6 +36,8 @@ type Storage struct {
 	c       *minio.Client
 	presign *minio.Client
 	bucket  string
+	// 簽私有檔讀取網址用（PresignGet）。
+	signer getSigner
 }
 
 func New(cfg Config) (*Storage, error) {
@@ -49,7 +51,18 @@ func New(cfg Config) (*Storage, error) {
 			return nil, err
 		}
 	}
-	return &Storage{c: c, presign: presign, bucket: cfg.Bucket}, nil
+	public := cfg.PublicEndpoint
+	if public == "" {
+		public = cfg.Endpoint
+	}
+	u, err := url.Parse(public)
+	if err != nil {
+		return nil, fmt.Errorf("invalid S3 endpoint %q", public)
+	}
+	return &Storage{c: c, presign: presign, bucket: cfg.Bucket, signer: getSigner{
+		base: u.Scheme + "://" + u.Host, host: u.Host, bucket: cfg.Bucket,
+		region: cfg.Region, accessKey: cfg.AccessKey, secretKey: cfg.SecretKey,
+	}}, nil
 }
 
 func newClient(cfg Config, endpoint string) (*minio.Client, error) {

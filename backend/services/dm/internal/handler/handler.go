@@ -30,7 +30,11 @@ func New(svc *service.Service, l *live.PGListener, watch live.WatchConfig) *Hand
 }
 
 func toProto(m service.Message) *dmv1.DirectMessage {
-	return &dmv1.DirectMessage{Id: m.ID, SenderId: m.SenderID, RecipientId: m.RecipientID, Text: m.Text, CreateTime: timestamppb.New(m.CreatedAt)}
+	out := &dmv1.DirectMessage{Id: m.ID, SenderId: m.SenderID, RecipientId: m.RecipientID, Text: m.Text, CreateTime: timestamppb.New(m.CreatedAt)}
+	for _, a := range m.Media {
+		out.Media = append(out.Media, &dmv1.DirectMessageMedia{MediaId: a.MediaID, Url: a.URL, Width: a.Width, Height: a.Height, AltText: a.AltText})
+	}
+	return out
 }
 
 func (h *Handler) SendDirectMessage(ctx context.Context, req *dmv1.SendDirectMessageRequest) (*dmv1.SendDirectMessageResponse, error) {
@@ -38,7 +42,11 @@ func (h *Handler) SendDirectMessage(ctx context.Context, req *dmv1.SendDirectMes
 	if err != nil {
 		return nil, err
 	}
-	m, err := h.svc.Send(ctx, uid, req.GetRecipientId(), req.GetText())
+	media := make([]service.MediaInput, len(req.GetMedia()))
+	for i, in := range req.GetMedia() {
+		media[i] = service.MediaInput{MediaID: in.GetMediaId(), AltText: in.GetAltText()}
+	}
+	m, err := h.svc.Send(ctx, uid, req.GetRecipientId(), req.GetText(), media)
 	if err != nil {
 		return nil, toConnectError(ctx, err)
 	}
@@ -125,11 +133,9 @@ func toConnectError(ctx context.Context, err error) error {
 	var denied *service.DeniedError
 	switch {
 	case errors.As(err, &denied):
-		cerr := connect.NewError(connect.CodePermissionDenied, err)
-		if d, derr := connect.NewErrorDetail(&errdetails.ErrorInfo{Reason: denied.Reason.String(), Domain: "twitterlike"}); derr == nil {
-			cerr.AddDetail(d)
-		}
-		return cerr
+		return withReason(connect.CodePermissionDenied, err, denied.Reason.String())
+	case errors.Is(err, service.ErrMediaNotUsable):
+		return withReason(connect.CodeFailedPrecondition, err, "MEDIA_NOT_USABLE")
 	case errors.Is(err, service.ErrInvalidArgument):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, service.ErrNotFound):
@@ -147,4 +153,13 @@ func toConnectError(ctx context.Context, err error) error {
 		slog.ErrorContext(ctx, "internal error", "err", err)
 		return connect.NewError(connect.CodeInternal, errors.New("internal error"))
 	}
+}
+
+// withReason 附上 ErrorInfo（domain "twitterlike"），客戶端依 reason 分辨原因。
+func withReason(code connect.Code, err error, reason string) error {
+	cerr := connect.NewError(code, err)
+	if d, derr := connect.NewErrorDetail(&errdetails.ErrorInfo{Reason: reason, Domain: "twitterlike"}); derr == nil {
+		cerr.AddDetail(d)
+	}
+	return cerr
 }

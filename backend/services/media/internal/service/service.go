@@ -28,6 +28,7 @@ const (
 	PurposeTweetVideo int16 = 3
 	PurposeTweetGIF   int16 = 4
 	PurposeBanner     int16 = 5
+	PurposeDMImage    int16 = 6
 
 	StatePending    int16 = 1
 	StateReady      int16 = 2
@@ -45,12 +46,19 @@ const (
 	MaxBatchSize = 100
 
 	// 物件 key 的前綴：uploads/ 是客戶端上傳的原檔（私有，1 天後由 lifecycle 刪除），
-	// avatars/、banners/、images/、videos/ 是處理後的公開檔（頭像、個人頁封面、貼文圖片、影片與 GIF 的 MP4 和封面）。
-	UploadPrefix = "uploads/"
-	AvatarPrefix = "avatars/"
-	BannerPrefix = "banners/"
-	ImagePrefix  = "images/"
-	VideoPrefix  = "videos/"
+	// avatars/、banners/、images/、videos/ 是處理後的公開檔（頭像、個人頁封面、貼文圖片、影片與 GIF 的 MP4 和封面），
+	// dm/ 是處理後的私訊圖片（私有，以簽章網址讀取）。
+	UploadPrefix  = "uploads/"
+	AvatarPrefix  = "avatars/"
+	BannerPrefix  = "banners/"
+	ImagePrefix   = "images/"
+	VideoPrefix   = "videos/"
+	DMImagePrefix = "dm/"
+
+	// 私訊圖片的簽章網址：簽章時間對齊到 DMURLWindow（同一時段內網址相同，瀏覽器可以快取），有效 DMURLExpiry，
+	// 所以取得的網址至少還有 DMURLExpiry - DMURLWindow 可用。
+	DMURLWindow = 30 * time.Minute
+	DMURLExpiry = 2 * time.Hour
 
 	purgeBatchSize = 500
 	// 同時處理的圖片數；每張最多解碼 imaging.MaxPixels 像素，用來限制記憶體用量。
@@ -123,7 +131,7 @@ type Upload struct {
 // CreateUpload 建立一筆 PENDING 的媒體，並簽出客戶端直傳用的表單。
 func (s *Service) CreateUpload(ctx context.Context, ownerID int64, purpose int16) (Upload, error) {
 	switch purpose {
-	case PurposeAvatar, PurposeBanner, PurposeTweetImage:
+	case PurposeAvatar, PurposeBanner, PurposeTweetImage, PurposeDMImage:
 	case PurposeTweetVideo, PurposeTweetGIF:
 		if !s.video.enabled {
 			return Upload{}, fmt.Errorf("%w: video is not supported on this server", ErrInvalidArgument)
@@ -186,8 +194,12 @@ func (s *Service) CompleteUpload(ctx context.Context, ownerID, id int64) (store.
 	if err != nil {
 		return store.Media{}, err
 	}
-	key := publicKey(m.ID, m.Purpose)
-	if err := s.store.Put(ctx, key, out.Data, "image/jpeg", "public, max-age=31536000, immutable"); err != nil {
+	key := objectKey(m.ID, m.Purpose)
+	cacheControl := "public, max-age=31536000, immutable"
+	if m.Purpose == PurposeDMImage {
+		cacheControl = "private, max-age=7200" // 不讓共用快取（CDN、proxy）保存；簽章網址最多有效 DMURLExpiry
+	}
+	if err := s.store.Put(ctx, key, out.Data, "image/jpeg", cacheControl); err != nil {
 		return store.Media{}, err
 	}
 
@@ -288,12 +300,20 @@ func (s *Service) BatchGet(ctx context.Context, ids []int64) ([]store.Media, err
 	return out, nil
 }
 
-// URL 回傳 READY 媒體的公開網址；其他狀態回傳空字串。
+// URL 回傳 READY 媒體的網址：私訊圖片是簽章網址（見 DMURLWindow），其他是公開網址；其他狀態回傳空字串。
 func (s *Service) URL(m store.Media) string {
 	if m.State != StateReady {
 		return ""
 	}
-	return s.cfg.PublicBaseURL + "/" + publicKey(m.ID, m.Purpose)
+	if m.Purpose == PurposeDMImage {
+		u, err := s.store.PresignGet(objectKey(m.ID, m.Purpose), s.now().Truncate(DMURLWindow), DMURLExpiry)
+		if err != nil {
+			slog.Error("presign dm image", "media_id", m.ID, "err", err)
+			return ""
+		}
+		return u
+	}
+	return s.cfg.PublicBaseURL + "/" + objectKey(m.ID, m.Purpose)
 }
 
 // PosterURL 回傳 READY 的影片與 GIF 的封面網址；其他情況回傳空字串。
@@ -322,6 +342,24 @@ func (s *Service) AttachToTweet(ctx context.Context, ownerID, tweetID int64, med
 	return nil
 }
 
+// AttachToDirectMessage 記錄私訊圖片已用在 messageID（DirectMessageSent 事件），之後不會被當成未使用而清除。可重複執行。
+func (s *Service) AttachToDirectMessage(ctx context.Context, senderID, recipientID, messageID int64, mediaIDs []int64) error {
+	if len(mediaIDs) == 0 {
+		return nil
+	}
+	n, err := store.New(s.pool).AttachToDirectMessage(ctx, store.AttachToDirectMessageParams{
+		MessageID: pgtype.Int8{Int64: messageID, Valid: true}, PeerID: pgtype.Int8{Int64: recipientID, Valid: true},
+		Ids: mediaIDs, OwnerID: senderID,
+	})
+	if err != nil {
+		return fmt.Errorf("attach media: %w", err)
+	}
+	if n < int64(len(mediaIDs)) {
+		slog.InfoContext(ctx, "some media not attached", "message_id", messageID, "media", len(mediaIDs), "attached", n)
+	}
+	return nil
+}
+
 // DeleteTweetMedia 刪除貼文的圖片（TweetDeleted 事件）：先刪物件再刪資料列，失敗時可重試。
 func (s *Service) DeleteTweetMedia(ctx context.Context, ownerID, tweetID int64) (int, error) {
 	rows, err := store.New(s.pool).ListMediaOfTweet(ctx, store.ListMediaOfTweetParams{
@@ -334,7 +372,7 @@ func (s *Service) DeleteTweetMedia(ctx context.Context, ownerID, tweetID int64) 
 	var keys []string
 	for i, r := range rows {
 		ids[i] = r.ID
-		keys = append(keys, publicKeys(r.ID, r.Purpose)...)
+		keys = append(keys, objectKeys(r.ID, r.Purpose)...)
 	}
 	if err := s.store.Remove(ctx, keys...); err != nil {
 		return 0, err
@@ -355,7 +393,7 @@ func (s *Service) DeleteProfileMedia(ctx context.Context, ownerID, mediaID int64
 	if err != nil {
 		return false, fmt.Errorf("get media: %w", err)
 	}
-	if err := s.store.Remove(ctx, publicKeys(m.ID, m.Purpose)...); err != nil {
+	if err := s.store.Remove(ctx, objectKeys(m.ID, m.Purpose)...); err != nil {
 		return false, err
 	}
 	if err := store.New(s.pool).DeleteMedia(ctx, []int64{m.ID}); err != nil {
@@ -364,14 +402,47 @@ func (s *Service) DeleteProfileMedia(ctx context.Context, ownerID, mediaID int64
 	return true, nil
 }
 
-// PurgeUser 在帳號刪除時清除該使用者的所有媒體（物件與資料列）。先寫入墓碑，之後他的寫入一律被拒；可重複執行。
+// PurgeUser 在帳號刪除時清除該使用者的所有媒體（物件與資料列），以及別人在私訊中傳給他的圖片（對話已整個刪除）。
+// 先寫入墓碑，之後他的寫入一律被拒；可重複執行。
 func (s *Service) PurgeUser(ctx context.Context, ownerID int64) (int, error) {
 	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return tombstone.Bury(ctx, tx, ownerID) }); err != nil {
 		return 0, err
 	}
+	q := store.New(s.pool)
+	own, err := s.purgeBatches(ctx, func() ([]mediaRef, error) {
+		rows, err := q.ListMediaOfOwner(ctx, store.ListMediaOfOwnerParams{OwnerID: ownerID, MaxRows: purgeBatchSize})
+		out := make([]mediaRef, len(rows))
+		for i, r := range rows {
+			out[i] = mediaRef{r.ID, r.Purpose}
+		}
+		return out, err
+	})
+	if err != nil {
+		return own, err
+	}
+	received, err := s.purgeBatches(ctx, func() ([]mediaRef, error) {
+		rows, err := q.ListDirectMessageMediaFrom(ctx, store.ListDirectMessageMediaFromParams{
+			PeerID: pgtype.Int8{Int64: ownerID, Valid: true}, MaxRows: purgeBatchSize,
+		})
+		out := make([]mediaRef, len(rows))
+		for i, r := range rows {
+			out[i] = mediaRef{r.ID, r.Purpose}
+		}
+		return out, err
+	})
+	return own + received, err
+}
+
+type mediaRef struct {
+	id      int64
+	purpose int16
+}
+
+// purgeBatches 重複取出一批媒體（next）並刪除物件與資料列，直到沒有為止。
+func (s *Service) purgeBatches(ctx context.Context, next func() ([]mediaRef, error)) (int, error) {
 	total := 0
 	for {
-		rows, err := store.New(s.pool).ListMediaOfOwner(ctx, store.ListMediaOfOwnerParams{OwnerID: ownerID, MaxRows: purgeBatchSize})
+		rows, err := next()
 		if err != nil {
 			return total, fmt.Errorf("list media: %w", err)
 		}
@@ -381,10 +452,10 @@ func (s *Service) PurgeUser(ctx context.Context, ownerID int64) (int, error) {
 		ids := make([]int64, len(rows))
 		var keys []string
 		for i, r := range rows {
-			ids[i] = r.ID
-			// PENDING 的也可能已寫出公開檔（處理到一半），兩個都刪。
-			keys = append(keys, uploadKey(r.ID))
-			keys = append(keys, publicKeys(r.ID, r.Purpose)...)
+			ids[i] = r.id
+			// PENDING 的也可能已寫出處理後的檔案（處理到一半），兩個都刪。
+			keys = append(keys, uploadKey(r.id))
+			keys = append(keys, objectKeys(r.id, r.purpose)...)
 		}
 		if err := s.store.Remove(ctx, keys...); err != nil {
 			return total, err
@@ -411,7 +482,7 @@ func (s *Service) SweepExpired(ctx context.Context, maxAge time.Duration) (int, 
 	keys := make([]string, 0, 2*len(deleted))
 	for _, d := range deleted {
 		keys = append(keys, uploadKey(d.ID))
-		keys = append(keys, publicKeys(d.ID, d.Purpose)...)
+		keys = append(keys, objectKeys(d.ID, d.Purpose)...)
 	}
 	// 原檔也會由 bucket 的 lifecycle 刪除；公開檔刪除失敗只會留下沒有被引用的檔案。
 	s.removeBestEffort(ctx, keys...)
@@ -430,9 +501,11 @@ func timestamptz(t time.Time) pgtype.Timestamptz {
 
 func uploadKey(id int64) string { return UploadPrefix + strconv.FormatInt(id, 10) }
 
-// publicKey 是處理後的主要檔案：頭像、貼文圖片為 JPEG，影片與 GIF 為 MP4。
-func publicKey(id int64, purpose int16) string {
+// objectKey 是處理後的主要檔案：頭像、貼文與私訊圖片為 JPEG，影片與 GIF 為 MP4。
+func objectKey(id int64, purpose int16) string {
 	switch purpose {
+	case PurposeDMImage:
+		return DMImagePrefix + strconv.FormatInt(id, 10) + ".jpg"
 	case PurposeAvatar:
 		return AvatarPrefix + strconv.FormatInt(id, 10) + ".jpg"
 	case PurposeBanner:
@@ -447,12 +520,12 @@ func publicKey(id int64, purpose int16) string {
 // posterKey 是影片與 GIF 的封面。
 func posterKey(id int64) string { return VideoPrefix + strconv.FormatInt(id, 10) + ".jpg" }
 
-// publicKeys 是媒體所有處理後的公開檔（刪除時用）。
-func publicKeys(id int64, purpose int16) []string {
+// objectKeys 是媒體所有處理後的檔案（刪除時用）。
+func objectKeys(id int64, purpose int16) []string {
 	if isVideo(purpose) {
-		return []string{publicKey(id, purpose), posterKey(id)}
+		return []string{objectKey(id, purpose), posterKey(id)}
 	}
-	return []string{publicKey(id, purpose)}
+	return []string{objectKey(id, purpose)}
 }
 
 func isVideo(purpose int16) bool { return purpose == PurposeTweetVideo || purpose == PurposeTweetGIF }

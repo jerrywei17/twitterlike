@@ -89,3 +89,12 @@ DELETE FROM suspended_users WHERE user_id = $1;
 
 -- name: IsSuspended :one
 SELECT EXISTS (SELECT 1 FROM suspended_users WHERE user_id = $1);
+
+-- name: InsertMessageMedia :exec
+INSERT INTO message_media (user_low, user_high, message_id, position, media_id, alt_text, width, height)
+VALUES (@user_low, @user_high, @message_id, @position, @media_id, @alt_text, @width, @height);
+
+-- name: ListMediaOfMessages :many
+SELECT message_id, position, media_id, alt_text, width, height FROM message_media
+WHERE message_id = ANY(@message_ids::BIGINT[])
+ORDER BY message_id, position;

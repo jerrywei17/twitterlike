@@ -42,6 +42,15 @@ SELECT * FROM media WHERE id = ANY(@ids::BIGINT[]);
 UPDATE media SET tweet_id = @tweet_id
 WHERE id = ANY(@ids::BIGINT[]) AND owner_id = @owner_id AND purpose IN (2, 3, 4) AND state = 2 AND tweet_id IS NULL;
 
+-- 只附加自己已完成、尚未使用的私訊圖片；重複處理同一事件時不會更新任何列。
+-- name: AttachToDirectMessage :execrows
+UPDATE media SET dm_message_id = @message_id, dm_peer_id = @peer_id
+WHERE id = ANY(@ids::BIGINT[]) AND owner_id = @owner_id AND purpose = 6 AND state = 2 AND dm_message_id IS NULL;
+
+-- 對方傳給 user_id 的私訊圖片（user_id 刪除帳號時，對話整個刪除）。
+-- name: ListDirectMessageMediaFrom :many
+SELECT id, purpose FROM media WHERE dm_peer_id = @peer_id ORDER BY id LIMIT @max_rows;
+
 -- name: ListMediaOfTweet :many
 SELECT id, purpose FROM media WHERE tweet_id = @tweet_id AND owner_id = @owner_id;
 
@@ -52,17 +61,17 @@ SELECT id, purpose FROM media WHERE id = @id AND owner_id = @owner_id AND purpos
 -- name: DeleteMedia :exec
 DELETE FROM media WHERE id = ANY(@ids::BIGINT[]);
 
--- 逾期未完成（含轉檔中、失敗）的上傳，以及沒有用在貼文上的貼文媒體。
+-- 逾期未完成（含轉檔中、失敗）的上傳，以及沒有用上的貼文媒體與私訊圖片。
 -- name: ListExpired :many
 SELECT id FROM media
-WHERE created_at < @before AND (state <> 2 OR (purpose IN (2, 3, 4) AND tweet_id IS NULL))
+WHERE created_at < @before AND (state <> 2 OR (purpose IN (2, 3, 4) AND tweet_id IS NULL) OR (purpose = 6 AND dm_message_id IS NULL))
 ORDER BY created_at
 LIMIT @max_rows;
 
 -- 再檢查一次條件：列出後才完成的頭像、才附加到貼文的圖片不刪。
 -- name: DeleteExpired :many
 DELETE FROM media
-WHERE id = ANY(@ids::BIGINT[]) AND (state <> 2 OR (purpose IN (2, 3, 4) AND tweet_id IS NULL))
+WHERE id = ANY(@ids::BIGINT[]) AND (state <> 2 OR (purpose IN (2, 3, 4) AND tweet_id IS NULL) OR (purpose = 6 AND dm_message_id IS NULL))
 RETURNING id, purpose;
 
 -- 上傳超過保留期、還沒確認正在使用的頭像與封面。

@@ -170,7 +170,7 @@ func (s *Service) processVideo(m store.Media) {
 		// 逾時後被另一次轉檔接手：公開檔是同一組 key，由它負責，不刪。
 		// 其他情況（帳號已刪除、媒體已被清除）收拾自己寫出的檔案。
 		if !errors.Is(err, pgx.ErrNoRows) || !s.takenOver(ctx, m) {
-			s.removeBestEffort(ctx, publicKeys(m.ID, m.Purpose)...)
+			s.removeBestEffort(ctx, objectKeys(m.ID, m.Purpose)...)
 		}
 		return
 	}
@@ -223,7 +223,7 @@ func (s *Service) transcode(ctx context.Context, m store.Media) (video.Info, str
 		return video.Info{}, FailureProcessing, fmt.Errorf("probe output: %w", err)
 	}
 	const cache = "public, max-age=31536000, immutable"
-	if err := s.store.PutFile(ctx, publicKey(m.ID, m.Purpose), out, "video/mp4", cache); err != nil {
+	if err := s.store.PutFile(ctx, objectKey(m.ID, m.Purpose), out, "video/mp4", cache); err != nil {
 		return video.Info{}, FailureProcessing, err
 	}
 	if err := s.store.PutFile(ctx, posterKey(m.ID), poster, "image/jpeg", cache); err != nil {

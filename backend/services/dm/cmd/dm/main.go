@@ -16,6 +16,7 @@ import (
 
 	"github.com/twitterlike/backend/gen/twitterlike/dm/v1/dmv1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/media/v1/mediav1connect"
 	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
 	"github.com/twitterlike/backend/libs/authctx"
 	"github.com/twitterlike/backend/libs/config"
@@ -24,6 +25,7 @@ import (
 	"github.com/twitterlike/backend/libs/kafkax"
 	"github.com/twitterlike/backend/libs/live"
 	"github.com/twitterlike/backend/libs/observability"
+	"github.com/twitterlike/backend/libs/outbox"
 	"github.com/twitterlike/backend/libs/pgxutil"
 	"github.com/twitterlike/backend/libs/rpcclient"
 	"github.com/twitterlike/backend/libs/server"
@@ -35,13 +37,17 @@ import (
 
 type Config struct {
 	config.Common
-	DatabaseURL     string `env:"DATABASE_URL,required"`
-	MigrateOnBoot   bool   `env:"MIGRATE_ON_BOOT" envDefault:"false"`
-	NodeID          int64  `env:"NODE_ID" envDefault:"0"` // Snowflake 節點編號，每個執行個體唯一
-	Kafka           kafkax.Config
-	ConsumerGroup   string        `env:"KAFKA_CONSUMER_GROUP" envDefault:"dm"`
-	GraphURL        string        `env:"GRAPH_URL,required"`
-	UserURL         string        `env:"USER_URL,required"`
+	DatabaseURL   string `env:"DATABASE_URL,required"`
+	MigrateOnBoot bool   `env:"MIGRATE_ON_BOOT" envDefault:"false"`
+	NodeID        int64  `env:"NODE_ID" envDefault:"0"` // Snowflake 節點編號，每個執行個體唯一
+	Kafka         kafkax.Config
+	ConsumerGroup string `env:"KAFKA_CONSUMER_GROUP" envDefault:"dm"`
+	// 關閉時只寫 outbox 不送 Kafka（例如另外部署獨立的 relay）。
+	OutboxRelay bool   `env:"OUTBOX_RELAY_ENABLED" envDefault:"true"`
+	GraphURL    string `env:"GRAPH_URL,required"`
+	UserURL     string `env:"USER_URL,required"`
+	// media 服務（確認附加的圖片、取得圖片的簽章網址）。
+	MediaURL        string        `env:"MEDIA_URL,required"`
 	UpstreamTimeout time.Duration `env:"UPSTREAM_TIMEOUT" envDefault:"2s"`
 	// WatchInbox 串流的最長時間（須小於 gateway 的 STREAM_TIMEOUT）與重新計算的最短間隔。
 	WatchMaxDuration time.Duration `env:"WATCH_MAX_DURATION" envDefault:"4m"`
@@ -90,7 +96,7 @@ func run() error {
 	svc := service.New(pool, ids,
 		graphv1connect.NewGraphServiceClient(hc, cfg.GraphURL, grpc, asUser),
 		userv1connect.NewUserServiceClient(hc, cfg.UserURL, grpc),
-	)
+	).WithMedia(mediav1connect.NewMediaServiceClient(hc, cfg.MediaURL, grpc))
 
 	cons, err := consumer.New(ctx, cfg.Kafka, cfg.ServiceName, consumer.Config{
 		Group:    cfg.ConsumerGroup,
@@ -112,6 +118,15 @@ func run() error {
 	))
 
 	g, ctx := errgroup.WithContext(ctx)
+	if cfg.OutboxRelay {
+		kafka, err := kafkax.NewClient(ctx, cfg.Kafka, cfg.ServiceName)
+		if err != nil {
+			return err
+		}
+		defer kafka.Close()
+		relay := outbox.NewRelay(pool, kafka)
+		g.Go(func() error { return relay.Run(ctx) })
+	}
 	g.Go(func() error { return cons.Run(ctx) })
 	g.Go(func() error { return listener.Run(ctx) })
 	g.Go(func() error {

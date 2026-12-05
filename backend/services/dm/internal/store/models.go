@@ -24,6 +24,27 @@ type Message struct {
 	CreatedAt time.Time
 }
 
+type MessageMedium struct {
+	UserLow   int64
+	UserHigh  int64
+	MessageID int64
+	Position  int16
+	MediaID   int64
+	AltText   string
+	Width     int32
+	Height    int32
+}
+
+type Outbox struct {
+	ID          int64
+	Topic       string
+	Key         []byte
+	EventType   string
+	Payload     []byte
+	CreatedAt   time.Time
+	PublishedAt pgtype.Timestamptz
+}
+
 type Participant struct {
 	UserID            int64
 	PeerID            int64

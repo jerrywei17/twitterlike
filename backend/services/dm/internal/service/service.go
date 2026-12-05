@@ -9,18 +9,23 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	dmv1 "github.com/twitterlike/backend/gen/twitterlike/dm/v1"
+	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
 	graphv1 "github.com/twitterlike/backend/gen/twitterlike/graph/v1"
 	userv1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
 	"github.com/twitterlike/backend/libs/authctx"
+	"github.com/twitterlike/backend/libs/outbox"
 	"github.com/twitterlike/backend/libs/pagetoken"
 	"github.com/twitterlike/backend/libs/pgxutil"
 	"github.com/twitterlike/backend/libs/tombstone"
@@ -37,6 +42,9 @@ const (
 	MaxConversationPageSize     = 50
 
 	pageTokenPrefix = "dm1:"
+
+	// TopicDMEvents 是 dm 事件的 Kafka topic。
+	TopicDMEvents = "dm.events.v1"
 )
 
 var (
@@ -68,11 +76,18 @@ type Service struct {
 	ids   IDGenerator
 	graph Graph
 	users Users
+	media MediaClient
 	now   func() time.Time
 }
 
 func New(pool *pgxpool.Pool, ids IDGenerator, graph Graph, users Users) *Service {
 	return &Service{pool: pool, ids: ids, graph: graph, users: users, now: time.Now}
+}
+
+// WithMedia 啟用附加圖片；未設定時附加圖片的訊息一律失敗。
+func (s *Service) WithMedia(m MediaClient) *Service {
+	s.media = m
+	return s
 }
 
 func pair(a, b int64) (low, high int64) {
@@ -87,6 +102,8 @@ type Message struct {
 	ID, SenderID, RecipientID int64
 	Text                      string
 	CreatedAt                 time.Time
+	// 附加的圖片，依順序。
+	Media []MessageMedia
 }
 
 func fromRow(m store.Message) Message {
@@ -97,12 +114,16 @@ func fromRow(m store.Message) Message {
 	return Message{ID: m.ID, SenderID: m.SenderID, RecipientID: recipient, Text: m.Text, CreatedAt: m.CreatedAt}
 }
 
-// Send 由 sender 傳訊息給 recipient。
-func (s *Service) Send(ctx context.Context, sender, recipient int64, text string) (Message, error) {
+// Send 由 sender 傳訊息給 recipient，可附加圖片（附加圖片時 text 可以是空字串）。
+// 同一交易寫入 DirectMessageSent 事件（media 服務據此記錄圖片已在使用中）。
+func (s *Service) Send(ctx context.Context, sender, recipient int64, text string, mediaIn []MediaInput) (Message, error) {
 	if sender == recipient {
 		return Message{}, fmt.Errorf("%w: cannot message yourself", ErrInvalidArgument)
 	}
-	if err := validateText(text); err != nil {
+	if err := validateText(text, len(mediaIn) > 0); err != nil {
+		return Message{}, err
+	}
+	if err := validateMediaInputs(mediaIn); err != nil {
 		return Message{}, err
 	}
 	if _, err := s.users.GetProfile(ctx, &userv1.GetProfileRequest{UserId: recipient}); err != nil {
@@ -117,7 +138,16 @@ func (s *Service) Send(ctx context.Context, sender, recipient int64, text string
 		return Message{}, &DeniedError{Reason: reason}
 	}
 
+	media, err := s.resolveMedia(ctx, sender, mediaIn)
+	if err != nil {
+		return Message{}, err
+	}
+
 	id, err := s.ids.Next()
+	if err != nil {
+		return Message{}, err
+	}
+	eventID, err := s.ids.Next()
 	if err != nil {
 		return Message{}, err
 	}
@@ -133,6 +163,20 @@ func (s *Service) Send(ctx context.Context, sender, recipient int64, text string
 		}); err != nil {
 			return fmt.Errorf("insert message: %w", err)
 		}
+		mediaIDs := make([]int64, len(media))
+		for i, m := range media {
+			mediaIDs[i] = m.MediaID
+			err := q.InsertMessageMedia(ctx, store.InsertMessageMediaParams{
+				UserLow: low, UserHigh: high, MessageID: id, Position: int16(i),
+				MediaID: m.MediaID, AltText: m.AltText, Width: m.Width, Height: m.Height,
+			})
+			if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" {
+				return fmt.Errorf("%w: %d is already used in another message", ErrMediaNotUsable, m.MediaID)
+			}
+			if err != nil {
+				return fmt.Errorf("insert media: %w", err)
+			}
+		}
 		// 固定順序更新兩列，同時互傳時不會死結
 		for _, u := range []int64{low, high} {
 			peer := high
@@ -143,12 +187,20 @@ func (s *Service) Send(ctx context.Context, sender, recipient int64, text string
 				return fmt.Errorf("upsert participant: %w", err)
 			}
 		}
-		return nil
+		return outbox.Enqueue(ctx, tx, outbox.Message{
+			ID: eventID, Topic: TopicDMEvents, Key: []byte(strconv.FormatInt(sender, 10)),
+			Event: &eventsv1.DirectMessageSent{
+				EventId: eventID, MessageId: id, SenderId: sender, RecipientId: recipient,
+				MediaIds: mediaIDs, CreateTime: timestamppb.New(row.CreatedAt),
+			},
+		})
 	})
 	if err != nil {
 		return Message{}, err
 	}
-	return fromRow(row), nil
+	out := fromRow(row)
+	out.Media = media
+	return out, nil
 }
 
 // denied 回傳 sender 不能傳給 recipient 的原因；可以傳時為 UNSPECIFIED。
@@ -186,11 +238,12 @@ func (s *Service) denied(ctx context.Context, q *store.Queries, sender, recipien
 	return dmv1.DmDeniedReason_DM_DENIED_REASON_NOT_ALLOWED, nil
 }
 
-func validateText(text string) error {
+// validateText：沒有附加圖片時不可為空白。
+func validateText(text string, hasMedia bool) error {
 	if !utf8.ValidString(text) {
 		return fmt.Errorf("%w: text is not valid UTF-8", ErrInvalidArgument)
 	}
-	if strings.TrimSpace(text) == "" {
+	if strings.TrimSpace(text) == "" && !hasMedia {
 		return fmt.Errorf("%w: text is empty", ErrInvalidArgument)
 	}
 	if n := utf8.RuneCountInString(text); n > MaxTextLength {
@@ -253,6 +306,13 @@ func (s *Service) Conversations(ctx context.Context, userID int64, pageSize int3
 			Unread:      unread[r.PeerID],
 		})
 	}
+	last := make([]*Message, len(page.Conversations))
+	for i := range page.Conversations {
+		last[i] = &page.Conversations[i].LastMessage
+	}
+	if err := s.attachMedia(ctx, q, last); err != nil {
+		return ConversationPage{}, err
+	}
 	return page, nil
 }
 
@@ -285,6 +345,13 @@ func (s *Service) Messages(ctx context.Context, userID, peer int64, pageSize int
 	}
 	for _, r := range rows {
 		page.Messages = append(page.Messages, fromRow(r))
+	}
+	msgs := make([]*Message, len(page.Messages))
+	for i := range page.Messages {
+		msgs[i] = &page.Messages[i]
+	}
+	if err := s.attachMedia(ctx, q, msgs); err != nil {
+		return MessagePage{}, err
 	}
 	if id, err := q.GetLastRead(ctx, store.GetLastReadParams{UserID: peer, PeerID: userID}); err == nil {
 		page.PeerLastReadID = id

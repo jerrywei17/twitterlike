@@ -9,7 +9,9 @@ import "google/protobuf/timestamp.proto";
 // 誰可以傳訊息給你：追蹤你的人、或你曾經傳過訊息給他的人；雙方之間有封鎖關係時一律不行。
 service DirectMessageService {
   // 傳送訊息（需 email 已驗證）。第一則訊息會建立對話。
-  // 對象是自己或 text 不合規定：INVALID_ARGUMENT；對象不存在：NOT_FOUND；
+  // 對象是自己、text 或 media 不合規定：INVALID_ARGUMENT；對象不存在：NOT_FOUND；
+  // 媒體不存在、不是自己的、不是處理完成的 DM_IMAGE、已用在別的訊息、或上傳超過 6 小時：
+  // FAILED_PRECONDITION（ErrorInfo.reason 為 "MEDIA_NOT_USABLE"，請重新上傳）；
   // 有封鎖關係、對方已停權、或對方沒有追蹤你且你們之間沒有他傳來的訊息：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
   rpc SendDirectMessage(SendDirectMessageRequest) returns (SendDirectMessageResponse);
   // 對話列表，最近有訊息的在前。不含對方已停權的對話。
@@ -40,8 +42,29 @@ message DirectMessage {
   int64 id = 1;
   int64 sender_id = 2;
   int64 recipient_id = 3;
+  // 附加圖片時可以是空字串。
   string text = 4;
   google.protobuf.Timestamp create_time = 5;
+  // 附加的圖片，依傳送時的順序（最多 4 張）。
+  repeated DirectMessageMedia media = 6;
+}
+
+// 私訊附加的圖片（JPEG）。
+message DirectMessageMedia {
+  int64 media_id = 1;
+  // 有期限的簽章網址（至少 1 小時內有效，過期後重新取得訊息）；media 服務暫時無法使用時為空字串。
+  string url = 2;
+  int32 width = 3;
+  int32 height = 4;
+  string alt_text = 5;
+}
+
+// 傳送訊息時要附加的圖片。
+message DirectMessageMediaInput {
+  // MediaService.CreateUpload（purpose 為 DM_IMAGE）並 CompleteUpload 完成的媒體。
+  int64 media_id = 1;
+  // 最多 1000 個字元。
+  string alt_text = 2;
 }
 
 message Conversation {
@@ -64,8 +87,10 @@ enum DmDeniedReason {
 
 message SendDirectMessageRequest {
   int64 recipient_id = 1;
-  // 去掉前後空白後不可為空，最多 1000 個字元（Unicode code point）。
+  // 最多 1000 個字元（Unicode code point）；沒有附加圖片時，去掉前後空白後不可為空。
   string text = 2;
+  // 最多 4 張，不可重複。
+  repeated DirectMessageMediaInput media = 3;
 }
 
 message SendDirectMessageResponse {

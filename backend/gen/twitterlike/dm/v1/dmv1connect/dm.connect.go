@@ -56,7 +56,9 @@ const (
 // DirectMessageServiceClient is a client for the twitterlike.dm.v1.DirectMessageService service.
 type DirectMessageServiceClient interface {
 	// 傳送訊息（需 email 已驗證）。第一則訊息會建立對話。
-	// 對象是自己或 text 不合規定：INVALID_ARGUMENT；對象不存在：NOT_FOUND；
+	// 對象是自己、text 或 media 不合規定：INVALID_ARGUMENT；對象不存在：NOT_FOUND；
+	// 媒體不存在、不是自己的、不是處理完成的 DM_IMAGE、已用在別的訊息、或上傳超過 6 小時：
+	// FAILED_PRECONDITION（ErrorInfo.reason 為 "MEDIA_NOT_USABLE"，請重新上傳）；
 	// 有封鎖關係、對方已停權、或對方沒有追蹤你且你們之間沒有他傳來的訊息：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
 	SendDirectMessage(context.Context, *v1.SendDirectMessageRequest) (*v1.SendDirectMessageResponse, error)
 	// 對話列表，最近有訊息的在前。不含對方已停權的對話。
@@ -192,7 +194,9 @@ func (c *directMessageServiceClient) WatchInbox(ctx context.Context, req *v1.Wat
 // service.
 type DirectMessageServiceHandler interface {
 	// 傳送訊息（需 email 已驗證）。第一則訊息會建立對話。
-	// 對象是自己或 text 不合規定：INVALID_ARGUMENT；對象不存在：NOT_FOUND；
+	// 對象是自己、text 或 media 不合規定：INVALID_ARGUMENT；對象不存在：NOT_FOUND；
+	// 媒體不存在、不是自己的、不是處理完成的 DM_IMAGE、已用在別的訊息、或上傳超過 6 小時：
+	// FAILED_PRECONDITION（ErrorInfo.reason 為 "MEDIA_NOT_USABLE"，請重新上傳）；
 	// 有封鎖關係、對方已停權、或對方沒有追蹤你且你們之間沒有他傳來的訊息：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
 	SendDirectMessage(context.Context, *v1.SendDirectMessageRequest) (*v1.SendDirectMessageResponse, error)
 	// 對話列表，最近有訊息的在前。不含對方已停權的對話。

@@ -12,8 +12,9 @@ import "google/protobuf/timestamp.proto";
 //     成功時回 204；檔案超過 max_size_bytes 或位址過期時物件儲存回 4xx。
 //  3. CompleteUpload：服務檢查並處理檔案（解碼、依 EXIF 轉正、置中裁切、縮放、重新編碼並去除 metadata）。
 //     影片與 GIF 在背景轉檔：CompleteUpload 回傳 PROCESSING，客戶端每 1–2 秒再呼叫一次 CompleteUpload，直到 READY。
-//  4. 以 media_id 使用媒體：頭像用 UserService.SetAvatar，貼文圖片、影片、GIF 放進 TweetService.CreateTweet。
-//     貼文用的媒體完成後若 24 小時內沒有用在貼文上，會被刪除。
+//  4. 以 media_id 使用媒體：頭像用 UserService.SetAvatar，貼文圖片、影片、GIF 放進 TweetService.CreateTweet，
+//     私訊圖片放進 DirectMessageService.SendDirectMessage。
+//     貼文與私訊用的媒體完成後若 24 小時內沒有用上，會被刪除。
 //
 // 圖片支援 JPEG、PNG、WebP、GIF（只取第一格）；iOS 的 HEIC 請先在客戶端轉成 JPEG。
 // 影片支援 MP4、MOV、WebM、MKV；GIF 動畫請用 TWEET_GIF。
@@ -46,6 +47,8 @@ enum MediaPurpose {
   MEDIA_PURPOSE_TWEET_GIF = 4;
   // 個人頁封面圖：置中裁成 3:1，輸出 1500×500 JPEG。
   MEDIA_PURPOSE_PROFILE_BANNER = 5;
+  // 私訊圖片：處理方式同 TWEET_IMAGE，但檔案不公開：url 是有期限的簽章網址（見 Media.url）。
+  MEDIA_PURPOSE_DM_IMAGE = 6;
 }
 
 enum MediaState {
@@ -66,6 +69,7 @@ message Media {
   MediaPurpose purpose = 3;
   MediaState state = 4;
   // 公開網址；state 為 READY 時才有值。
+  // DM_IMAGE 為有期限的簽章網址（至少 1 小時內有效；同一個媒體在 30 分鐘內取得的網址相同，瀏覽器可以快取）。
   string url = 5;
   int32 width = 6;
   int32 height = 7;

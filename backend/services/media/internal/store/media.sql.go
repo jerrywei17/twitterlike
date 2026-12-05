@@ -12,6 +12,32 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const attachToDirectMessage = `-- name: AttachToDirectMessage :execrows
+UPDATE media SET dm_message_id = $1, dm_peer_id = $2
+WHERE id = ANY($3::BIGINT[]) AND owner_id = $4 AND purpose = 6 AND state = 2 AND dm_message_id IS NULL
+`
+
+type AttachToDirectMessageParams struct {
+	MessageID pgtype.Int8
+	PeerID    pgtype.Int8
+	Ids       []int64
+	OwnerID   int64
+}
+
+// 只附加自己已完成、尚未使用的私訊圖片；重複處理同一事件時不會更新任何列。
+func (q *Queries) AttachToDirectMessage(ctx context.Context, arg AttachToDirectMessageParams) (int64, error) {
+	result, err := q.db.Exec(ctx, attachToDirectMessage,
+		arg.MessageID,
+		arg.PeerID,
+		arg.Ids,
+		arg.OwnerID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const attachToTweet = `-- name: AttachToTweet :execrows
 UPDATE media SET tweet_id = $1
 WHERE id = ANY($2::BIGINT[]) AND owner_id = $3 AND purpose IN (2, 3, 4) AND state = 2 AND tweet_id IS NULL
@@ -33,7 +59,7 @@ func (q *Queries) AttachToTweet(ctx context.Context, arg AttachToTweetParams) (i
 }
 
 const batchGetMedia = `-- name: BatchGetMedia :many
-SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use FROM media WHERE id = ANY($1::BIGINT[])
+SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use, dm_message_id, dm_peer_id FROM media WHERE id = ANY($1::BIGINT[])
 `
 
 func (q *Queries) BatchGetMedia(ctx context.Context, ids []int64) ([]Media, error) {
@@ -59,6 +85,8 @@ func (q *Queries) BatchGetMedia(ctx context.Context, ids []int64) ([]Media, erro
 			&i.Failure,
 			&i.ProcessingAt,
 			&i.InUse,
+			&i.DmMessageID,
+			&i.DmPeerID,
 		); err != nil {
 			return nil, err
 		}
@@ -94,7 +122,7 @@ func (q *Queries) CreateMedia(ctx context.Context, arg CreateMediaParams) error 
 
 const deleteExpired = `-- name: DeleteExpired :many
 DELETE FROM media
-WHERE id = ANY($1::BIGINT[]) AND (state <> 2 OR (purpose IN (2, 3, 4) AND tweet_id IS NULL))
+WHERE id = ANY($1::BIGINT[]) AND (state <> 2 OR (purpose IN (2, 3, 4) AND tweet_id IS NULL) OR (purpose = 6 AND dm_message_id IS NULL))
 RETURNING id, purpose
 `
 
@@ -166,7 +194,7 @@ func (q *Queries) DeleteUnusedProfileMedia(ctx context.Context, ids []int64) ([]
 }
 
 const getMedia = `-- name: GetMedia :one
-SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use FROM media WHERE id = $1
+SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use, dm_message_id, dm_peer_id FROM media WHERE id = $1
 `
 
 func (q *Queries) GetMedia(ctx context.Context, id int64) (Media, error) {
@@ -186,6 +214,8 @@ func (q *Queries) GetMedia(ctx context.Context, id int64) (Media, error) {
 		&i.Failure,
 		&i.ProcessingAt,
 		&i.InUse,
+		&i.DmMessageID,
+		&i.DmPeerID,
 	)
 	return i, err
 }
@@ -212,9 +242,44 @@ func (q *Queries) GetProfileMedia(ctx context.Context, arg GetProfileMediaParams
 	return i, err
 }
 
+const listDirectMessageMediaFrom = `-- name: ListDirectMessageMediaFrom :many
+SELECT id, purpose FROM media WHERE dm_peer_id = $1 ORDER BY id LIMIT $2
+`
+
+type ListDirectMessageMediaFromParams struct {
+	PeerID  pgtype.Int8
+	MaxRows int32
+}
+
+type ListDirectMessageMediaFromRow struct {
+	ID      int64
+	Purpose int16
+}
+
+// 對方傳給 user_id 的私訊圖片（user_id 刪除帳號時，對話整個刪除）。
+func (q *Queries) ListDirectMessageMediaFrom(ctx context.Context, arg ListDirectMessageMediaFromParams) ([]ListDirectMessageMediaFromRow, error) {
+	rows, err := q.db.Query(ctx, listDirectMessageMediaFrom, arg.PeerID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListDirectMessageMediaFromRow
+	for rows.Next() {
+		var i ListDirectMessageMediaFromRow
+		if err := rows.Scan(&i.ID, &i.Purpose); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listExpired = `-- name: ListExpired :many
 SELECT id FROM media
-WHERE created_at < $1 AND (state <> 2 OR (purpose IN (2, 3, 4) AND tweet_id IS NULL))
+WHERE created_at < $1 AND (state <> 2 OR (purpose IN (2, 3, 4) AND tweet_id IS NULL) OR (purpose = 6 AND dm_message_id IS NULL))
 ORDER BY created_at
 LIMIT $2
 `
@@ -224,7 +289,7 @@ type ListExpiredParams struct {
 	MaxRows int32
 }
 
-// 逾期未完成（含轉檔中、失敗）的上傳，以及沒有用在貼文上的貼文媒體。
+// 逾期未完成（含轉檔中、失敗）的上傳，以及沒有用上的貼文媒體與私訊圖片。
 func (q *Queries) ListExpired(ctx context.Context, arg ListExpiredParams) ([]int64, error) {
 	rows, err := q.db.Query(ctx, listExpired, arg.Before, arg.MaxRows)
 	if err != nil {
@@ -385,7 +450,7 @@ const markProcessing = `-- name: MarkProcessing :one
 UPDATE media
 SET state = 3, processing_at = $1
 WHERE id = $2 AND (state = 1 OR (state = 3 AND processing_at < $3))
-RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use
+RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use, dm_message_id, dm_peer_id
 `
 
 type MarkProcessingParams struct {
@@ -412,6 +477,8 @@ func (q *Queries) MarkProcessing(ctx context.Context, arg MarkProcessingParams) 
 		&i.Failure,
 		&i.ProcessingAt,
 		&i.InUse,
+		&i.DmMessageID,
+		&i.DmPeerID,
 	)
 	return i, err
 }
@@ -420,7 +487,7 @@ const markReady = `-- name: MarkReady :one
 UPDATE media
 SET state = 2, width = $1, height = $2, ready_at = $3
 WHERE id = $4 AND state = 1
-RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use
+RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use, dm_message_id, dm_peer_id
 `
 
 type MarkReadyParams struct {
@@ -453,6 +520,8 @@ func (q *Queries) MarkReady(ctx context.Context, arg MarkReadyParams) (Media, er
 		&i.Failure,
 		&i.ProcessingAt,
 		&i.InUse,
+		&i.DmMessageID,
+		&i.DmPeerID,
 	)
 	return i, err
 }
@@ -461,7 +530,7 @@ const markVideoReady = `-- name: MarkVideoReady :one
 UPDATE media
 SET state = 2, width = $1, height = $2, duration_ms = $3, ready_at = $4
 WHERE id = $5 AND state = 3 AND processing_at = $6
-RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use
+RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use, dm_message_id, dm_peer_id
 `
 
 type MarkVideoReadyParams struct {
@@ -498,6 +567,8 @@ func (q *Queries) MarkVideoReady(ctx context.Context, arg MarkVideoReadyParams) 
 		&i.Failure,
 		&i.ProcessingAt,
 		&i.InUse,
+		&i.DmMessageID,
+		&i.DmPeerID,
 	)
 	return i, err
 }

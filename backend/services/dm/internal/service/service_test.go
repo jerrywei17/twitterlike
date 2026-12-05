@@ -94,26 +94,26 @@ func TestSendPermissions(t *testing.T) {
 	ctx := context.Background()
 
 	// 2 沒有追蹤 1：1 不能先傳
-	if _, err := svc.Send(ctx, 1, 2, "hi"); deniedReason(err) != dmv1.DmDeniedReason_DM_DENIED_REASON_NOT_ALLOWED {
+	if _, err := svc.Send(ctx, 1, 2, "hi", nil); deniedReason(err) != dmv1.DmDeniedReason_DM_DENIED_REASON_NOT_ALLOWED {
 		t.Fatalf("send without follow: %v", err)
 	}
 	// 2 追蹤 1：1 可以傳；2 雖然沒被 1 追蹤，但收到過 1 的訊息，可以回覆
 	g.set(&g.follows, 2, 1, true)
-	if _, err := svc.Send(ctx, 1, 2, "hi"); err != nil {
+	if _, err := svc.Send(ctx, 1, 2, "hi", nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Send(ctx, 2, 1, "hello"); err != nil {
+	if _, err := svc.Send(ctx, 2, 1, "hello", nil); err != nil {
 		t.Fatalf("reply: %v", err)
 	}
 	// 2 取消追蹤後，1 仍可以傳（2 傳過訊息給 1）
 	g.set(&g.follows, 2, 1, false)
-	if _, err := svc.Send(ctx, 1, 2, "still here"); err != nil {
+	if _, err := svc.Send(ctx, 1, 2, "still here", nil); err != nil {
 		t.Fatalf("after unfollow: %v", err)
 	}
 	// 任一方封鎖：雙方都不行
 	g.set(&g.blocks, 2, 1, true)
 	for _, pair := range [][2]int64{{1, 2}, {2, 1}} {
-		if _, err := svc.Send(ctx, pair[0], pair[1], "x"); deniedReason(err) != dmv1.DmDeniedReason_DM_DENIED_REASON_BLOCKED {
+		if _, err := svc.Send(ctx, pair[0], pair[1], "x", nil); deniedReason(err) != dmv1.DmDeniedReason_DM_DENIED_REASON_BLOCKED {
 			t.Fatalf("%v blocked: %v", pair, err)
 		}
 	}
@@ -129,19 +129,19 @@ func TestSendPermissions(t *testing.T) {
 		"too long": {3, strings.Repeat("字", MaxTextLength+1), ErrInvalidArgument},
 		"no user":  {404, "x", ErrNotFound},
 	} {
-		if _, err := svc.Send(ctx, 1, tc.to, tc.text); !errors.Is(err, tc.want) {
+		if _, err := svc.Send(ctx, 1, tc.to, tc.text, nil); !errors.Is(err, tc.want) {
 			t.Errorf("%s: err = %v, want %v", name, err, tc.want)
 		}
 	}
 	g.set(&g.follows, 3, 1, true)
-	if _, err := svc.Send(ctx, 1, 3, strings.Repeat("字", MaxTextLength)); err != nil {
+	if _, err := svc.Send(ctx, 1, 3, strings.Repeat("字", MaxTextLength), nil); err != nil {
 		t.Errorf("max length: %v", err)
 	}
 	// graph 無法使用
 	g.mu.Lock()
 	g.err = errors.New("down")
 	g.mu.Unlock()
-	if _, err := svc.Send(ctx, 1, 3, "x"); !errors.Is(err, ErrUpstream) {
+	if _, err := svc.Send(ctx, 1, 3, "x", nil); !errors.Is(err, ErrUpstream) {
 		t.Errorf("graph down: %v", err)
 	}
 }
@@ -155,13 +155,13 @@ func TestConversationsAndRead(t *testing.T) {
 	}
 	send := func(from, to int64, text string) Message {
 		t.Helper()
-		m, err := svc.Send(ctx, from, to, text)
+		m, err := svc.Send(ctx, from, to, text, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return m
 	}
-	send(1, 2, "a")
+	m1 := send(1, 2, "a")
 	m2 := send(2, 1, "b")
 	send(3, 1, "c")
 	send(3, 1, "d")
@@ -195,7 +195,7 @@ func TestConversationsAndRead(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 1 還沒讀 2 的回覆：已讀位置停在 1 自己送出的那則
-	if len(mp.Messages) != 2 || mp.Messages[0].ID != m2.ID || mp.PeerLastReadID != m2.ID-1 || mp.DeniedReason != 0 {
+	if len(mp.Messages) != 2 || mp.Messages[0].ID != m2.ID || mp.PeerLastReadID != m1.ID || mp.DeniedReason != 0 {
 		t.Fatalf("messages = %+v", mp)
 	}
 	if err := svc.MarkRead(ctx, 1, 2, 0); err != nil {
@@ -243,10 +243,10 @@ func TestDeleteUser(t *testing.T) {
 	ctx := context.Background()
 	g.set(&g.follows, 2, 1, true)
 	g.set(&g.follows, 3, 1, true)
-	if _, err := svc.Send(ctx, 1, 2, "a"); err != nil {
+	if _, err := svc.Send(ctx, 1, 2, "a", nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Send(ctx, 1, 3, "b"); err != nil {
+	if _, err := svc.Send(ctx, 1, 3, "b", nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := svc.DeleteUser(ctx, 2); err != nil {
@@ -263,7 +263,7 @@ func TestDeleteUser(t *testing.T) {
 	if err := pool.QueryRow(ctx, "SELECT count(*) FROM messages WHERE user_low = 2 OR user_high = 2").Scan(&n); err != nil || n != 0 {
 		t.Fatalf("messages left = %d, %v", n, err)
 	}
-	if _, err := svc.Send(ctx, 1, 2, "x"); !errors.Is(err, ErrUserDeleted) {
+	if _, err := svc.Send(ctx, 1, 2, "x", nil); !errors.Is(err, ErrUserDeleted) {
 		t.Fatalf("send to deleted: %v", err)
 	}
 }
@@ -295,7 +295,7 @@ func TestWatchInbox(t *testing.T) {
 	if s := next(); s != (InboxState{}) {
 		t.Fatalf("initial = %+v", s)
 	}
-	m, err := svc.Send(ctx, 1, 2, "hi")
+	m, err := svc.Send(ctx, 1, 2, "hi", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -309,7 +309,7 @@ func TestWatchInbox(t *testing.T) {
 		t.Fatalf("after own read = %+v", s)
 	}
 	// 2 回覆、1 讀了：2 的 read_version 改變
-	if _, err := svc.Send(ctx, 2, 1, "yo"); err != nil {
+	if _, err := svc.Send(ctx, 2, 1, "yo", nil); err != nil {
 		t.Fatal(err)
 	}
 	after := next()

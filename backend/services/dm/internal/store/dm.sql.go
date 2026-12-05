@@ -174,6 +174,36 @@ func (q *Queries) InsertMessage(ctx context.Context, arg InsertMessageParams) er
 	return err
 }
 
+const insertMessageMedia = `-- name: InsertMessageMedia :exec
+INSERT INTO message_media (user_low, user_high, message_id, position, media_id, alt_text, width, height)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+`
+
+type InsertMessageMediaParams struct {
+	UserLow   int64
+	UserHigh  int64
+	MessageID int64
+	Position  int16
+	MediaID   int64
+	AltText   string
+	Width     int32
+	Height    int32
+}
+
+func (q *Queries) InsertMessageMedia(ctx context.Context, arg InsertMessageMediaParams) error {
+	_, err := q.db.Exec(ctx, insertMessageMedia,
+		arg.UserLow,
+		arg.UserHigh,
+		arg.MessageID,
+		arg.Position,
+		arg.MediaID,
+		arg.AltText,
+		arg.Width,
+		arg.Height,
+	)
+	return err
+}
+
 const insertSuspended = `-- name: InsertSuspended :exec
 INSERT INTO suspended_users (user_id) VALUES ($1) ON CONFLICT DO NOTHING
 `
@@ -237,6 +267,48 @@ func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsPa
 			&i.SenderID,
 			&i.Text,
 			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMediaOfMessages = `-- name: ListMediaOfMessages :many
+SELECT message_id, position, media_id, alt_text, width, height FROM message_media
+WHERE message_id = ANY($1::BIGINT[])
+ORDER BY message_id, position
+`
+
+type ListMediaOfMessagesRow struct {
+	MessageID int64
+	Position  int16
+	MediaID   int64
+	AltText   string
+	Width     int32
+	Height    int32
+}
+
+func (q *Queries) ListMediaOfMessages(ctx context.Context, messageIds []int64) ([]ListMediaOfMessagesRow, error) {
+	rows, err := q.db.Query(ctx, listMediaOfMessages, messageIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMediaOfMessagesRow
+	for rows.Next() {
+		var i ListMediaOfMessagesRow
+		if err := rows.Scan(
+			&i.MessageID,
+			&i.Position,
+			&i.MediaID,
+			&i.AltText,
+			&i.Width,
+			&i.Height,
 		); err != nil {
 			return nil, err
 		}

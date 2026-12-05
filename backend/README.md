@@ -52,12 +52,12 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
       │                │                  tweet :8081 ─┤
       │                ├────────────────► notification :8087
       │                ├────────────────► media :8088 ──► S3（MinIO）
-      │                ├────────────────► dm :8089 ──► graph、user（傳送時檢查）
+      │                ├────────────────► dm :8089 ──► graph、user（傳送時檢查）、media（私訊圖片）
       │                ├────────────────► moderation :8090 ──► tweet（移除貼文）、auth（停權）
       │                └────────────────► timeline :8085 ──► Redis ◄── fanout（worker）
       │                                         │ hydrate：tweet、user、graph
       └── 上傳檔案（presigned POST）直接到 S3
-            auth / graph / tweet ── outbox ──► Kafka ──► user、graph、tweet、fanout、notification、media、dm、moderation
+            auth / graph / tweet / dm ── outbox ──► Kafka ──► user、graph、tweet、fanout、notification、media、dm、moderation
 ```
 
 | 服務 | 職責 | 資料 | 發出事件 | 消費事件 |
@@ -68,9 +68,9 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
 | `graph` | 追蹤關係與追蹤數、封鎖、靜音、私人帳號與追蹤請求、列表（`ListService`） | Postgres `graph` | `UserFollowed`、`UserUnfollowed`、`UserBlocked`、`UserUnblocked`、`UserMuted`、`UserUnmuted`、`UserProtectionChanged` | auth |
 | `tweet` | 貼文、回覆、@提及、圖片、轉推、按讚、書籤、釘選、刪除、各種列表 | Postgres `tweet` | `TweetCreated`、`TweetEdited`、`TweetDeleted`、`TweetLiked`、`TweetUnliked` | auth（刪除帳號的資料）、graph（封鎖） |
 | `notification` | 通知產生、列表、已讀狀態 | Postgres `notification` | — | auth、graph、tweet |
-| `dm` | 一對一私訊：對話、訊息、已讀狀態 | Postgres `dm` | — | auth（刪除帳號） |
+| `dm` | 一對一私訊：對話、訊息、圖片、已讀狀態 | Postgres `dm` | `DirectMessageSent` | auth（刪除帳號、停權） |
 | `moderation` | 檢舉（合併成案件）與管理後台：移除貼文、停權 | Postgres `moderation` | — | auth（刪除帳號） |
-| `media` | 上傳（presigned POST）、圖片處理、公開網址 | Postgres `media`、S3 | — | auth、tweet（貼文圖片的使用與刪除） |
+| `media` | 上傳（presigned POST）、圖片處理、公開網址與私訊圖片的簽章網址 | Postgres `media`、S3 | — | auth、tweet（貼文圖片的使用與刪除）、user（換掉的頭像、封面）、dm（私訊圖片的使用） |
 | `timeline` | 首頁與列表 timeline 讀取（合併、重建、hydrate） | Redis | — | — |
 | `fanout` | 把貼文推入追蹤者的首頁（與 timeline 同目錄，獨立部署） | Redis | — | tweet、graph、auth |
 
@@ -122,7 +122,7 @@ make run-notification # :8087
 make run-dm           # :8089
 make run-moderation   # :8090
 make authctl ARGS="admin grant you@example.com"  # 指定管理者（重新登入或換發 token 後生效）
-make run-media      # :8088（需要 MinIO；啟動時建立 bucket `media`，`avatars/`、`banners/`、`images/`、`videos/` 可公開讀取）
+make run-media      # :8088（需要 MinIO；啟動時建立 bucket `media`，`avatars/`、`banners/`、`images/`、`videos/` 可公開讀取，`dm/` 不公開）
 make run-gateway    # :8080（對外入口；需先啟動上面的服務）
 
 make generate       # 改了 .proto 或 queries/*.sql 後重新產生
@@ -206,7 +206,11 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - 物件：`uploads/<id>`（原檔，私有，處理後刪除；bucket lifecycle 1 天後也會刪）、`avatars/<id>.jpg`、`banners/<id>.jpg`、`images/<id>.jpg`（公開，`Cache-Control: immutable`）。
   公開網址為 `MEDIA_PUBLIC_BASE_URL/<avatars|banners|images>/<id>.jpg`；正式環境前面接 CDN，bucket 權限與 lifecycle 由基礎設施設定（本機由 `S3_ENSURE_BUCKET=true` 建立）。
 - 物件儲存位址：服務用 `S3_ENDPOINT`；簽給客戶端的上傳位址用 `S3_PUBLIC_ENDPOINT`（未設定時相同）。
-- 超過 `MEDIA_PENDING_RETENTION`（預設 24 小時）未完成的上傳，以及沒有用在貼文上的貼文圖片，會被清除。
+- 超過 `MEDIA_PENDING_RETENTION`（預設 24 小時）未完成的上傳，以及沒有用在貼文或私訊上的圖片，會被清除。
+- 私訊圖片（`DM_IMAGE`）：處理同貼文圖片，存在不公開的 `dm/<id>.jpg`（`Cache-Control: private`）。`url` 是 SigV4 簽章網址（path-style，
+  `S3_PUBLIC_ENDPOINT`），簽章時間對齊到 30 分鐘、有效 2 小時：同一時段內網址相同（瀏覽器可快取），取得後至少 1.5 小時可用。
+  minio-go 的 presign 一律以當下時間簽章，所以自行實作（`internal/storage/presign.go`）。只有 dm 經 `BatchGetMedia` 取得網址，由 dm 負責檢查讀者是對話參與者。
+  使用由 `DirectMessageSent.media_ids` 記錄（同時記下收件者）；任一方刪除帳號時，他傳的與別人傳給他的私訊圖片都刪除（對話已整個刪除）。
 - 貼文圖片的使用由 `TweetCreated.media_ids` 記錄（之後不會被清除）；`TweetDeleted` 時刪除該貼文的圖片。
   tweet 只接受 6 小時內上傳的圖片，與 24 小時的清除之間留有事件延遲的餘裕。
 - 影片（`TWEET_VIDEO`，MP4／MOV／WebM／MKV，≤ 140 秒，`MEDIA_MAX_VIDEO_BYTES` 預設 100 MiB）與 GIF 動畫（`TWEET_GIF`，≤ 60 秒，
@@ -219,7 +223,6 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   - 服務關閉時中斷的轉檔保持 `PROCESSING`；15 分鐘後再次呼叫 `CompleteUpload` 會重新開始（以 `processing_at` 區分，舊的結果不會覆寫）。
   - 需要 `ffmpeg`、`ffprobe`（本機 `apt install ffmpeg`）；找不到時服務照常啟動，但影片與 GIF 上傳回 `invalid_argument`。
     `deploy/Dockerfile` 的 distroless 映像沒有 ffmpeg，部署 media 時需要另外的基底映像（尚未處理）。
-- 尚未處理：換掉或移除的舊頭像與封面檔不會刪除（目前只有帳號刪除時清除）。
 
 ### Graph
 - `Follow`／`Unfollow` 冪等（重複呼叫不重複計數、不重複發事件）；不能追蹤自己。
@@ -331,6 +334,10 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   `GetRelationships`（以傳送者身分）與 user `GetProfile`，不保存副本，因此封鎖立即生效；graph 無法使用時傳送失敗（`unavailable`）。
   `PERMISSION_DENIED` 的 `ErrorInfo.reason` 為 `DM_DENIED_REASON_BLOCKED`／`DM_DENIED_REASON_NOT_ALLOWED`。
 - 已讀以每個對話的「最後已讀訊息 ID」記錄（只會前進）；未讀對話數上限 99，每個對話的未讀數上限 99。
+- 圖片：`SendDirectMessage` 帶最多 4 個 `media`（`DM_IMAGE`，替代文字 ≤ 1000 字）；有圖片時 text 可為空。以 media 的 `BatchGetMedia`
+  確認擁有者、用途、狀態與上傳時間（6 小時內），寬高與替代文字存在 `message_media`（`media_id` 唯一：一張圖只能用在一則訊息），
+  不能用時回 `failed_precondition`（reason `MEDIA_NOT_USABLE`）。讀取時每頁以一次 `BatchGetMedia` 取得簽章網址；media 無法使用時網址為空、訊息照常回傳。
+- 事件：每則訊息在同一交易以 outbox 發出 `DirectMessageSent`（`dm.events.v1`，key 為傳送者）。
 - **即時更新**（`WatchInbox`）：`participants` 的 trigger `NOTIFY dm_inbox` 給兩位參與者；串流送出未讀對話數、最新訊息 ID、
   對方已讀的版本（對方最後一次已讀的時間），任一改變時客戶端重新取得列表與目前開啟的對話。`WATCH_MIN_INTERVAL` 預設 500ms。
 

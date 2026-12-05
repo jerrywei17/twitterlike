@@ -29,4 +29,6 @@ type Media struct {
 	Failure      string
 	ProcessingAt pgtype.Timestamptz
 	InUse        bool
+	DmMessageID  pgtype.Int8
+	DmPeerID     pgtype.Int8
 }

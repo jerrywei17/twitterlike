@@ -112,7 +112,7 @@ func (s *Service) SweepUnusedProfileMedia(ctx context.Context, maxAge time.Durat
 		}
 		keys := make([]string, 0, len(deleted))
 		for _, d := range deleted {
-			keys = append(keys, publicKeys(d.ID, d.Purpose)...)
+			keys = append(keys, objectKeys(d.ID, d.Purpose)...)
 		}
 		// 資料列已刪除；檔案刪除失敗只會留下沒有被引用的檔案
 		s.removeBestEffort(ctx, keys...)

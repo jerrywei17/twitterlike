@@ -259,7 +259,7 @@ func TestPurgeUser(t *testing.T) {
 			t.Errorf("media %d after purge: err = %v", id, err)
 		}
 	}
-	if _, err := svc.store.Get(ctx, publicKey(ready.ID, ready.Purpose), maxUpload); !errors.Is(err, storage.ErrNotFound) {
+	if _, err := svc.store.Get(ctx, objectKey(ready.ID, ready.Purpose), maxUpload); !errors.Is(err, storage.ErrNotFound) {
 		t.Errorf("avatar object after purge: %v", err)
 	}
 	if _, err := svc.store.Get(ctx, uploadKey(pending.Media.ID), maxUpload); !errors.Is(err, storage.ErrNotFound) {

@@ -92,7 +92,7 @@ run-notification:
 run-dm:
 	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/dm?sslmode=disable \
 	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8089 KAFKA_AUTO_CREATE_TOPICS=true \
-	GRAPH_URL=http://localhost:8084 USER_URL=http://localhost:8083 \
+	GRAPH_URL=http://localhost:8084 USER_URL=http://localhost:8083 MEDIA_URL=http://localhost:8088 \
 	go run ./services/dm/cmd/dm
 
 # 物件儲存是 workspace compose 的 MinIO；S3_ENSURE_BUCKET 在啟動時建立 bucket 與公開讀取規則（僅本機）。

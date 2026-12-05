@@ -36,6 +36,8 @@ const (
 	MediaPurpose_MEDIA_PURPOSE_TWEET_GIF MediaPurpose = 4
 	// 個人頁封面圖：置中裁成 3:1，輸出 1500×500 JPEG。
 	MediaPurpose_MEDIA_PURPOSE_PROFILE_BANNER MediaPurpose = 5
+	// 私訊圖片：處理方式同 TWEET_IMAGE，但檔案不公開：url 是有期限的簽章網址（見 Media.url）。
+	MediaPurpose_MEDIA_PURPOSE_DM_IMAGE MediaPurpose = 6
 )
 
 // Enum value maps for MediaPurpose.
@@ -47,6 +49,7 @@ var (
 		3: "MEDIA_PURPOSE_TWEET_VIDEO",
 		4: "MEDIA_PURPOSE_TWEET_GIF",
 		5: "MEDIA_PURPOSE_PROFILE_BANNER",
+		6: "MEDIA_PURPOSE_DM_IMAGE",
 	}
 	MediaPurpose_value = map[string]int32{
 		"MEDIA_PURPOSE_UNSPECIFIED":    0,
@@ -55,6 +58,7 @@ var (
 		"MEDIA_PURPOSE_TWEET_VIDEO":    3,
 		"MEDIA_PURPOSE_TWEET_GIF":      4,
 		"MEDIA_PURPOSE_PROFILE_BANNER": 5,
+		"MEDIA_PURPOSE_DM_IMAGE":       6,
 	}
 )
 
@@ -151,6 +155,7 @@ type Media struct {
 	Purpose MediaPurpose           `protobuf:"varint,3,opt,name=purpose,proto3,enum=twitterlike.media.v1.MediaPurpose" json:"purpose,omitempty"`
 	State   MediaState             `protobuf:"varint,4,opt,name=state,proto3,enum=twitterlike.media.v1.MediaState" json:"state,omitempty"`
 	// 公開網址；state 為 READY 時才有值。
+	// DM_IMAGE 為有期限的簽章網址（至少 1 小時內有效；同一個媒體在 30 分鐘內取得的網址相同，瀏覽器可以快取）。
 	Url        string                 `protobuf:"bytes,5,opt,name=url,proto3" json:"url,omitempty"`
 	Width      int32                  `protobuf:"varint,6,opt,name=width,proto3" json:"width,omitempty"`
 	Height     int32                  `protobuf:"varint,7,opt,name=height,proto3" json:"height,omitempty"`
@@ -707,14 +712,15 @@ const file_twitterlike_media_v1_media_proto_rawDesc = "" +
 	"\x14BatchGetMediaRequest\x12\x1b\n" +
 	"\tmedia_ids\x18\x01 \x03(\x03R\bmediaIds\"J\n" +
 	"\x15BatchGetMediaResponse\x121\n" +
-	"\x05media\x18\x01 \x03(\v2\x1b.twitterlike.media.v1.MediaR\x05media*\xc4\x01\n" +
+	"\x05media\x18\x01 \x03(\v2\x1b.twitterlike.media.v1.MediaR\x05media*\xe0\x01\n" +
 	"\fMediaPurpose\x12\x1d\n" +
 	"\x19MEDIA_PURPOSE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14MEDIA_PURPOSE_AVATAR\x10\x01\x12\x1d\n" +
 	"\x19MEDIA_PURPOSE_TWEET_IMAGE\x10\x02\x12\x1d\n" +
 	"\x19MEDIA_PURPOSE_TWEET_VIDEO\x10\x03\x12\x1b\n" +
 	"\x17MEDIA_PURPOSE_TWEET_GIF\x10\x04\x12 \n" +
-	"\x1cMEDIA_PURPOSE_PROFILE_BANNER\x10\x05*\x8d\x01\n" +
+	"\x1cMEDIA_PURPOSE_PROFILE_BANNER\x10\x05\x12\x1a\n" +
+	"\x16MEDIA_PURPOSE_DM_IMAGE\x10\x06*\x8d\x01\n" +
 	"\n" +
 	"MediaState\x12\x1b\n" +
 	"\x17MEDIA_STATE_UNSPECIFIED\x10\x00\x12\x17\n" +

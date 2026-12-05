@@ -15,6 +15,7 @@ import (
 
 const (
 	TopicAuthEvents  = "auth.events.v1"
+	TopicDMEvents    = "dm.events.v1"
 	TopicTweetEvents = "tweet.events.v1"
 	TopicUserEvents  = "user.events.v1"
 )
@@ -56,6 +57,13 @@ func Handlers(svc *service.Service) map[string]consumer.Handler {
 				return consumer.Permanent(fmt.Errorf("decode TweetEdited: %w", err))
 			}
 			return svc.AttachToTweet(ctx, ev.GetAuthorId(), ev.GetTweetId(), ev.GetAddedMediaIds())
+		},
+		string(proto.MessageName(&eventsv1.DirectMessageSent{})): func(ctx context.Context, e consumer.Event) error {
+			var ev eventsv1.DirectMessageSent
+			if err := proto.Unmarshal(e.Payload, &ev); err != nil {
+				return consumer.Permanent(fmt.Errorf("decode DirectMessageSent: %w", err))
+			}
+			return svc.AttachToDirectMessage(ctx, ev.GetSenderId(), ev.GetRecipientId(), ev.GetMessageId(), ev.GetMediaIds())
 		},
 		string(proto.MessageName(&eventsv1.TweetDeleted{})): func(ctx context.Context, e consumer.Event) error {
 			var ev eventsv1.TweetDeleted
