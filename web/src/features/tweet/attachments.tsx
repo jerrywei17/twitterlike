@@ -3,12 +3,13 @@
 import { ImagePlus, LoaderCircle, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import type { MediaPurpose } from "@/gen/twitterlike/media/v1/media_pb";
 import { MediaType, type MediaAttachment } from "@/gen/twitterlike/tweet/v1/tweet_pb";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { IMAGE_TYPES, VIDEO_TYPES, type MediaKind } from "@/features/media/upload";
-import { checkTweetFile, PURPOSE, uploadErrorMessage, useMediaUpload } from "@/features/media/use-image-upload";
+import { checkImageFile, checkTweetFile, PURPOSE, uploadErrorMessage, useMediaUpload } from "@/features/media/use-image-upload";
 
 /** 與後端一致：每則貼文最多 4 張圖片，或 1 支影片、1 個 GIF（不能和圖片一起）；替代文字最多 1000 字。 */
 export const MAX_ATTACHMENTS = 4;
@@ -47,11 +48,18 @@ export function existingAttachments(media: MediaAttachment[]): Attachment[] {
   }));
 }
 
+export type AttachmentOptions = {
+  /** 只接受圖片，並以這個用途上傳（私訊圖片）；未設定時是貼文媒體（圖片、影片、GIF）。 */
+  imagePurpose?: MediaPurpose;
+  /** 提示中的單位，例如「貼文」「訊息」。 */
+  unit?: string;
+};
+
 /**
  * 發文框的附加媒體：選檔後立即上傳，全部完成（且沒有失敗的）才能發文。
  * @param initial 一開始就有的媒體（編輯貼文時是貼文目前的媒體）；新選的接在後面。
  */
-export function useAttachments(initial: Attachment[] = []) {
+export function useAttachments(initial: Attachment[] = [], { imagePurpose, unit = "貼文" }: AttachmentOptions = {}) {
   const upload = useMediaUpload();
   const [items, setItems] = useState<Attachment[]>(initial);
   const [notice, setNotice] = useState<string | null>(null);
@@ -75,6 +83,12 @@ export function useAttachments(initial: Attachment[] = []) {
     setNotice(null);
     const checked: { file: File; kind: MediaKind }[] = [];
     for (const file of files) {
+      if (imagePurpose !== undefined) {
+        const error = checkImageFile(file);
+        if (error) setNotice(error);
+        else checked.push({ file, kind: "image" });
+        continue;
+      }
       const r = checkTweetFile(file);
       if ("error" in r) setNotice(r.error);
       else checked.push({ file, kind: r.kind });
@@ -86,16 +100,16 @@ export function useAttachments(initial: Attachment[] = []) {
       return;
     }
     const room = MAX_ATTACHMENTS - items.length;
-    if (checked.length > room) setNotice(`每則貼文最多 ${MAX_ATTACHMENTS} 張圖片。`);
+    if (checked.length > room) setNotice(`每則${unit}最多 ${MAX_ATTACHMENTS} 張圖片。`);
     const added: Attachment[] = [];
     for (const { file, kind } of checked.slice(0, Math.max(0, room))) {
       const preview = URL.createObjectURL(file);
       urls.current.add(preview);
       const a: Attachment = { key: preview, kind, preview, alt: "" };
       added.push(a);
-      upload(file, PURPOSE[kind], { onProcessing: () => update(a.key, { processing: true }) }).then(
+      upload(file, imagePurpose ?? PURPOSE[kind], { onProcessing: () => update(a.key, { processing: true }) }).then(
         (m) => update(a.key, { mediaId: m.mediaId, processing: false }),
-        (err) => update(a.key, { error: uploadErrorMessage(err, kind), processing: false }),
+        (err) => update(a.key, { error: uploadErrorMessage(err, imagePurpose === undefined ? kind : undefined), processing: false }),
       );
     }
     setItems((xs) => [...xs, ...added]);
@@ -115,6 +129,7 @@ export function useAttachments(initial: Attachment[] = []) {
   };
 
   return {
+    imagesOnly: imagePurpose !== undefined,
     items,
     notice,
     add,
@@ -129,17 +144,18 @@ export function useAttachments(initial: Attachment[] = []) {
 
 export type Attachments = ReturnType<typeof useAttachments>;
 
-/** 加入圖片或影片的按鈕（含隱藏的檔案選擇器）。 */
+/** 加入圖片或影片的按鈕（含隱藏的檔案選擇器）；只接受圖片時只能選圖片。 */
 export function AddImagesButton({ attachments, disabled }: { attachments: Attachments; disabled?: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const what = attachments.imagesOnly ? "圖片" : "圖片或影片";
   return (
     <>
       <Button
         variant="ghost"
         size="icon"
         className="text-primary"
-        aria-label="加入圖片或影片"
-        title="加入圖片或影片"
+        aria-label={`加入${what}`}
+        title={`加入${what}`}
         disabled={disabled || attachments.full}
         onClick={() => inputRef.current?.click()}
       >
@@ -150,8 +166,8 @@ export function AddImagesButton({ attachments, disabled }: { attachments: Attach
         type="file"
         multiple
         // 只列出支援的格式：iOS Safari 會把 HEIC 照片轉成 JPEG
-        accept={[...IMAGE_TYPES, ...VIDEO_TYPES, ".mov", ".mkv"].join(",")}
-        aria-label="選擇圖片或影片"
+        accept={(attachments.imagesOnly ? IMAGE_TYPES : [...IMAGE_TYPES, ...VIDEO_TYPES, ".mov", ".mkv"]).join(",")}
+        aria-label={`選擇${what}`}
         className="hidden"
         onChange={(e) => {
           const files = [...(e.target.files ?? [])];

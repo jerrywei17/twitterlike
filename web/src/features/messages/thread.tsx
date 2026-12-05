@@ -1,13 +1,16 @@
 "use client";
 
+import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useInfiniteQuery, useMutation, useQuery } from "@connectrpc/connect-query";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, SendHorizontal } from "lucide-react";
+import { ArrowLeft, ImageOff, SendHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { DirectMessageService, DmDeniedReason, type DirectMessage } from "@/gen/twitterlike/dm/v1/dm_pb";
+import { DirectMessageService, DmDeniedReason, type DirectMessage, type DirectMessageMedia } from "@/gen/twitterlike/dm/v1/dm_pb";
+import { MediaPurpose } from "@/gen/twitterlike/media/v1/media_pb";
+import { MediaAttachmentSchema, MediaType } from "@/gen/twitterlike/tweet/v1/tweet_pb";
 import { UserService, type Profile } from "@/gen/twitterlike/user/v1/user_pb";
 import { errorInfoReason, errorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
@@ -17,8 +20,10 @@ import { FormError } from "@/components/ui/input";
 import { invalidateDm, useInboxSync } from "@/features/messages/inbox";
 import { useCurrentUser } from "@/features/session/current-user";
 import { AppShell } from "@/features/shell/app-shell";
+import { AddImagesButton, AttachmentList, useAttachments } from "@/features/tweet/attachments";
 import { fullTime, shortTime } from "@/features/tweet/format";
 import { TweetSkeleton } from "@/features/tweet/tweet-card";
+import { TweetMedia } from "@/features/tweet/tweet-media";
 
 export const MAX_MESSAGE_LENGTH = 1000;
 
@@ -130,20 +135,49 @@ function Thread({ peer }: { peer: Profile }) {
 function Bubble({ m, mine, seen }: { m: DirectMessage; mine: boolean; seen: boolean }) {
   return (
     <li className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
-      <p
-        className={cn(
-          "max-w-[80%] rounded-xl px-4 py-2 text-body break-words whitespace-pre-wrap",
-          mine ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-muted",
-        )}
-      >
-        {m.text}
-      </p>
+      {m.media.length > 0 && <MessageImages media={m.media} />}
+      {m.text && (
+        <p
+          className={cn(
+            "max-w-[80%] rounded-xl px-4 py-2 text-body break-words whitespace-pre-wrap",
+            mine ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-muted",
+            m.media.length > 0 && "mt-1",
+          )}
+        >
+          {m.text}
+        </p>
+      )}
       <span className="mt-0.5 text-caption text-muted-foreground">
         <time title={fullTime(m.createTime)}>{shortTime(m.createTime)}</time>
         {seen && " · 已讀"}
       </span>
     </li>
   );
+}
+
+/**
+ * 訊息的圖片：與貼文相同的排列與大圖檢視。網址是有期限的簽章網址，暫時取不到時（空字串）顯示替代方塊。
+ */
+function MessageImages({ media }: { media: DirectMessageMedia[] }) {
+  if (media.some((x) => !x.url)) {
+    return (
+      <p className="flex max-w-[80%] items-center gap-2 rounded-xl border px-4 py-3 text-body-sm text-muted-foreground">
+        <ImageOff className="size-icon-md" aria-hidden />
+        圖片暫時無法顯示
+      </p>
+    );
+  }
+  const attachments = media.map((x) =>
+    create(MediaAttachmentSchema, {
+      mediaId: x.mediaId,
+      url: x.url,
+      width: x.width,
+      height: x.height,
+      altText: x.altText,
+      type: MediaType.IMAGE,
+    }),
+  );
+  return <TweetMedia media={attachments} className="mt-0 w-72 max-w-[80%]" />;
 }
 
 function deniedText(r: DmDeniedReason): string {
@@ -188,9 +222,11 @@ function useScrollToNewest(newestId: bigint | undefined) {
 function MessageComposer({ peerUserId }: { peerUserId: bigint }) {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
+  const attachments = useAttachments([], { imagePurpose: MediaPurpose.DM_IMAGE, unit: "訊息" });
   const send = useMutation(DirectMessageService.method.sendDirectMessage, {
     onSuccess: () => {
       setText("");
+      attachments.reset();
       void invalidateDm(queryClient);
     },
     // 不能傳了（例如剛被封鎖）：重新取得對話以更新 can_send
@@ -200,9 +236,12 @@ function MessageComposer({ peerUserId }: { peerUserId: bigint }) {
   });
   const len = [...text].length;
   const over = len > MAX_MESSAGE_LENGTH;
-  const canSend = text.trim() !== "" && !over && !send.isPending;
+  const hasMedia = attachments.items.length > 0;
+  const canSend = (text.trim() !== "" || hasMedia) && !over && !send.isPending && !attachments.uploading && !attachments.failed;
   const submit = () => {
-    if (canSend) send.mutate({ recipientId: peerUserId, text });
+    if (!canSend) return;
+    const media = attachments.items.map((a) => ({ mediaId: a.mediaId!, altText: a.alt }));
+    send.mutate({ recipientId: peerUserId, text: hasMedia && text.trim() === "" ? "" : text, media });
   };
   return (
     <form
@@ -212,7 +251,10 @@ function MessageComposer({ peerUserId }: { peerUserId: bigint }) {
         submit();
       }}
     >
+      <AttachmentList attachments={attachments} disabled={send.isPending} />
+      {attachments.notice && <FormError>{attachments.notice}</FormError>}
       <div className="flex items-end gap-2">
+        <AddImagesButton attachments={attachments} disabled={send.isPending} />
         <textarea
           aria-label="訊息內容"
           placeholder="傳送訊息"
@@ -244,6 +286,7 @@ function MessageComposer({ peerUserId }: { peerUserId: bigint }) {
 
 function sendErrorMessage(err: unknown): string {
   const e = ConnectError.from(err);
+  if (e.code === Code.FailedPrecondition && errorInfoReason(e) === "MEDIA_NOT_USABLE") return "圖片無法使用，請移除後重新加入。";
   if (e.code === Code.PermissionDenied) {
     const reason = errorInfoReason(e);
     if (reason === "DM_DENIED_REASON_BLOCKED") return "你無法傳送訊息給這個帳號。";

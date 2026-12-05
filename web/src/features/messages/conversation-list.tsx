@@ -97,7 +97,7 @@ function ConversationRow({ c, peer }: { c: Conversation; peer: Profile }) {
           <div className="flex items-center gap-2">
             <p className={cn("min-w-0 flex-1 truncate text-body", unread ? "text-foreground font-bold" : "text-muted-foreground")}>
               {fromMe && "你："}
-              {m?.text}
+              {m && (m.text || (m.media.length > 0 ? "傳送了圖片" : ""))}
             </p>
             {unread && (
               <span className="min-w-4.5 shrink-0 rounded-full bg-primary px-1 text-center text-caption leading-4.5 font-bold text-primary-foreground">
