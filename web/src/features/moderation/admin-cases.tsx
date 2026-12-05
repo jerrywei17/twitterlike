@@ -116,12 +116,14 @@ function CaseCard({ c }: { c: ReportCase }) {
   const unsuspend = useMutation(ModerationService.method.unsuspendUser, { onSuccess: () => void invalidate() });
   const suspended = !!target?.suspended && !unsuspend.isSuccess;
   const isTweet = c.tweetId !== 0n;
-  const label = isTweet ? `貼文案件（@${target?.handle ?? c.userId}）` : `帳號案件（@${target?.handle ?? c.userId}）`;
+  const isMessage = c.directMessageId !== 0n;
+  const kind = isTweet ? "貼文" : isMessage ? "私訊" : "帳號";
+  const label = `${kind}案件（@${target?.handle ?? c.userId}）`;
 
   return (
     <li className="flex flex-col gap-3 border-b px-4 py-4" aria-label={label}>
       <div className="flex flex-wrap items-center gap-x-2 text-body">
-        <span className="rounded-full bg-muted px-2 text-body-sm">{isTweet ? "貼文" : "帳號"}</span>
+        <span className="rounded-full bg-muted px-2 text-body-sm">{kind}</span>
         <ProfileLink p={target} id={c.userId} />
         {suspended && <span className="text-body-sm text-destructive">已停權</span>}
         <span className="text-body-sm text-muted-foreground">· {num.format(c.reportCount)} 則檢舉</span>
@@ -134,6 +136,15 @@ function CaseCard({ c }: { c: ReportCase }) {
               查看貼文
             </Link>
           )}
+        </blockquote>
+      )}
+      {isMessage && (
+        <blockquote className="rounded-md border px-3 py-2 text-body whitespace-pre-wrap" aria-label="被檢舉的私訊">
+          {c.directMessageText || <span className="text-muted-foreground">（沒有文字）</span>}
+          {c.directMessageImageCount > 0 && (
+            <span className="mt-1 block text-body-sm text-muted-foreground">附加 {c.directMessageImageCount} 張圖片（不提供檢視）</span>
+          )}
+          <span className="mt-1 block text-body-sm text-muted-foreground">只保存被檢舉的這一則，看不到對話的其他內容。</span>
         </blockquote>
       )}
       <ul className="flex flex-col gap-1 text-body-sm" aria-label="最近的檢舉">

@@ -93,9 +93,9 @@ function ActionRow({ a, profiles, filtered }: { a: ModerationActionRecord; profi
         <ProfileLink p={target} id={a.userId} />
         {after && <span>{after}</span>}
       </p>
-      {a.tweetText && (
+      {(a.tweetText || a.directMessageText) && (
         <blockquote className="line-clamp-3 border-l-2 pl-2 text-body-sm whitespace-pre-wrap text-muted-foreground">
-          {a.tweetText}
+          {a.tweetText || a.directMessageText}
         </blockquote>
       )}
       <p className="flex flex-wrap gap-x-2 text-body-sm text-muted-foreground">
@@ -112,14 +112,14 @@ function ActionRow({ a, profiles, filtered }: { a: ModerationActionRecord; profi
 
 /** 「管理者 {before} 帳號 {after}」 */
 function sentence(a: ModerationActionRecord): [string, string] {
-  const kind = a.tweetId !== 0n ? "貼文" : "帳號";
+  const kind = a.tweetId !== 0n ? "貼文" : a.directMessageId !== 0n ? "私訊" : "帳號";
   switch (a.action) {
     case ModerationAction.DISMISS:
       return ["檢查了", `的${kind}檢舉，不處置`];
     case ModerationAction.REMOVE_TWEET:
       return ["移除了", "的貼文"];
     case ModerationAction.SUSPEND_USER:
-      return ["停權了", a.tweetId !== 0n ? "（因貼文被檢舉）" : ""];
+      return ["停權了", a.tweetId !== 0n ? "（因貼文被檢舉）" : a.directMessageId !== 0n ? "（因私訊被檢舉）" : ""];
     case ModerationAction.UNSUSPEND_USER:
       return ["解除了", "的停權"];
     default:

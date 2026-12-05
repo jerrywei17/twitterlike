@@ -211,12 +211,14 @@ function ModerationItem({ n, notice }: { n: Notification; notice: ModerationNoti
 }
 
 function resultText(m: ModerationNotice): string {
-  const target = m.aboutTweet ? "貼文" : "帳號";
+  const target = m.aboutTweet ? "貼文" : m.aboutDirectMessage ? "訊息" : "帳號";
   switch (m.action) {
     case ModerationAction.REMOVE_TWEET:
       return "你檢舉的貼文已因違反規則被移除。謝謝你的檢舉。";
     case ModerationAction.SUSPEND_USER:
-      return m.aboutTweet ? "你檢舉的貼文的作者已因違反規則被停權。謝謝你的檢舉。" : "你檢舉的帳號已因違反規則被停權。謝謝你的檢舉。";
+      return m.aboutTweet || m.aboutDirectMessage
+        ? `你檢舉的${target}的${m.aboutTweet ? "作者" : "傳送者"}已因違反規則被停權。謝謝你的檢舉。`
+        : "你檢舉的帳號已因違反規則被停權。謝謝你的檢舉。";
     default:
       return `我們已檢查你檢舉的${target}，沒有發現違反規則的情況。`;
   }

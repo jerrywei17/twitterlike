@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file twitterlike/moderation/v1/moderation.proto.
  */
 export const file_twitterlike_moderation_v1_moderation: GenFile = /*@__PURE__*/
-  fileDesc("Cip0d2l0dGVybGlrZS9tb2RlcmF0aW9uL3YxL21vZGVyYXRpb24ucHJvdG8SGXR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEicAoSUmVwb3J0VHdlZXRSZXF1ZXN0EhAKCHR3ZWV0X2lkGAEgASgDEjcKBnJlYXNvbhgCIAEoDjInLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0UmVhc29uEg8KB2NvbW1lbnQYAyABKAkiFQoTUmVwb3J0VHdlZXRSZXNwb25zZSJuChFSZXBvcnRVc2VyUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEjcKBnJlYXNvbhgCIAEoDjInLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0UmVhc29uEg8KB2NvbW1lbnQYAyABKAkiFAoSUmVwb3J0VXNlclJlc3BvbnNlIpgBCgZSZXBvcnQSEwoLcmVwb3J0ZXJfaWQYASABKAMSNwoGcmVhc29uGAIgASgOMicudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5SZXBvcnRSZWFzb24SDwoHY29tbWVudBgDIAEoCRIvCgtjcmVhdGVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAikQMKClJlcG9ydENhc2USCgoCaWQYASABKAMSEAoIdHdlZXRfaWQYAiABKAMSDwoHdXNlcl9pZBgDIAEoAxISCgp0d2VldF90ZXh0GAQgASgJEhQKDHJlcG9ydF9jb3VudBgFIAEoBRI5Cg5yZWNlbnRfcmVwb3J0cxgGIAMoCzIhLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0EjQKEGxhc3RfcmVwb3J0X3RpbWUYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjUKBnN0YXR1cxgIIAEoDjIlLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuQ2FzZVN0YXR1cxI7CgZhY3Rpb24YCSABKA4yKy50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLk1vZGVyYXRpb25BY3Rpb24SEwoLcmVzb2x2ZWRfYnkYCiABKAMSMAoMcmVzb2x2ZV90aW1lGAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJ2ChZMaXN0UmVwb3J0Q2FzZXNSZXF1ZXN0EjUKBnN0YXR1cxgBIAEoDjIlLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuQ2FzZVN0YXR1cxIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCSJoChdMaXN0UmVwb3J0Q2FzZXNSZXNwb25zZRI0CgVjYXNlcxgBIAMoCzIlLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0Q2FzZRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiaAoYUmVzb2x2ZVJlcG9ydENhc2VSZXF1ZXN0Eg8KB2Nhc2VfaWQYASABKAMSOwoGYWN0aW9uGAIgASgOMisudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5Nb2RlcmF0aW9uQWN0aW9uIlAKGVJlc29sdmVSZXBvcnRDYXNlUmVzcG9uc2USMwoEY2FzZRgBIAEoCzIlLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0Q2FzZSInChRVbnN1c3BlbmRVc2VyUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIhcKFVVuc3VzcGVuZFVzZXJSZXNwb25zZSLsAQoWTW9kZXJhdGlvbkFjdGlvblJlY29yZBIKCgJpZBgBIAEoAxIQCghhZG1pbl9pZBgCIAEoAxI7CgZhY3Rpb24YAyABKA4yKy50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLk1vZGVyYXRpb25BY3Rpb24SDwoHdXNlcl9pZBgEIAEoAxIQCgh0d2VldF9pZBgFIAEoAxIPCgdjYXNlX2lkGAYgASgDEhIKCnR3ZWV0X3RleHQYByABKAkSLwoLY3JlYXRlX3RpbWUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIlYKHExpc3RNb2RlcmF0aW9uQWN0aW9uc1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAxIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCSJ8Ch1MaXN0TW9kZXJhdGlvbkFjdGlvbnNSZXNwb25zZRJCCgdhY3Rpb25zGAEgAygLMjEudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5Nb2RlcmF0aW9uQWN0aW9uUmVjb3JkEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSqzAQoMUmVwb3J0UmVhc29uEh0KGVJFUE9SVF9SRUFTT05fVU5TUEVDSUZJRUQQABIWChJSRVBPUlRfUkVBU09OX1NQQU0QARIXChNSRVBPUlRfUkVBU09OX0FCVVNFEAISGQoVUkVQT1JUX1JFQVNPTl9IQVJNRlVMEAMSHwobUkVQT1JUX1JFQVNPTl9JTVBFUlNPTkFUSU9OEAQSFwoTUkVQT1JUX1JFQVNPTl9PVEhFUhAFKlkKCkNhc2VTdGF0dXMSGwoXQ0FTRV9TVEFUVVNfVU5TUEVDSUZJRUQQABIUChBDQVNFX1NUQVRVU19PUEVOEAESGAoUQ0FTRV9TVEFUVVNfUkVTT0xWRUQQAirCAQoQTW9kZXJhdGlvbkFjdGlvbhIhCh1NT0RFUkFUSU9OX0FDVElPTl9VTlNQRUNJRklFRBAAEh0KGU1PREVSQVRJT05fQUNUSU9OX0RJU01JU1MQARIiCh5NT0RFUkFUSU9OX0FDVElPTl9SRU1PVkVfVFdFRVQQAhIiCh5NT0RFUkFUSU9OX0FDVElPTl9TVVNQRU5EX1VTRVIQAxIkCiBNT0RFUkFUSU9OX0FDVElPTl9VTlNVU1BFTkRfVVNFUhAEMoYGChFNb2RlcmF0aW9uU2VydmljZRJxCgtSZXBvcnRUd2VldBItLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0VHdlZXRSZXF1ZXN0Gi4udHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5SZXBvcnRUd2VldFJlc3BvbnNlIgOQAgISbgoKUmVwb3J0VXNlchIsLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0VXNlclJlcXVlc3QaLS50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLlJlcG9ydFVzZXJSZXNwb25zZSIDkAICEn0KD0xpc3RSZXBvcnRDYXNlcxIxLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuTGlzdFJlcG9ydENhc2VzUmVxdWVzdBoyLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuTGlzdFJlcG9ydENhc2VzUmVzcG9uc2UiA5ACARKDAQoRUmVzb2x2ZVJlcG9ydENhc2USMy50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLlJlc29sdmVSZXBvcnRDYXNlUmVxdWVzdBo0LnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVzb2x2ZVJlcG9ydENhc2VSZXNwb25zZSIDkAICEncKDVVuc3VzcGVuZFVzZXISLy50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLlVuc3VzcGVuZFVzZXJSZXF1ZXN0GjAudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5VbnN1c3BlbmRVc2VyUmVzcG9uc2UiA5ACAhKPAQoVTGlzdE1vZGVyYXRpb25BY3Rpb25zEjcudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5MaXN0TW9kZXJhdGlvbkFjdGlvbnNSZXF1ZXN0GjgudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5MaXN0TW9kZXJhdGlvbkFjdGlvbnNSZXNwb25zZSIDkAIBYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("Cip0d2l0dGVybGlrZS9tb2RlcmF0aW9uL3YxL21vZGVyYXRpb24ucHJvdG8SGXR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEicAoSUmVwb3J0VHdlZXRSZXF1ZXN0EhAKCHR3ZWV0X2lkGAEgASgDEjcKBnJlYXNvbhgCIAEoDjInLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0UmVhc29uEg8KB2NvbW1lbnQYAyABKAkiFQoTUmVwb3J0VHdlZXRSZXNwb25zZSJuChFSZXBvcnRVc2VyUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEjcKBnJlYXNvbhgCIAEoDjInLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0UmVhc29uEg8KB2NvbW1lbnQYAyABKAkiFAoSUmVwb3J0VXNlclJlc3BvbnNlIpABChpSZXBvcnREaXJlY3RNZXNzYWdlUmVxdWVzdBIUCgxwZWVyX3VzZXJfaWQYASABKAMSEgoKbWVzc2FnZV9pZBgCIAEoAxI3CgZyZWFzb24YAyABKA4yJy50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLlJlcG9ydFJlYXNvbhIPCgdjb21tZW50GAQgASgJIh0KG1JlcG9ydERpcmVjdE1lc3NhZ2VSZXNwb25zZSKYAQoGUmVwb3J0EhMKC3JlcG9ydGVyX2lkGAEgASgDEjcKBnJlYXNvbhgCIAEoDjInLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0UmVhc29uEg8KB2NvbW1lbnQYAyABKAkSLwoLY3JlYXRlX3RpbWUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIu0DCgpSZXBvcnRDYXNlEgoKAmlkGAEgASgDEhAKCHR3ZWV0X2lkGAIgASgDEg8KB3VzZXJfaWQYAyABKAMSEgoKdHdlZXRfdGV4dBgEIAEoCRIUCgxyZXBvcnRfY291bnQYBSABKAUSOQoOcmVjZW50X3JlcG9ydHMYBiADKAsyIS50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLlJlcG9ydBI0ChBsYXN0X3JlcG9ydF90aW1lGAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI1CgZzdGF0dXMYCCABKA4yJS50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLkNhc2VTdGF0dXMSOwoGYWN0aW9uGAkgASgOMisudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5Nb2RlcmF0aW9uQWN0aW9uEhMKC3Jlc29sdmVkX2J5GAogASgDEjAKDHJlc29sdmVfdGltZRgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGQoRZGlyZWN0X21lc3NhZ2VfaWQYDCABKAMSGwoTZGlyZWN0X21lc3NhZ2VfdGV4dBgNIAEoCRIiChpkaXJlY3RfbWVzc2FnZV9pbWFnZV9jb3VudBgOIAEoBSJ2ChZMaXN0UmVwb3J0Q2FzZXNSZXF1ZXN0EjUKBnN0YXR1cxgBIAEoDjIlLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuQ2FzZVN0YXR1cxIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCSJoChdMaXN0UmVwb3J0Q2FzZXNSZXNwb25zZRI0CgVjYXNlcxgBIAMoCzIlLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0Q2FzZRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiaAoYUmVzb2x2ZVJlcG9ydENhc2VSZXF1ZXN0Eg8KB2Nhc2VfaWQYASABKAMSOwoGYWN0aW9uGAIgASgOMisudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5Nb2RlcmF0aW9uQWN0aW9uIlAKGVJlc29sdmVSZXBvcnRDYXNlUmVzcG9uc2USMwoEY2FzZRgBIAEoCzIlLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0Q2FzZSInChRVbnN1c3BlbmRVc2VyUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDIhcKFVVuc3VzcGVuZFVzZXJSZXNwb25zZSKkAgoWTW9kZXJhdGlvbkFjdGlvblJlY29yZBIKCgJpZBgBIAEoAxIQCghhZG1pbl9pZBgCIAEoAxI7CgZhY3Rpb24YAyABKA4yKy50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLk1vZGVyYXRpb25BY3Rpb24SDwoHdXNlcl9pZBgEIAEoAxIQCgh0d2VldF9pZBgFIAEoAxIPCgdjYXNlX2lkGAYgASgDEhIKCnR3ZWV0X3RleHQYByABKAkSLwoLY3JlYXRlX3RpbWUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhkKEWRpcmVjdF9tZXNzYWdlX2lkGAkgASgDEhsKE2RpcmVjdF9tZXNzYWdlX3RleHQYCiABKAkiVgocTGlzdE1vZGVyYXRpb25BY3Rpb25zUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEhEKCXBhZ2Vfc2l6ZRgCIAEoBRISCgpwYWdlX3Rva2VuGAMgASgJInwKHUxpc3RNb2RlcmF0aW9uQWN0aW9uc1Jlc3BvbnNlEkIKB2FjdGlvbnMYASADKAsyMS50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLk1vZGVyYXRpb25BY3Rpb25SZWNvcmQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJKrMBCgxSZXBvcnRSZWFzb24SHQoZUkVQT1JUX1JFQVNPTl9VTlNQRUNJRklFRBAAEhYKElJFUE9SVF9SRUFTT05fU1BBTRABEhcKE1JFUE9SVF9SRUFTT05fQUJVU0UQAhIZChVSRVBPUlRfUkVBU09OX0hBUk1GVUwQAxIfChtSRVBPUlRfUkVBU09OX0lNUEVSU09OQVRJT04QBBIXChNSRVBPUlRfUkVBU09OX09USEVSEAUqWQoKQ2FzZVN0YXR1cxIbChdDQVNFX1NUQVRVU19VTlNQRUNJRklFRBAAEhQKEENBU0VfU1RBVFVTX09QRU4QARIYChRDQVNFX1NUQVRVU19SRVNPTFZFRBACKsIBChBNb2RlcmF0aW9uQWN0aW9uEiEKHU1PREVSQVRJT05fQUNUSU9OX1VOU1BFQ0lGSUVEEAASHQoZTU9ERVJBVElPTl9BQ1RJT05fRElTTUlTUxABEiIKHk1PREVSQVRJT05fQUNUSU9OX1JFTU9WRV9UV0VFVBACEiIKHk1PREVSQVRJT05fQUNUSU9OX1NVU1BFTkRfVVNFUhADEiQKIE1PREVSQVRJT05fQUNUSU9OX1VOU1VTUEVORF9VU0VSEAQykgcKEU1vZGVyYXRpb25TZXJ2aWNlEnEKC1JlcG9ydFR3ZWV0Ei0udHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5SZXBvcnRUd2VldFJlcXVlc3QaLi50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLlJlcG9ydFR3ZWV0UmVzcG9uc2UiA5ACAhJuCgpSZXBvcnRVc2VyEiwudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5SZXBvcnRVc2VyUmVxdWVzdBotLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuUmVwb3J0VXNlclJlc3BvbnNlIgOQAgISiQEKE1JlcG9ydERpcmVjdE1lc3NhZ2USNS50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLlJlcG9ydERpcmVjdE1lc3NhZ2VSZXF1ZXN0GjYudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5SZXBvcnREaXJlY3RNZXNzYWdlUmVzcG9uc2UiA5ACAhJ9Cg9MaXN0UmVwb3J0Q2FzZXMSMS50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLkxpc3RSZXBvcnRDYXNlc1JlcXVlc3QaMi50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLkxpc3RSZXBvcnRDYXNlc1Jlc3BvbnNlIgOQAgESgwEKEVJlc29sdmVSZXBvcnRDYXNlEjMudHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5SZXNvbHZlUmVwb3J0Q2FzZVJlcXVlc3QaNC50d2l0dGVybGlrZS5tb2RlcmF0aW9uLnYxLlJlc29sdmVSZXBvcnRDYXNlUmVzcG9uc2UiA5ACAhJ3Cg1VbnN1c3BlbmRVc2VyEi8udHdpdHRlcmxpa2UubW9kZXJhdGlvbi52MS5VbnN1c3BlbmRVc2VyUmVxdWVzdBowLnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuVW5zdXNwZW5kVXNlclJlc3BvbnNlIgOQAgISjwEKFUxpc3RNb2RlcmF0aW9uQWN0aW9ucxI3LnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuTGlzdE1vZGVyYXRpb25BY3Rpb25zUmVxdWVzdBo4LnR3aXR0ZXJsaWtlLm1vZGVyYXRpb24udjEuTGlzdE1vZGVyYXRpb25BY3Rpb25zUmVzcG9uc2UiA5ACAWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message twitterlike.moderation.v1.ReportTweetRequest
@@ -97,6 +97,53 @@ export const ReportUserResponseSchema: GenMessage<ReportUserResponse> = /*@__PUR
   messageDesc(file_twitterlike_moderation_v1_moderation, 3);
 
 /**
+ * @generated from message twitterlike.moderation.v1.ReportDirectMessageRequest
+ */
+export type ReportDirectMessageRequest = Message<"twitterlike.moderation.v1.ReportDirectMessageRequest"> & {
+  /**
+   * 傳送這則訊息的人（對話的對方）。
+   *
+   * @generated from field: int64 peer_user_id = 1;
+   */
+  peerUserId: bigint;
+
+  /**
+   * @generated from field: int64 message_id = 2;
+   */
+  messageId: bigint;
+
+  /**
+   * @generated from field: twitterlike.moderation.v1.ReportReason reason = 3;
+   */
+  reason: ReportReason;
+
+  /**
+   * @generated from field: string comment = 4;
+   */
+  comment: string;
+};
+
+/**
+ * Describes the message twitterlike.moderation.v1.ReportDirectMessageRequest.
+ * Use `create(ReportDirectMessageRequestSchema)` to create a new message.
+ */
+export const ReportDirectMessageRequestSchema: GenMessage<ReportDirectMessageRequest> = /*@__PURE__*/
+  messageDesc(file_twitterlike_moderation_v1_moderation, 4);
+
+/**
+ * @generated from message twitterlike.moderation.v1.ReportDirectMessageResponse
+ */
+export type ReportDirectMessageResponse = Message<"twitterlike.moderation.v1.ReportDirectMessageResponse"> & {
+};
+
+/**
+ * Describes the message twitterlike.moderation.v1.ReportDirectMessageResponse.
+ * Use `create(ReportDirectMessageResponseSchema)` to create a new message.
+ */
+export const ReportDirectMessageResponseSchema: GenMessage<ReportDirectMessageResponse> = /*@__PURE__*/
+  messageDesc(file_twitterlike_moderation_v1_moderation, 5);
+
+/**
  * @generated from message twitterlike.moderation.v1.Report
  */
 export type Report = Message<"twitterlike.moderation.v1.Report"> & {
@@ -126,7 +173,7 @@ export type Report = Message<"twitterlike.moderation.v1.Report"> & {
  * Use `create(ReportSchema)` to create a new message.
  */
 export const ReportSchema: GenMessage<Report> = /*@__PURE__*/
-  messageDesc(file_twitterlike_moderation_v1_moderation, 4);
+  messageDesc(file_twitterlike_moderation_v1_moderation, 6);
 
 /**
  * @generated from message twitterlike.moderation.v1.ReportCase
@@ -145,7 +192,7 @@ export type ReportCase = Message<"twitterlike.moderation.v1.ReportCase"> & {
   tweetId: bigint;
 
   /**
-   * 被檢舉的帳號（貼文案件為作者）。
+   * 被檢舉的帳號（貼文案件為作者、私訊案件為傳送者）。
    *
    * @generated from field: int64 user_id = 3;
    */
@@ -196,6 +243,27 @@ export type ReportCase = Message<"twitterlike.moderation.v1.ReportCase"> & {
    * @generated from field: google.protobuf.Timestamp resolve_time = 11;
    */
   resolveTime?: Timestamp | undefined;
+
+  /**
+   * 私訊案件時非 0。
+   *
+   * @generated from field: int64 direct_message_id = 12;
+   */
+  directMessageId: bigint;
+
+  /**
+   * 私訊案件：被檢舉時的訊息文字（之後可能被收回或刪除）。
+   *
+   * @generated from field: string direct_message_text = 13;
+   */
+  directMessageText: string;
+
+  /**
+   * 私訊案件：訊息附加的圖片數（管理者看不到圖片本身）。
+   *
+   * @generated from field: int32 direct_message_image_count = 14;
+   */
+  directMessageImageCount: number;
 };
 
 /**
@@ -203,7 +271,7 @@ export type ReportCase = Message<"twitterlike.moderation.v1.ReportCase"> & {
  * Use `create(ReportCaseSchema)` to create a new message.
  */
 export const ReportCaseSchema: GenMessage<ReportCase> = /*@__PURE__*/
-  messageDesc(file_twitterlike_moderation_v1_moderation, 5);
+  messageDesc(file_twitterlike_moderation_v1_moderation, 7);
 
 /**
  * @generated from message twitterlike.moderation.v1.ListReportCasesRequest
@@ -234,7 +302,7 @@ export type ListReportCasesRequest = Message<"twitterlike.moderation.v1.ListRepo
  * Use `create(ListReportCasesRequestSchema)` to create a new message.
  */
 export const ListReportCasesRequestSchema: GenMessage<ListReportCasesRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_moderation_v1_moderation, 6);
+  messageDesc(file_twitterlike_moderation_v1_moderation, 8);
 
 /**
  * @generated from message twitterlike.moderation.v1.ListReportCasesResponse
@@ -256,7 +324,7 @@ export type ListReportCasesResponse = Message<"twitterlike.moderation.v1.ListRep
  * Use `create(ListReportCasesResponseSchema)` to create a new message.
  */
 export const ListReportCasesResponseSchema: GenMessage<ListReportCasesResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_moderation_v1_moderation, 7);
+  messageDesc(file_twitterlike_moderation_v1_moderation, 9);
 
 /**
  * @generated from message twitterlike.moderation.v1.ResolveReportCaseRequest
@@ -278,7 +346,7 @@ export type ResolveReportCaseRequest = Message<"twitterlike.moderation.v1.Resolv
  * Use `create(ResolveReportCaseRequestSchema)` to create a new message.
  */
 export const ResolveReportCaseRequestSchema: GenMessage<ResolveReportCaseRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_moderation_v1_moderation, 8);
+  messageDesc(file_twitterlike_moderation_v1_moderation, 10);
 
 /**
  * @generated from message twitterlike.moderation.v1.ResolveReportCaseResponse
@@ -295,7 +363,7 @@ export type ResolveReportCaseResponse = Message<"twitterlike.moderation.v1.Resol
  * Use `create(ResolveReportCaseResponseSchema)` to create a new message.
  */
 export const ResolveReportCaseResponseSchema: GenMessage<ResolveReportCaseResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_moderation_v1_moderation, 9);
+  messageDesc(file_twitterlike_moderation_v1_moderation, 11);
 
 /**
  * @generated from message twitterlike.moderation.v1.UnsuspendUserRequest
@@ -312,7 +380,7 @@ export type UnsuspendUserRequest = Message<"twitterlike.moderation.v1.UnsuspendU
  * Use `create(UnsuspendUserRequestSchema)` to create a new message.
  */
 export const UnsuspendUserRequestSchema: GenMessage<UnsuspendUserRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_moderation_v1_moderation, 10);
+  messageDesc(file_twitterlike_moderation_v1_moderation, 12);
 
 /**
  * @generated from message twitterlike.moderation.v1.UnsuspendUserResponse
@@ -325,7 +393,7 @@ export type UnsuspendUserResponse = Message<"twitterlike.moderation.v1.Unsuspend
  * Use `create(UnsuspendUserResponseSchema)` to create a new message.
  */
 export const UnsuspendUserResponseSchema: GenMessage<UnsuspendUserResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_moderation_v1_moderation, 11);
+  messageDesc(file_twitterlike_moderation_v1_moderation, 13);
 
 /**
  * @generated from message twitterlike.moderation.v1.ModerationActionRecord
@@ -380,6 +448,20 @@ export type ModerationActionRecord = Message<"twitterlike.moderation.v1.Moderati
    * @generated from field: google.protobuf.Timestamp create_time = 8;
    */
   createTime?: Timestamp | undefined;
+
+  /**
+   * 私訊案件時非 0。
+   *
+   * @generated from field: int64 direct_message_id = 9;
+   */
+  directMessageId: bigint;
+
+  /**
+   * 私訊案件被檢舉時的訊息文字（案件已因帳號刪除而移除時為空）。
+   *
+   * @generated from field: string direct_message_text = 10;
+   */
+  directMessageText: string;
 };
 
 /**
@@ -387,7 +469,7 @@ export type ModerationActionRecord = Message<"twitterlike.moderation.v1.Moderati
  * Use `create(ModerationActionRecordSchema)` to create a new message.
  */
 export const ModerationActionRecordSchema: GenMessage<ModerationActionRecord> = /*@__PURE__*/
-  messageDesc(file_twitterlike_moderation_v1_moderation, 12);
+  messageDesc(file_twitterlike_moderation_v1_moderation, 14);
 
 /**
  * @generated from message twitterlike.moderation.v1.ListModerationActionsRequest
@@ -418,7 +500,7 @@ export type ListModerationActionsRequest = Message<"twitterlike.moderation.v1.Li
  * Use `create(ListModerationActionsRequestSchema)` to create a new message.
  */
 export const ListModerationActionsRequestSchema: GenMessage<ListModerationActionsRequest> = /*@__PURE__*/
-  messageDesc(file_twitterlike_moderation_v1_moderation, 13);
+  messageDesc(file_twitterlike_moderation_v1_moderation, 15);
 
 /**
  * @generated from message twitterlike.moderation.v1.ListModerationActionsResponse
@@ -440,7 +522,7 @@ export type ListModerationActionsResponse = Message<"twitterlike.moderation.v1.L
  * Use `create(ListModerationActionsResponseSchema)` to create a new message.
  */
 export const ListModerationActionsResponseSchema: GenMessage<ListModerationActionsResponse> = /*@__PURE__*/
-  messageDesc(file_twitterlike_moderation_v1_moderation, 14);
+  messageDesc(file_twitterlike_moderation_v1_moderation, 16);
 
 /**
  * @generated from enum twitterlike.moderation.v1.ReportReason
@@ -560,7 +642,7 @@ export const ModerationActionSchema: GenEnum<ModerationAction> = /*@__PURE__*/
 /**
  * 檢舉與管理後台。
  *
- * 同一個對象（貼文或帳號）尚未處理的檢舉合併成一個「案件」，管理者一次處理一個案件。
+ * 同一個對象（貼文、私訊或帳號）尚未處理的檢舉合併成一個「案件」，管理者一次處理一個案件。
  * 案件處理後再被檢舉會開新的案件。
  *
  * @generated from service twitterlike.moderation.v1.ModerationService
@@ -588,6 +670,17 @@ export const ModerationService: GenService<{
     output: typeof ReportUserResponseSchema;
   },
   /**
+   * 檢舉收到的私訊（需登入且 email 已驗證）。只有收件者能檢舉，案件只保存這一則訊息的文字與圖片數（不含對話其他內容）。
+   * 訊息不存在、不是你收到的、你已刪除或已收回：NOT_FOUND；檢舉自己傳的訊息：INVALID_ARGUMENT。
+   *
+   * @generated from rpc twitterlike.moderation.v1.ModerationService.ReportDirectMessage
+   */
+  reportDirectMessage: {
+    methodKind: "unary";
+    input: typeof ReportDirectMessageRequestSchema;
+    output: typeof ReportDirectMessageResponseSchema;
+  },
+  /**
    * 案件列表：未處理的依最近一次被檢舉時間排序（最新在前）；已處理的依處理時間排序。
    *
    * @generated from rpc twitterlike.moderation.v1.ModerationService.ListReportCases
@@ -600,7 +693,7 @@ export const ModerationService: GenService<{
   /**
    * 處理案件。案件已處理：FAILED_PRECONDITION，ErrorInfo reason CASE_RESOLVED。
    * REMOVE_TWEET 只適用於貼文案件（否則 INVALID_ARGUMENT）；貼文已不存在時仍視為成功。
-   * SUSPEND_USER 停權被檢舉的帳號（貼文案件為作者），並一併結案該帳號所有未處理的案件。
+   * SUSPEND_USER 停權被檢舉的帳號（貼文案件為作者、私訊案件為傳送者），並一併結案該帳號所有未處理的案件。
    *
    * @generated from rpc twitterlike.moderation.v1.ModerationService.ResolveReportCase
    */

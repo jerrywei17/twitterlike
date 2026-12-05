@@ -5,7 +5,7 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useInfiniteQuery, useMutation, useQuery } from "@connectrpc/connect-query";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ImageOff, SendHorizontal, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, Flag, ImageOff, SendHorizontal, Trash2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -28,6 +28,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/input";
 import { MoreMenu } from "@/components/ui/menu";
 import { invalidateDm, useInboxSync } from "@/features/messages/inbox";
+import { ReportDialog } from "@/features/moderation/report-dialog";
 import { useCurrentUser } from "@/features/session/current-user";
 import { AppShell } from "@/features/shell/app-shell";
 import { AddImagesButton, AttachmentList, useAttachments } from "@/features/tweet/attachments";
@@ -226,6 +227,9 @@ function canUnsend(m: DirectMessage, now = Date.now()) {
 function MessageMenu({ m, peerUserId }: { m: DirectMessage; peerUserId: bigint }) {
   const queryClient = useQueryClient();
   const [confirm, setConfirm] = useState<"unsend" | "delete" | null>(null);
+  const [reporting, setReporting] = useState(false);
+  // 對方傳來、還沒收回的訊息可以檢舉
+  const canReport = m.senderId === peerUserId && !m.unsendTime;
   const done = () => {
     setConfirm(null);
     void invalidateDm(queryClient);
@@ -247,9 +251,11 @@ function MessageMenu({ m, peerUserId }: { m: DirectMessage; peerUserId: bigint }
         className="shrink-0 opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
         items={[
           ...(canUnsend(m) ? [{ label: "收回", icon: Undo2, onSelect: () => open("unsend") }] : []),
+          ...(canReport ? [{ label: "檢舉訊息", icon: Flag, onSelect: () => setReporting(true) }] : []),
           { label: "刪除（只對你）", icon: Trash2, destructive: true, onSelect: () => open("delete") },
         ]}
       />
+      {reporting && <ReportDialog target={{ kind: "message", peerUserId, messageId: m.id }} onClose={() => setReporting(false)} />}
       {confirm && (
         <ConfirmDialog
           open

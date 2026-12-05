@@ -11,24 +11,33 @@ import { Dialog } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/input";
 import { MAX_REPORT_COMMENT, REPORT_REASONS } from "@/features/moderation/reasons";
 
-export type ReportTarget = { kind: "tweet"; tweetId: bigint } | { kind: "user"; userId: bigint; handle: string };
+export type ReportTarget =
+  | { kind: "tweet"; tweetId: bigint }
+  | { kind: "user"; userId: bigint; handle: string }
+  | { kind: "message"; peerUserId: bigint; messageId: bigint };
 
-/** 檢舉貼文或帳號：選擇原因、填寫補充說明（選填）。送出後顯示確認訊息。 */
+const NOUN = { tweet: "則貼文", user: "個帳號", message: "則訊息" } as const;
+
+/** 檢舉貼文、帳號或收到的私訊：選擇原因、填寫補充說明（選填）。送出後顯示確認訊息。 */
 export function ReportDialog({ target, onClose }: { target: ReportTarget; onClose: () => void }) {
   const [reason, setReason] = useState<ReportReason>(ReportReason.UNSPECIFIED);
   const [comment, setComment] = useState("");
   const commentId = useId();
   const reportTweet = useMutation(ModerationService.method.reportTweet);
   const reportUser = useMutation(ModerationService.method.reportUser);
-  const m = target.kind === "tweet" ? reportTweet : reportUser;
+  const reportMessage = useMutation(ModerationService.method.reportDirectMessage);
+  const m = target.kind === "tweet" ? reportTweet : target.kind === "user" ? reportUser : reportMessage;
   const len = [...comment.trim()].length;
   const valid = reason !== ReportReason.UNSPECIFIED && len <= MAX_REPORT_COMMENT;
-  const title = target.kind === "tweet" ? "檢舉貼文" : `檢舉 @${target.handle}`;
+  const title = target.kind === "tweet" ? "檢舉貼文" : target.kind === "user" ? `檢舉 @${target.handle}` : "檢舉訊息";
 
   if (m.isSuccess) {
     return (
       <Dialog open title="已收到你的檢舉" onClose={onClose}>
-        <p className="text-body">我們會盡快審查。感謝你協助維護社群。</p>
+        <p className="text-body">
+          我們會盡快審查。感謝你協助維護社群。
+          {target.kind === "message" && " 審查人員只會看到你檢舉的這則訊息。如果不想再收到對方的訊息，可以封鎖對方。"}
+        </p>
         <Button size="lg" onClick={onClose}>
           關閉
         </Button>
@@ -44,11 +53,12 @@ export function ReportDialog({ target, onClose }: { target: ReportTarget; onClos
           e.preventDefault();
           if (!valid) return;
           if (target.kind === "tweet") reportTweet.mutate({ tweetId: target.tweetId, reason, comment });
-          else reportUser.mutate({ userId: target.userId, reason, comment });
+          else if (target.kind === "user") reportUser.mutate({ userId: target.userId, reason, comment });
+          else reportMessage.mutate({ peerUserId: target.peerUserId, messageId: target.messageId, reason, comment });
         }}
       >
         <fieldset className="flex flex-col gap-1" aria-label="檢舉原因">
-          <legend className="mb-2 text-body-strong">這{target.kind === "tweet" ? "則貼文" : "個帳號"}有什麼問題？</legend>
+          <legend className="mb-2 text-body-strong">這{NOUN[target.kind]}有什麼問題？</legend>
           {REPORT_REASONS.map((r) => (
             <label key={r.value} className="flex items-start gap-3 rounded-md px-2 py-2 hover:bg-muted">
               <input
