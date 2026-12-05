@@ -175,7 +175,9 @@ func (s *Storage) EnsureBucket(ctx context.Context, tempPrefix string, publicPre
 		return fmt.Errorf("bucket exists: %w", err)
 	}
 	if !ok {
-		if err := s.c.MakeBucket(ctx, s.bucket, minio.MakeBucketOptions{}); err != nil {
+		// 已經是自己的：其他副本同時建立，或 client 在連線中斷後重試了已成功的請求。
+		if err := s.c.MakeBucket(ctx, s.bucket, minio.MakeBucketOptions{}); err != nil &&
+			minio.ToErrorResponse(err).Code != "BucketAlreadyOwnedByYou" {
 			return fmt.Errorf("make bucket: %w", err)
 		}
 	}

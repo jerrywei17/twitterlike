@@ -53,7 +53,22 @@ func setup(t *testing.T) (*Service, context.Context, string) {
 }
 
 // post 依 CreateUpload 的結果以 multipart POST 上傳檔案，回傳 HTTP 狀態碼。
+// 連線錯誤時重試：整包測試平行跑時，到共用 MinIO 的連線偶爾會被 reset；同一張表單重新上傳只會覆寫同一個物件。
 func post(t *testing.T, up Upload, data []byte) int {
+	t.Helper()
+	var err error
+	for attempt := range 3 {
+		var code int
+		if code, err = postOnce(t, up, data); err == nil {
+			return code
+		}
+		time.Sleep(time.Duration(attempt+1) * 200 * time.Millisecond)
+	}
+	t.Fatal(err)
+	return 0
+}
+
+func postOnce(t *testing.T, up Upload, data []byte) (int, error) {
 	t.Helper()
 	var body bytes.Buffer
 	w := multipart.NewWriter(&body)
@@ -75,11 +90,11 @@ func post(t *testing.T, up Upload, data []byte) int {
 	_ = w.Close()
 	res, err := http.Post(up.URL, w.FormDataContentType(), &body)
 	if err != nil {
-		t.Fatal(err)
+		return 0, err
 	}
 	defer res.Body.Close()
 	_, _ = io.Copy(io.Discard, res.Body)
-	return res.StatusCode
+	return res.StatusCode, nil
 }
 
 func photo(t *testing.T, w, h int) []byte {
