@@ -53,8 +53,15 @@ export async function getStatusPage(idStr: string) {
           .then((r) => r.tweet),
       tweet.inReplyToTweetId,
     ),
-    serverClient(TweetService).listReplies({ tweetId: id, pageSize: REPLIES_PAGE_SIZE }),
+    // 作者剛好在取得貼文之後改成受保護時，回覆會被拒絕：整頁改由瀏覽器以觀看者身分取得
+    serverClient(TweetService)
+      .listReplies({ tweetId: id, pageSize: REPLIES_PAGE_SIZE })
+      .catch((err: unknown) => {
+        if (errorInfoReason(err) === "PROTECTED") return "protected" as const;
+        throw err;
+      }),
   ]);
+  if (replies === "protected") return { kind: "protected" as const, id };
 
   const authorIds = [...new Set([tweet, ...ancestors.tweets, ...replies.tweets].map((t) => t.authorId))];
   const { profiles } = await serverClient(UserService).batchGetProfiles({ userIds: authorIds });
