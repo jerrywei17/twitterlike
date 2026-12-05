@@ -23,6 +23,8 @@ export function actionLabel(a: ModerationAction): string {
       return "移除貼文";
     case ModerationAction.SUSPEND_USER:
       return "停權帳號";
+    case ModerationAction.UNSUSPEND_USER:
+      return "解除停權";
     default:
       return "未知";
   }

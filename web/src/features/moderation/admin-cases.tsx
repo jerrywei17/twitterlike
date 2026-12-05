@@ -26,7 +26,7 @@ export function useInvalidateModeration() {
     queryClient.invalidateQueries({
       predicate: (q) =>
         q.queryKey[0] === "connect-query" &&
-        ["ListReportCases", "BatchGetProfiles", "GetProfile", "GetProfileByHandle"].includes(
+        ["ListReportCases", "ListModerationActions", "BatchGetProfiles", "GetProfile", "GetProfileByHandle"].includes(
           (q.queryKey[1] as { methodName?: string })?.methodName ?? "",
         ),
     });
@@ -40,16 +40,24 @@ export function AdminCases({ status }: { status: "open" | "resolved" }) {
   }
   return (
     <>
-      <LinkTabs
-        label="案件分頁"
-        current={status}
-        tabs={[
-          { key: "open", label: "待處理", href: "/admin" },
-          { key: "resolved", label: "已處理", href: "/admin/resolved" },
-        ]}
-      />
+      <AdminTabs current={status} />
       <CaseList status={status === "open" ? CaseStatus.OPEN : CaseStatus.RESOLVED} />
     </>
+  );
+}
+
+/** 管理後台的分頁：待處理、已處理、稽核紀錄。 */
+export function AdminTabs({ current }: { current: "open" | "resolved" | "audit" }) {
+  return (
+    <LinkTabs
+      label="管理分頁"
+      current={current}
+      tabs={[
+        { key: "open", label: "待處理", href: "/admin" },
+        { key: "resolved", label: "已處理", href: "/admin/resolved" },
+        { key: "audit", label: "稽核紀錄", href: "/admin/audit" },
+      ]}
+    />
   );
 }
 
@@ -81,7 +89,7 @@ function CaseList({ status }: { status: CaseStatus }) {
   );
 }
 
-function ProfileLink({ p, id }: { p: Profile | undefined; id: bigint }) {
+export function ProfileLink({ p, id }: { p: Profile | undefined; id: bigint }) {
   if (!p) return <span className="text-muted-foreground">（已刪除的帳號 {String(id)}）</span>;
   return (
     <Link href={`/${p.handle}`} className="font-bold hover:underline">
