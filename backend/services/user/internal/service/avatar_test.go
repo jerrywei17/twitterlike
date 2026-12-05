@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"slices"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
 	mediav1 "github.com/twitterlike/backend/gen/twitterlike/media/v1"
@@ -23,6 +25,10 @@ func (f fakeMedia) GetMedia(_ context.Context, req *mediav1.GetMediaRequest) (*m
 	m, ok := f[req.GetMediaId()]
 	if !ok {
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("not found"))
+	}
+	if m.CreateTime == nil { // 沒指定時當作剛上傳
+		m = proto.CloneOf(m)
+		m.CreateTime = timestamppb.Now()
 	}
 	return &mediav1.GetMediaResponse{Media: m}, nil
 }
@@ -41,6 +47,10 @@ func TestSetAvatar(t *testing.T) {
 		11: ready(11, 2), // bob 的
 		12: {MediaId: 12, OwnerId: 1, Purpose: mediav1.MediaPurpose_MEDIA_PURPOSE_AVATAR, State: mediav1.MediaState_MEDIA_STATE_PENDING},
 		13: {MediaId: 13, OwnerId: 1, Url: url, State: mediav1.MediaState_MEDIA_STATE_READY}, // 用途不是頭像
+		14: { // 上傳超過 MaxMediaAge
+			MediaId: 14, OwnerId: 1, Url: url, Purpose: mediav1.MediaPurpose_MEDIA_PURPOSE_AVATAR, State: mediav1.MediaState_MEDIA_STATE_READY,
+			CreateTime: timestamppb.New(time.Now().Add(-MaxMediaAge - time.Minute)),
+		},
 	}
 	media[10].Url = url
 	svc.WithMedia(media)
@@ -54,6 +64,7 @@ func TestSetAvatar(t *testing.T) {
 		{11, ErrMediaNotFound},
 		{12, ErrMediaNotUsable},
 		{13, ErrMediaNotUsable},
+		{14, ErrMediaNotUsable},
 		{999, ErrUpstream},
 	} {
 		if _, err := svc.SetAvatar(ctx, 1, c.id); !errors.Is(err, c.want) {

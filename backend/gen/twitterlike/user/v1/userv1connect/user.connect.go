@@ -78,7 +78,7 @@ type UserServiceClient interface {
 	// 變更 @handle（需登入且 email 已驗證）。已被使用：ALREADY_EXISTS；格式不符或保留字：INVALID_ARGUMENT。
 	ChangeHandle(context.Context, *v1.ChangeHandleRequest) (*v1.ChangeHandleResponse, error)
 	// 以處理完成的頭像媒體（MediaService.CompleteUpload，用途 AVATAR）設定頭像（需登入且 email 已驗證）。
-	// 媒體不存在或不是自己的：NOT_FOUND；用途不是頭像或尚未處理完成：FAILED_PRECONDITION。
+	// 媒體不存在或不是自己的：NOT_FOUND；用途不是頭像、尚未處理完成或上傳超過 6 小時：FAILED_PRECONDITION。
 	// 換掉的舊頭像檔隨後刪除（舊網址失效）；同一個媒體只能使用一次，換掉後不能再設定回來。
 	SetAvatar(context.Context, *v1.SetAvatarRequest) (*v1.SetAvatarResponse, error)
 	// 移除頭像（需登入且 email 已驗證）；頭像檔隨後刪除。
@@ -344,7 +344,7 @@ type UserServiceHandler interface {
 	// 變更 @handle（需登入且 email 已驗證）。已被使用：ALREADY_EXISTS；格式不符或保留字：INVALID_ARGUMENT。
 	ChangeHandle(context.Context, *v1.ChangeHandleRequest) (*v1.ChangeHandleResponse, error)
 	// 以處理完成的頭像媒體（MediaService.CompleteUpload，用途 AVATAR）設定頭像（需登入且 email 已驗證）。
-	// 媒體不存在或不是自己的：NOT_FOUND；用途不是頭像或尚未處理完成：FAILED_PRECONDITION。
+	// 媒體不存在或不是自己的：NOT_FOUND；用途不是頭像、尚未處理完成或上傳超過 6 小時：FAILED_PRECONDITION。
 	// 換掉的舊頭像檔隨後刪除（舊網址失效）；同一個媒體只能使用一次，換掉後不能再設定回來。
 	SetAvatar(context.Context, *v1.SetAvatarRequest) (*v1.SetAvatarResponse, error)
 	// 移除頭像（需登入且 email 已驗證）；頭像檔隨後刪除。

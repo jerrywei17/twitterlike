@@ -21,11 +21,15 @@ import (
 var (
 	// ErrMediaNotFound：媒體不存在或不是自己的。
 	ErrMediaNotFound = errors.New("media not found")
-	// ErrMediaNotUsable：媒體用途不符（頭像、封面）或尚未處理完成。
+	// ErrMediaNotUsable：媒體用途不符（頭像、封面）、尚未處理完成，或上傳超過 MaxMediaAge。
 	ErrMediaNotUsable = errors.New("media is not usable for this purpose or not processed yet")
 	// ErrUpstream：相依的服務暫時無法使用。
 	ErrUpstream = errors.New("upstream unavailable")
 )
+
+// MaxMediaAge：只接受這段時間內上傳的頭像、封面。media 服務會刪除上傳超過 24 小時、
+// 卻不是個人檔案正在使用的頭像與封面；這個限制確保刪除時不會剛好被設定上去。
+const MaxMediaAge = 6 * time.Hour
 
 // MediaClient 是 user 服務用到的 MediaService 方法。
 type MediaClient interface {
@@ -68,6 +72,9 @@ func (s *Service) readyMediaURL(ctx context.Context, userID, mediaID int64, purp
 	}
 	if m.GetPurpose() != purpose || m.GetState() != mediav1.MediaState_MEDIA_STATE_READY || m.GetUrl() == "" {
 		return "", ErrMediaNotUsable
+	}
+	if s.now().Sub(m.GetCreateTime().AsTime()) > MaxMediaAge {
+		return "", fmt.Errorf("%w: uploaded more than %v ago", ErrMediaNotUsable, MaxMediaAge)
 	}
 	return m.GetUrl(), nil
 }

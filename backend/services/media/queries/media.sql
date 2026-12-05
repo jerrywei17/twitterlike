@@ -64,3 +64,19 @@ LIMIT @max_rows;
 DELETE FROM media
 WHERE id = ANY(@ids::BIGINT[]) AND (state <> 2 OR (purpose IN (2, 3, 4) AND tweet_id IS NULL))
 RETURNING id, purpose;
+
+-- 上傳超過保留期、還沒確認正在使用的頭像與封面。
+-- name: ListUnconfirmedProfileMedia :many
+SELECT id, owner_id, purpose FROM media
+WHERE purpose IN (1, 5) AND state = 2 AND NOT in_use AND created_at < @before
+ORDER BY created_at
+LIMIT @max_rows;
+
+-- name: MarkInUse :exec
+UPDATE media SET in_use = true WHERE id = ANY(@ids::BIGINT[]);
+
+-- 再檢查一次條件：已確認使用中的不刪。
+-- name: DeleteUnusedProfileMedia :many
+DELETE FROM media
+WHERE id = ANY(@ids::BIGINT[]) AND purpose IN (1, 5) AND NOT in_use
+RETURNING id, purpose;

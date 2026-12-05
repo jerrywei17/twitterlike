@@ -33,7 +33,7 @@ func (q *Queries) AttachToTweet(ctx context.Context, arg AttachToTweetParams) (i
 }
 
 const batchGetMedia = `-- name: BatchGetMedia :many
-SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at FROM media WHERE id = ANY($1::BIGINT[])
+SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use FROM media WHERE id = ANY($1::BIGINT[])
 `
 
 func (q *Queries) BatchGetMedia(ctx context.Context, ids []int64) ([]Media, error) {
@@ -58,6 +58,7 @@ func (q *Queries) BatchGetMedia(ctx context.Context, ids []int64) ([]Media, erro
 			&i.DurationMs,
 			&i.Failure,
 			&i.ProcessingAt,
+			&i.InUse,
 		); err != nil {
 			return nil, err
 		}
@@ -132,8 +133,40 @@ func (q *Queries) DeleteMedia(ctx context.Context, ids []int64) error {
 	return err
 }
 
+const deleteUnusedProfileMedia = `-- name: DeleteUnusedProfileMedia :many
+DELETE FROM media
+WHERE id = ANY($1::BIGINT[]) AND purpose IN (1, 5) AND NOT in_use
+RETURNING id, purpose
+`
+
+type DeleteUnusedProfileMediaRow struct {
+	ID      int64
+	Purpose int16
+}
+
+// 再檢查一次條件：已確認使用中的不刪。
+func (q *Queries) DeleteUnusedProfileMedia(ctx context.Context, ids []int64) ([]DeleteUnusedProfileMediaRow, error) {
+	rows, err := q.db.Query(ctx, deleteUnusedProfileMedia, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []DeleteUnusedProfileMediaRow
+	for rows.Next() {
+		var i DeleteUnusedProfileMediaRow
+		if err := rows.Scan(&i.ID, &i.Purpose); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getMedia = `-- name: GetMedia :one
-SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at FROM media WHERE id = $1
+SELECT id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use FROM media WHERE id = $1
 `
 
 func (q *Queries) GetMedia(ctx context.Context, id int64) (Media, error) {
@@ -152,6 +185,7 @@ func (q *Queries) GetMedia(ctx context.Context, id int64) (Media, error) {
 		&i.DurationMs,
 		&i.Failure,
 		&i.ProcessingAt,
+		&i.InUse,
 	)
 	return i, err
 }
@@ -279,6 +313,45 @@ func (q *Queries) ListMediaOfTweet(ctx context.Context, arg ListMediaOfTweetPara
 	return items, nil
 }
 
+const listUnconfirmedProfileMedia = `-- name: ListUnconfirmedProfileMedia :many
+SELECT id, owner_id, purpose FROM media
+WHERE purpose IN (1, 5) AND state = 2 AND NOT in_use AND created_at < $1
+ORDER BY created_at
+LIMIT $2
+`
+
+type ListUnconfirmedProfileMediaParams struct {
+	Before  time.Time
+	MaxRows int32
+}
+
+type ListUnconfirmedProfileMediaRow struct {
+	ID      int64
+	OwnerID int64
+	Purpose int16
+}
+
+// 上傳超過保留期、還沒確認正在使用的頭像與封面。
+func (q *Queries) ListUnconfirmedProfileMedia(ctx context.Context, arg ListUnconfirmedProfileMediaParams) ([]ListUnconfirmedProfileMediaRow, error) {
+	rows, err := q.db.Query(ctx, listUnconfirmedProfileMedia, arg.Before, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUnconfirmedProfileMediaRow
+	for rows.Next() {
+		var i ListUnconfirmedProfileMediaRow
+		if err := rows.Scan(&i.ID, &i.OwnerID, &i.Purpose); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markFailed = `-- name: MarkFailed :execrows
 UPDATE media
 SET state = 4, failure = $1
@@ -299,11 +372,20 @@ func (q *Queries) MarkFailed(ctx context.Context, arg MarkFailedParams) (int64, 
 	return result.RowsAffected(), nil
 }
 
+const markInUse = `-- name: MarkInUse :exec
+UPDATE media SET in_use = true WHERE id = ANY($1::BIGINT[])
+`
+
+func (q *Queries) MarkInUse(ctx context.Context, ids []int64) error {
+	_, err := q.db.Exec(ctx, markInUse, ids)
+	return err
+}
+
 const markProcessing = `-- name: MarkProcessing :one
 UPDATE media
 SET state = 3, processing_at = $1
 WHERE id = $2 AND (state = 1 OR (state = 3 AND processing_at < $3))
-RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at
+RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use
 `
 
 type MarkProcessingParams struct {
@@ -329,6 +411,7 @@ func (q *Queries) MarkProcessing(ctx context.Context, arg MarkProcessingParams) 
 		&i.DurationMs,
 		&i.Failure,
 		&i.ProcessingAt,
+		&i.InUse,
 	)
 	return i, err
 }
@@ -337,7 +420,7 @@ const markReady = `-- name: MarkReady :one
 UPDATE media
 SET state = 2, width = $1, height = $2, ready_at = $3
 WHERE id = $4 AND state = 1
-RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at
+RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use
 `
 
 type MarkReadyParams struct {
@@ -369,6 +452,7 @@ func (q *Queries) MarkReady(ctx context.Context, arg MarkReadyParams) (Media, er
 		&i.DurationMs,
 		&i.Failure,
 		&i.ProcessingAt,
+		&i.InUse,
 	)
 	return i, err
 }
@@ -377,7 +461,7 @@ const markVideoReady = `-- name: MarkVideoReady :one
 UPDATE media
 SET state = 2, width = $1, height = $2, duration_ms = $3, ready_at = $4
 WHERE id = $5 AND state = 3 AND processing_at = $6
-RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at
+RETURNING id, owner_id, purpose, state, width, height, created_at, ready_at, tweet_id, duration_ms, failure, processing_at, in_use
 `
 
 type MarkVideoReadyParams struct {
@@ -413,6 +497,7 @@ func (q *Queries) MarkVideoReady(ctx context.Context, arg MarkVideoReadyParams) 
 		&i.DurationMs,
 		&i.Failure,
 		&i.ProcessingAt,
+		&i.InUse,
 	)
 	return i, err
 }

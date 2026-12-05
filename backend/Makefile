@@ -98,7 +98,7 @@ run-dm:
 # 物件儲存是 workspace compose 的 MinIO；S3_ENSURE_BUCKET 在啟動時建立 bucket 與公開讀取規則（僅本機）。
 run-media:
 	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/media?sslmode=disable \
-	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8088 KAFKA_AUTO_CREATE_TOPICS=true \
+	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8088 KAFKA_AUTO_CREATE_TOPICS=true USER_URL=http://localhost:8083 \
 	S3_ENDPOINT=http://localhost:9000 S3_ACCESS_KEY=minioadmin S3_SECRET_KEY=minioadmin S3_ENSURE_BUCKET=true \
 	MEDIA_PUBLIC_BASE_URL=http://localhost:9000/media \
 	go run ./services/media/cmd/media

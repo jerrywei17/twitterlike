@@ -84,6 +84,8 @@ type Service struct {
 	sem   chan struct{}
 	now   func() time.Time
 	video videoWorker
+	// profiles 確認頭像、封面是否仍在使用（見 SweepUnusedProfileMedia）。
+	profiles ProfileClient
 }
 
 func New(pool *pgxpool.Pool, ids *idgen.Generator, st *storage.Storage, cfg Config) *Service {

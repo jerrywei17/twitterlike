@@ -16,6 +16,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/twitterlike/backend/gen/twitterlike/media/v1/mediav1connect"
+	"github.com/twitterlike/backend/gen/twitterlike/user/v1/userv1connect"
 	"github.com/twitterlike/backend/libs/authctx"
 	"github.com/twitterlike/backend/libs/config"
 	"github.com/twitterlike/backend/libs/consumer"
@@ -23,6 +24,7 @@ import (
 	"github.com/twitterlike/backend/libs/kafkax"
 	"github.com/twitterlike/backend/libs/observability"
 	"github.com/twitterlike/backend/libs/pgxutil"
+	"github.com/twitterlike/backend/libs/rpcclient"
 	"github.com/twitterlike/backend/libs/server"
 	"github.com/twitterlike/backend/services/media/internal/events"
 	"github.com/twitterlike/backend/services/media/internal/handler"
@@ -44,6 +46,9 @@ type Config struct {
 	Media        service.Config
 	// 建立後超過此時間仍未完成的上傳會被清除。
 	PendingRetention time.Duration `env:"MEDIA_PENDING_RETENTION" envDefault:"24h"`
+	// user 服務（確認頭像、封面是否仍在使用）。
+	UserURL         string        `env:"USER_URL,required"`
+	UpstreamTimeout time.Duration `env:"UPSTREAM_TIMEOUT" envDefault:"5s"`
 }
 
 func main() {
@@ -90,7 +95,8 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("idgen: %w", err)
 	}
-	svc := service.New(pool, ids, st, cfg.Media)
+	users := userv1connect.NewUserServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.UserURL, connect.WithGRPC())
+	svc := service.New(pool, ids, st, cfg.Media).WithProfiles(users)
 	// 關閉時停止背景轉檔；中斷的轉檔逾時後會在客戶端再次呼叫 CompleteUpload 時重新開始
 	defer svc.Close()
 	if !svc.VideoEnabled() {
@@ -135,6 +141,18 @@ func sweepLoop(ctx context.Context, svc *service.Service, retention time.Duratio
 				slog.InfoContext(ctx, "swept expired uploads", "deleted", n)
 			}
 			if err != nil || n == 0 {
+				break
+			}
+		}
+		for {
+			r, err := svc.SweepUnusedProfileMedia(ctx, retention)
+			if err != nil && ctx.Err() == nil {
+				slog.WarnContext(ctx, "sweep unused profile media failed", "err", err)
+			}
+			if r.Confirmed+r.Deleted > 0 {
+				slog.InfoContext(ctx, "swept profile media", "in_use", r.Confirmed, "deleted", r.Deleted, "skipped", r.Skipped)
+			}
+			if err != nil || r.Confirmed+r.Deleted == 0 {
 				break
 			}
 		}

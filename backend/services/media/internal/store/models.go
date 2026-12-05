@@ -28,4 +28,5 @@ type Media struct {
 	DurationMs   int32
 	Failure      string
 	ProcessingAt pgtype.Timestamptz
+	InUse        bool
 }
