@@ -138,7 +138,7 @@ const (
 	MessageRequestState_MESSAGE_REQUEST_STATE_UNSPECIFIED MessageRequestState = 0
 	// 不是訊息請求（一般對話，或還沒有對話）。
 	MessageRequestState_MESSAGE_REQUEST_STATE_NONE MessageRequestState = 1
-	// 你傳出、對方還沒接受：看不到已讀，不能附加圖片。
+	// 你傳出（或還沒傳、但傳出去會是請求）、對方還沒接受：看不到已讀，不能附加圖片。
 	MessageRequestState_MESSAGE_REQUEST_STATE_SENT MessageRequestState = 2
 	// 對方傳給你、你還沒接受：AcceptMessageRequest 接受，或 DeleteConversation 刪除。
 	MessageRequestState_MESSAGE_REQUEST_STATE_RECEIVED MessageRequestState = 3

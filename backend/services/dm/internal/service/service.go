@@ -397,8 +397,12 @@ func (s *Service) Messages(ctx context.Context, userID, peer int64, pageSize int
 	} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return MessagePage{}, fmt.Errorf("get participant: %w", err)
 	}
-	if page.DeniedReason, _, err = s.denied(ctx, q, userID, peer); err != nil {
+	var asRequest bool
+	if page.DeniedReason, asRequest, err = s.denied(ctx, q, userID, peer); err != nil {
 		return MessagePage{}, err
+	}
+	if asRequest && page.RequestState == dmv1.MessageRequestState_MESSAGE_REQUEST_STATE_NONE {
+		page.RequestState = dmv1.MessageRequestState_MESSAGE_REQUEST_STATE_SENT // 還沒傳，但傳出去會是請求
 	}
 	return page, nil
 }

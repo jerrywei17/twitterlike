@@ -39,7 +39,11 @@ func TestMessageRequests(t *testing.T) {
 		return p
 	}
 
-	// 2 沒有追蹤 1：1 的訊息成為 2 的訊息請求（預設接受請求）
+	// 2 沒有追蹤 1：傳之前就知道會是請求
+	if p := state(1, 2); p.RequestState != dmv1.MessageRequestState_MESSAGE_REQUEST_STATE_SENT {
+		t.Errorf("before first message = %+v", p)
+	}
+	// 1 的訊息成為 2 的訊息請求（預設接受請求）
 	if _, err := svc.Send(ctx, 1, 2, "你好，可以聊聊嗎？", nil); err != nil {
 		t.Fatal(err)
 	}
