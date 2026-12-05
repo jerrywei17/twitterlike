@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -66,10 +67,6 @@ func (s *Service) Unsuspend(ctx context.Context, userID int64) error {
 }
 
 func (s *Service) setSuspended(ctx context.Context, userID int64, suspend bool) error {
-	eventID, err := s.ids.Next()
-	if err != nil {
-		return fmt.Errorf("generate event id: %w", err)
-	}
 	now := s.now().UTC().Truncate(time.Microsecond)
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := store.New(tx)
@@ -78,8 +75,11 @@ func (s *Service) setSuspended(ctx context.Context, userID int64, suspend bool) 
 		} else if !ok {
 			return ErrAccountNotFound
 		}
-		var n int64
-		var ev proto.Message
+		var (
+			n   int64
+			ev  proto.Message
+			err error
+		)
 		if suspend {
 			if n, err = q.SuspendCredential(ctx, store.SuspendCredentialParams{UserID: userID, SuspendedAt: pgtype.Timestamptz{Time: now, Valid: true}}); err != nil {
 				return fmt.Errorf("suspend: %w", err)
@@ -87,18 +87,58 @@ func (s *Service) setSuspended(ctx context.Context, userID int64, suspend bool) 
 			if _, err := q.RevokeAllRefreshTokensForUser(ctx, store.RevokeAllRefreshTokensForUserParams{UserID: userID, RevokedAt: now}); err != nil {
 				return fmt.Errorf("revoke tokens: %w", err)
 			}
-			ev = &eventsv1.AccountSuspended{EventId: eventID, UserId: userID, CreateTime: timestamppb.New(now)}
+			ev = &eventsv1.AccountSuspended{UserId: userID, CreateTime: timestamppb.New(now)}
 		} else {
 			if n, err = q.UnsuspendCredential(ctx, userID); err != nil {
 				return fmt.Errorf("unsuspend: %w", err)
 			}
-			ev = &eventsv1.AccountUnsuspended{EventId: eventID, UserId: userID, CreateTime: timestamppb.New(now)}
+			ev = &eventsv1.AccountUnsuspended{UserId: userID, CreateTime: timestamppb.New(now)}
 		}
 		if n == 0 {
 			return nil
+		}
+		// 事件 ID 在更新（取得列鎖）之後才產生：同一帳號的停權事件依 ID 排序即為實際順序（見 RepublishSuspensions）
+		eventID, err := s.ids.Next()
+		if err != nil {
+			return fmt.Errorf("generate event id: %w", err)
+		}
+		switch e := ev.(type) {
+		case *eventsv1.AccountSuspended:
+			e.EventId = eventID
+		case *eventsv1.AccountUnsuspended:
+			e.EventId = eventID
 		}
 		return outbox.Enqueue(ctx, tx, outbox.Message{
 			ID: eventID, Topic: TopicAuthEvents, Key: []byte(strconv.FormatInt(userID, 10)), Event: ev,
 		})
 	})
+}
+
+// RepublishSuspensions 為目前停權中的帳號重新發出 AccountSuspended（create_time 為原本的停權時間），回傳筆數。
+// authctl 使用：讓之後才開始維護停權副本的服務（或副本遺失時）補齊資料；各消費端的處理都是冪等的。
+// 鎖住停權中的列後才產生事件 ID，同時進行的解除停權事件一定排在後面。
+func RepublishSuspensions(ctx context.Context, pool *pgxpool.Pool, ids IDGenerator) (int, error) {
+	n := 0
+	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		rows, err := store.New(tx).LockSuspendedCredentials(ctx)
+		if err != nil {
+			return fmt.Errorf("list suspended: %w", err)
+		}
+		for _, r := range rows {
+			eventID, err := ids.Next()
+			if err != nil {
+				return fmt.Errorf("generate event id: %w", err)
+			}
+			err = outbox.Enqueue(ctx, tx, outbox.Message{
+				ID: eventID, Topic: TopicAuthEvents, Key: []byte(strconv.FormatInt(r.UserID, 10)),
+				Event: &eventsv1.AccountSuspended{EventId: eventID, UserId: r.UserID, CreateTime: timestamppb.New(r.SuspendedAt.Time)},
+			})
+			if err != nil {
+				return err
+			}
+		}
+		n = len(rows)
+		return nil
+	})
+	return n, err
 }

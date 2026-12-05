@@ -154,6 +154,10 @@ UPDATE credentials SET is_admin = @is_admin WHERE email = @email;
 -- 只在尚未停權時更新（回傳 0 表示已停權或帳號不存在）。
 UPDATE credentials SET suspended_at = @suspended_at WHERE user_id = @user_id AND suspended_at IS NULL;
 
+-- 停權中的帳號（authctl 重新發出停權事件用）；鎖住這些列，同時進行的解除停權會等到交易結束。
+-- name: LockSuspendedCredentials :many
+SELECT user_id, suspended_at FROM credentials WHERE suspended_at IS NOT NULL ORDER BY user_id FOR UPDATE;
+
 -- name: UnsuspendCredential :execrows
 UPDATE credentials SET suspended_at = NULL WHERE user_id = @user_id AND suspended_at IS NOT NULL;
 

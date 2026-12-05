@@ -6,6 +6,10 @@ import (
 	"testing"
 
 	"github.com/golang-jwt/jwt/v5"
+	"google.golang.org/protobuf/proto"
+
+	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
+	"github.com/twitterlike/backend/libs/idgen"
 )
 
 func adminClaim(t *testing.T, access string) bool {
@@ -85,5 +89,73 @@ func TestSuspend(t *testing.T) {
 	}
 	if len(types) != 2 || types[0] != "twitterlike.events.v1.AccountSuspended" || types[1] != "twitterlike.events.v1.AccountUnsuspended" {
 		t.Errorf("events = %v", types)
+	}
+}
+
+// suspendedEvents 回傳 outbox 中的 AccountSuspended：(outbox id, payload)，依 id 排序。
+func suspendedEvents(t *testing.T, svc *Service) []*eventsv1.AccountSuspended {
+	t.Helper()
+	rows, err := svc.pool.Query(context.Background(),
+		`SELECT id, payload FROM outbox WHERE event_type = 'twitterlike.events.v1.AccountSuspended' ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var out []*eventsv1.AccountSuspended
+	for rows.Next() {
+		var id int64
+		var payload []byte
+		if err := rows.Scan(&id, &payload); err != nil {
+			t.Fatal(err)
+		}
+		var ev eventsv1.AccountSuspended
+		if err := proto.Unmarshal(payload, &ev); err != nil {
+			t.Fatal(err)
+		}
+		if ev.GetEventId() != id {
+			t.Errorf("event_id = %d, outbox id = %d", ev.GetEventId(), id)
+		}
+		out = append(out, &ev)
+	}
+	return out
+}
+
+func TestRepublishSuspensions(t *testing.T) {
+	svc, _ := newTestService(t)
+	ctx := context.Background()
+	var users []int64
+	for _, e := range []string{"a@example.com", "b@example.com", "c@example.com"} {
+		reg, err := svc.Register(ctx, e, "correct horse")
+		if err != nil {
+			t.Fatal(err)
+		}
+		users = append(users, reg.UserID)
+	}
+	for _, u := range users[:2] {
+		if err := svc.Suspend(ctx, u); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := svc.Unsuspend(ctx, users[1]); err != nil {
+		t.Fatal(err)
+	}
+	before := suspendedEvents(t, svc)
+	if len(before) != 2 {
+		t.Fatalf("suspend events = %d, want 2", len(before))
+	}
+
+	ids, _ := idgen.New(idgen.MaxNode)
+	n, err := RepublishSuspensions(ctx, svc.pool, ids)
+	if err != nil || n != 1 {
+		t.Fatalf("RepublishSuspensions = %d, %v; want 1", n, err)
+	}
+	after := suspendedEvents(t, svc)
+	if len(after) != 3 {
+		t.Fatalf("suspend events = %d, want 3", len(after))
+	}
+	// 只有仍在停權中的 users[0]，時間是原本的停權時間
+	got := after[2]
+	if got.GetUserId() != users[0] || !got.GetCreateTime().AsTime().Equal(before[0].GetCreateTime().AsTime()) {
+		t.Errorf("republished = %v, want user %d at %v", got, users[0], before[0].GetCreateTime().AsTime())
 	}
 }

@@ -476,6 +476,36 @@ func (q *Queries) LockExpiredUnverifiedUsers(ctx context.Context, arg LockExpire
 	return items, nil
 }
 
+const lockSuspendedCredentials = `-- name: LockSuspendedCredentials :many
+SELECT user_id, suspended_at FROM credentials WHERE suspended_at IS NOT NULL ORDER BY user_id FOR UPDATE
+`
+
+type LockSuspendedCredentialsRow struct {
+	UserID      int64
+	SuspendedAt pgtype.Timestamptz
+}
+
+// 停權中的帳號（authctl 重新發出停權事件用）；鎖住這些列，同時進行的解除停權會等到交易結束。
+func (q *Queries) LockSuspendedCredentials(ctx context.Context) ([]LockSuspendedCredentialsRow, error) {
+	rows, err := q.db.Query(ctx, lockSuspendedCredentials)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LockSuspendedCredentialsRow
+	for rows.Next() {
+		var i LockSuspendedCredentialsRow
+		if err := rows.Scan(&i.UserID, &i.SuspendedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markEmailVerified = `-- name: MarkEmailVerified :exec
 UPDATE credentials SET email_verified = true
 WHERE user_id = $1 AND email = $2
