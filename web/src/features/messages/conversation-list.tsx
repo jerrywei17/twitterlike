@@ -3,24 +3,26 @@
 import { useInfiniteQuery, useQuery } from "@connectrpc/connect-query";
 import Link from "next/link";
 
-import { DirectMessageService, type Conversation, type DirectMessage } from "@/gen/twitterlike/dm/v1/dm_pb";
+import { ChevronRight } from "lucide-react";
+
+import { ConversationFolder, DirectMessageService, type Conversation, type DirectMessage } from "@/gen/twitterlike/dm/v1/dm_pb";
 import { UserService, type Profile } from "@/gen/twitterlike/user/v1/user_pb";
 import { errorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { LoadMore } from "@/components/load-more";
-import { useInboxSync } from "@/features/messages/inbox";
+import { useInboxSync, useRequestCount } from "@/features/messages/inbox";
 import { useCurrentUser } from "@/features/session/current-user";
 import { fullTime, shortTime } from "@/features/tweet/format";
 import { TweetSkeleton } from "@/features/tweet/tweet-card";
 
-/** 對話列表（收件匣），最近有訊息的在前。 */
-export function ConversationList() {
+/** 對話列表（收件匣，或 requests 時是別人傳來、還沒接受的訊息請求），最近有訊息的在前。 */
+export function ConversationList({ requests = false }: { requests?: boolean }) {
   const { live } = useInboxSync();
   const q = useInfiniteQuery(
     DirectMessageService.method.listConversations,
-    { pageSize: 20, pageToken: "" },
+    { pageSize: 20, pageToken: "", folder: requests ? ConversationFolder.REQUESTS : ConversationFolder.INBOX },
     {
       pageParamKey: "pageToken",
       getNextPageParam: (last) => last.nextPageToken || undefined,
@@ -40,15 +42,30 @@ export function ConversationList() {
     );
   }
   if (q.data.pages.every((p) => p.conversations.length === 0)) {
-    return (
+    return requests ? (
       <div className="p-8 text-center">
-        <p className="text-title">還沒有訊息</p>
-        <p className="mt-2 text-body text-muted-foreground">追蹤你的人可以傳訊息給你；也可以從對方的個人檔案傳訊息給他們。</p>
+        <p className="text-title">沒有訊息請求</p>
+        <p className="mt-2 text-body text-muted-foreground">沒有追蹤你的人傳來的訊息會先出現在這裡，接受後才會移到收件匣。</p>
       </div>
+    ) : (
+      <>
+        <RequestsLink />
+        <div className="p-8 text-center">
+          <p className="text-title">還沒有訊息</p>
+          <p className="mt-2 text-body text-muted-foreground">
+            從對方的個人檔案傳訊息給他們；沒有追蹤你的人傳來的訊息會出現在「訊息請求」。
+          </p>
+        </div>
+      </>
     );
   }
   return (
-    <ul aria-label="對話">
+    <ul aria-label={requests ? "訊息請求" : "對話"}>
+      {!requests && (
+        <li>
+          <RequestsLink />
+        </li>
+      )}
       {q.data.pages.map((p, i) => (
         <ConversationPage key={i} conversations={p.conversations} />
       ))}
@@ -115,4 +132,19 @@ function ConversationRow({ c, peer }: { c: Conversation; peer: Profile }) {
 function messagePreview(m: DirectMessage): string {
   if (m.unsendTime) return "訊息已收回";
   return m.text || (m.media.length > 0 ? "傳送了圖片" : "");
+}
+
+/** 收件匣上方的「訊息請求」入口（有請求時才顯示）。 */
+function RequestsLink() {
+  const n = useRequestCount();
+  if (n === 0) return null;
+  return (
+    <Link href="/messages/requests" className="flex items-center gap-3 border-b px-4 py-3 hover:bg-muted">
+      <span className="flex-1 text-body-strong">訊息請求</span>
+      <span className="min-w-4.5 rounded-full bg-primary px-1 text-center text-caption leading-4.5 font-bold text-primary-foreground">
+        {n > 99 ? "99+" : n}
+      </span>
+      <ChevronRight className="size-icon-md text-muted-foreground" aria-hidden />
+    </Link>
+  );
 }

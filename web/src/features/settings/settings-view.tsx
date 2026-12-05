@@ -12,6 +12,7 @@ import { DeleteAccount } from "@/features/settings/delete-account";
 import { AvatarField } from "@/features/settings/avatar-field";
 import { BannerField } from "@/features/settings/banner-field";
 import { HandleForm } from "@/features/settings/handle-form";
+import { DirectMessageSettingsForm } from "@/features/settings/dm-settings-form";
 import { PrivacyForm } from "@/features/settings/privacy-form";
 import { ProfileForm } from "@/features/settings/profile-form";
 
@@ -55,6 +56,9 @@ export function SettingsView({ googleClientId }: { googleClientId?: string }) {
       </Section>
       <Section title="隱私">
         <PrivacyForm disabled={locked} />
+      </Section>
+      <Section title="私訊">
+        <DirectMessageSettingsForm disabled={locked} />
       </Section>
       <Section title="封鎖與靜音">
         <ul className="flex flex-col gap-2 text-body">

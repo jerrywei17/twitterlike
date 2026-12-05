@@ -12,7 +12,7 @@ import { forwardSession, isSameOrigin } from "@/lib/session/request";
 // - event: home    data: {"newItemCount":N}     有 home_since 時：首頁比它新的項目數（WatchHomeTimeline，20 表示 20 以上）
 // - event: list    data: {"newItemCount":N}     有 list 與 list_since 時：該列表 timeline 比它新的項目數（WatchListTimeline）
 // - event: list-closed                         列表串流失敗（例如看不到列表）：只停止這一項
-// - event: inbox   data: {"unread":N,"latestMessageId":"…","readVersion":"…","changeVersion":"…"}  私訊收件匣（WatchInbox；ID 為字串）
+// - event: inbox   data: {"unread":N,"latestMessageId":"…","readVersion":"…","changeVersion":"…","requests":N}  私訊收件匣（WatchInbox；ID 為字串）
 // - event: inbox-closed                        私訊串流失敗：只停止這一項（客戶端改用輪詢），不中斷其他即時更新
 // 後端約 4 分鐘後正常結束串流，這裡隨之結束回應；EventSource 自動重新連線（此時續期 access token）。
 
@@ -121,6 +121,7 @@ export async function GET(req: NextRequest) {
             latestMessageId: String(m.latestMessageId),
             readVersion: String(m.readVersion),
             changeVersion: String(m.changeVersion),
+            requests: Number(m.requestCount),
           }),
         () => send("inbox-closed", {}),
       );

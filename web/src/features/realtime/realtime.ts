@@ -22,7 +22,7 @@ export type RealtimeState = {
 };
 
 /** 私訊收件匣：latestMessageId、readVersion、changeVersion 改變時重新取得對話列表與目前的對話。 */
-export type InboxState = { unread: number; latestMessageId: string; readVersion: string; changeVersion: string };
+export type InboxState = { unread: number; latestMessageId: string; readVersion: string; changeVersion: string; requests: number };
 
 const INITIAL: RealtimeState = { connected: false, unread: null, homeNew: 0, listNew: 0, inbox: null };
 const MIN_BACKOFF_MS = 5_000;

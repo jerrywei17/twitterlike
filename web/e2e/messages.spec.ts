@@ -2,7 +2,7 @@ import { expect, test } from "./test";
 
 import { signUp } from "./helpers";
 
-// 私訊：對方沒追蹤你時不能先傳；B 追蹤 A 後 A 傳訊息，B 的導覽列即時出現未讀、讀了之後回覆，A 即時看到回覆與「已讀」。
+// 私訊：對方沒追蹤你時是訊息請求；B 追蹤 A 後 A 傳訊息，B 的導覽列即時出現未讀、讀了之後回覆，A 即時看到回覆與「已讀」。
 test("私訊", async ({ browser }, testInfo) => {
   test.setTimeout(90_000);
   const a = await (await browser.newContext()).newPage();
@@ -10,12 +10,12 @@ test("私訊", async ({ browser }, testInfo) => {
   const userA = await signUp(a, testInfo, "ma");
   const userB = await signUp(b, testInfo, "mb");
 
-  // A 從 B 的個人檔案進入對話：B 沒有追蹤 A，不能傳
+  // A 從 B 的個人檔案進入對話：B 沒有追蹤 A，傳出去會是訊息請求（見 message-requests.spec.ts）
   await a.goto(`/${userB.handle}`);
   await a.getByRole("link", { name: "傳送訊息" }).click();
   await expect(a).toHaveURL(new RegExp(`/messages/${userB.handle}$`));
-  await expect(a.getByText("對方追蹤你，或傳訊息給你之後，你才能傳送訊息。")).toBeVisible();
-  await expect(a.getByLabel("訊息內容")).toHaveCount(0);
+  await expect(a.getByText(/這是訊息請求/)).toBeVisible();
+  await expect(a.getByRole("button", { name: "加入圖片" })).toHaveCount(0);
 
   // B 追蹤 A，B 停在首頁
   await b.goto(`/${userA.handle}`);

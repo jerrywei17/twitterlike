@@ -10,7 +10,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { DirectMessageService, DmDeniedReason, type DirectMessage, type DirectMessageMedia } from "@/gen/twitterlike/dm/v1/dm_pb";
+import {
+  DirectMessageService,
+  DmDeniedReason,
+  MessageRequestState,
+  type DirectMessage,
+  type DirectMessageMedia,
+} from "@/gen/twitterlike/dm/v1/dm_pb";
 import { MediaPurpose } from "@/gen/twitterlike/media/v1/media_pb";
 import { MediaAttachmentSchema, MediaType } from "@/gen/twitterlike/tweet/v1/tweet_pb";
 import { UserService, type Profile } from "@/gen/twitterlike/user/v1/user_pb";
@@ -126,7 +132,9 @@ function Thread({ peer }: { peer: Profile }) {
         <div ref={end} />
       </div>
       <div className="sticky bottom-14 border-t bg-background sm:bottom-0">
-        {first && !first.canSend ? (
+        {first?.requestState === MessageRequestState.RECEIVED ? (
+          <RequestActions peer={peer} canAct={account.emailVerified} />
+        ) : first && !first.canSend ? (
           <p className="px-4 py-3 text-body-sm text-muted-foreground">{deniedText(first.deniedReason)}</p>
         ) : !account.emailVerified ? (
           <p className="px-4 py-3 text-body-sm text-muted-foreground">
@@ -136,7 +144,12 @@ function Thread({ peer }: { peer: Profile }) {
             </Link>
           </p>
         ) : (
-          <MessageComposer peerUserId={peer.userId} />
+          <>
+            {first?.requestState === MessageRequestState.SENT && (
+              <p className="px-4 pt-2 text-body-sm text-muted-foreground">這是訊息請求：對方接受前，你不會看到已讀，也只能傳送文字。</p>
+            )}
+            <MessageComposer peerUserId={peer.userId} textOnly={first?.requestState === MessageRequestState.SENT} />
+          </>
         )}
       </div>
     </div>
@@ -267,6 +280,46 @@ function messageActionError(err: unknown): string {
   return errorMessage(e);
 }
 
+/** 收到的訊息請求：接受（移到收件匣，之後可以回覆）或刪除（回到訊息請求列表）。 */
+function RequestActions({ peer, canAct }: { peer: Profile; canAct: boolean }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const accept = useMutation(DirectMessageService.method.acceptMessageRequest, { onSuccess: () => void invalidateDm(queryClient) });
+  const del = useMutation(DirectMessageService.method.deleteConversation, {
+    onSuccess: () => {
+      void invalidateDm(queryClient);
+      router.push("/messages/requests");
+    },
+  });
+  const pending = accept.isPending || del.isPending;
+  const error = accept.error ?? del.error;
+  return (
+    <div className="flex flex-col gap-2 px-4 py-3" role="region" aria-label="訊息請求">
+      <p className="text-body-sm text-muted-foreground">
+        {peer.displayName || `@${peer.handle}`} 想傳訊息給你。接受後對話會移到收件匣，對方也會看到你已讀；刪除後對方不會知道。
+      </p>
+      {canAct ? (
+        <div className="flex gap-2">
+          <Button className="flex-1" onClick={() => accept.mutate({ peerUserId: peer.userId })} disabled={pending}>
+            接受
+          </Button>
+          <Button className="flex-1" variant="outline" onClick={() => del.mutate({ peerUserId: peer.userId })} disabled={pending}>
+            刪除
+          </Button>
+        </div>
+      ) : (
+        <p className="text-body-sm text-muted-foreground">
+          驗證 email 後就可以接受或刪除。
+          <Link href="/verify-email" className="ml-1 text-link hover:underline">
+            前往驗證
+          </Link>
+        </p>
+      )}
+      {error && <FormError>{errorMessage(error)}</FormError>}
+    </div>
+  );
+}
+
 /** 對話頁標題列的選單：刪除對話（只對自己）。 */
 function ConversationMenu({ peer }: { peer: Profile }) {
   const router = useRouter();
@@ -311,7 +364,7 @@ function deniedText(r: DmDeniedReason): string {
     case DmDeniedReason.SUSPENDED:
       return "這個帳號已被停權，無法傳送訊息。";
     default:
-      return "對方追蹤你，或傳訊息給你之後，你才能傳送訊息。";
+      return "對方只接受追蹤的人或聊過的人傳來的訊息。";
   }
 }
 
@@ -343,7 +396,8 @@ function useScrollToNewest(newestId: bigint | undefined) {
   return end;
 }
 
-function MessageComposer({ peerUserId }: { peerUserId: bigint }) {
+/** textOnly：對方還沒接受的訊息請求，不能附加圖片。 */
+function MessageComposer({ peerUserId, textOnly = false }: { peerUserId: bigint; textOnly?: boolean }) {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const attachments = useAttachments([], { imagePurpose: MediaPurpose.DM_IMAGE, unit: "訊息" });
@@ -378,7 +432,7 @@ function MessageComposer({ peerUserId }: { peerUserId: bigint }) {
       <AttachmentList attachments={attachments} disabled={send.isPending} />
       {attachments.notice && <FormError>{attachments.notice}</FormError>}
       <div className="flex items-end gap-2">
-        <AddImagesButton attachments={attachments} disabled={send.isPending} />
+        {!textOnly && <AddImagesButton attachments={attachments} disabled={send.isPending} />}
         <textarea
           aria-label="訊息內容"
           placeholder="傳送訊息"
@@ -411,10 +465,11 @@ function MessageComposer({ peerUserId }: { peerUserId: bigint }) {
 function sendErrorMessage(err: unknown): string {
   const e = ConnectError.from(err);
   if (e.code === Code.FailedPrecondition && errorInfoReason(e) === "MEDIA_NOT_USABLE") return "圖片無法使用，請移除後重新加入。";
+  if (e.code === Code.FailedPrecondition && errorInfoReason(e) === "MESSAGE_REQUEST_TEXT_ONLY") return "對方接受訊息請求前，只能傳送文字。";
   if (e.code === Code.PermissionDenied) {
     const reason = errorInfoReason(e);
     if (reason === "DM_DENIED_REASON_BLOCKED") return "你無法傳送訊息給這個帳號。";
-    if (reason === "DM_DENIED_REASON_NOT_ALLOWED") return "對方追蹤你，或傳訊息給你之後，你才能傳送訊息。";
+    if (reason === "DM_DENIED_REASON_NOT_ALLOWED") return "對方只接受追蹤的人或聊過的人傳來的訊息。";
     if (reason === "DM_DENIED_REASON_SUSPENDED") return "這個帳號已被停權，無法傳送訊息。";
   }
   if (e.code === Code.NotFound || e.code === Code.FailedPrecondition) return "這個帳號已不存在。";

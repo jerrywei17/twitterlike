@@ -173,11 +173,11 @@ describe("串流", () => {
     streams.unread = openStream({ count: 0n });
     streams.inbox = () =>
       (async function* () {
-        yield { unreadConversationCount: 2n, latestMessageId: 123456789012345678n, readVersion: 5n, changeVersion: 7n };
+        yield { unreadConversationCount: 2n, latestMessageId: 123456789012345678n, readVersion: 5n, changeVersion: 7n, requestCount: 3n };
       })();
     const text = await readAll(await get());
     expect(text).toContain(
-      'event: inbox\ndata: {"unread":2,"latestMessageId":"123456789012345678","readVersion":"5","changeVersion":"7"}\n\n',
+      'event: inbox\ndata: {"unread":2,"latestMessageId":"123456789012345678","readVersion":"5","changeVersion":"7","requests":3}\n\n',
     );
   });
 
