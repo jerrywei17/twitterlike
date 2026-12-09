@@ -1,0 +1,230 @@
+{
+  "color": {
+    "$type": "color",
+    "$description": "語意色。元件只用這一層。$extensions 的 com.twitterlike.modes.dark 為深色模式的值。",
+    "background": {
+      "$value": "{palette.gray.0}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.gray.950}"
+        }
+      },
+      "$description": "頁面底色"
+    },
+    "foreground": {
+      "$value": "{palette.gray.950}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.gray.50}"
+        }
+      },
+      "$description": "主要文字"
+    },
+    "muted": {
+      "$value": "{palette.gray.100}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.gray.900}"
+        }
+      },
+      "$description": "次要底色：hover、骨架、輸入框底"
+    },
+    "muted-foreground": {
+      "$value": "{palette.gray.500}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.gray.400}"
+        }
+      },
+      "$description": "次要文字：時間、handle、計數"
+    },
+    "card": {
+      "$value": "{palette.gray.0}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.gray.950}"
+        }
+      }
+    },
+    "card-foreground": {
+      "$value": "{palette.gray.950}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.gray.50}"
+        }
+      }
+    },
+    "popover": {
+      "$value": "{palette.gray.0}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.gray.900}"
+        }
+      },
+      "$description": "選單、popover、對話框"
+    },
+    "popover-foreground": {
+      "$value": "{palette.gray.950}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.gray.50}"
+        }
+      }
+    },
+    "border": {
+      "$value": "{palette.gray.200}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.gray.800}"
+        }
+      },
+      "$description": "分隔線、貼文之間的線"
+    },
+    "input": {
+      "$value": "{palette.gray.300}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.gray.700}"
+        }
+      },
+      "$description": "輸入框外框"
+    },
+    "ring": {
+      "$value": "{palette.brand.500}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.brand.400}"
+        }
+      },
+      "$description": "鍵盤 focus 外框"
+    },
+    "primary": {
+      "$value": "{palette.brand.600}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.brand.500}"
+        }
+      },
+      "$description": "主要按鈕（發文、追蹤）"
+    },
+    "primary-foreground": {
+      "$value": "{palette.gray.0}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.gray.0}"
+        }
+      }
+    },
+    "secondary": {
+      "$value": "{palette.gray.100}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.gray.800}"
+        }
+      },
+      "$description": "次要按鈕"
+    },
+    "secondary-foreground": {
+      "$value": "{palette.gray.950}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.gray.50}"
+        }
+      }
+    },
+    "accent": {
+      "$value": "{palette.brand.50}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.brand.950}"
+        }
+      },
+      "$description": "選取、hover 的品牌色淡底"
+    },
+    "accent-foreground": {
+      "$value": "{palette.brand.700}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.brand.200}"
+        }
+      }
+    },
+    "destructive": {
+      "$value": "{palette.red.600}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.red.500}"
+        }
+      },
+      "$description": "刪除、錯誤"
+    },
+    "destructive-foreground": {
+      "$value": "{palette.gray.0}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.gray.950}"
+        }
+      }
+    },
+    "success": {
+      "$value": "{palette.green.600}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.green.400}"
+        }
+      }
+    },
+    "warning": {
+      "$value": "{palette.amber.700}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.amber.400}"
+        }
+      }
+    },
+    "link": {
+      "$value": "{palette.brand.600}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.brand.400}"
+        }
+      },
+      "$description": "連結、@提及"
+    },
+    "like": {
+      "$value": "{palette.pink.600}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.pink.400}"
+        }
+      },
+      "$description": "已按讚的圖示與計數"
+    },
+    "retweet": {
+      "$value": "{palette.green.600}",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "{palette.green.400}"
+        }
+      },
+      "$description": "已轉推的圖示與計數"
+    },
+    "overlay": {
+      "$value": "#0e101466",
+      "$description": "對話框背後的遮罩",
+      "$extensions": {
+        "com.twitterlike.modes": {
+          "dark": "#5b667a66"
+        }
+      }
+    },
+    "media-badge": {
+      "$value": "#0e1014b3",
+      "$description": "疊在圖片、影片上的標籤底色（例如 GIF）；兩種模式相同，因為底下是照片"
+    },
+    "media-badge-foreground": {
+      "$value": "{palette.gray.0}",
+      "$description": "疊在圖片、影片上的文字與圖示"
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "text": {
+    "$type": "typography",
+    "$description": "文字樣式。iOS 應以 UIFontMetrics 依 Dynamic Type 縮放；Android 以 sp 自動依系統字級縮放。",
+    "display": {
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "{font.size.3xl}",
+        "lineHeight": "{font.line-height.3xl}",
+        "fontWeight": "{font.weight.extrabold}"
+      },
+      "$description": "個人頁名稱等大標"
+    },
+    "headline": {
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "{font.size.2xl}",
+        "lineHeight": "{font.line-height.2xl}",
+        "fontWeight": "{font.weight.extrabold}"
+      }
+    },
+    "title": {
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "{font.size.xl}",
+        "lineHeight": "{font.line-height.xl}",
+        "fontWeight": "{font.weight.bold}"
+      },
+      "$description": "頁面標題列"
+    },
+    "body-lg": {
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "{font.size.lg}",
+        "lineHeight": "{font.line-height.lg}",
+        "fontWeight": "{font.weight.regular}"
+      },
+      "$description": "單則貼文頁的主貼文內文"
+    },
+    "body": {
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "{font.size.md}",
+        "lineHeight": "{font.line-height.md}",
+        "fontWeight": "{font.weight.regular}"
+      },
+      "$description": "貼文內文、一般文字"
+    },
+    "body-strong": {
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "{font.size.md}",
+        "lineHeight": "{font.line-height.md}",
+        "fontWeight": "{font.weight.bold}"
+      },
+      "$description": "顯示名稱"
+    },
+    "label": {
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "{font.size.sm}",
+        "lineHeight": "{font.line-height.sm}",
+        "fontWeight": "{font.weight.medium}"
+      },
+      "$description": "按鈕、分頁籤"
+    },
+    "body-sm": {
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "{font.size.sm}",
+        "lineHeight": "{font.line-height.sm}",
+        "fontWeight": "{font.weight.regular}"
+      }
+    },
+    "caption": {
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "{font.size.xs}",
+        "lineHeight": "{font.line-height.xs}",
+        "fontWeight": "{font.weight.regular}"
+      },
+      "$description": "時間、輔助說明"
+    }
+  }
+}

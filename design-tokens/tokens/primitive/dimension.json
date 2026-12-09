@@ -1,0 +1,45 @@
+{
+  "space": {
+    "$type": "dimension",
+    "$description": "4px 網格；key 是 4px 的倍數（與 Tailwind 的 p-4 = 16px 一致）。iOS 為 pt、Android 為 dp。",
+    "0":  { "$value": "0px" },
+    "1":  { "$value": "4px" },
+    "2":  { "$value": "8px" },
+    "3":  { "$value": "12px" },
+    "4":  { "$value": "16px" },
+    "5":  { "$value": "20px" },
+    "6":  { "$value": "24px" },
+    "8":  { "$value": "32px" },
+    "10": { "$value": "40px" },
+    "12": { "$value": "48px" },
+    "16": { "$value": "64px" }
+  },
+  "radius": {
+    "$type": "dimension",
+    "none": { "$value": "0px" },
+    "sm":   { "$value": "4px" },
+    "md":   { "$value": "8px" },
+    "lg":   { "$value": "12px" },
+    "xl":   { "$value": "16px" },
+    "full": { "$value": "9999px", "$description": "膠囊形按鈕、頭像" }
+  },
+  "size": {
+    "$type": "dimension",
+    "avatar": {
+      "sm": { "$value": "32px", "$description": "通知、清單中的小頭像" },
+      "md": { "$value": "40px", "$description": "貼文列表" },
+      "lg": { "$value": "48px" },
+      "xl": { "$value": "96px", "$description": "個人頁" }
+    },
+    "icon": {
+      "sm": { "$value": "16px" },
+      "md": { "$value": "20px", "$description": "貼文操作列（回覆、轉推、讚）" },
+      "lg": { "$value": "24px", "$description": "導覽列" }
+    }
+  },
+  "border-width": {
+    "$type": "dimension",
+    "thin":  { "$value": "1px" },
+    "thick": { "$value": "2px" }
+  }
+}
