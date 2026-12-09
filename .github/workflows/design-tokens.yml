@@ -1,0 +1,44 @@
+name: design-tokens
+
+on:
+  pull_request:
+    paths: ["design-tokens/**", ".github/workflows/design-tokens.yml"]
+  push:
+    branches: [main]
+    paths: ["design-tokens/**", ".github/workflows/design-tokens.yml"]
+    tags: ["design-tokens/v*"]
+
+permissions:
+  contents: write # 打 tag 時建立 GitHub Release
+
+defaults:
+  run:
+    working-directory: design-tokens
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: design-tokens/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: design-tokens/.nvmrc
+          cache: pnpm
+          cache-dependency-path: design-tokens/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      # 重新產生並與 commit 的 dist/ 比對；對比度不足也會失敗
+      - run: pnpm check
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/design-tokens/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#design-tokens/}"
+          test "v$(node -p 'require("./package.json").version')" = "$version" || { echo "package.json version 與 tag $TAG 不一致"; exit 1; }
+          tar -czf "design-tokens-$version.tar.gz" -C dist .
+          gh release create "$TAG" "design-tokens-$version.tar.gz" --title "design-tokens $version" --generate-notes

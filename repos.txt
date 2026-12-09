@@ -1,8 +1,0 @@
-# GitHub org: twitterlike
-# <目錄>   <repo 名稱>   [平台限制]
-backend    backend
-web        web
-android    android
-deploy     deploy
-design-tokens design-tokens
-ios        ios          macos

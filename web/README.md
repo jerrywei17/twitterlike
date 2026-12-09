@@ -4,7 +4,7 @@ Next.js（SSR + CSR 混合），PC 與 mobile web 共用同一個 app（RWD）�
 
 - Next.js server 端即 web BFF，只經由 gateway 的叢集內部位址存取後端
 - 公開頁（個人頁）SSR；需要登入的頁面只在瀏覽器渲染
-- API client 由鎖定版本的 `contracts` codegen 產生，產物 commit 進 repo，不手改；設計值來自 `design-tokens`
+- API client 由鎖定版本的 `contracts`（monorepo 的 `contracts/vX.Y.Z` tag）codegen 產生，產物 commit 進 repo，不手改；設計值來自 `design-tokens`
 
 ## 開發
 
