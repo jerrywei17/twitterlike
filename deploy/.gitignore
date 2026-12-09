@@ -1,0 +1,6 @@
+# 機密一律不進版控
+*.key
+*.pem
+secrets/
+.env
+.DS_Store
