@@ -1,0 +1,83 @@
+syntax = "proto3";
+
+package twitterlike.events.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Kafka topic：tweet.events.v1，key = 行為者的使用者 ID（發文／刪除／投票結束：作者；按讚：按讚的人），同一人的事件保序。
+// 刪除原文時，其轉推一併刪除但不個別發出 TweetDeleted；帳號刪除時其貼文與按讚一併刪除，消費端請處理 UserDeleted。
+// 消費端須以 event_id 去重（at-least-once 投遞）。
+
+message TweetCreated {
+  int64 event_id = 1;
+  int64 tweet_id = 2;
+  int64 author_id = 3;
+  google.protobuf.Timestamp create_time = 4;
+  // 回覆的對象；0 表示不是回覆。
+  int64 in_reply_to_tweet_id = 5;
+  int64 in_reply_to_user_id = 6;
+  // 討論串的第一則貼文 ID；不是回覆時等於 tweet_id。
+  int64 conversation_id = 7;
+  // 轉推時為原文與原文作者；0 表示不是轉推。
+  int64 retweet_of_tweet_id = 8;
+  int64 retweet_of_user_id = 9;
+  // 貼文中 @提及的使用者（不重複，最多 10 個）。
+  repeated int64 mentioned_user_ids = 10;
+  // 附加的媒體（media 服務的 media_id：圖片、影片或 GIF），依順序。
+  repeated int64 media_ids = 11;
+  // 引用的貼文與其作者；0 表示不是引用。
+  int64 quoted_tweet_id = 12;
+  int64 quoted_user_id = 13;
+}
+
+// 貼文已編輯：文字或媒體（key = author_id）。
+message TweetEdited {
+  int64 event_id = 1;
+  int64 tweet_id = 2;
+  int64 author_id = 3;
+  google.protobuf.Timestamp edit_time = 4;
+  // 這次編輯新增的 @提及（原本的版本沒有提及的使用者；不含被回覆、被引用的作者）。
+  repeated int64 newly_mentioned_user_ids = 5;
+  // 這次編輯移除的 @提及（之前的版本有、這次沒有的使用者）。
+  repeated int64 removed_mentioned_user_ids = 6;
+  // 這次編輯新加入的媒體（media 服務據此標示為使用中）。移除的媒體仍屬於這則貼文（保留在編輯紀錄），貼文刪除時才刪除。
+  repeated int64 added_media_ids = 7;
+}
+
+// 貼文已刪除。消費端應移除其副本（timeline、搜尋索引、通知等）；media 服務刪除其圖片。
+message TweetDeleted {
+  int64 event_id = 1;
+  int64 tweet_id = 2;
+  int64 author_id = 3;
+  google.protobuf.Timestamp delete_time = 4;
+}
+
+// 按讚（key = user_id）。
+message TweetLiked {
+  int64 event_id = 1;
+  int64 tweet_id = 2;
+  int64 tweet_author_id = 3;
+  // 按讚的人。
+  int64 user_id = 4;
+  google.protobuf.Timestamp create_time = 5;
+}
+
+// 取消按讚（key = user_id）。
+message TweetUnliked {
+  int64 event_id = 1;
+  int64 tweet_id = 2;
+  int64 tweet_author_id = 3;
+  int64 user_id = 4;
+  google.protobuf.Timestamp create_time = 5;
+}
+
+// 投票已結束（key = author_id）。結束後約一分鐘內發出；結束前貼文已刪除時不發出。
+// 投票者多時分成多個事件（各有自己的 event_id），每個最多 1000 位投票者，其他欄位相同。
+message PollEnded {
+  int64 event_id = 1;
+  int64 tweet_id = 2;
+  int64 author_id = 3;
+  google.protobuf.Timestamp end_time = 4;
+  // 投過票的人（可能包含作者本人）。
+  repeated int64 voter_ids = 5;
+}

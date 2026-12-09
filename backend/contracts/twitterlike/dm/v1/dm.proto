@@ -1,0 +1,471 @@
+syntax = "proto3";
+
+package twitterlike.dm.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// DirectMessageService 提供私訊（皆需登入）。一對一對話以對方的使用者 ID（peer_user_id）識別，每對使用者只有一個對話；
+// 群組對話以 group_id 識別（3–50 人，見 CreateGroup）。可用於兩者的請求帶 peer_user_id 或 group_id 其中之一。
+//
+// 群組：成員只能加入「加入者能直接傳訊息給他」的人（不經過訊息請求）；管理員可以改名、移除成員、設定管理員。
+// 新成員只看得到加入之後的訊息；退出或被移除後整個群組從他的列表消失。成員之間的封鎖不影響同在一個群組
+// （客戶端以 graph 的關係把你封鎖的成員的訊息摺疊起來）。
+// 建立、加入、移除、退出、改名、設定管理員時在群組中產生一則系統訊息（DirectMessage.group_event）。
+// 已停權成員的一般訊息不回傳（列表、最新一則、未讀數都略過；系統訊息照常），解除停權後恢復。
+// 成員刪除帳號時移出所有群組（不產生系統訊息），他傳的訊息全部刪除；最後一位成員離開時群組刪除。
+//
+// 誰可以傳訊息給你：雙方之間有封鎖關係、或你已停權時一律不行。追蹤你的人、你曾經傳過訊息給他的人、你接受過他訊息請求的人，
+// 訊息直接進入你的收件匣；其他人在你允許訊息請求時（預設允許，見 DirectMessageSettings），訊息成為「訊息請求」，
+// 不在收件匣、不算未讀，你接受後才移到收件匣。對方接受前，傳送者看不到已讀，也不能附加圖片。
+service DirectMessageService {
+  // 傳送訊息（需 email 已驗證）。第一則訊息會建立對話。
+  // 對象是自己、text 或 media 不合規定：INVALID_ARGUMENT；對象不存在：NOT_FOUND；
+  // 對方尚未接受的訊息請求附加圖片：FAILED_PRECONDITION（ErrorInfo.reason 為 "MESSAGE_REQUEST_TEXT_ONLY"）；
+  // 媒體不存在、不是自己的、不是處理完成的 DM_IMAGE、已用在別的訊息、或上傳超過 6 小時：
+  // FAILED_PRECONDITION（ErrorInfo.reason 為 "MEDIA_NOT_USABLE"，請重新上傳）；
+  // 有封鎖關係、對方已停權、或不能直接傳且對方不接受訊息請求：PERMISSION_DENIED（ErrorInfo.reason 見 DmDeniedReason）。
+  // 群組（group_id）：不是成員時 NOT_FOUND；封鎖與訊息請求的規則不適用。
+  rpc SendDirectMessage(SendDirectMessageRequest) returns (SendDirectMessageResponse);
+  // 對話列表（收件匣或訊息請求，見 folder），最近有訊息的在前。不含對方已停權的對話。
+  rpc ListConversations(ListConversationsRequest) returns (ListConversationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 與 peer_user_id 的訊息，最新在前。沒有對話時回傳空列表（不是錯誤）。
+  // 群組（group_id）：加入之後的訊息（含系統訊息）；不是成員時 NOT_FOUND。
+  rpc ListDirectMessages(ListDirectMessagesRequest) returns (ListDirectMessagesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 把與 peer_user_id（或群組 group_id）的對話中 id <= up_to_message_id 的訊息標示為已讀；0 表示全部。已讀位置只會前進。
+  rpc MarkConversationRead(MarkConversationReadRequest) returns (MarkConversationReadResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 有未讀訊息的對話數（上限 99），不含訊息請求、你靜音的人與對方已停權的對話；另外回傳訊息請求數。
+  rpc GetUnreadConversationCount(GetUnreadConversationCountRequest) returns (GetUnreadConversationCountResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 收回自己傳送的訊息（對雙方，需 email 已驗證）：傳送後 24 小時內。收回後雙方都看到「已收回」（unsend_time 有值），文字與圖片刪除。
+  // 群組（group_id）：所有成員都看到「已收回」；系統訊息不能收回（PERMISSION_DENIED）。
+  // 不是對話中的訊息（群組：不是成員、或加入前的訊息）：NOT_FOUND；不是自己傳送的：PERMISSION_DENIED；
+  // 超過 24 小時：FAILED_PRECONDITION（ErrorInfo.reason 為 "UNSEND_WINDOW_CLOSED"）。已收回時視為成功。
+  rpc UnsendDirectMessage(UnsendDirectMessageRequest) returns (UnsendDirectMessageResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 刪除一則訊息（只對自己，需 email 已驗證）：之後自己看不到，對方不受影響。不是對話中的訊息：NOT_FOUND；已刪除時視為成功。
+  // 群組（group_id）：同上，其他成員不受影響；系統訊息也可以刪除。
+  rpc DeleteDirectMessage(DeleteDirectMessageRequest) returns (DeleteDirectMessageResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 刪除對話（只對自己，需 email 已驗證）：目前所有訊息自己都看不到，對話從列表移除（也標示為已讀）；之後有新訊息時重新出現。對方不受影響。
+  // 沒有對話時視為成功。群組（group_id）：同上，仍是成員（要離開請用 LeaveGroup）；不是成員時視為成功。
+  rpc DeleteConversation(DeleteConversationRequest) returns (DeleteConversationResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 接受與 peer_user_id 的訊息請求（需 email 已驗證）：對話移到收件匣，之後對方的訊息直接進入收件匣。不是訊息請求時視為成功。
+  rpc AcceptMessageRequest(AcceptMessageRequestRequest) returns (AcceptMessageRequestResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  rpc GetDirectMessageSettings(GetDirectMessageSettingsRequest) returns (GetDirectMessageSettingsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 需 email 已驗證。
+  rpc UpdateDirectMessageSettings(UpdateDirectMessageSettingsRequest) returns (UpdateDirectMessageSettingsResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 收件匣的即時更新：先送出目前的狀態，之後改變時再送（收到或送出訊息、在其他裝置標示已讀、收回或刪除）。
+  // 伺服器會在數分鐘後正常結束串流；客戶端應在結束或斷線後重新呼叫。
+  // 建立群組（需 email 已驗證）：自己是管理員，member_user_ids 是其他 2–49 人（不可重複、不含自己）。
+  // 人數不合、名稱太長：INVALID_ARGUMENT；不能直接傳訊息給其中某人（封鎖、停權、不存在、或只能以訊息請求傳送）：
+  // PERMISSION_DENIED（ErrorInfo.reason 為 DmDeniedReason，metadata["user_id"] 為那個人）。
+  rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse);
+  // 群組資訊與成員（含各自的已讀位置）。不是成員：NOT_FOUND。
+  rpc GetGroup(GetGroupRequest) returns (GetGroupResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 改名（管理員，需 email 已驗證）；空字串表示沒有名稱。不是管理員：PERMISSION_DENIED（reason "NOT_GROUP_ADMIN"）。
+  rpc RenameGroup(RenameGroupRequest) returns (RenameGroupResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 加入成員（任何成員，需 email 已驗證）。已是成員的略過。超過 50 人：FAILED_PRECONDITION（reason "GROUP_FULL"）；
+  // 不能直接傳訊息給其中某人：同 CreateGroup。
+  rpc AddGroupMembers(AddGroupMembersRequest) returns (AddGroupMembersResponse);
+  // 移除成員（管理員，需 email 已驗證；不能移除自己，請用 LeaveGroup）。對方不是成員時視為成功。
+  rpc RemoveGroupMember(RemoveGroupMemberRequest) returns (RemoveGroupMemberResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 設定或取消管理員（管理員，需 email 已驗證）。不能取消自己（請用 LeaveGroup 或先指定其他管理員）。
+  rpc SetGroupAdmin(SetGroupAdminRequest) returns (SetGroupAdminResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 退出群組（需 email 已驗證）。最後一位管理員退出時，最早加入的成員成為管理員；最後一位成員退出時群組刪除。
+  rpc LeaveGroup(LeaveGroupRequest) returns (LeaveGroupResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 「正在輸入…」（需 email 已驗證）：typing 為 true 時，對方在 TypingTTL（7 秒）內會在 WatchInboxResponse.typing 看到你；
+  // 客戶端在持續輸入時每隔幾秒（建議 4 秒）再呼叫一次。false（清空輸入框、離開對話）立即清除；傳送訊息也會清除。
+  // 對方看不到時（不能直接傳給他：封鎖、停權、訊息請求尚未被接受）不動作，仍回傳成功。
+  // 群組（group_id）：其他成員都會看到（TypingIndicator.group_id）；不是成員：NOT_FOUND。
+  rpc SetTyping(SetTypingRequest) returns (SetTypingResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 內部服務用（moderation 檢舉時以檢舉者身分呼叫；gateway 不開放）：取得一則自己參與的訊息。
+  // 不存在、不是自己參與的對話、或自己已刪除：NOT_FOUND。已收回的訊息照常回傳（text 與 media 為空）。
+  // 群組（group_id）：自己看得到的訊息（含系統訊息；傳送者已停權時 NOT_FOUND）。
+  rpc GetDirectMessage(GetDirectMessageRequest) returns (GetDirectMessageResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc WatchInbox(WatchInboxRequest) returns (stream WatchInboxResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message DirectMessage {
+  // Snowflake ID。
+  int64 id = 1;
+  int64 sender_id = 2;
+  int64 recipient_id = 3;
+  // 附加圖片時可以是空字串。
+  string text = 4;
+  google.protobuf.Timestamp create_time = 5;
+  // 附加的圖片，依傳送時的順序（最多 4 張）。
+  repeated DirectMessageMedia media = 6;
+  // 已收回時有值（此時 text 與 media 為空）。
+  google.protobuf.Timestamp unsend_time = 7;
+  // 自己傳送、尚未收回的訊息可收回的期限（群組訊息也是）；其他情況（含系統訊息）為空。
+  google.protobuf.Timestamp unsendable_until = 8;
+  // 群組訊息時非 0（此時 recipient_id 為 0）。
+  int64 group_id = 9;
+  // 群組的系統訊息（建立、加入、移除…）時有值；sender_id 是做這件事的人，text 與 media 為空。
+  GroupEvent group_event = 10;
+}
+
+enum GroupEventType {
+  GROUP_EVENT_TYPE_UNSPECIFIED = 0;
+  // sender 建立群組，target 是其他成員。
+  GROUP_EVENT_TYPE_CREATED = 1;
+  // sender 加入 target。
+  GROUP_EVENT_TYPE_MEMBERS_ADDED = 2;
+  // sender 移除 target。
+  GROUP_EVENT_TYPE_MEMBER_REMOVED = 3;
+  // sender 退出。
+  GROUP_EVENT_TYPE_MEMBER_LEFT = 4;
+  // sender 把名稱改為 name（空字串表示移除名稱）。
+  GROUP_EVENT_TYPE_RENAMED = 5;
+  // target 成為管理員（sender 為 0 表示最後一位管理員退出後自動指定）。
+  GROUP_EVENT_TYPE_ADMIN_GRANTED = 6;
+  // sender 取消 target 的管理員。
+  GROUP_EVENT_TYPE_ADMIN_REVOKED = 7;
+}
+
+message GroupEvent {
+  GroupEventType type = 1;
+  repeated int64 target_user_ids = 2;
+  string name = 3;
+}
+
+message Group {
+  int64 id = 1;
+  // 空字串表示沒有名稱（客戶端以成員名字顯示）。最多 50 個字元。
+  string name = 2;
+  // 依加入時間排序。
+  repeated GroupMember members = 3;
+  google.protobuf.Timestamp create_time = 4;
+}
+
+message GroupMember {
+  int64 user_id = 1;
+  bool admin = 2;
+  // 讀到哪一則（0 表示加入後還沒讀過）。
+  int64 last_read_message_id = 3;
+  google.protobuf.Timestamp join_time = 4;
+}
+
+// 私訊附加的圖片（JPEG）。
+message DirectMessageMedia {
+  int64 media_id = 1;
+  // 有期限的簽章網址（至少 1 小時內有效，過期後重新取得訊息）；media 服務暫時無法使用時為空字串。
+  string url = 2;
+  int32 width = 3;
+  int32 height = 4;
+  string alt_text = 5;
+}
+
+// 傳送訊息時要附加的圖片。
+message DirectMessageMediaInput {
+  // MediaService.CreateUpload（purpose 為 DM_IMAGE）並 CompleteUpload 完成的媒體。
+  int64 media_id = 1;
+  // 最多 1000 個字元。
+  string alt_text = 2;
+}
+
+message Conversation {
+  // 一對一對話的對方；群組對話時為 0。
+  int64 peer_user_id = 1;
+  // 自己看得到的最新一則（不含自己刪除的）；都刪除了時為空。
+  DirectMessage last_message = 2;
+  // 對方傳來、你還沒讀的訊息數（上限 99）。
+  int32 unread_count = 3;
+  // 你靜音了對方：仍收得到訊息，但不計入未讀對話數與訊息請求數（graph 的 Mute；約 1 秒內生效）。
+  bool muted = 4;
+  // 群組對話時有值。
+  Group group = 5;
+}
+
+// PERMISSION_DENIED 時放在 ErrorInfo.reason（domain "twitterlike"）。
+enum DmDeniedReason {
+  DM_DENIED_REASON_UNSPECIFIED = 0;
+  // 任一方封鎖對方。
+  DM_DENIED_REASON_BLOCKED = 1;
+  // 不能直接傳（對方沒有追蹤你、沒傳過訊息給你、也沒接受過你的請求），且對方不接受訊息請求。
+  DM_DENIED_REASON_NOT_ALLOWED = 2;
+  // 對方的帳號已被停權。
+  DM_DENIED_REASON_SUSPENDED = 3;
+}
+
+message SendDirectMessageRequest {
+  // 與 group_id 擇一。
+  int64 recipient_id = 1;
+  // 最多 1000 個字元（Unicode code point）；沒有附加圖片時，去掉前後空白後不可為空。
+  string text = 2;
+  // 最多 4 張，不可重複。
+  repeated DirectMessageMediaInput media = 3;
+  int64 group_id = 4;
+}
+
+message SendDirectMessageResponse {
+  DirectMessage message = 1;
+}
+
+// 對話列表的分類。
+enum ConversationFolder {
+  // 同 INBOX。
+  CONVERSATION_FOLDER_UNSPECIFIED = 0;
+  // 收件匣：一般對話（含自己發出、對方還沒接受的請求）。
+  CONVERSATION_FOLDER_INBOX = 1;
+  // 別人傳給你、你還沒接受的訊息請求。
+  CONVERSATION_FOLDER_REQUESTS = 2;
+}
+
+// 與對方的對話是否是訊息請求。
+enum MessageRequestState {
+  MESSAGE_REQUEST_STATE_UNSPECIFIED = 0;
+  // 不是訊息請求（一般對話，或還沒有對話）。
+  MESSAGE_REQUEST_STATE_NONE = 1;
+  // 你傳出（或還沒傳、但傳出去會是請求）、對方還沒接受：看不到已讀，不能附加圖片。
+  MESSAGE_REQUEST_STATE_SENT = 2;
+  // 對方傳給你、你還沒接受：AcceptMessageRequest 接受，或 DeleteConversation 刪除。
+  MESSAGE_REQUEST_STATE_RECEIVED = 3;
+}
+
+message ListConversationsRequest {
+  // 1–50，預設 20。
+  int32 page_size = 1;
+  string page_token = 2;
+  ConversationFolder folder = 3;
+}
+
+message ListConversationsResponse {
+  repeated Conversation conversations = 1;
+  string next_page_token = 2;
+}
+
+message ListDirectMessagesRequest {
+  // 與 group_id 擇一。
+  int64 peer_user_id = 1;
+  // 1–100，預設 30。
+  int32 page_size = 2;
+  string page_token = 3;
+  int64 group_id = 4;
+}
+
+message ListDirectMessagesResponse {
+  // 最新在前。
+  repeated DirectMessage messages = 1;
+  string next_page_token = 2;
+  // 對方已讀到哪一則（顯示「已讀」）；0 表示還沒讀過，或對方還沒接受你的訊息請求。
+  int64 peer_last_read_message_id = 3;
+  // 目前是否可以傳訊息給對方（規則見 SendDirectMessage）。
+  bool can_send = 4;
+  // can_send 為 false 時的原因。
+  DmDeniedReason denied_reason = 5;
+  MessageRequestState request_state = 6;
+  // 同 Conversation.muted。
+  bool muted = 7;
+  // 群組時有值（成員的已讀位置見 GroupMember.last_read_message_id；peer_last_read_message_id 為 0）。
+  Group group = 8;
+}
+
+message MarkConversationReadRequest {
+  // 與 group_id 擇一。
+  int64 peer_user_id = 1;
+  int64 up_to_message_id = 2;
+  int64 group_id = 3;
+}
+
+message MarkConversationReadResponse {}
+
+message GetUnreadConversationCountRequest {}
+
+message GetUnreadConversationCountResponse {
+  int64 count = 1;
+  // 別人傳給你、還沒接受的訊息請求數（上限 99），不含你靜音的人與對方已停權的。
+  int64 request_count = 2;
+}
+
+message WatchInboxRequest {}
+
+message WatchInboxResponse {
+  // 同 GetUnreadConversationCount。
+  int64 unread_conversation_count = 1;
+  // 所有對話中最新一則訊息的 ID（含自己送出的）；改變時客戶端重新取得對話列表與目前開啟的對話。
+  int64 latest_message_id = 2;
+  // 對方讀到的位置有變動時改變（客戶端重新取得目前開啟的對話以更新「已讀」）。
+  int64 read_version = 3;
+  // 訊息被收回、或自己（在其他裝置）刪除訊息或對話、接受訊息請求時改變（客戶端重新取得列表與目前開啟的對話）。
+  int64 change_version = 4;
+  // 同 GetUnreadConversationCount 的 request_count。
+  int64 request_count = 5;
+  // 正在輸入要給你的訊息的人（依 user_id 排序）。過了 expire_time 就不再顯示（不一定另外送出更新）。
+  repeated TypingIndicator typing = 6;
+}
+
+message TypingIndicator {
+  int64 user_id = 1;
+  google.protobuf.Timestamp expire_time = 2;
+  // 在群組中輸入時非 0（一對一時為 0）。
+  int64 group_id = 3;
+}
+
+message SetTypingRequest {
+  // 與 group_id 擇一。
+  int64 peer_user_id = 1;
+  bool typing = 2;
+  int64 group_id = 3;
+}
+
+message SetTypingResponse {}
+
+message AcceptMessageRequestRequest {
+  int64 peer_user_id = 1;
+}
+
+message AcceptMessageRequestResponse {}
+
+message DirectMessageSettings {
+  // 是否接受訊息請求（預設 true）。false 時只有可以直接傳的人能傳訊息給你。
+  bool allow_message_requests = 1;
+}
+
+message GetDirectMessageSettingsRequest {}
+
+message GetDirectMessageSettingsResponse {
+  DirectMessageSettings settings = 1;
+}
+
+message UpdateDirectMessageSettingsRequest {
+  DirectMessageSettings settings = 1;
+}
+
+message UpdateDirectMessageSettingsResponse {
+  DirectMessageSettings settings = 1;
+}
+
+message UnsendDirectMessageRequest {
+  // 與 group_id 擇一。
+  int64 peer_user_id = 1;
+  int64 message_id = 2;
+  int64 group_id = 3;
+}
+
+message UnsendDirectMessageResponse {
+  // 收回後的訊息。
+  DirectMessage message = 1;
+}
+
+message DeleteDirectMessageRequest {
+  // 與 group_id 擇一。
+  int64 peer_user_id = 1;
+  int64 message_id = 2;
+  int64 group_id = 3;
+}
+
+message DeleteDirectMessageResponse {}
+
+message DeleteConversationRequest {
+  // 與 group_id 擇一。
+  int64 peer_user_id = 1;
+  int64 group_id = 2;
+}
+
+message DeleteConversationResponse {}
+
+message GetDirectMessageRequest {
+  // 對話的對方；與 group_id 擇一。
+  int64 peer_user_id = 1;
+  int64 message_id = 2;
+  int64 group_id = 3;
+}
+
+message GetDirectMessageResponse {
+  DirectMessage message = 1;
+}
+
+message CreateGroupRequest {
+  repeated int64 member_user_ids = 1;
+  string name = 2;
+}
+
+message CreateGroupResponse {
+  Group group = 1;
+}
+
+message GetGroupRequest {
+  int64 group_id = 1;
+}
+
+message GetGroupResponse {
+  Group group = 1;
+}
+
+message RenameGroupRequest {
+  int64 group_id = 1;
+  string name = 2;
+}
+
+message RenameGroupResponse {
+  Group group = 1;
+}
+
+message AddGroupMembersRequest {
+  int64 group_id = 1;
+  // 1–48 人。
+  repeated int64 user_ids = 2;
+}
+
+message AddGroupMembersResponse {
+  Group group = 1;
+}
+
+message RemoveGroupMemberRequest {
+  int64 group_id = 1;
+  int64 user_id = 2;
+}
+
+message RemoveGroupMemberResponse {
+  Group group = 1;
+}
+
+message SetGroupAdminRequest {
+  int64 group_id = 1;
+  int64 user_id = 2;
+  bool admin = 3;
+}
+
+message SetGroupAdminResponse {
+  Group group = 1;
+}
+
+message LeaveGroupRequest {
+  int64 group_id = 1;
+}
+
+message LeaveGroupResponse {}

@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package twitterlike.events.v1;
+
+import "google/protobuf/timestamp.proto";
+import "twitterlike/moderation/v1/moderation.proto";
+
+// Kafka topic：moderation.events.v1，key = 被檢舉的帳號（user_id），同一帳號的事件保序。
+// 消費端須以 Kafka header event-id 去重（at-least-once 投遞）。
+
+// 檢舉案件已處理。停權時該帳號其他未處理的案件一併結案，各自發出一個事件（notify_subject 為 false）。
+// 檢舉者多時分成多個事件（各有自己的 event_id），每個最多 1000 位檢舉者，其他欄位相同。
+message ReportCaseResolved {
+  int64 event_id = 1;
+  int64 case_id = 2;
+  // 貼文案件時非 0。
+  int64 tweet_id = 3;
+  // 被檢舉的帳號（貼文案件為作者）。
+  int64 user_id = 4;
+  // 貼文案件第一次被檢舉時的貼文文字。
+  string tweet_text = 5;
+  twitterlike.moderation.v1.ModerationAction action = 6;
+  // 這個案件的檢舉者。
+  repeated int64 reporter_ids = 7;
+  // 是否應告知被檢舉者（管理者直接處理的案件，且處置是移除貼文或停權）。
+  bool notify_subject = 8;
+  google.protobuf.Timestamp resolve_time = 9;
+  // 私訊案件時非 0（tweet_id 為 0）。
+  int64 direct_message_id = 10;
+}

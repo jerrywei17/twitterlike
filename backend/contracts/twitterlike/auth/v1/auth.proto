@@ -1,0 +1,212 @@
+syntax = "proto3";
+
+package twitterlike.auth.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// AuthService 負責帳號憑證與 token 的簽發、換發、撤銷。
+// 這些 RPC 不需要事先登入；gateway 必須對它們做 rate limit。
+//
+// Access token 是 JWT（EdDSA / Ed25519），gateway 以 auth 服務的
+// GET /.well-known/jwks.json 公鑰驗章。sub = 使用者 ID（十進位字串），
+// email_verified = email 是否已驗證（未驗證的帳號只能執行讀取操作）。
+service AuthService {
+  // 以 email + 密碼註冊，成功後直接登入。
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+  // 以 email + 密碼登入。
+  rpc Login(LoginRequest) returns (LoginResponse);
+  // 以 refresh token 換發新的 token 組；舊的 refresh token 隨即失效（rotation）。
+  // 已失效的 refresh token 被重複使用時，視為外洩，整個登入工作階段一併撤銷。
+  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
+  // 登出：撤銷此 refresh token 所屬的登入工作階段。對無效 token 也回傳成功。
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+
+  // 以 Google ID token 登入；Google 帳號第一次使用時自動建立帳號。
+  //
+  // 客戶端自行向 Google 取得 ID token（iOS / Android 用 Google Sign-In SDK；
+  // Web 用 Google Identity Services，或由 Next.js server 走 authorization code flow），
+  // 再呼叫本 RPC。後端只驗證 ID token，不處理 OAuth redirect。
+  //
+  // 若已有同 email 的帳號但該 email 未經驗證，回傳 ALREADY_EXISTS：
+  // 請使用者先以密碼登入，再呼叫 LinkGoogle 綁定（防止他人預先以該 email 註冊後接管帳號）。
+  rpc SignInWithGoogle(SignInWithGoogleRequest) returns (SignInWithGoogleResponse);
+
+  // 把 Google 帳號綁定到目前登入的帳號（需登入）。
+  // 只有在帳號 email 已驗證，或 Google 帳號的 email 與帳號 email 相同時才允許（否則 FAILED_PRECONDITION）。
+  // 後者會同時把帳號 email 標記為已驗證，回應附帶反映新狀態的 access token。
+  rpc LinkGoogle(LinkGoogleRequest) returns (LinkGoogleResponse);
+
+  // 寄送（或重寄）email 驗證碼到目前帳號的 email（需登入）。註冊時會自動寄一次。
+  // 已驗證：FAILED_PRECONDITION；距上次寄送太近：RESOURCE_EXHAUSTED（附 Retry-After）。
+  rpc SendEmailVerification(SendEmailVerificationRequest) returns (SendEmailVerificationResponse);
+
+  // 以驗證碼完成 email 驗證（需登入）。
+  // 驗證碼錯誤：INVALID_ARGUMENT；過期、嘗試次數過多或沒有待驗證的碼：FAILED_PRECONDITION（請重寄）。
+  rpc VerifyEmail(VerifyEmailRequest) returns (VerifyEmailResponse);
+
+  // 要求重設密碼：若 email 對應的帳號存在，寄出重設連結（1 小時有效、只能使用一次）。
+  // 不論帳號是否存在一律回傳成功。
+  rpc RequestPasswordReset(RequestPasswordResetRequest) returns (RequestPasswordResetResponse);
+
+  // 以重設連結中的 token 設定新密碼。成功後該帳號所有登入工作階段都會被登出，
+  // 並視為已驗證 email。token 無效或過期：INVALID_ARGUMENT。
+  rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse);
+
+  // 取得目前帳號的登入相關資訊（需登入）。
+  // 永久刪除目前使用者的帳號（需登入）。需再次確認身分：有密碼的帳號提供 password；
+  // 只用 Google 登入的帳號提供新取得的 google_id_token（sub 須為已綁定的帳號）。
+  // 確認失敗：PERMISSION_DENIED。刪除後所有 refresh token 失效，並發出 UserDeleted，
+  // 各服務刪除此使用者的資料並拒絕其後續寫入（尚未過期的 access token 也無法再寫入）。
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
+  rpc GetAccount(GetAccountRequest) returns (GetAccountResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 內部服務用（moderation；gateway 不開放）：停權帳號。撤銷所有 refresh token，之後不能登入或換發 token
+  // （登入時回 PERMISSION_DENIED，ErrorInfo reason ACCOUNT_SUSPENDED），並發出 AccountSuspended。已停權時視為成功。
+  // 尚未過期的 access token 仍可使用到過期為止。帳號不存在：NOT_FOUND。
+  rpc SuspendAccount(SuspendAccountRequest) returns (SuspendAccountResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 內部服務用：解除停權，發出 AccountUnsuspended。未停權時視為成功。
+  rpc UnsuspendAccount(UnsuspendAccountRequest) returns (UnsuspendAccountResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+message SuspendAccountRequest {
+  int64 user_id = 1;
+}
+
+message SuspendAccountResponse {}
+
+message UnsuspendAccountRequest {
+  int64 user_id = 1;
+}
+
+message UnsuspendAccountResponse {}
+
+message TokenPair {
+  string access_token = 1;
+  google.protobuf.Timestamp access_token_expire_time = 2;
+  // 不透明字串；客戶端請存在安全儲存（Keychain / EncryptedSharedPreferences / HttpOnly cookie）。
+  string refresh_token = 3;
+  google.protobuf.Timestamp refresh_token_expire_time = 4;
+}
+
+message RegisterRequest {
+  string email = 1;
+  // 8–128 個字元。
+  string password = 2;
+}
+
+message RegisterResponse {
+  int64 user_id = 1;
+  TokenPair tokens = 2;
+}
+
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  int64 user_id = 1;
+  TokenPair tokens = 2;
+}
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+message RefreshTokenResponse {
+  int64 user_id = 1;
+  TokenPair tokens = 2;
+}
+
+message LogoutRequest {
+  string refresh_token = 1;
+}
+
+message LogoutResponse {}
+
+message SignInWithGoogleRequest {
+  // Google 簽發的 ID token（JWT）。
+  string id_token = 1;
+  // 建議提供：客戶端產生的隨機值，向 Google 要求 ID token 時一併帶入。
+  // 提供時必須與 ID token 內的 nonce 相同，防止 ID token 被重放。
+  string nonce = 2;
+}
+
+message SignInWithGoogleResponse {
+  int64 user_id = 1;
+  TokenPair tokens = 2;
+  // 本次登入是否新建了帳號（客戶端可據此導向填寫個人檔案）。
+  bool new_user = 3;
+}
+
+message LinkGoogleRequest {
+  string id_token = 1;
+  string nonce = 2;
+}
+
+message LinkGoogleResponse {
+  // 反映最新 email 驗證狀態的 access token，客戶端應替換使用。
+  string access_token = 1;
+  google.protobuf.Timestamp access_token_expire_time = 2;
+}
+
+message SendEmailVerificationRequest {}
+
+message SendEmailVerificationResponse {
+  // 驗證碼的到期時間。
+  google.protobuf.Timestamp expire_time = 1;
+}
+
+message VerifyEmailRequest {
+  // 6 位數字。
+  string code = 1;
+}
+
+message VerifyEmailResponse {
+  // 已驗證狀態的新 access token，客戶端應立即替換（舊 token 仍標示未驗證，無法執行寫入操作）。
+  string access_token = 1;
+  google.protobuf.Timestamp access_token_expire_time = 2;
+}
+
+message RequestPasswordResetRequest {
+  string email = 1;
+}
+
+message RequestPasswordResetResponse {}
+
+message ResetPasswordRequest {
+  // 重設連結中的 token。
+  string token = 1;
+  // 8–128 個字元。
+  string new_password = 2;
+}
+
+message ResetPasswordResponse {}
+
+message GetAccountRequest {}
+
+message GetAccountResponse {
+  int64 user_id = 1;
+  string email = 2;
+  bool email_verified = 3;
+  // 是否設定了密碼（只用第三方登入的帳號為 false）。
+  bool has_password = 4;
+  // 已綁定的第三方登入，例如 "google"。
+  repeated string linked_providers = 5;
+  // 是否為管理者（可以使用管理後台）。管理者由維運以 authctl 指定。
+  bool admin = 6;
+}
+
+message DeleteAccountRequest {
+  string password = 1;
+  string google_id_token = 2;
+  // 取得 google_id_token 時使用的 nonce（若有）。
+  string google_nonce = 3;
+}
+
+message DeleteAccountResponse {}

@@ -1,0 +1,114 @@
+syntax = "proto3";
+
+package twitterlike.notification.v1;
+
+import "google/protobuf/timestamp.proto";
+import "twitterlike/list/v1/list.proto";
+import "twitterlike/moderation/v1/moderation.proto";
+import "twitterlike/tweet/v1/tweet.proto";
+import "twitterlike/user/v1/user.proto";
+
+// NotificationService 提供目前使用者的通知（皆需登入）。
+service NotificationService {
+  // 通知列表，最新在前，不含行為者已停權的通知。一頁可能少於 page_size（行為者或貼文已刪除）；是否有下一頁只看 next_page_token。
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 未讀通知數（上限 999），不含行為者已停權的通知。
+  rpc GetUnreadNotificationCount(GetUnreadNotificationCountRequest) returns (GetUnreadNotificationCountResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 把 id <= up_to_id 的通知標示為已讀；up_to_id 為 0 時全部標示為已讀。
+  rpc MarkNotificationsRead(MarkNotificationsReadRequest) returns (MarkNotificationsReadResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 未讀通知數的即時更新：先送出目前的數量，之後數量改變時再送（含在其他裝置標示已讀）。
+  // 伺服器會在數分鐘後正常結束串流（讓客戶端以新的 access token 重新連線）；客戶端應在結束或斷線後重新呼叫。
+  rpc WatchUnreadNotificationCount(WatchUnreadNotificationCountRequest) returns (stream WatchUnreadNotificationCountResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+enum NotificationType {
+  NOTIFICATION_TYPE_UNSPECIFIED = 0;
+  // actor 追蹤了你。
+  NOTIFICATION_TYPE_FOLLOW = 1;
+  // actor 對你的 tweet 按讚。
+  NOTIFICATION_TYPE_LIKE = 2;
+  // actor 轉推了你的 tweet。
+  NOTIFICATION_TYPE_RETWEET = 3;
+  // actor 回覆了你；tweet 是回覆本身。
+  NOTIFICATION_TYPE_REPLY = 4;
+  // 在貼文中 @提及你（tweet 為該貼文）。同時是回覆你的貼文時只會收到 REPLY。
+  NOTIFICATION_TYPE_MENTION = 5;
+  // actor 引用了你的 tweet；tweet 是引用的貼文本身（quoted_tweet 為你的貼文）。同時提及你時只會收到 QUOTE。
+  NOTIFICATION_TYPE_QUOTE = 6;
+  // actor 請求追蹤你（你的帳號受保護）。核准、拒絕或對方取消後移除。
+  NOTIFICATION_TYPE_FOLLOW_REQUEST = 7;
+  // actor 核准了你的追蹤請求（包含對方改為公開帳號時自動核准）。
+  NOTIFICATION_TYPE_FOLLOW_REQUEST_ACCEPTED = 8;
+  // actor 把你加入公開列表 list。被移出、列表刪除或改為私人時移除。
+  NOTIFICATION_TYPE_LIST_MEMBER_ADDED = 9;
+  // tweet 的投票已結束（你是作者或投過票）。actor 是貼文作者，自己的投票時就是你。
+  NOTIFICATION_TYPE_POLL_ENDED = 10;
+  // 你的檢舉已處理，結果見 moderation。沒有 actor。
+  NOTIFICATION_TYPE_REPORT_RESOLVED = 11;
+  // 管理者因違反規則處置了你：移除你的貼文或停權你的帳號，見 moderation。沒有 actor。
+  NOTIFICATION_TYPE_MODERATION_ACTION = 12;
+}
+
+message Notification {
+  int64 id = 1;
+  NotificationType type = 2;
+  // REPORT_RESOLVED、MODERATION_ACTION 時為空。
+  twitterlike.user.v1.Profile actor = 3;
+  // LIKE、RETWEET、REPLY、MENTION、QUOTE、POLL_ENDED 時才有。
+  twitterlike.tweet.v1.Tweet tweet = 4;
+  google.protobuf.Timestamp create_time = 5;
+  bool read = 6;
+  // LIST_MEMBER_ADDED 時才有。
+  twitterlike.list.v1.List list = 7;
+  // REPORT_RESOLVED、MODERATION_ACTION 時才有。
+  ModerationNotice moderation = 8;
+}
+
+message ModerationNotice {
+  // REPORT_RESOLVED：DISMISS（未發現違規）、REMOVE_TWEET、SUSPEND_USER；MODERATION_ACTION：REMOVE_TWEET 或 SUSPEND_USER。
+  twitterlike.moderation.v1.ModerationAction action = 1;
+  // 被檢舉的是貼文（否則是帳號）。
+  bool about_tweet = 2;
+  // about_tweet 時，貼文第一次被檢舉時的文字（貼文之後可能被編輯或移除）。
+  string tweet_text = 3;
+  // 被檢舉的是私訊（about_tweet 為 false；不附訊息文字）。
+  bool about_direct_message = 4;
+}
+
+message ListNotificationsRequest {
+  // 1–100，預設 20。
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListNotificationsResponse {
+  repeated Notification notifications = 1;
+  string next_page_token = 2;
+}
+
+message GetUnreadNotificationCountRequest {}
+
+message GetUnreadNotificationCountResponse {
+  int64 count = 1;
+}
+
+message MarkNotificationsReadRequest {
+  int64 up_to_id = 1;
+}
+
+message MarkNotificationsReadResponse {}
+
+message WatchUnreadNotificationCountRequest {}
+
+message WatchUnreadNotificationCountResponse {
+  // 同 GetUnreadNotificationCount（上限 999）。
+  int64 count = 1;
+}

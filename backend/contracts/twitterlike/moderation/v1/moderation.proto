@@ -1,0 +1,200 @@
+syntax = "proto3";
+
+package twitterlike.moderation.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// 檢舉與管理後台。
+//
+// 同一個對象（貼文、私訊或帳號）尚未處理的檢舉合併成一個「案件」，管理者一次處理一個案件。
+// 案件處理後再被檢舉會開新的案件。
+service ModerationService {
+  // 檢舉貼文（需登入且 email 已驗證）。同一人重複檢舉同一個未處理案件時更新理由與說明。
+  // 貼文不存在或讀者看不到：NOT_FOUND；檢舉自己的貼文：INVALID_ARGUMENT。
+  rpc ReportTweet(ReportTweetRequest) returns (ReportTweetResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 檢舉帳號（需登入且 email 已驗證）。帳號不存在：NOT_FOUND；檢舉自己：INVALID_ARGUMENT。
+  rpc ReportUser(ReportUserRequest) returns (ReportUserResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+
+  // 檢舉收到的私訊（需登入且 email 已驗證）。只有收件者能檢舉，案件只保存這一則訊息的文字與圖片數（不含對話其他內容）。
+  // 群組（group_id）：任何看得到這則訊息的成員都能檢舉別人傳的訊息（系統訊息不行：NOT_FOUND）。
+  // 訊息不存在、不是你收到的、你已刪除或已收回：NOT_FOUND；檢舉自己傳的訊息：INVALID_ARGUMENT。
+  rpc ReportDirectMessage(ReportDirectMessageRequest) returns (ReportDirectMessageResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+
+  // 以下限管理者（gateway：PERMISSION_DENIED）。
+
+  // 案件列表：未處理的依最近一次被檢舉時間排序（最新在前）；已處理的依處理時間排序。
+  rpc ListReportCases(ListReportCasesRequest) returns (ListReportCasesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 處理案件。案件已處理：FAILED_PRECONDITION，ErrorInfo reason CASE_RESOLVED。
+  // REMOVE_TWEET 只適用於貼文案件（否則 INVALID_ARGUMENT）；貼文已不存在時仍視為成功。
+  // SUSPEND_USER 停權被檢舉的帳號（貼文案件為作者、私訊案件為傳送者），並一併結案該帳號所有未處理的案件。
+  rpc ResolveReportCase(ResolveReportCaseRequest) returns (ResolveReportCaseResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 解除停權。
+  rpc UnsuspendUser(UnsuspendUserRequest) returns (UnsuspendUserResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 稽核紀錄：管理者做過的處置（處理案件、解除停權），最新在前。user_id 非 0 時只列出針對該帳號的。
+  // 停權時一併結案的其他案件不另外記錄。帳號刪除後，針對他的紀錄仍保留。
+  rpc ListModerationActions(ListModerationActionsRequest) returns (ListModerationActionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+enum ReportReason {
+  REPORT_REASON_UNSPECIFIED = 0;
+  // 垃圾訊息、詐騙。
+  REPORT_REASON_SPAM = 1;
+  // 騷擾、霸凌、仇恨言論。
+  REPORT_REASON_ABUSE = 2;
+  // 暴力、自我傷害等有害內容。
+  REPORT_REASON_HARMFUL = 3;
+  // 冒充他人。
+  REPORT_REASON_IMPERSONATION = 4;
+  REPORT_REASON_OTHER = 5;
+}
+
+message ReportTweetRequest {
+  int64 tweet_id = 1;
+  ReportReason reason = 2;
+  // 補充說明（選填），最多 300 字。
+  string comment = 3;
+}
+
+message ReportTweetResponse {}
+
+message ReportUserRequest {
+  int64 user_id = 1;
+  ReportReason reason = 2;
+  string comment = 3;
+}
+
+message ReportUserResponse {}
+
+message ReportDirectMessageRequest {
+  // 傳送這則訊息的人（對話的對方）；群組訊息時為 0，改用 group_id。
+  int64 peer_user_id = 1;
+  int64 message_id = 2;
+  ReportReason reason = 3;
+  string comment = 4;
+  int64 group_id = 5;
+}
+
+message ReportDirectMessageResponse {}
+
+enum CaseStatus {
+  CASE_STATUS_UNSPECIFIED = 0;
+  CASE_STATUS_OPEN = 1;
+  CASE_STATUS_RESOLVED = 2;
+}
+
+enum ModerationAction {
+  MODERATION_ACTION_UNSPECIFIED = 0;
+  // 不處置（檢舉不成立）。
+  MODERATION_ACTION_DISMISS = 1;
+  MODERATION_ACTION_REMOVE_TWEET = 2;
+  MODERATION_ACTION_SUSPEND_USER = 3;
+  // 解除停權：只出現在稽核紀錄，不能用於 ResolveReportCase。
+  MODERATION_ACTION_UNSUSPEND_USER = 4;
+}
+
+message Report {
+  int64 reporter_id = 1;
+  ReportReason reason = 2;
+  string comment = 3;
+  google.protobuf.Timestamp create_time = 4;
+}
+
+message ReportCase {
+  int64 id = 1;
+  // 貼文案件時非 0。
+  int64 tweet_id = 2;
+  // 被檢舉的帳號（貼文案件為作者、私訊案件為傳送者）。
+  int64 user_id = 3;
+  // 第一次被檢舉時的貼文文字（貼文之後可能被編輯或刪除）。
+  string tweet_text = 4;
+  int32 report_count = 5;
+  // 最近的檢舉（最多 5 筆，最新在前）。
+  repeated Report recent_reports = 6;
+  google.protobuf.Timestamp last_report_time = 7;
+  CaseStatus status = 8;
+  // 已處理時才有。
+  ModerationAction action = 9;
+  int64 resolved_by = 10;
+  google.protobuf.Timestamp resolve_time = 11;
+  // 私訊案件時非 0。
+  int64 direct_message_id = 12;
+  // 私訊案件：被檢舉時的訊息文字（之後可能被收回或刪除）。
+  string direct_message_text = 13;
+  // 私訊案件：訊息附加的圖片數（管理者看不到圖片本身）。
+  int32 direct_message_image_count = 14;
+}
+
+message ListReportCasesRequest {
+  // 預設 OPEN。
+  CaseStatus status = 1;
+  // 1–50，預設 20。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListReportCasesResponse {
+  repeated ReportCase cases = 1;
+  string next_page_token = 2;
+}
+
+message ResolveReportCaseRequest {
+  int64 case_id = 1;
+  ModerationAction action = 2;
+}
+
+message ResolveReportCaseResponse {
+  ReportCase case = 1;
+}
+
+message UnsuspendUserRequest {
+  int64 user_id = 1;
+}
+
+message UnsuspendUserResponse {}
+
+message ModerationActionRecord {
+  int64 id = 1;
+  // 執行的管理者。
+  int64 admin_id = 2;
+  ModerationAction action = 3;
+  // 被處置的帳號（貼文案件為作者）。
+  int64 user_id = 4;
+  // 貼文案件時非 0。
+  int64 tweet_id = 5;
+  // 處理案件時非 0（解除停權為 0）。
+  int64 case_id = 6;
+  // 貼文案件第一次被檢舉時的貼文文字（案件已因帳號刪除而移除時為空）。
+  string tweet_text = 7;
+  google.protobuf.Timestamp create_time = 8;
+  // 私訊案件時非 0。
+  int64 direct_message_id = 9;
+  // 私訊案件被檢舉時的訊息文字（案件已因帳號刪除而移除時為空）。
+  string direct_message_text = 10;
+}
+
+message ListModerationActionsRequest {
+  // 非 0 時只列出針對這個帳號的紀錄。
+  int64 user_id = 1;
+  // 1–50，預設 20。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListModerationActionsResponse {
+  repeated ModerationActionRecord actions = 1;
+  string next_page_token = 2;
+}

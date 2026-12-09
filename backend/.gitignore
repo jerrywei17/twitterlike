@@ -1,0 +1,14 @@
+# build 產物
+bin/
+dist/
+build/
+coverage/
+*.out
+
+# 本機環境
+.env
+.env.*
+!.env.example
+.DS_Store
+.idea/
+.vscode/

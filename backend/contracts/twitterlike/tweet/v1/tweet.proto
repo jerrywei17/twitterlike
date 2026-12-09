@@ -1,0 +1,531 @@
+syntax = "proto3";
+
+package twitterlike.tweet.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// TweetService 負責發文與讀取貼文。
+// 呼叫者身分由 gateway / mobile-bff 驗證後，以 metadata 傳入（見 libs/authctx）。
+//
+// 受保護帳號的貼文只有作者本人與已核准的追蹤者看得到（未登入一律看不到）：列表、搜尋、首頁中直接略過，
+// 包含別人轉推的原文與引用；不能轉推或引用（作者本人除外）。
+// 直接要求看不到的貼文或帳號（GetTweet、ListUserTweets、ListLikedTweets、ListReplies…）時回 PERMISSION_DENIED，
+// ErrorInfo.reason 為 "PROTECTED"（domain "twitterlike"）。
+service TweetService {
+  // 以目前使用者身分發文。
+  rpc CreateTweet(CreateTweetRequest) returns (CreateTweetResponse);
+  // 取得單則貼文。
+  rpc GetTweet(GetTweetRequest) returns (GetTweetResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 批次取得貼文（timeline hydrate 用）。找不到的 ID 不會出現在結果中。
+  rpc BatchGetTweets(BatchGetTweetsRequest) returns (BatchGetTweetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 刪除自己的貼文。不存在：NOT_FOUND；不是作者：PERMISSION_DENIED。
+  // 回覆不會一併刪除，其 in_reply_to_tweet_id 仍指向已刪除的貼文。
+  rpc DeleteTweet(DeleteTweetRequest) returns (DeleteTweetResponse);
+  // 內部服務用（moderation；gateway 不開放）：管理者移除任何人的貼文，效果與作者刪除相同。不存在：NOT_FOUND。
+  rpc RemoveTweet(RemoveTweetRequest) returns (RemoveTweetResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 編輯自己的貼文（需登入且 email 已驗證）：發文後 30 分鐘內、最多 5 次；轉推不能編輯，回覆與引用的對象、投票不變。
+  // 可以修改文字與媒體（見 EditTweetRequest.media）；文字與媒體都沒變時不算一次編輯（只改替代文字也不算）。
+  // 不是作者：PERMISSION_DENIED；超過時限或次數：FAILED_PRECONDITION，ErrorInfo reason 為 EDIT_WINDOW_CLOSED 或 EDIT_LIMIT_REACHED。
+  // 媒體的錯誤同 CreateTweet。
+  rpc EditTweet(EditTweetRequest) returns (EditTweetResponse);
+  // 貼文的所有版本，最新的在前（第一個是目前的內容）。看得到貼文的人都能查看，錯誤同 GetTweet。
+  rpc ListTweetEdits(ListTweetEditsRequest) returns (ListTweetEditsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 某使用者的貼文，最新在前（個人頁面）。預設不含回覆。
+  rpc ListUserTweets(ListUserTweetsRequest) returns (ListUserTweetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 多位使用者各自最新的貼文 ID（不含回覆）。內部服務用：重建 timeline 快取。
+  rpc BatchListRecentTweetIds(BatchListRecentTweetIdsRequest) returns (BatchListRecentTweetIdsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 按讚（需登入且 email 已驗證）。已按讚時視為成功。對象是轉推時改為原文。不存在：NOT_FOUND。
+  rpc LikeTweet(LikeTweetRequest) returns (LikeTweetResponse);
+  // 取消按讚。未按讚時視為成功。
+  rpc UnlikeTweet(UnlikeTweetRequest) returns (UnlikeTweetResponse);
+  // 轉推（需登入且 email 已驗證）。已轉推時回傳既有的轉推。對象是轉推時改為原文。不存在：NOT_FOUND。
+  rpc Retweet(RetweetRequest) returns (RetweetResponse);
+  // 取消轉推（tweet_id 為原文 ID）。未轉推時視為成功。
+  rpc Unretweet(UnretweetRequest) returns (UnretweetResponse);
+  // 某使用者按讚過的貼文，最近按讚的在前（個人頁面「喜歡」分頁）。
+  rpc ListLikedTweets(ListLikedTweetsRequest) returns (ListLikedTweetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 對某則貼文按讚的使用者，最近的在前。
+  rpc ListLikingUsers(ListLikingUsersRequest) returns (ListLikingUsersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 轉推某則貼文的使用者，最近的在前。
+  rpc ListRetweetingUsers(ListRetweetingUsersRequest) returns (ListRetweetingUsersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 某則貼文的直接回覆，最早在前。
+  rpc ListReplies(ListRepliesRequest) returns (ListRepliesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 搜尋貼文（含回覆，不含轉推），最新在前：text 包含 query 中每一個以空白分隔的詞（不分大小寫）。
+  // 以 # 開頭的詞（例如 #Go）只比對 #標籤，須完全相符（不分大小寫，#go 不會找到 #golang）。
+  // 與讀者之間有封鎖關係的作者不會出現。
+  rpc SearchTweets(SearchTweetsRequest) returns (SearchTweetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 引用某則貼文的貼文，最新在前。與讀者之間有封鎖關係的作者不會出現。
+  rpc ListQuoteTweets(ListQuoteTweetsRequest) returns (ListQuoteTweetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 最近 24 小時的熱門 #標籤（不含轉推）：依使用的人數排序（同一人發多則只算一次），其次是貼文數。
+  // 結果有快取，約每分鐘更新；不依讀者過濾。
+  rpc ListTrendingHashtags(ListTrendingHashtagsRequest) returns (ListTrendingHashtagsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 加入書籤（需登入且 email 已驗證）。書籤只有自己看得到，不通知作者、不公開計數。
+  // 已加入時視為成功。對象是轉推時改為原文。不存在：NOT_FOUND；與作者之間有封鎖關係：PERMISSION_DENIED。
+  rpc BookmarkTweet(BookmarkTweetRequest) returns (BookmarkTweetResponse);
+  // 移除書籤（給轉推 ID 時改為原文）。未加入時視為成功。
+  rpc UnbookmarkTweet(UnbookmarkTweetRequest) returns (UnbookmarkTweetResponse);
+  // 目前使用者的書籤，最近加入的在前（需登入）。已刪除的貼文不會出現。
+  rpc ListBookmarkedTweets(ListBookmarkedTweetsRequest) returns (ListBookmarkedTweetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 把自己的貼文釘選到個人頁最上方（需登入且 email 已驗證）。每人最多一則：取代先前釘選的。已釘選這則時視為成功。
+  // 不存在：NOT_FOUND；不是作者：PERMISSION_DENIED；轉推不能釘選：INVALID_ARGUMENT。貼文刪除時釘選隨之取消。
+  rpc PinTweet(PinTweetRequest) returns (PinTweetResponse);
+  // 取消釘選。目前釘選的不是這則（或沒有釘選）時視為成功。
+  rpc UnpinTweet(UnpinTweetRequest) returns (UnpinTweetResponse);
+  // 在貼文的投票中投票（需登入且 email 已驗證）：每人一票、不能更改，作者不能投自己的投票。
+  // 沒有投票的貼文：NOT_FOUND；作者本人：PERMISSION_DENIED；看不到貼文：同 GetTweet；
+  // 已結束或已投過：FAILED_PRECONDITION，ErrorInfo reason 為 POLL_CLOSED 或 ALREADY_VOTED；選項不存在：INVALID_ARGUMENT。
+  rpc VotePoll(VotePollRequest) returns (VotePollResponse);
+}
+
+message Tweet {
+  // Snowflake ID。JSON 中以字串表示（int64），客戶端請當作不透明字串。
+  int64 id = 1;
+  int64 author_id = 2;
+  string text = 3;
+  google.protobuf.Timestamp create_time = 4;
+  // 回覆的對象；0 表示不是回覆。對象可能已被刪除。
+  int64 in_reply_to_tweet_id = 5;
+  // 被回覆貼文的作者；0 表示不是回覆。
+  int64 in_reply_to_user_id = 6;
+  // 討論串的第一則貼文 ID；不是回覆時等於 id。
+  int64 conversation_id = 7;
+  // 直接回覆數。
+  int64 reply_count = 8;
+  // 轉推時為原文 ID；0 表示不是轉推。轉推的 text 為空字串。
+  int64 retweet_of_tweet_id = 9;
+  // 原文作者；0 表示不是轉推。
+  int64 retweet_of_user_id = 10;
+  // 轉推時附上原文（只有一層，原文的此欄位為空）；原文已刪除時為空。
+  Tweet retweeted_tweet = 11;
+  int64 like_count = 12;
+  int64 retweet_count = 13;
+  // 目前使用者是否已按讚／轉推此貼文；未登入時為 false。轉推列本身恆為 false，請看 retweeted_tweet。
+  bool liked = 14;
+  bool retweeted = 15;
+  // text 中連結到使用者的 @提及，依出現順序（只看前 10 個不同的 handle；目前沒有對應使用者的 handle 不列出）。
+  // 讀取時以 handle 目前的擁有者解析：之後才註冊或改名成該 handle 的使用者也會連結，改掉 handle 的使用者不再連到舊文字。
+  // 結果最多延遲約 30 秒；user 服務暫時無法使用時，退回發文（或最後一次編輯）時的解析結果。通知只在發文、編輯時依當時的結果發出。
+  repeated Mention mentions = 16;
+  // 附加的媒體，依發文時的順序：最多 4 張圖片，或 1 支影片、或 1 個 GIF。轉推列本身為空，請看 retweeted_tweet。
+  repeated MediaAttachment media = 17;
+  // text 中的 #標籤，依出現順序。
+  repeated Hashtag hashtags = 18;
+  // 引用的貼文；0 表示不是引用。
+  int64 quoted_tweet_id = 19;
+  // 引用的貼文內容（只有一層：其本身的 quoted_tweet 為空，liked／retweeted 恆為 false）。
+  // 已刪除、或作者與讀者之間有封鎖關係時為空，但 quoted_tweet_id 仍有值（客戶端顯示「無法顯示這則貼文」）。
+  Tweet quoted_tweet = 20;
+  // 引用此貼文的貼文數。
+  int64 quote_count = 21;
+  // 目前使用者是否已加入書籤；未登入時為 false。轉推列本身恆為 false，請看 retweeted_tweet；quoted_tweet 中恆為 false。
+  bool bookmarked = 22;
+  // 是否為作者目前釘選在個人頁的貼文（與讀者無關）。轉推列本身與 quoted_tweet 中恆為 false。
+  bool pinned = 23;
+  // 編輯次數；0 表示沒有編輯過。
+  int32 edit_count = 24;
+  // 最後一次編輯的時間；沒有編輯過時為空。
+  google.protobuf.Timestamp edit_time = 25;
+  // 作者可以編輯到這個時間（與讀者無關，客戶端只對作者顯示「編輯」）；已用完次數或是轉推時為空。
+  google.protobuf.Timestamp editable_until = 26;
+  // 附加的投票；沒有時為空。轉推列本身為空，請看 retweeted_tweet。
+  Poll poll = 27;
+}
+
+// 貼文的投票。
+message Poll {
+  // 依建立時的順序。
+  repeated PollOption options = 1;
+  google.protobuf.Timestamp end_time = 2;
+  // 已結束（end_time 已過）。
+  bool closed = 3;
+  // 總票數（一律提供）。
+  int64 total_votes = 4;
+  // 目前使用者投的選項（從 1 開始）；沒投過或未登入時為 0。
+  int32 voted_option = 5;
+  // 為 true 時各選項的 vote_count 不提供（為 0）：讀者還沒投票、不是作者，且投票尚未結束。
+  bool results_hidden = 6;
+}
+
+message PollOption {
+  string label = 1;
+  int64 vote_count = 2;
+}
+
+// 發文時附加的投票：不能和媒體一起。
+message PollInput {
+  // 2–4 個選項，每個 1–25 個字元（去掉頭尾空白後），不可含換行。
+  repeated string options = 1;
+  // 投票期間（分鐘）：5 分鐘到 7 天（10080）。
+  int32 duration_minutes = 2;
+}
+
+message VotePollRequest {
+  int64 tweet_id = 1;
+  // 從 1 開始。
+  int32 option = 2;
+}
+
+message VotePollResponse {
+  Poll poll = 1;
+}
+
+message EditTweetRequest {
+  int64 tweet_id = 1;
+  // 規則同 CreateTweet 的 text；（編輯後）有附加媒體時可以是空白。
+  string text = 2;
+  // 有值時把媒體換成 media.items；沒有值時媒體不變。
+  MediaEdit media = 3;
+}
+
+// 編輯後的媒體。目前的媒體可以移除、修改替代文字，但不能調換順序；新的媒體接在後面。
+// 也就是 items 必須是：目前媒體的一部分（依原本的順序），接著新上傳的媒體。否則 INVALID_ARGUMENT。
+// 數量與種類的限制同 CreateTweet；有投票的貼文不能加入媒體。
+// 移除的媒體仍保留在編輯紀錄中（ListTweetEdits），貼文刪除時才一併刪除。
+message MediaEdit {
+  repeated MediaInput items = 1;
+}
+
+message EditTweetResponse {
+  Tweet tweet = 1;
+}
+
+message ListTweetEditsRequest {
+  int64 tweet_id = 1;
+}
+
+message ListTweetEditsResponse {
+  // 最新的在前；第一個是目前的內容，最後一個是原始的內容。
+  repeated TweetVersion versions = 1;
+}
+
+// 貼文的一個版本。
+message TweetVersion {
+  string text = 1;
+  // 這個版本出現的時間（原始版本為發文時間）。
+  google.protobuf.Timestamp create_time = 2;
+  // 這個版本的媒體（替代文字為目前的值）。
+  repeated MediaAttachment media = 3;
+}
+
+// text 中的一個 #標籤（# 或全形 ＃）。start、end 以 Unicode code point 計算，[start, end) 含開頭的 #。
+// # 前面不能緊接字母、數字、底線、& 或 #；標籤由字母、數字、底線組成，不能全是數字與底線，最多 100 個字元。
+message Hashtag {
+  // 不含 #，保留原文大小寫。搜尋時不分大小寫。
+  string tag = 1;
+  int32 start = 2;
+  int32 end = 3;
+}
+
+// 貼文附加的媒體。
+message MediaAttachment {
+  int64 media_id = 1;
+  // 圖片為 JPEG；影片與 GIF 為 MP4。
+  string url = 2;
+  int32 width = 3;
+  int32 height = 4;
+  // 替代文字（給螢幕閱讀器）；可為空。
+  string alt_text = 5;
+  MediaType type = 6;
+  // 影片與 GIF 的封面（JPEG）。
+  string poster_url = 7;
+  // 影片與 GIF 的長度（毫秒）。
+  int32 duration_ms = 8;
+}
+
+enum MediaType {
+  // 舊資料：視為 IMAGE。
+  MEDIA_TYPE_UNSPECIFIED = 0;
+  MEDIA_TYPE_IMAGE = 1;
+  // 有聲影片：客戶端顯示播放控制。
+  MEDIA_TYPE_VIDEO = 2;
+  // GIF 動畫（無聲 MP4）：客戶端自動、循環、靜音播放（使用者偏好減少動態時不自動播放）。
+  MEDIA_TYPE_GIF = 3;
+}
+
+// 發文時要附加的媒體。
+message MediaInput {
+  // MediaService.CreateUpload（purpose 為 TWEET_IMAGE、TWEET_VIDEO 或 TWEET_GIF）並 CompleteUpload 完成（READY）的媒體。
+  int64 media_id = 1;
+  // 最多 1000 個字元。
+  string alt_text = 2;
+}
+
+// text 中的一個 @提及。start、end 以 Unicode code point 計算，[start, end) 含開頭的 @。
+// user_id 是讀取時擁有該 handle 的使用者（見 Tweet.mentions）。
+message Mention {
+  int64 user_id = 1;
+  int32 start = 2;
+  int32 end = 3;
+}
+
+message CreateTweetRequest {
+  // 最多 280 個字元（Unicode code point）；沒有附加圖片時不可為空白。
+  string text = 1;
+  // 要回覆的貼文；0 表示一般發文。對象不存在：NOT_FOUND。
+  int64 in_reply_to_tweet_id = 2;
+  // 附加的媒體，不可重複：最多 4 張圖片，或 1 支影片、或 1 個 GIF（影片、GIF 不能和其他媒體一起），否則 INVALID_ARGUMENT。
+  // 媒體不存在或不是自己的：NOT_FOUND；尚未處理完成、已用在別的貼文、或上傳超過 6 小時：FAILED_PRECONDITION。
+  repeated MediaInput media = 3;
+  // 要引用的貼文；0 表示不是引用。對象是轉推時改為原文。不存在：NOT_FOUND；與作者之間有封鎖關係：PERMISSION_DENIED。
+  // 引用時 text 仍不可為空白（除非附加圖片）。
+  int64 quote_tweet_id = 4;
+  // 附加投票；不能和 media 一起，text 不可為空白。不合規定：INVALID_ARGUMENT。
+  PollInput poll = 5;
+}
+
+message CreateTweetResponse {
+  Tweet tweet = 1;
+}
+
+message GetTweetRequest {
+  int64 id = 1;
+}
+
+message GetTweetResponse {
+  Tweet tweet = 1;
+}
+
+message BatchGetTweetsRequest {
+  // 最多 100 個。
+  repeated int64 ids = 1;
+}
+
+message BatchGetTweetsResponse {
+  // 依 request 的 ids 順序排列。
+  repeated Tweet tweets = 1;
+}
+
+message DeleteTweetRequest {
+  int64 id = 1;
+}
+
+message DeleteTweetResponse {}
+
+message RemoveTweetRequest {
+  int64 id = 1;
+}
+
+message RemoveTweetResponse {}
+
+message ListUserTweetsRequest {
+  int64 user_id = 1;
+  // 1–100，預設 20。
+  int32 page_size = 2;
+  // 上一頁回傳的 next_page_token；第一頁留空。
+  string page_token = 3;
+  // 是否包含回覆（個人頁面的「回覆」分頁）。
+  bool include_replies = 4;
+  // 只列出附有圖片、影片或 GIF 的貼文（個人頁面的「媒體」分頁）：包含回覆、不含轉推，不提供 pinned_tweet。
+  bool media_only = 5;
+}
+
+message ListUserTweetsResponse {
+  // 依時間排序，也包含釘選的貼文（客戶端可自行在列表中略過 pinned_tweet）。
+  repeated Tweet tweets = 1;
+  // 空字串表示沒有下一頁。
+  string next_page_token = 2;
+  // 作者釘選的貼文：只在第一頁（page_token 為空）且 include_replies、media_only 都為 false 時提供；沒有釘選時為空。
+  Tweet pinned_tweet = 3;
+}
+
+message ListRepliesRequest {
+  int64 tweet_id = 1;
+  // 1–100，預設 20。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListRepliesResponse {
+  repeated Tweet tweets = 1;
+  string next_page_token = 2;
+}
+
+message SearchTweetsRequest {
+  // 去掉前後空白後 1–100 個字元、最多 10 個詞，否則 INVALID_ARGUMENT。
+  string query = 1;
+  // 1–100，預設 20。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message SearchTweetsResponse {
+  // 可能少於 page_size（例如略過了被封鎖的作者），請以 next_page_token 判斷是否還有下一頁。
+  repeated Tweet tweets = 1;
+  string next_page_token = 2;
+}
+
+message ListQuoteTweetsRequest {
+  int64 tweet_id = 1;
+  // 1–100，預設 20。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListQuoteTweetsResponse {
+  repeated Tweet tweets = 1;
+  string next_page_token = 2;
+}
+
+message ListTrendingHashtagsRequest {
+  // 1–30，預設 10。
+  int32 limit = 1;
+}
+
+message ListTrendingHashtagsResponse {
+  // 最熱門的在前。
+  repeated TrendingHashtag hashtags = 1;
+}
+
+message TrendingHashtag {
+  // 不含 #；大小寫取最近一則貼文中的寫法。搜尋時以 "#" + tag 查詢。
+  string tag = 1;
+  // 期間內含此標籤的貼文數。
+  int64 tweet_count = 2;
+  // 期間內使用此標籤的不同使用者數。
+  int64 user_count = 3;
+}
+
+message BatchListRecentTweetIdsRequest {
+  // 最多 100 個。
+  repeated int64 user_ids = 1;
+  // 每位使用者最多回傳幾則，1–200。
+  int32 limit_per_user = 2;
+}
+
+message BatchListRecentTweetIdsResponse {
+  // 沒有貼文的使用者不會出現。
+  repeated UserTweetIds users = 1;
+}
+
+message UserTweetIds {
+  int64 user_id = 1;
+  // 最新在前。
+  repeated int64 tweet_ids = 2;
+}
+
+message LikeTweetRequest {
+  int64 tweet_id = 1;
+}
+
+message LikeTweetResponse {}
+
+message UnlikeTweetRequest {
+  int64 tweet_id = 1;
+}
+
+message UnlikeTweetResponse {}
+
+message RetweetRequest {
+  int64 tweet_id = 1;
+}
+
+message RetweetResponse {
+  // 轉推本身（retweeted_tweet 為原文）。
+  Tweet tweet = 1;
+}
+
+message UnretweetRequest {
+  int64 tweet_id = 1;
+}
+
+message UnretweetResponse {}
+
+message ListLikedTweetsRequest {
+  int64 user_id = 1;
+  // 1–100，預設 20。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListLikedTweetsResponse {
+  repeated Tweet tweets = 1;
+  string next_page_token = 2;
+}
+
+message ListLikingUsersRequest {
+  int64 tweet_id = 1;
+  // 1–100，預設 20。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListLikingUsersResponse {
+  repeated int64 user_ids = 1;
+  string next_page_token = 2;
+}
+
+message ListRetweetingUsersRequest {
+  int64 tweet_id = 1;
+  // 1–100，預設 20。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListRetweetingUsersResponse {
+  repeated int64 user_ids = 1;
+  string next_page_token = 2;
+}
+
+message BookmarkTweetRequest {
+  int64 tweet_id = 1;
+}
+
+message BookmarkTweetResponse {}
+
+message UnbookmarkTweetRequest {
+  int64 tweet_id = 1;
+}
+
+message UnbookmarkTweetResponse {}
+
+message ListBookmarkedTweetsRequest {
+  // 1–100，預設 20。
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListBookmarkedTweetsResponse {
+  // 可能少於 page_size（例如略過了與讀者之間有封鎖關係的作者），請以 next_page_token 判斷是否還有下一頁。
+  repeated Tweet tweets = 1;
+  string next_page_token = 2;
+}
+
+message PinTweetRequest {
+  int64 tweet_id = 1;
+}
+
+message PinTweetResponse {}
+
+message UnpinTweetRequest {
+  int64 tweet_id = 1;
+}
+
+message UnpinTweetResponse {}

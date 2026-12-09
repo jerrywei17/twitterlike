@@ -1,0 +1,149 @@
+syntax = "proto3";
+
+package twitterlike.list.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// ListService 管理使用者自訂的列表（由 graph 服務提供）。列表的貼文見 TimelineService.GetListTimeline。
+//
+// 私人列表只有擁有者看得到：其他人存取時一律 NOT_FOUND。公開列表任何人（含未登入）都能查看。
+// 每人最多 20 個列表，每個列表最多 100 位成員；封鎖時雙方從彼此的列表中移除。
+service ListService {
+  // 建立列表（需登入且 email 已驗證）。已有 20 個：FAILED_PRECONDITION，ErrorInfo reason 為 LIST_LIMIT_REACHED。
+  rpc CreateList(CreateListRequest) returns (CreateListResponse);
+  // 修改自己的列表（需登入且 email 已驗證）。不是擁有者：私人列表 NOT_FOUND，公開列表 PERMISSION_DENIED。
+  rpc UpdateList(UpdateListRequest) returns (UpdateListResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 刪除自己的列表（需登入且 email 已驗證）。錯誤同 UpdateList；已不存在時 NOT_FOUND。
+  rpc DeleteList(DeleteListRequest) returns (DeleteListResponse);
+  rpc GetList(GetListRequest) returns (GetListResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // user_id 擁有的列表，最新的在前（本人時含私人列表）。
+  rpc ListUserLists(ListUserListsRequest) returns (ListUserListsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 目前使用者自己的所有列表，以及 user_id 是否在各列表中（需登入；「加入列表」用）。
+  rpc ListOwnListsForUser(ListOwnListsForUserRequest) returns (ListOwnListsForUserResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 把 user_id 加入自己的列表（需登入且 email 已驗證）。已在列表中時視為成功。
+  // 對象不存在：NOT_FOUND；與對象之間有封鎖關係：PERMISSION_DENIED；已滿 100 人：FAILED_PRECONDITION，reason LIST_FULL。
+  rpc AddListMember(AddListMemberRequest) returns (AddListMemberResponse);
+  // 從自己的列表移除 user_id（需登入且 email 已驗證）。不在列表中時視為成功。
+  rpc RemoveListMember(RemoveListMemberRequest) returns (RemoveListMemberResponse);
+  // 列表成員，最近加入的在前。
+  rpc ListListMembers(ListListMembersRequest) returns (ListListMembersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 內部服務用（不經 gateway 開放）：依 ID 取得列表，含私人列表（呼叫端自行過濾），不存在的略過。
+  rpc BatchGetLists(BatchGetListsRequest) returns (BatchGetListsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message List {
+  int64 id = 1;
+  int64 owner_id = 2;
+  string name = 3;
+  string description = 4;
+  bool private = 5;
+  int32 member_count = 6;
+  google.protobuf.Timestamp create_time = 7;
+}
+
+message CreateListRequest {
+  // 1–25 個字元（去掉頭尾空白後），不可含換行。
+  string name = 1;
+  // 最多 100 個字元。
+  string description = 2;
+  bool private = 3;
+}
+
+message CreateListResponse {
+  List list = 1;
+}
+
+message UpdateListRequest {
+  int64 list_id = 1;
+  optional string name = 2;
+  optional string description = 3;
+  optional bool private = 4;
+}
+
+message UpdateListResponse {
+  List list = 1;
+}
+
+message DeleteListRequest {
+  int64 list_id = 1;
+}
+
+message DeleteListResponse {}
+
+message GetListRequest {
+  int64 list_id = 1;
+}
+
+message GetListResponse {
+  List list = 1;
+}
+
+message ListUserListsRequest {
+  int64 user_id = 1;
+}
+
+message ListUserListsResponse {
+  repeated List lists = 1;
+}
+
+message ListOwnListsForUserRequest {
+  int64 user_id = 1;
+}
+
+message ListOwnListsForUserResponse {
+  repeated ListMembership lists = 1;
+}
+
+message ListMembership {
+  List list = 1;
+  // user_id 是否在這個列表中。
+  bool is_member = 2;
+}
+
+message AddListMemberRequest {
+  int64 list_id = 1;
+  int64 user_id = 2;
+}
+
+message AddListMemberResponse {}
+
+message RemoveListMemberRequest {
+  int64 list_id = 1;
+  int64 user_id = 2;
+}
+
+message RemoveListMemberResponse {}
+
+message ListListMembersRequest {
+  int64 list_id = 1;
+  // 1–100，預設 50。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListListMembersResponse {
+  repeated int64 user_ids = 1;
+  string next_page_token = 2;
+}
+
+message BatchGetListsRequest {
+  // 最多 100 個。
+  repeated int64 list_ids = 1;
+}
+
+message BatchGetListsResponse {
+  // 不保證順序。
+  repeated List lists = 1;
+}

@@ -1,0 +1,88 @@
+syntax = "proto3";
+
+package twitterlike.timeline.v1;
+
+import "twitterlike/tweet/v1/tweet.proto";
+import "twitterlike/user/v1/user.proto";
+
+// TimelineService 提供首頁 timeline（追蹤對象與自己的貼文，最新在前）與列表的 timeline。
+service TimelineService {
+  // 目前使用者的首頁 timeline（需登入）。
+  // 一頁可能少於 page_size（例如貼文已刪除）；是否還有下一頁只看 next_page_token。
+  rpc GetHomeTimeline(GetHomeTimelineRequest) returns (GetHomeTimelineResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 首頁出現新貼文時通知（需登入）：先送出目前的數量，之後數量改變時再送。
+  // 伺服器會在數分鐘後正常結束串流（讓客戶端以新的 access token 重新連線）；客戶端應在結束或斷線後重新呼叫。
+  // 數量是近似值：已刪除的貼文可能要到下一次變動或重新連線才扣除。
+  rpc WatchHomeTimeline(WatchHomeTimelineRequest) returns (stream WatchHomeTimelineResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 列表的 timeline：成員的貼文與轉推（不含回覆），最新在前。看不到列表時同 ListService.GetList（NOT_FOUND）。
+  // 未登入也可以查看公開列表；登入時略過讀者封鎖、靜音的作者與看不到的受保護貼文。
+  rpc GetListTimeline(GetListTimelineRequest) returns (GetListTimelineResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 列表 timeline 出現新貼文時通知（需登入）：先送出目前的數量，之後數量改變時再送。看不到列表時同 GetListTimeline（NOT_FOUND）。
+  // 成員在串流開始時決定；之後加入或移除的成員在重新連線時才納入。串流結束與數量的說明同 WatchHomeTimeline。
+  rpc WatchListTimeline(WatchListTimelineRequest) returns (stream WatchListTimelineResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetListTimelineRequest {
+  int64 list_id = 1;
+  // 1–100，預設 20。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message GetListTimelineResponse {
+  repeated TimelineItem items = 1;
+  string next_page_token = 2;
+}
+
+message GetHomeTimelineRequest {
+  // 1–100，預設 20。
+  int32 page_size = 1;
+  // 上一頁回傳的 next_page_token；第一頁留空。
+  string page_token = 2;
+}
+
+message GetHomeTimelineResponse {
+  repeated TimelineItem items = 1;
+  // 空字串表示沒有下一頁。
+  string next_page_token = 2;
+}
+
+message TimelineItem {
+  // 轉推時是轉推本身，原文在 tweet.retweeted_tweet。
+  twitterlike.tweet.v1.Tweet tweet = 1;
+  // tweet 的作者（轉推時是轉推的人）。
+  twitterlike.user.v1.Profile author = 2;
+  // 轉推時為原文作者。
+  twitterlike.user.v1.Profile retweeted_tweet_author = 3;
+  // 呈現的貼文（轉推時為原文）引用了別的貼文時，被引用貼文的作者；quoted_tweet 為空時也為空。
+  twitterlike.user.v1.Profile quoted_tweet_author = 4;
+}
+
+message WatchHomeTimelineRequest {
+  // 客戶端目前顯示的最新一則（GetHomeTimeline 第一個 item 的 tweet.id）；0 表示目前沒有任何貼文。
+  int64 since_tweet_id = 1;
+}
+
+message WatchListTimelineRequest {
+  int64 list_id = 1;
+  // 客戶端目前顯示的最新一則（GetListTimeline 第一個 item 的 tweet.id）；0 表示目前沒有任何貼文。
+  int64 since_tweet_id = 2;
+}
+
+message WatchListTimelineResponse {
+  // 比 since_tweet_id 新、會出現在 GetListTimeline 中的項目數（不含自己的貼文），最多 20：20 表示 20 則以上。
+  int32 new_item_count = 1;
+}
+
+message WatchHomeTimelineResponse {
+  // 比 since_tweet_id 新、會出現在 GetHomeTimeline 中的項目數（不含自己的貼文），最多 20：20 表示 20 則以上。
+  int32 new_item_count = 1;
+}

@@ -1,0 +1,337 @@
+syntax = "proto3";
+
+package twitterlike.graph.v1;
+
+// GraphService 管理使用者之間的追蹤關係。
+// 清單只回傳使用者 ID；個人檔案請以 UserService.BatchGetProfiles 取得。
+//
+// 受保護的帳號（私人帳號）：追蹤需要對方核准（Follow 改為送出追蹤請求），只有本人與已核准的追蹤者
+// 看得到他的貼文、追蹤者與追蹤中清單。看不到時回 PERMISSION_DENIED，ErrorInfo.reason 為 "PROTECTED"（domain "twitterlike"）。
+service GraphService {
+  // 追蹤 user_id（需登入且 email 已驗證）。已追蹤時視為成功。對象是受保護的帳號時改為送出追蹤請求（requested 為 true；已送出時視為成功）。
+  // 追蹤自己：INVALID_ARGUMENT；對象不存在：NOT_FOUND；追蹤數達上限：FAILED_PRECONDITION。
+  rpc Follow(FollowRequest) returns (FollowResponse);
+  // 取消追蹤（需登入且 email 已驗證）；也取消尚未核准的追蹤請求。未追蹤時視為成功。
+  rpc Unfollow(UnfollowRequest) returns (UnfollowResponse);
+  // 追蹤 user_id 的人，最新的在前，不含已停權的帳號。受保護的帳號只有本人與追蹤者可以查看（需登入）。
+  rpc ListFollowers(ListFollowersRequest) returns (ListFollowersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // user_id 追蹤的人，最新的在前，不含已停權的帳號。受保護的帳號只有本人與追蹤者可以查看（需登入）。
+  rpc ListFollowing(ListFollowingRequest) returns (ListFollowingResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 追蹤數與被追蹤數。
+  rpc GetFollowCounts(GetFollowCountsRequest) returns (GetFollowCountsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 目前使用者與多個使用者之間的關係（需登入），用於顯示追蹤按鈕狀態。
+  rpc GetRelationships(GetRelationshipsRequest) returns (GetRelationshipsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // user_id 追蹤的人當中，追蹤者數 >= min_followers_count 的帳號（內部服務用：timeline 讀取時合併大帳號貼文）。
+  rpc ListPopularFollowing(ListPopularFollowingRequest) returns (ListPopularFollowingResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 封鎖 user_id（需登入）。解除雙方的追蹤關係；之後雙方不能互相追蹤、回覆、按讚、轉推，
+  // 對方看不到你的貼文，雙方在首頁與通知中互不出現。已封鎖時視為成功。
+  // 封鎖自己：INVALID_ARGUMENT；對象不存在：NOT_FOUND；封鎖數達上限：FAILED_PRECONDITION。
+  rpc Block(BlockRequest) returns (BlockResponse);
+  // 解除封鎖（需登入）。未封鎖時視為成功；不會恢復追蹤關係。
+  rpc Unblock(UnblockRequest) returns (UnblockResponse);
+  // 靜音 user_id（需登入，對方不會知道）。保留追蹤關係，但首頁不再出現他的貼文，也不再收到他造成的通知；
+  // 他仍可傳私訊給你，但不計入未讀對話數與訊息請求數。
+  rpc Mute(MuteRequest) returns (MuteResponse);
+  // 解除靜音（需登入）。
+  rpc Unmute(UnmuteRequest) returns (UnmuteResponse);
+  // 目前使用者封鎖的人，最新的在前（需登入）。
+  rpc ListBlockedUsers(ListBlockedUsersRequest) returns (ListBlockedUsersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 目前使用者靜音的人，最新的在前（需登入）。
+  rpc ListMutedUsers(ListMutedUsersRequest) returns (ListMutedUsersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // user_ids 當中，user_id 不應在首頁等動態中看到的人：user_id 封鎖或靜音的人、封鎖 user_id 的人（內部服務用）。
+  rpc FilterHiddenUsers(FilterHiddenUsersRequest) returns (FilterHiddenUsersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 推薦目前使用者追蹤的人（需登入），依序：你追蹤的人也在追蹤的（人數多的在前）、追蹤你但你還沒回追的、追蹤者最多的帳號。
+  // 不含自己、已追蹤的、與你之間有封鎖關係的、你靜音的、已停權的人，以及你略過的人。結果隨追蹤關係改變，不分頁。
+  rpc ListSuggestedUsers(ListSuggestedUsersRequest) returns (ListSuggestedUsersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 略過推薦（需登入且 email 已驗證）：之後不再推薦 user_id（不論推薦原因；不影響追蹤、搜尋等其他功能）。已略過時視為成功。
+  // 每人保留最近略過的 1000 位，更早略過的可能再次被推薦。略過自己：INVALID_ARGUMENT；對象不存在：NOT_FOUND。
+  rpc DismissSuggestion(DismissSuggestionRequest) returns (DismissSuggestionResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 目前使用者的隱私設定（需登入）。
+  rpc GetPrivacySettings(GetPrivacySettingsRequest) returns (GetPrivacySettingsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 設定是否保護貼文（需登入且 email 已驗證）。改為公開時，所有尚未處理的追蹤請求自動核准。
+  // 既有的追蹤者不受影響。發出 UserProtectionChanged（user 服務據此更新 Profile.protected）。
+  rpc UpdatePrivacySettings(UpdatePrivacySettingsRequest) returns (UpdatePrivacySettingsResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // 內部服務用（不經 gateway 開放）：追蹤 user_id 的人，同 ListFollowers 但不檢查受保護的帳號（fanout 推送貼文）。
+  rpc ListFollowerIds(ListFollowerIdsRequest) returns (ListFollowerIdsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 內部服務用（不經 gateway 開放）：user_id 追蹤的人，同 ListFollowing 但不檢查受保護的帳號（timeline 重建首頁）。
+  rpc ListFollowingIds(ListFollowingIdsRequest) returns (ListFollowingIdsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 別人送給目前使用者的追蹤請求，最新的在前，不含已停權的帳號（需登入）。
+  rpc ListFollowRequests(ListFollowRequestsRequest) returns (ListFollowRequestsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // 核准 user_id 的追蹤請求（需登入且 email 已驗證）：建立追蹤關係。沒有這個請求：NOT_FOUND；
+  // 對方的追蹤數已達上限：FAILED_PRECONDITION（請求一併移除）。
+  rpc AcceptFollowRequest(AcceptFollowRequestRequest) returns (AcceptFollowRequestResponse);
+  // 拒絕 user_id 的追蹤請求（需登入）。沒有這個請求時視為成功；對方不會收到通知。
+  rpc DeclineFollowRequest(DeclineFollowRequestRequest) returns (DeclineFollowRequestResponse);
+}
+
+message FollowRequest {
+  int64 user_id = 1;
+}
+
+message FollowResponse {
+  // 對象是受保護的帳號：送出的是追蹤請求，尚未追蹤。
+  bool requested = 1;
+}
+
+message UnfollowRequest {
+  int64 user_id = 1;
+}
+
+message UnfollowResponse {}
+
+message ListFollowersRequest {
+  int64 user_id = 1;
+  // 1–200，預設 50。
+  int32 page_size = 2;
+  // 上一頁回傳的 next_page_token；第一頁留空。
+  string page_token = 3;
+}
+
+message ListFollowersResponse {
+  repeated int64 user_ids = 1;
+  // 空字串表示沒有下一頁。
+  string next_page_token = 2;
+}
+
+message ListFollowingRequest {
+  int64 user_id = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListFollowingResponse {
+  repeated int64 user_ids = 1;
+  string next_page_token = 2;
+}
+
+message GetFollowCountsRequest {
+  int64 user_id = 1;
+}
+
+message GetFollowCountsResponse {
+  int64 followers_count = 1;
+  int64 following_count = 2;
+}
+
+message GetRelationshipsRequest {
+  // 最多 100 個。
+  repeated int64 user_ids = 1;
+}
+
+message GetRelationshipsResponse {
+  // 依 request 順序，每個 user_id 一筆（重複的 ID 只回傳一次）。
+  repeated Relationship relationships = 1;
+}
+
+message Relationship {
+  int64 user_id = 1;
+  // 目前使用者是否追蹤 user_id。
+  bool following = 2;
+  // user_id 是否追蹤目前使用者。
+  bool followed_by = 3;
+  // 目前使用者是否封鎖 user_id。
+  bool blocking = 4;
+  // user_id 是否封鎖目前使用者。
+  bool blocked_by = 5;
+  // 目前使用者是否靜音 user_id。
+  bool muting = 6;
+  // 目前使用者已送出追蹤請求、user_id 還沒處理。
+  bool follow_requested = 7;
+  // user_id 向目前使用者送出了追蹤請求、還沒處理。
+  bool follow_requested_by = 8;
+  // user_id 是否為受保護的帳號。
+  bool protected = 9;
+}
+
+message ListPopularFollowingRequest {
+  int64 user_id = 1;
+  // 必須 >= 1。
+  int64 min_followers_count = 2;
+}
+
+message ListPopularFollowingResponse {
+  // 不保證順序。
+  repeated int64 user_ids = 1;
+}
+
+message BlockRequest {
+  int64 user_id = 1;
+}
+
+message BlockResponse {}
+
+message UnblockRequest {
+  int64 user_id = 1;
+}
+
+message UnblockResponse {}
+
+message MuteRequest {
+  int64 user_id = 1;
+}
+
+message MuteResponse {}
+
+message UnmuteRequest {
+  int64 user_id = 1;
+}
+
+message UnmuteResponse {}
+
+message ListBlockedUsersRequest {
+  // 1–200，預設 50。
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListBlockedUsersResponse {
+  repeated int64 user_ids = 1;
+  string next_page_token = 2;
+}
+
+message ListMutedUsersRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListMutedUsersResponse {
+  repeated int64 user_ids = 1;
+  string next_page_token = 2;
+}
+
+message FilterHiddenUsersRequest {
+  int64 user_id = 1;
+  // 最多 200 個。
+  repeated int64 user_ids = 2;
+}
+
+message FilterHiddenUsersResponse {
+  // user_ids 中應隱藏的人，不保證順序。
+  repeated int64 hidden_user_ids = 1;
+}
+
+message ListSuggestedUsersRequest {
+  // 1–30，預設 10。
+  int32 limit = 1;
+}
+
+message ListSuggestedUsersResponse {
+  // 推薦程度高的在前。可能少於 limit（例如可推薦的人不夠）。
+  repeated SuggestedUser users = 1;
+}
+
+message SuggestedUser {
+  int64 user_id = 1;
+  SuggestionReason reason = 2;
+  // reason 為 FOLLOWED_BY_FOLLOWING 時：你追蹤的人中有幾位在追蹤他（只計你最近追蹤的 200 位）。
+  int32 followed_by_count = 3;
+  // reason 為 FOLLOWED_BY_FOLLOWING 時：其中最多 2 位（你最近追蹤的在前），客戶端用來顯示「X 和其他 N 人在追蹤」。
+  repeated int64 followed_by_user_ids = 4;
+}
+
+message DismissSuggestionRequest {
+  int64 user_id = 1;
+}
+
+message DismissSuggestionResponse {}
+
+enum SuggestionReason {
+  SUGGESTION_REASON_UNSPECIFIED = 0;
+  // 你追蹤的人也在追蹤他。
+  SUGGESTION_REASON_FOLLOWED_BY_FOLLOWING = 1;
+  // 他追蹤你，你還沒回追。
+  SUGGESTION_REASON_FOLLOWS_YOU = 2;
+  // 熱門帳號（追蹤者多）。
+  SUGGESTION_REASON_POPULAR = 3;
+}
+
+message GetPrivacySettingsRequest {}
+
+message GetPrivacySettingsResponse {
+  bool protected = 1;
+}
+
+message UpdatePrivacySettingsRequest {
+  bool protected = 1;
+}
+
+message UpdatePrivacySettingsResponse {
+  bool protected = 1;
+}
+
+message ListFollowRequestsRequest {
+  // 1–200，預設 50。
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListFollowRequestsResponse {
+  repeated int64 user_ids = 1;
+  string next_page_token = 2;
+}
+
+message AcceptFollowRequestRequest {
+  int64 user_id = 1;
+}
+
+message AcceptFollowRequestResponse {}
+
+message DeclineFollowRequestRequest {
+  int64 user_id = 1;
+}
+
+message DeclineFollowRequestResponse {}
+
+message ListFollowerIdsRequest {
+  int64 user_id = 1;
+  // 1–200，預設 50。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListFollowerIdsResponse {
+  repeated int64 user_ids = 1;
+  string next_page_token = 2;
+}
+
+message ListFollowingIdsRequest {
+  int64 user_id = 1;
+  // 1–200，預設 50。
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListFollowingIdsResponse {
+  repeated int64 user_ids = 1;
+  string next_page_token = 2;
+}
