@@ -11,8 +11,8 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/twitterlike/backend/services/auth/internal/mailer"
-	"github.com/twitterlike/backend/services/auth/internal/token"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/internal/mailer"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/internal/token"
 )
 
 // claimsOf 解析 access token 內容（不驗簽，簽章已由 token 套件測試）。

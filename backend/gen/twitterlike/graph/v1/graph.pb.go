@@ -2559,9 +2559,9 @@ const file_twitterlike_graph_v1_graph_proto_rawDesc = "" +
 	"\x10ListFollowingIds\x12-.twitterlike.graph.v1.ListFollowingIdsRequest\x1a..twitterlike.graph.v1.ListFollowingIdsResponse\"\x03\x90\x02\x01\x12|\n" +
 	"\x12ListFollowRequests\x12/.twitterlike.graph.v1.ListFollowRequestsRequest\x1a0.twitterlike.graph.v1.ListFollowRequestsResponse\"\x03\x90\x02\x01\x12z\n" +
 	"\x13AcceptFollowRequest\x120.twitterlike.graph.v1.AcceptFollowRequestRequest\x1a1.twitterlike.graph.v1.AcceptFollowRequestResponse\x12}\n" +
-	"\x14DeclineFollowRequest\x121.twitterlike.graph.v1.DeclineFollowRequestRequest\x1a2.twitterlike.graph.v1.DeclineFollowRequestResponseB\xd9\x01\n" +
+	"\x14DeclineFollowRequest\x121.twitterlike.graph.v1.DeclineFollowRequestRequest\x1a2.twitterlike.graph.v1.DeclineFollowRequestResponseB\xe4\x01\n" +
 	"\x18com.twitterlike.graph.v1B\n" +
-	"GraphProtoP\x01Z?github.com/twitterlike/backend/gen/twitterlike/graph/v1;graphv1\xa2\x02\x03TGX\xaa\x02\x14Twitterlike.Graph.V1\xca\x02\x14Twitterlike\\Graph\\V1\xe2\x02 Twitterlike\\Graph\\V1\\GPBMetadata\xea\x02\x16Twitterlike::Graph::V1b\x06proto3"
+	"GraphProtoP\x01ZJgithub.com/jerrywei17/twitterlike/backend/gen/twitterlike/graph/v1;graphv1\xa2\x02\x03TGX\xaa\x02\x14Twitterlike.Graph.V1\xca\x02\x14Twitterlike\\Graph\\V1\xe2\x02 Twitterlike\\Graph\\V1\\GPBMetadata\xea\x02\x16Twitterlike::Graph::V1b\x06proto3"
 
 var (
 	file_twitterlike_graph_v1_graph_proto_rawDescOnce sync.Once

@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/twitterlike/backend/services/user/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/services/user/internal/store"
 )
 
 const (

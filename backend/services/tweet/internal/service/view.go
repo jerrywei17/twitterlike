@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/twitterlike/backend/services/tweet/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/services/tweet/internal/store"
 )
 
 // View 是呈現給某位讀者的貼文：含讀者是否已按讚／轉推／加入書籤，轉推時附上原文。

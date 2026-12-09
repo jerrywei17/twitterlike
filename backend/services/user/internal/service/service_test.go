@@ -9,9 +9,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/twitterlike/backend/libs/idgen"
-	"github.com/twitterlike/backend/libs/testutil/pgtest"
-	"github.com/twitterlike/backend/services/user/migrations"
+	"github.com/jerrywei17/twitterlike/backend/libs/idgen"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/pgtest"
+	"github.com/jerrywei17/twitterlike/backend/services/user/migrations"
 )
 
 // ids 產生測試中 outbox 事件的 ID。

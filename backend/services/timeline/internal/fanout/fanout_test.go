@@ -10,13 +10,13 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
 
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
-	graphv1 "github.com/twitterlike/backend/gen/twitterlike/graph/v1"
-	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
-	"github.com/twitterlike/backend/libs/consumer"
-	"github.com/twitterlike/backend/libs/testutil/redistest"
-	"github.com/twitterlike/backend/services/timeline/internal/rebuild"
-	"github.com/twitterlike/backend/services/timeline/internal/store"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
+	graphv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/graph/v1"
+	tweetv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/tweet/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/consumer"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/redistest"
+	"github.com/jerrywei17/twitterlike/backend/services/timeline/internal/rebuild"
+	"github.com/jerrywei17/twitterlike/backend/services/timeline/internal/store"
 )
 
 // fakeGraph：followers[author] 為追蹤者；分頁每頁 2 筆以測試翻頁。

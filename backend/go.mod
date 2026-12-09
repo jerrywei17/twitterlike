@@ -1,4 +1,4 @@
-module github.com/twitterlike/backend
+module github.com/jerrywei17/twitterlike/backend
 
 go 1.27.4
 

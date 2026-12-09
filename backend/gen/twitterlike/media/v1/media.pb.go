@@ -732,9 +732,9 @@ const file_twitterlike_media_v1_media_proto_rawDesc = "" +
 	"\fCreateUpload\x12).twitterlike.media.v1.CreateUploadRequest\x1a*.twitterlike.media.v1.CreateUploadResponse\x12k\n" +
 	"\x0eCompleteUpload\x12+.twitterlike.media.v1.CompleteUploadRequest\x1a,.twitterlike.media.v1.CompleteUploadResponse\x12^\n" +
 	"\bGetMedia\x12%.twitterlike.media.v1.GetMediaRequest\x1a&.twitterlike.media.v1.GetMediaResponse\"\x03\x90\x02\x01\x12m\n" +
-	"\rBatchGetMedia\x12*.twitterlike.media.v1.BatchGetMediaRequest\x1a+.twitterlike.media.v1.BatchGetMediaResponse\"\x03\x90\x02\x01B\xd9\x01\n" +
+	"\rBatchGetMedia\x12*.twitterlike.media.v1.BatchGetMediaRequest\x1a+.twitterlike.media.v1.BatchGetMediaResponse\"\x03\x90\x02\x01B\xe4\x01\n" +
 	"\x18com.twitterlike.media.v1B\n" +
-	"MediaProtoP\x01Z?github.com/twitterlike/backend/gen/twitterlike/media/v1;mediav1\xa2\x02\x03TMX\xaa\x02\x14Twitterlike.Media.V1\xca\x02\x14Twitterlike\\Media\\V1\xe2\x02 Twitterlike\\Media\\V1\\GPBMetadata\xea\x02\x16Twitterlike::Media::V1b\x06proto3"
+	"MediaProtoP\x01ZJgithub.com/jerrywei17/twitterlike/backend/gen/twitterlike/media/v1;mediav1\xa2\x02\x03TMX\xaa\x02\x14Twitterlike.Media.V1\xca\x02\x14Twitterlike\\Media\\V1\xe2\x02 Twitterlike\\Media\\V1\\GPBMetadata\xea\x02\x16Twitterlike::Media::V1b\x06proto3"
 
 var (
 	file_twitterlike_media_v1_media_proto_rawDescOnce sync.Once

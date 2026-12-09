@@ -9,10 +9,10 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
-	graphv1 "github.com/twitterlike/backend/gen/twitterlike/graph/v1"
-	"github.com/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
-	"github.com/twitterlike/backend/libs/authctx"
-	"github.com/twitterlike/backend/services/graph/internal/service"
+	graphv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/graph/v1"
+	"github.com/jerrywei17/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
+	"github.com/jerrywei17/twitterlike/backend/libs/authctx"
+	"github.com/jerrywei17/twitterlike/backend/services/graph/internal/service"
 )
 
 type Handler struct {

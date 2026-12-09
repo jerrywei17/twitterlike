@@ -11,10 +11,10 @@ import (
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	modv1 "github.com/twitterlike/backend/gen/twitterlike/moderation/v1"
-	"github.com/twitterlike/backend/gen/twitterlike/moderation/v1/moderationv1connect"
-	"github.com/twitterlike/backend/libs/authctx"
-	"github.com/twitterlike/backend/services/moderation/internal/service"
+	modv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/moderation/v1"
+	"github.com/jerrywei17/twitterlike/backend/gen/twitterlike/moderation/v1/moderationv1connect"
+	"github.com/jerrywei17/twitterlike/backend/libs/authctx"
+	"github.com/jerrywei17/twitterlike/backend/services/moderation/internal/service"
 )
 
 type Handler struct{ svc *service.Service }

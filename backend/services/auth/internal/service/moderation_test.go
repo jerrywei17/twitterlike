@@ -8,8 +8,8 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"google.golang.org/protobuf/proto"
 
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
-	"github.com/twitterlike/backend/libs/idgen"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/idgen"
 )
 
 func adminClaim(t *testing.T, access string) bool {

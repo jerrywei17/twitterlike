@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/twitterlike/backend/libs/testutil/redistest"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/redistest"
 )
 
 func TestSubscriber(t *testing.T) {

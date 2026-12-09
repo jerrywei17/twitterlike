@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/twitterlike/backend/services/tweet/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/services/tweet/internal/store"
 )
 
 const (

@@ -8,9 +8,9 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	dmv1 "github.com/twitterlike/backend/gen/twitterlike/dm/v1"
-	modv1 "github.com/twitterlike/backend/gen/twitterlike/moderation/v1"
-	"github.com/twitterlike/backend/libs/authctx"
+	dmv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/dm/v1"
+	modv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/moderation/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/authctx"
 )
 
 // fakeDMs：使用者 1 與 2 的對話。500 是 2 傳給 1（附 2 張圖）、501 是 1 傳給 2、502 是 2 傳給 1 但已收回。

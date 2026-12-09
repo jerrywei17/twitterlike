@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/twitterlike/backend/libs/idgen"
+	"github.com/jerrywei17/twitterlike/backend/libs/idgen"
 )
 
 func TestTrending(t *testing.T) {

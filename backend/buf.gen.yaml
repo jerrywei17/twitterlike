@@ -3,7 +3,7 @@ managed:
   enabled: true
   override:
     - file_option: go_package_prefix
-      value: github.com/twitterlike/backend/gen
+      value: github.com/jerrywei17/twitterlike/backend/gen
 plugins:
   - local: ["go", "tool", "protoc-gen-go"]
     out: gen

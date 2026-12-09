@@ -8,8 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/twitterlike/backend/libs/tombstone"
-	"github.com/twitterlike/backend/services/dm/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/libs/tombstone"
+	"github.com/jerrywei17/twitterlike/backend/services/dm/internal/store"
 )
 
 // SetMuted 更新 graph 靜音關係的副本（userID 靜音 mutedID）。有改變時通知 userID 的 WatchInbox（未讀數可能改變）。

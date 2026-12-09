@@ -1520,8 +1520,8 @@ const file_twitterlike_auth_v1_auth_proto_rawDesc = "" +
 	"\n" +
 	"GetAccount\x12&.twitterlike.auth.v1.GetAccountRequest\x1a'.twitterlike.auth.v1.GetAccountResponse\"\x03\x90\x02\x01\x12n\n" +
 	"\x0eSuspendAccount\x12*.twitterlike.auth.v1.SuspendAccountRequest\x1a+.twitterlike.auth.v1.SuspendAccountResponse\"\x03\x90\x02\x02\x12t\n" +
-	"\x10UnsuspendAccount\x12,.twitterlike.auth.v1.UnsuspendAccountRequest\x1a-.twitterlike.auth.v1.UnsuspendAccountResponse\"\x03\x90\x02\x02B\xd1\x01\n" +
-	"\x17com.twitterlike.auth.v1B\tAuthProtoP\x01Z=github.com/twitterlike/backend/gen/twitterlike/auth/v1;authv1\xa2\x02\x03TAX\xaa\x02\x13Twitterlike.Auth.V1\xca\x02\x13Twitterlike\\Auth\\V1\xe2\x02\x1fTwitterlike\\Auth\\V1\\GPBMetadata\xea\x02\x15Twitterlike::Auth::V1b\x06proto3"
+	"\x10UnsuspendAccount\x12,.twitterlike.auth.v1.UnsuspendAccountRequest\x1a-.twitterlike.auth.v1.UnsuspendAccountResponse\"\x03\x90\x02\x02B\xdc\x01\n" +
+	"\x17com.twitterlike.auth.v1B\tAuthProtoP\x01ZHgithub.com/jerrywei17/twitterlike/backend/gen/twitterlike/auth/v1;authv1\xa2\x02\x03TAX\xaa\x02\x13Twitterlike.Auth.V1\xca\x02\x13Twitterlike\\Auth\\V1\xe2\x02\x1fTwitterlike\\Auth\\V1\\GPBMetadata\xea\x02\x15Twitterlike::Auth::V1b\x06proto3"
 
 var (
 	file_twitterlike_auth_v1_auth_proto_rawDescOnce sync.Once

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/twitterlike/backend/libs/live"
+	"github.com/jerrywei17/twitterlike/backend/libs/live"
 )
 
 func TestTyping(t *testing.T) {

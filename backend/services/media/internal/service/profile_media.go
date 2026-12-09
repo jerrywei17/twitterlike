@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
-	userv1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
-	"github.com/twitterlike/backend/services/media/internal/store"
+	userv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/user/v1"
+	"github.com/jerrywei17/twitterlike/backend/services/media/internal/store"
 )
 
 // maxProfilesPerRequest 是 UserService.BatchGetProfiles 一次最多查詢的人數。

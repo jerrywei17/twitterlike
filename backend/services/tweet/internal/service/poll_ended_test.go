@@ -8,7 +8,7 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
 )
 
 func pollEndedEvents(t *testing.T, svc *Service) []*eventsv1.PollEnded {

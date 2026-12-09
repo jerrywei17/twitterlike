@@ -7,10 +7,10 @@
 package notificationv1
 
 import (
-	v12 "github.com/twitterlike/backend/gen/twitterlike/list/v1"
-	v13 "github.com/twitterlike/backend/gen/twitterlike/moderation/v1"
-	v11 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
-	v1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
+	v12 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/list/v1"
+	v13 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/moderation/v1"
+	v11 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/tweet/v1"
+	v1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/user/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -698,8 +698,8 @@ const file_twitterlike_notification_v1_notification_proto_rawDesc = "" +
 	"\x11ListNotifications\x125.twitterlike.notification.v1.ListNotificationsRequest\x1a6.twitterlike.notification.v1.ListNotificationsResponse\"\x03\x90\x02\x01\x12\xa2\x01\n" +
 	"\x1aGetUnreadNotificationCount\x12>.twitterlike.notification.v1.GetUnreadNotificationCountRequest\x1a?.twitterlike.notification.v1.GetUnreadNotificationCountResponse\"\x03\x90\x02\x01\x12\x93\x01\n" +
 	"\x15MarkNotificationsRead\x129.twitterlike.notification.v1.MarkNotificationsReadRequest\x1a:.twitterlike.notification.v1.MarkNotificationsReadResponse\"\x03\x90\x02\x02\x12\xaa\x01\n" +
-	"\x1cWatchUnreadNotificationCount\x12@.twitterlike.notification.v1.WatchUnreadNotificationCountRequest\x1aA.twitterlike.notification.v1.WatchUnreadNotificationCountResponse\"\x03\x90\x02\x010\x01B\x91\x02\n" +
-	"\x1fcom.twitterlike.notification.v1B\x11NotificationProtoP\x01ZMgithub.com/twitterlike/backend/gen/twitterlike/notification/v1;notificationv1\xa2\x02\x03TNX\xaa\x02\x1bTwitterlike.Notification.V1\xca\x02\x1bTwitterlike\\Notification\\V1\xe2\x02'Twitterlike\\Notification\\V1\\GPBMetadata\xea\x02\x1dTwitterlike::Notification::V1b\x06proto3"
+	"\x1cWatchUnreadNotificationCount\x12@.twitterlike.notification.v1.WatchUnreadNotificationCountRequest\x1aA.twitterlike.notification.v1.WatchUnreadNotificationCountResponse\"\x03\x90\x02\x010\x01B\x9c\x02\n" +
+	"\x1fcom.twitterlike.notification.v1B\x11NotificationProtoP\x01ZXgithub.com/jerrywei17/twitterlike/backend/gen/twitterlike/notification/v1;notificationv1\xa2\x02\x03TNX\xaa\x02\x1bTwitterlike.Notification.V1\xca\x02\x1bTwitterlike\\Notification\\V1\xe2\x02'Twitterlike\\Notification\\V1\\GPBMetadata\xea\x02\x1dTwitterlike::Notification::V1b\x06proto3"
 
 var (
 	file_twitterlike_notification_v1_notification_proto_rawDescOnce sync.Once

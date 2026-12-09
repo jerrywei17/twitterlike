@@ -15,7 +15,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
-	"github.com/twitterlike/backend/libs/testutil/pgtest"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/pgtest"
 )
 
 var schema = fstest.MapFS{"00001_outbox.sql": {Data: []byte(`

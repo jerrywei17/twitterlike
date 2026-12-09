@@ -8,11 +8,11 @@ import (
 
 	"connectrpc.com/connect"
 
-	notificationv1 "github.com/twitterlike/backend/gen/twitterlike/notification/v1"
-	"github.com/twitterlike/backend/gen/twitterlike/notification/v1/notificationv1connect"
-	"github.com/twitterlike/backend/libs/authctx"
-	"github.com/twitterlike/backend/libs/live"
-	"github.com/twitterlike/backend/services/notification/internal/service"
+	notificationv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/notification/v1"
+	"github.com/jerrywei17/twitterlike/backend/gen/twitterlike/notification/v1/notificationv1connect"
+	"github.com/jerrywei17/twitterlike/backend/libs/authctx"
+	"github.com/jerrywei17/twitterlike/backend/libs/live"
+	"github.com/jerrywei17/twitterlike/backend/services/notification/internal/service"
 )
 
 type Handler struct {

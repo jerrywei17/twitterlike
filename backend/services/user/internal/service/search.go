@@ -6,8 +6,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/twitterlike/backend/libs/pagetoken"
-	"github.com/twitterlike/backend/services/user/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/libs/pagetoken"
+	"github.com/jerrywei17/twitterlike/backend/services/user/internal/store"
 )
 
 const (

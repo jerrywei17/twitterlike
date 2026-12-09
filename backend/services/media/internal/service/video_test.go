@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/twitterlike/backend/services/media/internal/storage"
+	"github.com/jerrywei17/twitterlike/backend/services/media/internal/storage"
 )
 
 func requireVideo(t *testing.T, svc *Service) {

@@ -9,10 +9,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/twitterlike/backend/libs/pagetoken"
-	"github.com/twitterlike/backend/libs/pgxutil"
-	"github.com/twitterlike/backend/libs/tombstone"
-	"github.com/twitterlike/backend/services/tweet/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/libs/pagetoken"
+	"github.com/jerrywei17/twitterlike/backend/libs/pgxutil"
+	"github.com/jerrywei17/twitterlike/backend/libs/tombstone"
+	"github.com/jerrywei17/twitterlike/backend/services/tweet/internal/store"
 )
 
 // Bookmark 把貼文加入 userID 的書籤（是轉推時改為原文）。已加入時不動作。

@@ -8,12 +8,12 @@ import (
 
 	"connectrpc.com/connect"
 
-	timelinev1 "github.com/twitterlike/backend/gen/twitterlike/timeline/v1"
-	"github.com/twitterlike/backend/gen/twitterlike/timeline/v1/timelinev1connect"
-	"github.com/twitterlike/backend/libs/authctx"
-	"github.com/twitterlike/backend/libs/live"
-	"github.com/twitterlike/backend/services/timeline/internal/service"
-	"github.com/twitterlike/backend/services/timeline/internal/store"
+	timelinev1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/timeline/v1"
+	"github.com/jerrywei17/twitterlike/backend/gen/twitterlike/timeline/v1/timelinev1connect"
+	"github.com/jerrywei17/twitterlike/backend/libs/authctx"
+	"github.com/jerrywei17/twitterlike/backend/libs/live"
+	"github.com/jerrywei17/twitterlike/backend/services/timeline/internal/service"
+	"github.com/jerrywei17/twitterlike/backend/services/timeline/internal/store"
 )
 
 type Handler struct {

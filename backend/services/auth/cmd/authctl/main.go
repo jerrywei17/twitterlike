@@ -16,9 +16,9 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/twitterlike/backend/libs/idgen"
-	"github.com/twitterlike/backend/libs/pgxutil"
-	"github.com/twitterlike/backend/services/auth/internal/service"
+	"github.com/jerrywei17/twitterlike/backend/libs/idgen"
+	"github.com/jerrywei17/twitterlike/backend/libs/pgxutil"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/internal/service"
 )
 
 func main() {

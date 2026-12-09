@@ -5,8 +5,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/twitterlike/backend/libs/live"
-	"github.com/twitterlike/backend/services/dm/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/libs/live"
+	"github.com/jerrywei17/twitterlike/backend/services/dm/internal/store"
 )
 
 // InboxChannel 是收件匣可能改變時的 Postgres NOTIFY channel（participants 的 trigger），payload 為使用者 ID。

@@ -9,8 +9,8 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
-	mediav1 "github.com/twitterlike/backend/gen/twitterlike/media/v1"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
+	mediav1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/media/v1"
 )
 
 func editedEvents(t *testing.T, svc *Service) []*eventsv1.TweetEdited {

@@ -7,14 +7,14 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
-	listv1 "github.com/twitterlike/backend/gen/twitterlike/list/v1"
-	modv1 "github.com/twitterlike/backend/gen/twitterlike/moderation/v1"
-	notificationv1 "github.com/twitterlike/backend/gen/twitterlike/notification/v1"
-	"github.com/twitterlike/backend/libs/consumer"
-	"github.com/twitterlike/backend/libs/testutil/pgtest"
-	"github.com/twitterlike/backend/services/notification/internal/service"
-	"github.com/twitterlike/backend/services/notification/migrations"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
+	listv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/list/v1"
+	modv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/moderation/v1"
+	notificationv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/notification/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/consumer"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/pgtest"
+	"github.com/jerrywei17/twitterlike/backend/services/notification/internal/service"
+	"github.com/jerrywei17/twitterlike/backend/services/notification/migrations"
 )
 
 // fakeLists：列表都存在；private 中的是私人列表，missing 中的不存在。

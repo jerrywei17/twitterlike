@@ -7,10 +7,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	notificationv1 "github.com/twitterlike/backend/gen/twitterlike/notification/v1"
-	"github.com/twitterlike/backend/libs/live"
-	"github.com/twitterlike/backend/libs/testutil/pgtest"
-	"github.com/twitterlike/backend/services/notification/migrations"
+	notificationv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/notification/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/live"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/pgtest"
+	"github.com/jerrywei17/twitterlike/backend/services/notification/migrations"
 )
 
 func TestWatchUnread(t *testing.T) {

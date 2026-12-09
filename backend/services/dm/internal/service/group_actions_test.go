@@ -10,10 +10,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 
-	dmv1 "github.com/twitterlike/backend/gen/twitterlike/dm/v1"
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
-	mediav1 "github.com/twitterlike/backend/gen/twitterlike/media/v1"
-	"github.com/twitterlike/backend/libs/live"
+	dmv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/dm/v1"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
+	mediav1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/media/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/live"
 )
 
 // newGroup 建立 1（管理員）、2、3 的群組。

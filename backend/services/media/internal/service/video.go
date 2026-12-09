@@ -12,10 +12,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/twitterlike/backend/libs/tombstone"
-	"github.com/twitterlike/backend/services/media/internal/storage"
-	"github.com/twitterlike/backend/services/media/internal/store"
-	"github.com/twitterlike/backend/services/media/internal/video"
+	"github.com/jerrywei17/twitterlike/backend/libs/tombstone"
+	"github.com/jerrywei17/twitterlike/backend/services/media/internal/storage"
+	"github.com/jerrywei17/twitterlike/backend/services/media/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/services/media/internal/video"
 )
 
 const (

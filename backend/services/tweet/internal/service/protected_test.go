@@ -6,8 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	graphv1 "github.com/twitterlike/backend/gen/twitterlike/graph/v1"
-	"github.com/twitterlike/backend/libs/authctx"
+	graphv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/graph/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/authctx"
 )
 
 // fakeGraph：follows[a][b] 表示 a 追蹤 b。

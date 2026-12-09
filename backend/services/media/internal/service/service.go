@@ -14,11 +14,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/twitterlike/backend/libs/idgen"
-	"github.com/twitterlike/backend/libs/tombstone"
-	"github.com/twitterlike/backend/services/media/internal/imaging"
-	"github.com/twitterlike/backend/services/media/internal/storage"
-	"github.com/twitterlike/backend/services/media/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/libs/idgen"
+	"github.com/jerrywei17/twitterlike/backend/libs/tombstone"
+	"github.com/jerrywei17/twitterlike/backend/services/media/internal/imaging"
+	"github.com/jerrywei17/twitterlike/backend/services/media/internal/storage"
+	"github.com/jerrywei17/twitterlike/backend/services/media/internal/store"
 )
 
 // 對應 media.v1.MediaPurpose 與 MediaState。

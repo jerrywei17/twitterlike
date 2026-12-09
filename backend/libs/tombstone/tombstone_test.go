@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/twitterlike/backend/libs/testutil/pgtest"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/pgtest"
 )
 
 var schema = fstest.MapFS{"00001_init.sql": {Data: []byte(`-- +goose Up

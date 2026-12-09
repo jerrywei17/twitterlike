@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/twitterlike/backend/libs/testutil/redistest"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/redistest"
 )
 
 // 超過 2^53 的 Snowflake ID，相差 1 也要能正確排序（float64 score 會失真）。

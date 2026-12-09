@@ -7,10 +7,10 @@ import (
 	"strconv"
 	"testing"
 
-	graphv1 "github.com/twitterlike/backend/gen/twitterlike/graph/v1"
-	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
-	"github.com/twitterlike/backend/libs/testutil/redistest"
-	"github.com/twitterlike/backend/services/timeline/internal/store"
+	graphv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/graph/v1"
+	tweetv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/tweet/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/redistest"
+	"github.com/jerrywei17/twitterlike/backend/services/timeline/internal/store"
 )
 
 type fake struct {

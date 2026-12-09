@@ -303,8 +303,8 @@ const file_twitterlike_events_v1_dm_events_proto_rawDesc = "" +
 	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x19\n" +
 	"\bgroup_id\x18\x02 \x01(\x03R\agroupId\x12;\n" +
 	"\vcreate_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"createTimeB\xe3\x01\n" +
-	"\x19com.twitterlike.events.v1B\rDmEventsProtoP\x01ZAgithub.com/twitterlike/backend/gen/twitterlike/events/v1;eventsv1\xa2\x02\x03TEX\xaa\x02\x15Twitterlike.Events.V1\xca\x02\x15Twitterlike\\Events\\V1\xe2\x02!Twitterlike\\Events\\V1\\GPBMetadata\xea\x02\x17Twitterlike::Events::V1b\x06proto3"
+	"createTimeB\xee\x01\n" +
+	"\x19com.twitterlike.events.v1B\rDmEventsProtoP\x01ZLgithub.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1;eventsv1\xa2\x02\x03TEX\xaa\x02\x15Twitterlike.Events.V1\xca\x02\x15Twitterlike\\Events\\V1\xe2\x02!Twitterlike\\Events\\V1\\GPBMetadata\xea\x02\x17Twitterlike::Events::V1b\x06proto3"
 
 var (
 	file_twitterlike_events_v1_dm_events_proto_rawDescOnce sync.Once

@@ -12,11 +12,11 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
 
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
-	graphv1 "github.com/twitterlike/backend/gen/twitterlike/graph/v1"
-	"github.com/twitterlike/backend/libs/consumer"
-	"github.com/twitterlike/backend/services/timeline/internal/rebuild"
-	"github.com/twitterlike/backend/services/timeline/internal/store"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
+	graphv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/graph/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/consumer"
+	"github.com/jerrywei17/twitterlike/backend/services/timeline/internal/rebuild"
+	"github.com/jerrywei17/twitterlike/backend/services/timeline/internal/store"
 )
 
 const (

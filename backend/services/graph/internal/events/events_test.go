@@ -7,12 +7,12 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
-	"github.com/twitterlike/backend/libs/consumer"
-	"github.com/twitterlike/backend/libs/idgen"
-	"github.com/twitterlike/backend/libs/testutil/pgtest"
-	"github.com/twitterlike/backend/services/graph/internal/service"
-	"github.com/twitterlike/backend/services/graph/migrations"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/consumer"
+	"github.com/jerrywei17/twitterlike/backend/libs/idgen"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/pgtest"
+	"github.com/jerrywei17/twitterlike/backend/services/graph/internal/service"
+	"github.com/jerrywei17/twitterlike/backend/services/graph/migrations"
 )
 
 func ev(t *testing.T, id int64, m proto.Message) consumer.Event {

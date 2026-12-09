@@ -8,7 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"github.com/twitterlike/backend/libs/rpcclient"
+	"github.com/jerrywei17/twitterlike/backend/libs/rpcclient"
 	"log/slog"
 	"net"
 	"net/http"
@@ -22,9 +22,9 @@ import (
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
-	"github.com/twitterlike/backend/libs/authctx"
-	"github.com/twitterlike/backend/libs/jwtauth"
-	"github.com/twitterlike/backend/services/gateway/internal/policy"
+	"github.com/jerrywei17/twitterlike/backend/libs/authctx"
+	"github.com/jerrywei17/twitterlike/backend/libs/jwtauth"
+	"github.com/jerrywei17/twitterlike/backend/services/gateway/internal/policy"
 )
 
 const (

@@ -9,10 +9,10 @@ import (
 
 	"connectrpc.com/connect"
 
-	notificationv1 "github.com/twitterlike/backend/gen/twitterlike/notification/v1"
-	"github.com/twitterlike/backend/gen/twitterlike/notification/v1/notificationv1connect"
-	"github.com/twitterlike/backend/libs/authctx"
-	"github.com/twitterlike/backend/services/gateway/internal/policy"
+	notificationv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/notification/v1"
+	"github.com/jerrywei17/twitterlike/backend/gen/twitterlike/notification/v1/notificationv1connect"
+	"github.com/jerrywei17/twitterlike/backend/libs/authctx"
+	"github.com/jerrywei17/twitterlike/backend/services/gateway/internal/policy"
 )
 
 // fakeNotification 每 150ms 送出一次，內容為呼叫者的使用者 ID 加上序號。

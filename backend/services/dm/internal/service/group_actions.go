@@ -10,11 +10,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
-	"github.com/twitterlike/backend/libs/outbox"
-	"github.com/twitterlike/backend/libs/pgxutil"
-	"github.com/twitterlike/backend/libs/tombstone"
-	"github.com/twitterlike/backend/services/dm/internal/store"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/outbox"
+	"github.com/jerrywei17/twitterlike/backend/libs/pgxutil"
+	"github.com/jerrywei17/twitterlike/backend/libs/tombstone"
+	"github.com/jerrywei17/twitterlike/backend/services/dm/internal/store"
 )
 
 // visibleGroupMessage 回傳成員 userID 看得到的群組訊息（加入之後、沒有刪除、傳送者未停權）；看不到時 ErrMessageNotFound。

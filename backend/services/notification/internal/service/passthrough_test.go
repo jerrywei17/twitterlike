@@ -8,11 +8,11 @@ import (
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 
-	notificationv1 "github.com/twitterlike/backend/gen/twitterlike/notification/v1"
-	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
-	userv1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
-	"github.com/twitterlike/backend/libs/testutil/pgtest"
-	"github.com/twitterlike/backend/services/notification/migrations"
+	notificationv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/notification/v1"
+	tweetv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/tweet/v1"
+	userv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/user/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/pgtest"
+	"github.com/jerrywei17/twitterlike/backend/services/notification/migrations"
 )
 
 // newerField 模擬 tweet／user 服務先部署了 notification 還不認得的新欄位（解碼後成為 unknown field）。

@@ -11,9 +11,9 @@ import (
 
 	"github.com/twmb/franz-go/pkg/kgo"
 
-	"github.com/twitterlike/backend/libs/kafkax"
-	"github.com/twitterlike/backend/libs/outbox"
-	"github.com/twitterlike/backend/libs/testutil/kafkatest"
+	"github.com/jerrywei17/twitterlike/backend/libs/kafkax"
+	"github.com/jerrywei17/twitterlike/backend/libs/outbox"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/kafkatest"
 )
 
 // 對真 Kafka：消費、暫時性錯誤重試、略過無法處理的事件、提交 offset、關閉不會卡住、重啟後不重複消費。

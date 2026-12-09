@@ -10,9 +10,9 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
-	"github.com/twitterlike/backend/libs/tombstone"
-	"github.com/twitterlike/backend/services/graph/internal/store"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/tombstone"
+	"github.com/jerrywei17/twitterlike/backend/services/graph/internal/store"
 )
 
 // Block 封鎖 target：解除雙方的追蹤關係（各自發出 UserUnfollowed），並發出 UserBlocked。已封鎖時不動作。

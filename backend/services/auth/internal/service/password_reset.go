@@ -11,10 +11,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/twitterlike/backend/services/auth/internal/mailer"
-	"github.com/twitterlike/backend/services/auth/internal/password"
-	"github.com/twitterlike/backend/services/auth/internal/store"
-	"github.com/twitterlike/backend/services/auth/internal/token"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/internal/mailer"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/internal/password"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/internal/token"
 )
 
 const (

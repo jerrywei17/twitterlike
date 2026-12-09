@@ -8,9 +8,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/twitterlike/backend/libs/idgen"
-	"github.com/twitterlike/backend/libs/testutil/pgtest"
-	"github.com/twitterlike/backend/services/graph/migrations"
+	"github.com/jerrywei17/twitterlike/backend/libs/idgen"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/pgtest"
+	"github.com/jerrywei17/twitterlike/backend/services/graph/migrations"
 )
 
 func setup(t *testing.T, users ...int64) (*Service, context.Context) {

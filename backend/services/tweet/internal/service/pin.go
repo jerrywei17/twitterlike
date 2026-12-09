@@ -7,9 +7,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/twitterlike/backend/libs/pgxutil"
-	"github.com/twitterlike/backend/libs/tombstone"
-	"github.com/twitterlike/backend/services/tweet/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/libs/pgxutil"
+	"github.com/jerrywei17/twitterlike/backend/libs/tombstone"
+	"github.com/jerrywei17/twitterlike/backend/services/tweet/internal/store"
 )
 
 // Pin 把 userID 自己的貼文釘選到個人頁，取代先前釘選的。轉推不能釘選。

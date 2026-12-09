@@ -8,8 +8,8 @@ import (
 
 	"connectrpc.com/connect"
 
-	listv1 "github.com/twitterlike/backend/gen/twitterlike/list/v1"
-	"github.com/twitterlike/backend/services/timeline/internal/store"
+	listv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/list/v1"
+	"github.com/jerrywei17/twitterlike/backend/services/timeline/internal/store"
 )
 
 // ErrListNotFound：列表不存在或讀者看不到（別人的私人列表）。

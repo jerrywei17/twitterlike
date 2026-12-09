@@ -10,7 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	userv1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
+	userv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/user/v1"
 )
 
 // MaxMentions 是一則貼文最多連結（並通知）的不同使用者數。

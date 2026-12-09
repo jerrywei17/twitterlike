@@ -1,7 +1,7 @@
 # Web 技術文件：技術棧與架構
 
 > 狀態：草案 v0.1（2026-12）
-> 範圍：`twitterlike/web`。跨 repo 協作原則見 workspace README；後端 API 與行為見 `twitterlike/backend` 的 README 與 `docs/tech-stack.md`。
+> 範圍：`web/`。跨子系統協作原則見根目錄 README；後端 API 與行為見 `backend/README.md` 與 `backend/docs/tech-stack.md`。
 
 ## 1. 目標與限制
 

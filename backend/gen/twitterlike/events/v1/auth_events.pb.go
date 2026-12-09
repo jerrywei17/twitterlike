@@ -374,8 +374,8 @@ const file_twitterlike_events_v1_auth_events_proto_rawDesc = "" +
 	"\x11UserDeletedReason\x12#\n" +
 	"\x1fUSER_DELETED_REASON_UNSPECIFIED\x10\x00\x12*\n" +
 	"&USER_DELETED_REASON_UNVERIFIED_EXPIRED\x10\x01\x12&\n" +
-	"\"USER_DELETED_REASON_USER_REQUESTED\x10\x02B\xe5\x01\n" +
-	"\x19com.twitterlike.events.v1B\x0fAuthEventsProtoP\x01ZAgithub.com/twitterlike/backend/gen/twitterlike/events/v1;eventsv1\xa2\x02\x03TEX\xaa\x02\x15Twitterlike.Events.V1\xca\x02\x15Twitterlike\\Events\\V1\xe2\x02!Twitterlike\\Events\\V1\\GPBMetadata\xea\x02\x17Twitterlike::Events::V1b\x06proto3"
+	"\"USER_DELETED_REASON_USER_REQUESTED\x10\x02B\xf0\x01\n" +
+	"\x19com.twitterlike.events.v1B\x0fAuthEventsProtoP\x01ZLgithub.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1;eventsv1\xa2\x02\x03TEX\xaa\x02\x15Twitterlike.Events.V1\xca\x02\x15Twitterlike\\Events\\V1\xe2\x02!Twitterlike\\Events\\V1\\GPBMetadata\xea\x02\x17Twitterlike::Events::V1b\x06proto3"
 
 var (
 	file_twitterlike_events_v1_auth_events_proto_rawDescOnce sync.Once

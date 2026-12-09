@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/twitterlike/backend/libs/idgen"
-	"github.com/twitterlike/backend/services/tweet/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/libs/idgen"
+	"github.com/jerrywei17/twitterlike/backend/services/tweet/internal/store"
 )
 
 const (

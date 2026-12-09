@@ -13,13 +13,13 @@ import (
 
 	"connectrpc.com/connect"
 
-	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
-	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
+	tweetv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/tweet/v1"
+	"github.com/jerrywei17/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
-	"github.com/twitterlike/backend/libs/authctx"
-	"github.com/twitterlike/backend/libs/jwtauth"
-	"github.com/twitterlike/backend/services/gateway/internal/policy"
+	"github.com/jerrywei17/twitterlike/backend/libs/authctx"
+	"github.com/jerrywei17/twitterlike/backend/libs/jwtauth"
+	"github.com/jerrywei17/twitterlike/backend/services/gateway/internal/policy"
 )
 
 // fakeTweet 是上游 tweet 服務：回傳收到的身分，讓測試確認 gateway 轉發了什麼。

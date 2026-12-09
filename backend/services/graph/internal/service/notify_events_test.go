@@ -8,7 +8,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoregistry"
 
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
 )
 
 type outboxEvent struct {

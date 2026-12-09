@@ -1,7 +1,7 @@
 # 後端技術文件：技術棧與架構
 
 > 狀態：草案 v0.1（2026-12）
-> 範圍：`twitterlike/backend` monorepo。跨 repo 協作原則見 workspace README。
+> 範圍：`backend/`（twitterlike monorepo 中的後端微服務）。跨子系統協作原則見根目錄 README。
 
 ## 1. 目標與限制
 

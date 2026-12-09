@@ -15,12 +15,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/twitterlike/backend/libs/idgen"
-	"github.com/twitterlike/backend/libs/testutil/pgtest"
-	"github.com/twitterlike/backend/libs/testutil/s3test"
-	"github.com/twitterlike/backend/services/media/internal/storage"
-	"github.com/twitterlike/backend/services/media/internal/store"
-	"github.com/twitterlike/backend/services/media/migrations"
+	"github.com/jerrywei17/twitterlike/backend/libs/idgen"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/pgtest"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/s3test"
+	"github.com/jerrywei17/twitterlike/backend/services/media/internal/storage"
+	"github.com/jerrywei17/twitterlike/backend/services/media/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/services/media/migrations"
 )
 
 const maxUpload = 64 << 10

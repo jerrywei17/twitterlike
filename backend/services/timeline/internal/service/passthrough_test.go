@@ -7,12 +7,12 @@ import (
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 
-	timelinev1 "github.com/twitterlike/backend/gen/twitterlike/timeline/v1"
-	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
-	userv1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
-	"github.com/twitterlike/backend/libs/testutil/redistest"
-	"github.com/twitterlike/backend/services/timeline/internal/rebuild"
-	"github.com/twitterlike/backend/services/timeline/internal/store"
+	timelinev1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/timeline/v1"
+	tweetv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/tweet/v1"
+	userv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/user/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/redistest"
+	"github.com/jerrywei17/twitterlike/backend/services/timeline/internal/rebuild"
+	"github.com/jerrywei17/twitterlike/backend/services/timeline/internal/store"
 )
 
 // newerField 模擬 tweet／user 服務先部署了 timeline 還不認得的新欄位（解碼後成為 unknown field）。

@@ -18,16 +18,16 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	authv1 "github.com/twitterlike/backend/gen/twitterlike/auth/v1"
-	dmv1 "github.com/twitterlike/backend/gen/twitterlike/dm/v1"
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
-	modv1 "github.com/twitterlike/backend/gen/twitterlike/moderation/v1"
-	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
-	userv1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
-	"github.com/twitterlike/backend/libs/authctx"
-	"github.com/twitterlike/backend/libs/outbox"
-	"github.com/twitterlike/backend/libs/pagetoken"
-	"github.com/twitterlike/backend/services/moderation/internal/store"
+	authv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/auth/v1"
+	dmv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/dm/v1"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
+	modv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/moderation/v1"
+	tweetv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/tweet/v1"
+	userv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/user/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/authctx"
+	"github.com/jerrywei17/twitterlike/backend/libs/outbox"
+	"github.com/jerrywei17/twitterlike/backend/libs/pagetoken"
+	"github.com/jerrywei17/twitterlike/backend/services/moderation/internal/store"
 )
 
 const (

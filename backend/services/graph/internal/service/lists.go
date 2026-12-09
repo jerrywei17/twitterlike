@@ -13,10 +13,10 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
 
-	"github.com/twitterlike/backend/libs/tombstone"
-	"github.com/twitterlike/backend/services/graph/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/libs/tombstone"
+	"github.com/jerrywei17/twitterlike/backend/services/graph/internal/store"
 )
 
 const (

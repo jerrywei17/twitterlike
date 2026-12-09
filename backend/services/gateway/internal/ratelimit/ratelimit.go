@@ -8,7 +8,7 @@ import (
 	"github.com/go-redis/redis_rate/v10"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/twitterlike/backend/services/gateway/internal/policy"
+	"github.com/jerrywei17/twitterlike/backend/services/gateway/internal/policy"
 )
 
 // DefaultLimits 是各類別的額度（每個 key）。

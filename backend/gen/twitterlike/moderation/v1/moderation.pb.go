@@ -1361,8 +1361,8 @@ const file_twitterlike_moderation_v1_moderation_proto_rawDesc = "" +
 	"\x0fListReportCases\x121.twitterlike.moderation.v1.ListReportCasesRequest\x1a2.twitterlike.moderation.v1.ListReportCasesResponse\"\x03\x90\x02\x01\x12\x83\x01\n" +
 	"\x11ResolveReportCase\x123.twitterlike.moderation.v1.ResolveReportCaseRequest\x1a4.twitterlike.moderation.v1.ResolveReportCaseResponse\"\x03\x90\x02\x02\x12w\n" +
 	"\rUnsuspendUser\x12/.twitterlike.moderation.v1.UnsuspendUserRequest\x1a0.twitterlike.moderation.v1.UnsuspendUserResponse\"\x03\x90\x02\x02\x12\x8f\x01\n" +
-	"\x15ListModerationActions\x127.twitterlike.moderation.v1.ListModerationActionsRequest\x1a8.twitterlike.moderation.v1.ListModerationActionsResponse\"\x03\x90\x02\x01B\x81\x02\n" +
-	"\x1dcom.twitterlike.moderation.v1B\x0fModerationProtoP\x01ZIgithub.com/twitterlike/backend/gen/twitterlike/moderation/v1;moderationv1\xa2\x02\x03TMX\xaa\x02\x19Twitterlike.Moderation.V1\xca\x02\x19Twitterlike\\Moderation\\V1\xe2\x02%Twitterlike\\Moderation\\V1\\GPBMetadata\xea\x02\x1bTwitterlike::Moderation::V1b\x06proto3"
+	"\x15ListModerationActions\x127.twitterlike.moderation.v1.ListModerationActionsRequest\x1a8.twitterlike.moderation.v1.ListModerationActionsResponse\"\x03\x90\x02\x01B\x8c\x02\n" +
+	"\x1dcom.twitterlike.moderation.v1B\x0fModerationProtoP\x01ZTgithub.com/jerrywei17/twitterlike/backend/gen/twitterlike/moderation/v1;moderationv1\xa2\x02\x03TMX\xaa\x02\x19Twitterlike.Moderation.V1\xca\x02\x19Twitterlike\\Moderation\\V1\xe2\x02%Twitterlike\\Moderation\\V1\\GPBMetadata\xea\x02\x1bTwitterlike::Moderation::V1b\x06proto3"
 
 var (
 	file_twitterlike_moderation_v1_moderation_proto_rawDescOnce sync.Once

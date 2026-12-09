@@ -1,4 +1,4 @@
-# twitterlike/backend
+# backend
 
 類 Twitter 服務的後端：Go 微服務 monorepo，API 以 Protobuf 定義、以 Connect 提供，客戶端（web、iOS、Android）一律經由 gateway 存取。
 整體架構與跨 repo 協作原則見 workspace repo 的 README；各項技術選擇的理由見 [docs/tech-stack.md](docs/tech-stack.md)。

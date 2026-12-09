@@ -14,8 +14,8 @@ import (
 	"github.com/redis/go-redis/v9"
 	"google.golang.org/protobuf/proto"
 
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
-	"github.com/twitterlike/backend/libs/consumer"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/consumer"
 )
 
 const TopicAuthEvents = "auth.events.v1"

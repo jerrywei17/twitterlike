@@ -18,16 +18,16 @@ import (
 	"github.com/rs/cors"
 	"golang.org/x/sync/errgroup"
 
-	"github.com/twitterlike/backend/libs/config"
-	"github.com/twitterlike/backend/libs/consumer"
-	"github.com/twitterlike/backend/libs/jwtauth"
-	"github.com/twitterlike/backend/libs/kafkax"
-	"github.com/twitterlike/backend/libs/observability"
-	"github.com/twitterlike/backend/libs/server"
-	"github.com/twitterlike/backend/services/gateway/internal/policy"
-	"github.com/twitterlike/backend/services/gateway/internal/proxy"
-	"github.com/twitterlike/backend/services/gateway/internal/ratelimit"
-	"github.com/twitterlike/backend/services/gateway/internal/suspension"
+	"github.com/jerrywei17/twitterlike/backend/libs/config"
+	"github.com/jerrywei17/twitterlike/backend/libs/consumer"
+	"github.com/jerrywei17/twitterlike/backend/libs/jwtauth"
+	"github.com/jerrywei17/twitterlike/backend/libs/kafkax"
+	"github.com/jerrywei17/twitterlike/backend/libs/observability"
+	"github.com/jerrywei17/twitterlike/backend/libs/server"
+	"github.com/jerrywei17/twitterlike/backend/services/gateway/internal/policy"
+	"github.com/jerrywei17/twitterlike/backend/services/gateway/internal/proxy"
+	"github.com/jerrywei17/twitterlike/backend/services/gateway/internal/ratelimit"
+	"github.com/jerrywei17/twitterlike/backend/services/gateway/internal/suspension"
 )
 
 type Config struct {

@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/twitterlike/backend/libs/live"
-	"github.com/twitterlike/backend/services/dm/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/libs/live"
+	"github.com/jerrywei17/twitterlike/backend/services/dm/internal/store"
 )
 
 func TestMutedConversations(t *testing.T) {

@@ -10,9 +10,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	dmv1 "github.com/twitterlike/backend/gen/twitterlike/dm/v1"
-	"github.com/twitterlike/backend/libs/pgxutil"
-	"github.com/twitterlike/backend/services/dm/internal/store"
+	dmv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/dm/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/pgxutil"
+	"github.com/jerrywei17/twitterlike/backend/services/dm/internal/store"
 )
 
 // TypingTTL 是一次 SetTyping 有效的時間；客戶端持續輸入時每隔 TypingRefresh 再呼叫。

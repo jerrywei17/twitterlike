@@ -7,9 +7,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
-	"github.com/twitterlike/backend/services/auth/internal/password"
-	"github.com/twitterlike/backend/services/auth/internal/store"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/internal/password"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/internal/store"
 )
 
 // ErrReauthFailed：刪除帳號前的身分確認失敗（密碼錯誤、Google 帳號不符等）。

@@ -10,8 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	mediav1 "github.com/twitterlike/backend/gen/twitterlike/media/v1"
-	"github.com/twitterlike/backend/services/tweet/internal/store"
+	mediav1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/media/v1"
+	"github.com/jerrywei17/twitterlike/backend/services/tweet/internal/store"
 )
 
 const (

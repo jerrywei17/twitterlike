@@ -11,9 +11,9 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
-	mediav1 "github.com/twitterlike/backend/gen/twitterlike/media/v1"
-	"github.com/twitterlike/backend/services/tweet/internal/store"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
+	mediav1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/media/v1"
+	"github.com/jerrywei17/twitterlike/backend/services/tweet/internal/store"
 )
 
 type fakeMedia struct {

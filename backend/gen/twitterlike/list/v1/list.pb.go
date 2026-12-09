@@ -1190,8 +1190,8 @@ const file_twitterlike_list_v1_list_proto_rawDesc = "" +
 	"\rAddListMember\x12).twitterlike.list.v1.AddListMemberRequest\x1a*.twitterlike.list.v1.AddListMemberResponse\x12o\n" +
 	"\x10RemoveListMember\x12,.twitterlike.list.v1.RemoveListMemberRequest\x1a-.twitterlike.list.v1.RemoveListMemberResponse\x12q\n" +
 	"\x0fListListMembers\x12+.twitterlike.list.v1.ListListMembersRequest\x1a,.twitterlike.list.v1.ListListMembersResponse\"\x03\x90\x02\x01\x12k\n" +
-	"\rBatchGetLists\x12).twitterlike.list.v1.BatchGetListsRequest\x1a*.twitterlike.list.v1.BatchGetListsResponse\"\x03\x90\x02\x01B\xd3\x01\n" +
-	"\x17com.twitterlike.list.v1B\tListProtoP\x01Z=github.com/twitterlike/backend/gen/twitterlike/list/v1;listv1\xa2\x02\x03TLX\xaa\x02\x13Twitterlike.List.V1\xca\x02\x14Twitterlike\\List_\\V1\xe2\x02 Twitterlike\\List_\\V1\\GPBMetadata\xea\x02\x15Twitterlike::List::V1b\x06proto3"
+	"\rBatchGetLists\x12).twitterlike.list.v1.BatchGetListsRequest\x1a*.twitterlike.list.v1.BatchGetListsResponse\"\x03\x90\x02\x01B\xde\x01\n" +
+	"\x17com.twitterlike.list.v1B\tListProtoP\x01ZHgithub.com/jerrywei17/twitterlike/backend/gen/twitterlike/list/v1;listv1\xa2\x02\x03TLX\xaa\x02\x13Twitterlike.List.V1\xca\x02\x14Twitterlike\\List_\\V1\xe2\x02 Twitterlike\\List_\\V1\\GPBMetadata\xea\x02\x15Twitterlike::List::V1b\x06proto3"
 
 var (
 	file_twitterlike_list_v1_list_proto_rawDescOnce sync.Once

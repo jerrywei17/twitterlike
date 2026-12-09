@@ -9,10 +9,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
-	"github.com/twitterlike/backend/libs/consumer"
-	"github.com/twitterlike/backend/libs/inbox"
-	"github.com/twitterlike/backend/services/graph/internal/service"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/consumer"
+	"github.com/jerrywei17/twitterlike/backend/libs/inbox"
+	"github.com/jerrywei17/twitterlike/backend/services/graph/internal/service"
 )
 
 const (

@@ -12,10 +12,10 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	authv1 "github.com/twitterlike/backend/gen/twitterlike/auth/v1"
-	"github.com/twitterlike/backend/gen/twitterlike/auth/v1/authv1connect"
-	"github.com/twitterlike/backend/libs/authctx"
-	"github.com/twitterlike/backend/services/auth/internal/service"
+	authv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/auth/v1"
+	"github.com/jerrywei17/twitterlike/backend/gen/twitterlike/auth/v1/authv1connect"
+	"github.com/jerrywei17/twitterlike/backend/libs/authctx"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/internal/service"
 )
 
 type Handler struct {

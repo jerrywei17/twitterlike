@@ -11,11 +11,11 @@ import (
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
-	"github.com/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
-	"github.com/twitterlike/backend/libs/authctx"
-	"github.com/twitterlike/backend/services/tweet/internal/service"
-	"github.com/twitterlike/backend/services/tweet/internal/store"
+	tweetv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/tweet/v1"
+	"github.com/jerrywei17/twitterlike/backend/gen/twitterlike/tweet/v1/tweetv1connect"
+	"github.com/jerrywei17/twitterlike/backend/libs/authctx"
+	"github.com/jerrywei17/twitterlike/backend/services/tweet/internal/service"
+	"github.com/jerrywei17/twitterlike/backend/services/tweet/internal/store"
 )
 
 type Handler struct {

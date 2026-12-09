@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/twitterlike/backend/services/graph/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/services/graph/internal/store"
 )
 
 func TestSuggest(t *testing.T) {

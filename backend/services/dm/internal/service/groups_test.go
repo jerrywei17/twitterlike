@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	dmv1 "github.com/twitterlike/backend/gen/twitterlike/dm/v1"
-	mediav1 "github.com/twitterlike/backend/gen/twitterlike/media/v1"
-	"github.com/twitterlike/backend/libs/live"
+	dmv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/dm/v1"
+	mediav1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/media/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/live"
 )
 
 // follow 讓 users 都追蹤 target（target 因此可以直接傳訊息給他們、把他們加進群組）。

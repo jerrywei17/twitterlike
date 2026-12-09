@@ -7,10 +7,10 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	listv1 "github.com/twitterlike/backend/gen/twitterlike/list/v1"
-	"github.com/twitterlike/backend/gen/twitterlike/list/v1/listv1connect"
-	"github.com/twitterlike/backend/libs/authctx"
-	"github.com/twitterlike/backend/services/graph/internal/service"
+	listv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/list/v1"
+	"github.com/jerrywei17/twitterlike/backend/gen/twitterlike/list/v1/listv1connect"
+	"github.com/jerrywei17/twitterlike/backend/libs/authctx"
+	"github.com/jerrywei17/twitterlike/backend/services/graph/internal/service"
 )
 
 // Lists 實作 ListService。

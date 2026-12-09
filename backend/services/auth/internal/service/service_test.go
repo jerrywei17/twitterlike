@@ -10,12 +10,12 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
-	"github.com/twitterlike/backend/libs/idgen"
-	"github.com/twitterlike/backend/libs/testutil/pgtest"
-	"github.com/twitterlike/backend/services/auth/internal/password"
-	"github.com/twitterlike/backend/services/auth/internal/token"
-	"github.com/twitterlike/backend/services/auth/migrations"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/idgen"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/pgtest"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/internal/password"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/internal/token"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/migrations"
 )
 
 // 測試用低成本參數，避免拖慢測試。

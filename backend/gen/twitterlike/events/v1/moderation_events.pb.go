@@ -7,7 +7,7 @@
 package eventsv1
 
 import (
-	v1 "github.com/twitterlike/backend/gen/twitterlike/moderation/v1"
+	v1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/moderation/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -164,8 +164,8 @@ const file_twitterlike_events_v1_moderation_events_proto_rawDesc = "" +
 	"\x0enotify_subject\x18\b \x01(\bR\rnotifySubject\x12=\n" +
 	"\fresolve_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\vresolveTime\x12*\n" +
 	"\x11direct_message_id\x18\n" +
-	" \x01(\x03R\x0fdirectMessageIdB\xeb\x01\n" +
-	"\x19com.twitterlike.events.v1B\x15ModerationEventsProtoP\x01ZAgithub.com/twitterlike/backend/gen/twitterlike/events/v1;eventsv1\xa2\x02\x03TEX\xaa\x02\x15Twitterlike.Events.V1\xca\x02\x15Twitterlike\\Events\\V1\xe2\x02!Twitterlike\\Events\\V1\\GPBMetadata\xea\x02\x17Twitterlike::Events::V1b\x06proto3"
+	" \x01(\x03R\x0fdirectMessageIdB\xf6\x01\n" +
+	"\x19com.twitterlike.events.v1B\x15ModerationEventsProtoP\x01ZLgithub.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1;eventsv1\xa2\x02\x03TEX\xaa\x02\x15Twitterlike.Events.V1\xca\x02\x15Twitterlike\\Events\\V1\xe2\x02!Twitterlike\\Events\\V1\\GPBMetadata\xea\x02\x17Twitterlike::Events::V1b\x06proto3"
 
 var (
 	file_twitterlike_events_v1_moderation_events_proto_rawDescOnce sync.Once

@@ -7,7 +7,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"github.com/twitterlike/backend/libs/live"
+	"github.com/jerrywei17/twitterlike/backend/libs/live"
 )
 
 // Subscriber 以一條 Redis pub/sub 連線訂閱本行程中所有串流需要的 channel，再分送給各串流。

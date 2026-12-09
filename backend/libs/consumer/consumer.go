@@ -15,8 +15,8 @@ import (
 
 	"github.com/twmb/franz-go/pkg/kgo"
 
-	"github.com/twitterlike/backend/libs/kafkax"
-	"github.com/twitterlike/backend/libs/outbox"
+	"github.com/jerrywei17/twitterlike/backend/libs/kafkax"
+	"github.com/jerrywei17/twitterlike/backend/libs/outbox"
 )
 
 // Event 是一則收到的事件。

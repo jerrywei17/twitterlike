@@ -12,13 +12,13 @@ import (
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	dmv1 "github.com/twitterlike/backend/gen/twitterlike/dm/v1"
-	graphv1 "github.com/twitterlike/backend/gen/twitterlike/graph/v1"
-	userv1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
-	"github.com/twitterlike/backend/libs/authctx"
-	"github.com/twitterlike/backend/libs/live"
-	"github.com/twitterlike/backend/libs/testutil/pgtest"
-	"github.com/twitterlike/backend/services/dm/migrations"
+	dmv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/dm/v1"
+	graphv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/graph/v1"
+	userv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/user/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/authctx"
+	"github.com/jerrywei17/twitterlike/backend/libs/live"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/pgtest"
+	"github.com/jerrywei17/twitterlike/backend/services/dm/migrations"
 )
 
 // fakeGraph：follows[a][b] 表示 a 追蹤 b；blocks[a][b] 表示 a 封鎖 b。

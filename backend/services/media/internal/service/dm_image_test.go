@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/twitterlike/backend/services/media/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/services/media/internal/store"
 )
 
 func readyDMImage(t *testing.T, svc *Service, owner int64) store.Media {

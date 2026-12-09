@@ -3852,9 +3852,9 @@ const file_twitterlike_tweet_v1_tweet_proto_rawDesc = "" +
 	"\bPinTweet\x12%.twitterlike.tweet.v1.PinTweetRequest\x1a&.twitterlike.tweet.v1.PinTweetResponse\x12_\n" +
 	"\n" +
 	"UnpinTweet\x12'.twitterlike.tweet.v1.UnpinTweetRequest\x1a(.twitterlike.tweet.v1.UnpinTweetResponse\x12Y\n" +
-	"\bVotePoll\x12%.twitterlike.tweet.v1.VotePollRequest\x1a&.twitterlike.tweet.v1.VotePollResponseB\xd9\x01\n" +
+	"\bVotePoll\x12%.twitterlike.tweet.v1.VotePollRequest\x1a&.twitterlike.tweet.v1.VotePollResponseB\xe4\x01\n" +
 	"\x18com.twitterlike.tweet.v1B\n" +
-	"TweetProtoP\x01Z?github.com/twitterlike/backend/gen/twitterlike/tweet/v1;tweetv1\xa2\x02\x03TTX\xaa\x02\x14Twitterlike.Tweet.V1\xca\x02\x14Twitterlike\\Tweet\\V1\xe2\x02 Twitterlike\\Tweet\\V1\\GPBMetadata\xea\x02\x16Twitterlike::Tweet::V1b\x06proto3"
+	"TweetProtoP\x01ZJgithub.com/jerrywei17/twitterlike/backend/gen/twitterlike/tweet/v1;tweetv1\xa2\x02\x03TTX\xaa\x02\x14Twitterlike.Tweet.V1\xca\x02\x14Twitterlike\\Tweet\\V1\xe2\x02 Twitterlike\\Tweet\\V1\\GPBMetadata\xea\x02\x16Twitterlike::Tweet::V1b\x06proto3"
 
 var (
 	file_twitterlike_tweet_v1_tweet_proto_rawDescOnce sync.Once

@@ -12,14 +12,14 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	listv1 "github.com/twitterlike/backend/gen/twitterlike/list/v1"
-	modv1 "github.com/twitterlike/backend/gen/twitterlike/moderation/v1"
-	notificationv1 "github.com/twitterlike/backend/gen/twitterlike/notification/v1"
-	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
-	userv1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
-	"github.com/twitterlike/backend/libs/pagetoken"
-	"github.com/twitterlike/backend/libs/tombstone"
-	"github.com/twitterlike/backend/services/notification/internal/store"
+	listv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/list/v1"
+	modv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/moderation/v1"
+	notificationv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/notification/v1"
+	tweetv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/tweet/v1"
+	userv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/user/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/pagetoken"
+	"github.com/jerrywei17/twitterlike/backend/libs/tombstone"
+	"github.com/jerrywei17/twitterlike/backend/services/notification/internal/store"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 

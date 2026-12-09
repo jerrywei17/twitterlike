@@ -8,12 +8,12 @@ import (
 
 	"connectrpc.com/connect"
 
-	listv1 "github.com/twitterlike/backend/gen/twitterlike/list/v1"
-	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
-	userv1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
-	"github.com/twitterlike/backend/libs/testutil/redistest"
-	"github.com/twitterlike/backend/services/timeline/internal/rebuild"
-	"github.com/twitterlike/backend/services/timeline/internal/store"
+	listv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/list/v1"
+	tweetv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/tweet/v1"
+	userv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/user/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/redistest"
+	"github.com/jerrywei17/twitterlike/backend/services/timeline/internal/rebuild"
+	"github.com/jerrywei17/twitterlike/backend/services/timeline/internal/store"
 )
 
 type fakeLists map[int64][]int64

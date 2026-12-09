@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	dmv1 "github.com/twitterlike/backend/gen/twitterlike/dm/v1"
-	mediav1 "github.com/twitterlike/backend/gen/twitterlike/media/v1"
+	dmv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/dm/v1"
+	mediav1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/media/v1"
 )
 
 func TestMessageRequests(t *testing.T) {

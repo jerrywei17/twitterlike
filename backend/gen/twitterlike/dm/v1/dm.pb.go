@@ -3247,8 +3247,8 @@ const file_twitterlike_dm_v1_dm_proto_rawDesc = "" +
 	"\tSetTyping\x12#.twitterlike.dm.v1.SetTypingRequest\x1a$.twitterlike.dm.v1.SetTypingResponse\"\x03\x90\x02\x02\x12p\n" +
 	"\x10GetDirectMessage\x12*.twitterlike.dm.v1.GetDirectMessageRequest\x1a+.twitterlike.dm.v1.GetDirectMessageResponse\"\x03\x90\x02\x01\x12`\n" +
 	"\n" +
-	"WatchInbox\x12$.twitterlike.dm.v1.WatchInboxRequest\x1a%.twitterlike.dm.v1.WatchInboxResponse\"\x03\x90\x02\x010\x01B\xc1\x01\n" +
-	"\x15com.twitterlike.dm.v1B\aDmProtoP\x01Z9github.com/twitterlike/backend/gen/twitterlike/dm/v1;dmv1\xa2\x02\x03TDX\xaa\x02\x11Twitterlike.Dm.V1\xca\x02\x11Twitterlike\\Dm\\V1\xe2\x02\x1dTwitterlike\\Dm\\V1\\GPBMetadata\xea\x02\x13Twitterlike::Dm::V1b\x06proto3"
+	"WatchInbox\x12$.twitterlike.dm.v1.WatchInboxRequest\x1a%.twitterlike.dm.v1.WatchInboxResponse\"\x03\x90\x02\x010\x01B\xcc\x01\n" +
+	"\x15com.twitterlike.dm.v1B\aDmProtoP\x01ZDgithub.com/jerrywei17/twitterlike/backend/gen/twitterlike/dm/v1;dmv1\xa2\x02\x03TDX\xaa\x02\x11Twitterlike.Dm.V1\xca\x02\x11Twitterlike\\Dm\\V1\xe2\x02\x1dTwitterlike\\Dm\\V1\\GPBMetadata\xea\x02\x13Twitterlike::Dm::V1b\x06proto3"
 
 var (
 	file_twitterlike_dm_v1_dm_proto_rawDescOnce sync.Once

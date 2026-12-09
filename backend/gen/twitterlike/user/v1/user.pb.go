@@ -1441,8 +1441,8 @@ const file_twitterlike_user_v1_user_proto_rawDesc = "" +
 	"\x12GetProfileByHandle\x12..twitterlike.user.v1.GetProfileByHandleRequest\x1a/.twitterlike.user.v1.GetProfileByHandleResponse\"\x03\x90\x02\x01\x12t\n" +
 	"\x10BatchGetProfiles\x12,.twitterlike.user.v1.BatchGetProfilesRequest\x1a-.twitterlike.user.v1.BatchGetProfilesResponse\"\x03\x90\x02\x01\x12\x8c\x01\n" +
 	"\x18BatchGetProfilesByHandle\x124.twitterlike.user.v1.BatchGetProfilesByHandleRequest\x1a5.twitterlike.user.v1.BatchGetProfilesByHandleResponse\"\x03\x90\x02\x01\x12e\n" +
-	"\vSearchUsers\x12'.twitterlike.user.v1.SearchUsersRequest\x1a(.twitterlike.user.v1.SearchUsersResponse\"\x03\x90\x02\x01B\xd1\x01\n" +
-	"\x17com.twitterlike.user.v1B\tUserProtoP\x01Z=github.com/twitterlike/backend/gen/twitterlike/user/v1;userv1\xa2\x02\x03TUX\xaa\x02\x13Twitterlike.User.V1\xca\x02\x13Twitterlike\\User\\V1\xe2\x02\x1fTwitterlike\\User\\V1\\GPBMetadata\xea\x02\x15Twitterlike::User::V1b\x06proto3"
+	"\vSearchUsers\x12'.twitterlike.user.v1.SearchUsersRequest\x1a(.twitterlike.user.v1.SearchUsersResponse\"\x03\x90\x02\x01B\xdc\x01\n" +
+	"\x17com.twitterlike.user.v1B\tUserProtoP\x01ZHgithub.com/jerrywei17/twitterlike/backend/gen/twitterlike/user/v1;userv1\xa2\x02\x03TUX\xaa\x02\x13Twitterlike.User.V1\xca\x02\x13Twitterlike\\User\\V1\xe2\x02\x1fTwitterlike\\User\\V1\\GPBMetadata\xea\x02\x15Twitterlike::User::V1b\x06proto3"
 
 var (
 	file_twitterlike_user_v1_user_proto_rawDescOnce sync.Once

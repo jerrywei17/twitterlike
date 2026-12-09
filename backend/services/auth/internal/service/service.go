@@ -19,13 +19,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	eventsv1 "github.com/twitterlike/backend/gen/twitterlike/events/v1"
-	"github.com/twitterlike/backend/libs/outbox"
-	"github.com/twitterlike/backend/services/auth/internal/google"
-	"github.com/twitterlike/backend/services/auth/internal/mailer"
-	"github.com/twitterlike/backend/services/auth/internal/password"
-	"github.com/twitterlike/backend/services/auth/internal/store"
-	"github.com/twitterlike/backend/services/auth/internal/token"
+	eventsv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/outbox"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/internal/google"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/internal/mailer"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/internal/password"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/services/auth/internal/token"
 )
 
 const (

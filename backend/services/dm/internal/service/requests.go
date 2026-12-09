@@ -7,8 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/twitterlike/backend/libs/tombstone"
-	"github.com/twitterlike/backend/services/dm/internal/store"
+	"github.com/jerrywei17/twitterlike/backend/libs/tombstone"
+	"github.com/jerrywei17/twitterlike/backend/services/dm/internal/store"
 )
 
 // ErrRequestTextOnly：對方尚未接受的訊息請求不能附加圖片。

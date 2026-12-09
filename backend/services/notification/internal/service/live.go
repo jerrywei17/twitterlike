@@ -5,7 +5,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/twitterlike/backend/libs/live"
+	"github.com/jerrywei17/twitterlike/backend/libs/live"
 )
 
 // UnreadChannel 是未讀數可能改變時的 Postgres NOTIFY channel（見 migrations/00003），payload 為使用者 ID。

@@ -1051,8 +1051,8 @@ const file_twitterlike_events_v1_graph_events_proto_rawDesc = "" +
 	"\bowner_id\x18\x03 \x01(\x03R\aownerId\x12\x18\n" +
 	"\aprivate\x18\x04 \x01(\bR\aprivate\x12;\n" +
 	"\vcreate_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"createTimeB\xe6\x01\n" +
-	"\x19com.twitterlike.events.v1B\x10GraphEventsProtoP\x01ZAgithub.com/twitterlike/backend/gen/twitterlike/events/v1;eventsv1\xa2\x02\x03TEX\xaa\x02\x15Twitterlike.Events.V1\xca\x02\x15Twitterlike\\Events\\V1\xe2\x02!Twitterlike\\Events\\V1\\GPBMetadata\xea\x02\x17Twitterlike::Events::V1b\x06proto3"
+	"createTimeB\xf1\x01\n" +
+	"\x19com.twitterlike.events.v1B\x10GraphEventsProtoP\x01ZLgithub.com/jerrywei17/twitterlike/backend/gen/twitterlike/events/v1;eventsv1\xa2\x02\x03TEX\xaa\x02\x15Twitterlike.Events.V1\xca\x02\x15Twitterlike\\Events\\V1\xe2\x02!Twitterlike\\Events\\V1\\GPBMetadata\xea\x02\x17Twitterlike::Events::V1b\x06proto3"
 
 var (
 	file_twitterlike_events_v1_graph_events_proto_rawDescOnce sync.Once

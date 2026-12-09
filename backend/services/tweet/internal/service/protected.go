@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	graphv1 "github.com/twitterlike/backend/gen/twitterlike/graph/v1"
-	"github.com/twitterlike/backend/libs/authctx"
-	"github.com/twitterlike/backend/services/tweet/internal/store"
+	graphv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/graph/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/authctx"
+	"github.com/jerrywei17/twitterlike/backend/services/tweet/internal/store"
 )
 
 // ErrProtected：受保護帳號的貼文，讀者不是作者本人也不是追蹤者；或是不能轉推、引用受保護帳號的貼文。

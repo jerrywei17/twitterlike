@@ -9,12 +9,12 @@ import (
 
 	"connectrpc.com/connect"
 
-	authv1 "github.com/twitterlike/backend/gen/twitterlike/auth/v1"
-	modv1 "github.com/twitterlike/backend/gen/twitterlike/moderation/v1"
-	tweetv1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
-	userv1 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
-	"github.com/twitterlike/backend/libs/testutil/pgtest"
-	"github.com/twitterlike/backend/services/moderation/migrations"
+	authv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/auth/v1"
+	modv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/moderation/v1"
+	tweetv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/tweet/v1"
+	userv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/user/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/pgtest"
+	"github.com/jerrywei17/twitterlike/backend/services/moderation/migrations"
 )
 
 // fakeTweets：tweets[id] = 作者；200 是 1 的貼文 100 的轉推。

@@ -4,9 +4,9 @@ import (
 	"context"
 	"log/slog"
 
-	graphv1 "github.com/twitterlike/backend/gen/twitterlike/graph/v1"
-	"github.com/twitterlike/backend/libs/live"
-	"github.com/twitterlike/backend/services/timeline/internal/store"
+	graphv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/graph/v1"
+	"github.com/jerrywei17/twitterlike/backend/libs/live"
+	"github.com/jerrywei17/twitterlike/backend/services/timeline/internal/store"
 )
 
 // MaxNewItemCount 是 WatchHomeTimeline 回報的上限。

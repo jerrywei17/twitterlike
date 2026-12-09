@@ -7,8 +7,8 @@
 package timelinev1
 
 import (
-	v1 "github.com/twitterlike/backend/gen/twitterlike/tweet/v1"
-	v11 "github.com/twitterlike/backend/gen/twitterlike/user/v1"
+	v1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/tweet/v1"
+	v11 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/user/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -541,8 +541,8 @@ const file_twitterlike_timeline_v1_timeline_proto_rawDesc = "" +
 	"\x0fGetHomeTimeline\x12/.twitterlike.timeline.v1.GetHomeTimelineRequest\x1a0.twitterlike.timeline.v1.GetHomeTimelineResponse\"\x03\x90\x02\x01\x12\x81\x01\n" +
 	"\x11WatchHomeTimeline\x121.twitterlike.timeline.v1.WatchHomeTimelineRequest\x1a2.twitterlike.timeline.v1.WatchHomeTimelineResponse\"\x03\x90\x02\x010\x01\x12y\n" +
 	"\x0fGetListTimeline\x12/.twitterlike.timeline.v1.GetListTimelineRequest\x1a0.twitterlike.timeline.v1.GetListTimelineResponse\"\x03\x90\x02\x01\x12\x81\x01\n" +
-	"\x11WatchListTimeline\x121.twitterlike.timeline.v1.WatchListTimelineRequest\x1a2.twitterlike.timeline.v1.WatchListTimelineResponse\"\x03\x90\x02\x010\x01B\xf1\x01\n" +
-	"\x1bcom.twitterlike.timeline.v1B\rTimelineProtoP\x01ZEgithub.com/twitterlike/backend/gen/twitterlike/timeline/v1;timelinev1\xa2\x02\x03TTX\xaa\x02\x17Twitterlike.Timeline.V1\xca\x02\x17Twitterlike\\Timeline\\V1\xe2\x02#Twitterlike\\Timeline\\V1\\GPBMetadata\xea\x02\x19Twitterlike::Timeline::V1b\x06proto3"
+	"\x11WatchListTimeline\x121.twitterlike.timeline.v1.WatchListTimelineRequest\x1a2.twitterlike.timeline.v1.WatchListTimelineResponse\"\x03\x90\x02\x010\x01B\xfc\x01\n" +
+	"\x1bcom.twitterlike.timeline.v1B\rTimelineProtoP\x01ZPgithub.com/jerrywei17/twitterlike/backend/gen/twitterlike/timeline/v1;timelinev1\xa2\x02\x03TTX\xaa\x02\x17Twitterlike.Timeline.V1\xca\x02\x17Twitterlike\\Timeline\\V1\xe2\x02#Twitterlike\\Timeline\\V1\\GPBMetadata\xea\x02\x19Twitterlike::Timeline::V1b\x06proto3"
 
 var (
 	file_twitterlike_timeline_v1_timeline_proto_rawDescOnce sync.Once

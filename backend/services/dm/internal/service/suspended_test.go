@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	dmv1 "github.com/twitterlike/backend/gen/twitterlike/dm/v1"
+	dmv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/dm/v1"
 )
 
 // 對方停權：對話不出現在列表與未讀數中，也不能傳訊息給他；解除停權後恢復。

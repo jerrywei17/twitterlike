@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	modv1 "github.com/twitterlike/backend/gen/twitterlike/moderation/v1"
+	modv1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/moderation/v1"
 )
 
 func TestListActions(t *testing.T) {

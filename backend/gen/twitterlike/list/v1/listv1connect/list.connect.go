@@ -8,7 +8,7 @@ import (
 	connect "connectrpc.com/connect"
 	context "context"
 	errors "errors"
-	v1 "github.com/twitterlike/backend/gen/twitterlike/list/v1"
+	v1 "github.com/jerrywei17/twitterlike/backend/gen/twitterlike/list/v1"
 	http "net/http"
 	strings "strings"
 )
