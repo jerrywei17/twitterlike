@@ -1,4 +1,4 @@
-// 由 twitterlike/design-tokens v0.1.1 產生，請勿手動修改。
+// 由 twitterlike/design-tokens v0.2.0 產生，請勿手動修改。
 // swiftlint:disable all
 import SwiftUI
 import UIKit
