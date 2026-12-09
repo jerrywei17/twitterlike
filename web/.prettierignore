@@ -1,0 +1,5 @@
+src/gen/
+src/styles/tokens.css
+pnpm-lock.yaml
+AGENTS.md
+*.md
