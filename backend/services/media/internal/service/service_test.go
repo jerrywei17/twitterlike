@@ -27,18 +27,29 @@ const maxUpload = 64 << 10
 
 func setup(t *testing.T) (*Service, context.Context, string) {
 	t.Helper()
+	svc, ctx, endpoint, _ := setupWith(t, false)
+	return svc, ctx, endpoint
+}
+
+// setupWith 在 split 為 true 時把公開物件放在另一個 bucket（同 GCS 的部署方式），回傳私人 bucket 名稱。
+func setupWith(t *testing.T, split bool) (*Service, context.Context, string, string) {
+	t.Helper()
 	endpoint := s3test.New(t)
 	bucket := s3test.Bucket(t)
+	publicBucket := bucket
+	if split {
+		publicBucket = s3test.Bucket(t)
+	}
 	pool := pgtest.New(t, migrations.FS)
 	ctx := context.Background()
 	st, err := storage.New(storage.Config{
-		Endpoint: endpoint, Region: "us-east-1", Bucket: bucket,
+		Endpoint: endpoint, Region: "us-east-1", Bucket: bucket, PublicBucket: publicBucket,
 		AccessKey: s3test.AccessKey, SecretKey: s3test.SecretKey,
-	})
+	}, PublicPrefixes...)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := st.EnsureBucket(ctx, UploadPrefix, PublicPrefixes...); err != nil {
+	if err := st.EnsureBucket(ctx, UploadPrefix); err != nil {
 		t.Fatal(err)
 	}
 	ids, err := idgen.New(1)
@@ -46,10 +57,10 @@ func setup(t *testing.T) (*Service, context.Context, string) {
 		t.Fatal(err)
 	}
 	svc := New(pool, ids, st, Config{
-		PublicBaseURL: endpoint + "/" + bucket + "/", MaxUploadBytes: maxUpload, MaxVideoBytes: 4 << 20, MaxGIFBytes: 1 << 20, UploadTTL: time.Minute,
+		PublicBaseURL: endpoint + "/" + publicBucket + "/", MaxUploadBytes: maxUpload, MaxVideoBytes: 4 << 20, MaxGIFBytes: 1 << 20, UploadTTL: time.Minute,
 	})
 	t.Cleanup(svc.Close)
-	return svc, ctx, endpoint
+	return svc, ctx, endpoint, bucket
 }
 
 // post 依 CreateUpload 的結果以 multipart POST 上傳檔案，回傳 HTTP 狀態碼。

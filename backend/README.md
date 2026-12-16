@@ -206,6 +206,8 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
 - 物件：`uploads/<id>`（原檔，私有，處理後刪除；bucket lifecycle 1 天後也會刪）、`avatars/<id>.jpg`、`banners/<id>.jpg`、`images/<id>.jpg`（公開，`Cache-Control: immutable`）。
   公開網址為 `MEDIA_PUBLIC_BASE_URL/<avatars|banners|images>/<id>.jpg`；正式環境前面接 CDN，bucket 權限與 lifecycle 由基礎設施設定（本機由 `S3_ENSURE_BUCKET=true` 建立）。
 - 物件儲存位址：服務用 `S3_ENDPOINT`；簽給客戶端的上傳位址用 `S3_PUBLIC_ENDPOINT`（未設定時相同）。
+- bucket：`S3_BUCKET` 放私人物件（`uploads/`、`dm/`）。設定 `S3_PUBLIC_BUCKET` 時公開物件（`avatars/`、`banners/`、`images/`、`videos/`）改放這個 bucket，
+  給 GCS 這類只能整個 bucket 設權限的儲存服務用（此時 `MEDIA_PUBLIC_BASE_URL` 指向公開 bucket）；未設定時全部放 `S3_BUCKET`，以 bucket policy 只公開這些前綴（本機 MinIO）。
 - 超過 `MEDIA_PENDING_RETENTION`（預設 24 小時）未完成的上傳，以及沒有用在貼文或私訊上的圖片，會被清除。
 - 私訊圖片（`DM_IMAGE`）：處理同貼文圖片，存在不公開的 `dm/<id>.jpg`（`Cache-Control: private`）。`url` 是 SigV4 簽章網址（path-style，
   `S3_PUBLIC_ENDPOINT`），簽章時間對齊到 30 分鐘、有效 2 小時：同一時段內網址相同（瀏覽器可快取），取得後至少 1.5 小時可用。

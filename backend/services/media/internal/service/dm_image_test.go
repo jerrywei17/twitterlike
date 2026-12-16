@@ -218,3 +218,48 @@ func TestDirectMessageGroupMedia(t *testing.T) {
 		t.Errorf("image attached after group deletion: %v", err)
 	}
 }
+
+// 公開與私人物件分放兩個 bucket（GCS 只能整個 bucket 設權限）：公開圖片在公開 bucket 可匿名讀取，
+// 原檔與私訊圖片在私人 bucket，只能以簽章網址讀取，也不會出現在公開 bucket。
+func TestSplitBuckets(t *testing.T) {
+	svc, ctx, endpoint, private := setupWith(t, true)
+	publicBase := svc.cfg.PublicBaseURL
+
+	img := readyImage(t, svc, ctx, 1, 20, 20)
+	if code := publicStatus(t, svc.URL(img)); code != http.StatusOK {
+		t.Errorf("public image GET = %d, want 200", code)
+	}
+	if code := publicStatus(t, endpoint+"/"+private+"/"+objectKey(img.ID, img.Purpose)); code == http.StatusOK {
+		t.Errorf("public image also readable from private bucket")
+	}
+
+	dm := readyDMImage(t, svc, 1)
+	u := svc.URL(dm)
+	if !strings.HasPrefix(u, endpoint+"/"+private+"/") {
+		t.Fatalf("dm url = %q, want private bucket", u)
+	}
+	if code := publicStatus(t, u); code != http.StatusOK {
+		t.Errorf("signed dm GET = %d, want 200", code)
+	}
+	if code := publicStatus(t, u[:strings.Index(u, "?")]); code != http.StatusForbidden {
+		t.Errorf("unsigned dm GET = %d, want 403", code)
+	}
+	if code := publicStatus(t, publicBase+"/"+objectKey(dm.ID, dm.Purpose)); code == http.StatusOK {
+		t.Errorf("dm image readable from public bucket")
+	}
+
+	// 原檔（uploads/）在私人 bucket
+	up, err := svc.CreateUpload(ctx, 1, PurposeAvatar)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code := post(t, up, photo(t, 10, 10)); code != http.StatusNoContent {
+		t.Fatalf("upload status = %d", code)
+	}
+	if code := publicStatus(t, endpoint+"/"+private+"/"+uploadKey(up.Media.ID)); code != http.StatusForbidden {
+		t.Errorf("anonymous GET of original = %d, want 403", code)
+	}
+	if _, err := svc.store.Get(ctx, uploadKey(up.Media.ID), maxUpload); err != nil {
+		t.Errorf("original not in private bucket: %v", err)
+	}
+}

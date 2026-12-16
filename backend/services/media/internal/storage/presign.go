@@ -18,24 +18,24 @@ const MaxPresignExpiry = 7 * 24 * time.Hour
 // getSigner 以 AWS Signature V4（query string）簽出 GET 網址，網址為 path-style（<endpoint>/<bucket>/<key>）。
 // minio-go 的 Presign 一律以當下時間簽章，每次的網址都不同；這裡可指定簽章時間，讓同一時段內的網址相同、瀏覽器可以快取。
 type getSigner struct {
-	base, host, bucket, region string
-	accessKey, secretKey       string
+	base, host, region   string
+	accessKey, secretKey string
 }
 
 // PresignGet 簽出在 signedAt 之後 expires 內可讀取 key 的網址（客戶端看到的位址）。
 // signedAt 相同時網址相同；signedAt 不可晚於現在（儲存服務會拒絕未來的簽章時間）。
 func (s *Storage) PresignGet(key string, signedAt time.Time, expires time.Duration) (string, error) {
-	return s.signer.presignGet(key, signedAt, expires)
+	return s.signer.presignGet(s.bucketFor(key), key, signedAt, expires)
 }
 
-func (g getSigner) presignGet(key string, signedAt time.Time, expires time.Duration) (string, error) {
+func (g getSigner) presignGet(bucket, key string, signedAt time.Time, expires time.Duration) (string, error) {
 	if expires <= 0 || expires > MaxPresignExpiry {
 		return "", fmt.Errorf("presign: expires must be in (0, %s]", MaxPresignExpiry)
 	}
 	t := signedAt.UTC()
 	amzDate := t.Format("20060102T150405Z")
 	scope := t.Format("20060102") + "/" + g.region + "/s3/aws4_request"
-	path := "/" + uriEncode(g.bucket, false) + "/" + uriEncode(key, false)
+	path := "/" + uriEncode(bucket, false) + "/" + uriEncode(key, false)
 
 	q := url.Values{}
 	q.Set("X-Amz-Algorithm", "AWS4-HMAC-SHA256")

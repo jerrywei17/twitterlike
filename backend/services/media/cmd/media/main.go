@@ -82,12 +82,12 @@ func run() error {
 		}
 	}
 
-	st, err := storage.New(cfg.Storage)
+	st, err := storage.New(cfg.Storage, service.PublicPrefixes...)
 	if err != nil {
 		return err
 	}
 	if cfg.EnsureBucket {
-		if err := st.EnsureBucket(ctx, service.UploadPrefix, service.PublicPrefixes...); err != nil {
+		if err := st.EnsureBucket(ctx, service.UploadPrefix); err != nil {
 			return err
 		}
 	}
