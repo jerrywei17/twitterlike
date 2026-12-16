@@ -63,7 +63,7 @@ terraform apply -var paused=false   # 恢復（或把 terraform.tfvars 的 pause
 
 | 入口 | 怎麼限制 |
 |---|---|
-| GKE control plane（kubectl） | master authorized networks |
+| GKE control plane（kubectl） | IP 端點：master authorized networks；DNS 端點（給 CI 部署）：不限 IP，只靠 IAM |
 | 媒體 bucket（公開讀取、簽章網址、直傳） | GCS bucket IP filtering；叢集內的 media 服務以 VPC 來源放行 |
 | web、gateway 對外入口 | 不開 GCP Load Balancer；叢集內的 cloudflared 以 Cloudflare Tunnel 對外（`cloudflare.tf`），Cloudflare Access 只放行 `allowed_cidrs`，其他來源一律擋下 |
 | Cloud SQL、Memorystore、GKE 節點 | 沒有對外 IP，只在 VPC 內 |

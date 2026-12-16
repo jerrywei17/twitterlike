@@ -31,6 +31,16 @@ resource "google_container_cluster" "main" {
     enable_private_endpoint = false
   }
 
+  # 控制端有兩個入口：
+  #   IP 端點：只接受 allowed_cidrs（kubectl 預設走這個）
+  #   DNS 端點：不限 IP，只靠 IAM 驗證；給 IP 不固定的 GitHub Actions 部署用
+  #   （gcloud container clusters get-credentials --dns-endpoint）
+  control_plane_endpoints_config {
+    dns_endpoint_config {
+      allow_external_traffic = true
+    }
+  }
+
   master_authorized_networks_config {
     dynamic "cidr_blocks" {
       for_each = var.allowed_cidrs

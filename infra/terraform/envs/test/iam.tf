@@ -36,6 +36,14 @@ resource "google_artifact_registry_repository_iam_member" "ci_push" {
   member     = "serviceAccount:${google_service_account.ci.email}"
 }
 
+# CI 部署：經 GKE 的 DNS 端點（IAM 驗證）連到叢集，以 helm 更新映像。
+# container.developer 可管理叢集內大部分資源（含 Secret）；只有 main 上的 workflow 拿得到這個身分。
+resource "google_project_iam_member" "ci_deploy" {
+  project = var.project_id
+  role    = "roles/container.developer"
+  member  = "serviceAccount:${google_service_account.ci.email}"
+}
+
 resource "google_service_account_iam_member" "ci_wif" {
   service_account_id = google_service_account.ci.name
   role               = "roles/iam.workloadIdentityUser"

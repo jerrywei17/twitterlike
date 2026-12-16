@@ -8,11 +8,31 @@ k8s 上的部署設定。GCP 基礎設施（GKE、Cloud SQL、Memorystore、GCS�
 |---|---|
 | `charts/twitterlike/` | 所有服務共用的 Helm chart：每個服務一個 Deployment（或 StatefulSet）＋ Service ＋ ExternalSecret；另含 Kafka（單節點）與 cloudflared |
 | `envs/test/values.yaml` | 測試環境的服務設定（服務間位址、環境變數、要從 Secret Manager 取的機密） |
-| `envs/test/deploy.sh` | 部署腳本：從 `terraform output` 產生環境值、安裝 External Secrets、`helm upgrade` |
+| `envs/test/deploy.sh` | 完整部署（本機）：從 `terraform output` 產生環境值、安裝 External Secrets、`helm upgrade` |
+| `envs/test/ci-deploy.sh` | CI 自動部署：只換映像版本，其他值沿用上一次部署 |
 
-之後要做 GitOps（ArgoCD）時，`envs/<env>/` 就是 ArgoCD 讀取的位置。
+## 自動部署（CI）
 
-## 部署測試環境
+`main` 上 `backend/` 或 `web/` 有變動時：測試 → 建映像推到 Artifact Registry → `deploy` job 執行 `ci-deploy.sh`，
+把剛建好的映像（以 commit SHA 解析成 digest）部署到 test 環境。
+
+- CI 經 GKE 的 **DNS 控制端端點**連線：不限 IP，只靠 IAM（CI 的 service account 有 `roles/container.developer`，
+  且只有 `main` 上的 workflow 拿得到）。你自己的 kubectl 仍走只限你 IP 的 IP 端點。
+- CI 不讀 Terraform state，也不碰網域、bucket 等環境值：沿用上一次 `deploy.sh` 部署的值（`--reset-then-reuse-values`）。
+  所以**第一次**以及 Terraform output 有變時（例如恢復暫停後 Redis 位址變了），要在本機跑一次 `deploy.sh`。
+- backend 與 web 的部署共用 concurrency group，不會同時執行。
+- 環境暫停中（沒有節點）會略過部署；映像仍會建好推上去。
+
+## 暫停與恢復
+
+```bash
+# infra/terraform/envs/test/terraform.tfvars 設 paused = true／false，然後
+cd infra/terraform/envs/test && terraform apply
+# 恢復後：Memorystore 是重建的（位址與密碼都變了），要重新部署一次
+deploy/envs/test/deploy.sh
+```
+
+## 部署測試環境（本機）
 
 ```bash
 gcloud container clusters get-credentials twitterlike-test --zone asia-east1-b --project twitterlike-test
