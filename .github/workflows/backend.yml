@@ -48,3 +48,58 @@ jobs:
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
       - name: test
         run: go test -race ./...
+
+  # main 上測試通過後，建置各服務的映像推到 Artifact Registry（infra/terraform 建立）。
+  # 推映像以 Workload Identity Federation 登入，只有 main 上的 workflow 拿得到權限（不放 JSON key）。
+  # 需要的 repository variables：GCP_WIF_PROVIDER、GCP_CI_SERVICE_ACCOUNT、GCP_IMAGE_REGISTRY（terraform output）。
+  images:
+    needs: go
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: gateway, service: gateway }
+          - { image: auth, service: auth }
+          - { image: authctl, service: auth, cmd: authctl }
+          - { image: user, service: user }
+          - { image: graph, service: graph }
+          - { image: tweet, service: tweet }
+          - { image: timeline, service: timeline }
+          - { image: fanout, service: timeline, cmd: fanout }
+          - { image: notification, service: notification }
+          - { image: media, service: media, target: ffmpeg }
+          - { image: dm, service: dm }
+          - { image: moderation, service: moderation }
+    steps:
+      - uses: actions/checkout@v4
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_CI_SERVICE_ACCOUNT }}
+          token_format: access_token
+      - uses: docker/login-action@v4
+        with:
+          registry: ${{ vars.GCP_IMAGE_REGISTRY_HOST }}
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: backend
+          file: backend/deploy/Dockerfile
+          target: ${{ matrix.target || 'runtime' }}
+          build-args: |
+            SERVICE=${{ matrix.service }}
+            CMD=${{ matrix.cmd || matrix.service }}
+          push: true
+          tags: |
+            ${{ vars.GCP_IMAGE_REGISTRY }}/${{ matrix.image }}:${{ github.sha }}
+            ${{ vars.GCP_IMAGE_REGISTRY }}/${{ matrix.image }}:main
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
