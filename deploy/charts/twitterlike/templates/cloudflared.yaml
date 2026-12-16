@@ -1,0 +1,62 @@
+{{- if .Values.cloudflared.enabled }}
+{{- $c := .Values.cloudflared }}
+# Cloudflare Tunnel：主動連到 Cloudflare，不需要任何對外入口。轉送規則由 Terraform（infra/terraform）設定。
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: cloudflared
+  labels:
+    {{- include "twitterlike.labels" . | nindent 4 }}
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: gcp-secret-manager
+  target:
+    name: cloudflared-secrets
+  data:
+    - secretKey: TUNNEL_TOKEN
+      remoteRef:
+        key: {{ printf "%s%s" .Values.global.secretPrefix $c.tokenSecret }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflared
+  labels:
+    {{- include "twitterlike.labels" . | nindent 4 }}
+    app.kubernetes.io/name: cloudflared
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cloudflared
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cloudflared
+    spec:
+      securityContext:
+        {{- include "twitterlike.podSecurity" . | nindent 8 }}
+      containers:
+        - name: cloudflared
+          image: {{ $c.image }}
+          args: ["tunnel", "--no-autoupdate", "--metrics", "0.0.0.0:2000", "run"]
+          securityContext:
+            {{- include "twitterlike.containerSecurity" . | nindent 12 }}
+          envFrom:
+            - secretRef:
+                name: cloudflared-secrets
+          ports:
+            - name: metrics
+              containerPort: 2000
+          readinessProbe:
+            httpGet: { path: /ready, port: metrics }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /ready, port: metrics }
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            {{- toYaml $c.resources | nindent 12 }}
+{{- end }}

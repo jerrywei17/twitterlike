@@ -1,0 +1,135 @@
+{{- $root := . }}
+{{- range $name, $svc := .Values.services }}
+{{- $kind := ternary "StatefulSet" "Deployment" (default false $svc.nodeId) }}
+{{- $port := default 8080 $svc.port }}
+{{- $probe := default "http" $svc.probe }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "twitterlike.labels" $root | nindent 4 }}
+    app.kubernetes.io/name: {{ $name }}
+spec:
+  selector:
+    app.kubernetes.io/name: {{ $name }}
+  ports:
+    - name: http
+      port: {{ $port }}
+      targetPort: http
+{{- if $svc.secretEnv }}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "twitterlike.labels" $root | nindent 4 }}
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: gcp-secret-manager
+  target:
+    name: {{ $name }}-secrets
+  data:
+    {{- range $envName, $key := $svc.secretEnv }}
+    - secretKey: {{ $envName }}
+      remoteRef:
+        key: {{ printf "%s%s" $root.Values.global.secretPrefix $key }}
+    {{- end }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: {{ $kind }}
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "twitterlike.labels" $root | nindent 4 }}
+    app.kubernetes.io/name: {{ $name }}
+spec:
+  replicas: {{ default 1 $svc.replicas }}
+  {{- if eq $kind "StatefulSet" }}
+  serviceName: {{ $name }}
+  podManagementPolicy: Parallel
+  {{- end }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $name }}
+      annotations:
+        # secret 內容變了（External Secrets 重新同步）時，下次 deploy 會重啟
+        checksum/secret-keys: {{ toJson $svc.secretEnv | sha256sum | trunc 16 }}
+    spec:
+      securityContext:
+        {{- include "twitterlike.podSecurity" $root | nindent 8 }}
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: {{ $name }}
+          image: {{ include "twitterlike.image" (list $root $svc.image) }}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            {{- include "twitterlike.containerSecurity" $root | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ $port }}
+          env:
+            - name: SERVICE_NAME
+              value: {{ $name }}
+            {{- range $k, $v := $root.Values.global.env }}
+            - name: {{ $k }}
+              value: {{ tpl (toString $v) $root | quote }}
+            {{- end }}
+            {{- range $k, $v := $svc.env }}
+            - name: {{ $k }}
+              value: {{ tpl (toString $v) $root | quote }}
+            {{- end }}
+            {{- if $svc.nodeId }}
+            - name: NODE_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['apps.kubernetes.io/pod-index']
+            {{- end }}
+          {{- if $svc.secretEnv }}
+          envFrom:
+            - secretRef:
+                name: {{ $name }}-secrets
+          {{- end }}
+          {{- if eq $probe "http" }}
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 10
+          {{- else }}
+          startupProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 10
+          {{- end }}
+          resources:
+            {{- toYaml (default $root.Values.defaultResources $svc.resources) | nindent 12 }}
+          {{- if $svc.tmpVolume }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          {{- end }}
+      {{- if $svc.tmpVolume }}
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: {{ $svc.tmpVolume }}
+      {{- end }}
+{{- end }}

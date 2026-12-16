@@ -1,0 +1,5 @@
+apiVersion: v2
+name: twitterlike
+description: twitterlike 的所有服務（後端微服務、web）與叢集內平台元件（Kafka、cloudflared、Secret Manager 同步）
+type: application
+version: 0.1.0

@@ -1,0 +1,53 @@
+# 預設值；各環境在 deploy/envs/<env>/ 覆寫。
+
+global:
+  # 映像位置，例如 asia-east1-docker.pkg.dev/<project>/twitterlike（各環境產生）
+  registry: ""
+  # 沒有指定 digest 時使用的 tag
+  imageTag: main
+  # GCP Secret Manager：project 與 secret 名稱前綴（例如 twitterlike-test-）
+  gcpProject: ""
+  secretPrefix: ""
+  # 對外網址（env 值可用 {{ .Values.global.webUrl }} 引用）
+  webUrl: ""
+  apiUrl: ""
+  # 所有服務共用的環境變數
+  env:
+    LOG_FORMAT: json
+    KAFKA_BROKERS: kafka:9092
+
+# 映像名稱 → digest（sha256:...）；由 deploy 腳本解析 tag 後填入，確保部署的版本固定且會觸發 rollout
+images: {}
+
+# 每個服務：
+#   image      映像名稱（registry 底下）
+#   port       容器埠
+#   probe      http（/healthz、/readyz）或 tcp
+#   nodeId     true：以 StatefulSet 部署，NODE_ID 取自 pod 序號（Snowflake ID 每個執行個體唯一）
+#   env        一般環境變數（值可含 Helm 樣板）
+#   secretEnv  環境變數 → Secret Manager 的 secret 名稱（不含前綴），由 External Secrets 同步
+services: {}
+
+defaultResources:
+  requests: { cpu: 5m, memory: 32Mi }
+  limits: { memory: 128Mi }
+
+kafka:
+  enabled: true
+  image: apache/kafka:3.9.0
+  storageClass: standard # pd-standard，最便宜
+  storage: 10Gi
+  heap: -Xms256m -Xmx256m
+  resources:
+    requests: { cpu: 20m, memory: 400Mi }
+    limits: { memory: 640Mi }
+  topics: []
+
+cloudflared:
+  enabled: true
+  image: cloudflare/cloudflared:2026.12.0
+  # TUNNEL_TOKEN 來自 Secret Manager 的這個 secret（不含前綴）
+  tokenSecret: cloudflare-tunnel-token
+  resources:
+    requests: { cpu: 5m, memory: 32Mi }
+    limits: { memory: 128Mi }

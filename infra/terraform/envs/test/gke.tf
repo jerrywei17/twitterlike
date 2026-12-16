@@ -49,6 +49,22 @@ resource "google_container_cluster" "main" {
   }
 
   # 不建 GCP Load Balancer：對外入口是叢集內的 cloudflared（Cloudflare Tunnel，只有對外連線）。
+  # 節點只有一台 e2-medium，關掉用不到的系統元件，把資源留給服務。
+  addons_config {
+    http_load_balancing {
+      disabled = true # 沒有 Ingress／GCP Load Balancer
+    }
+    gcp_filestore_csi_driver_config {
+      enabled = false # 不用共享檔案儲存
+    }
+  }
+
+  monitoring_config {
+    enable_components = ["SYSTEM_COMPONENTS"] # 不收 kube-state-metrics 那類工作負載指標
+    managed_prometheus {
+      enabled = false
+    }
+  }
 
   remove_default_node_pool = true
   initial_node_count       = 1
