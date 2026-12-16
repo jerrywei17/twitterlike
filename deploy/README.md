@@ -20,7 +20,8 @@ k8s 上的部署設定。GCP 基礎設施（GKE、Cloud SQL、Memorystore、GCS�
   且只有 `main` 上的 workflow 拿得到）。你自己的 kubectl 仍走只限你 IP 的 IP 端點。
 - CI 不讀 Terraform state，也不碰網域、bucket 等環境值：沿用上一次 `deploy.sh` 部署的值（`--reset-then-reuse-values`）。
   所以**第一次**以及 Terraform output 有變時（例如恢復暫停後 Redis 位址變了），要在本機跑一次 `deploy.sh`。
-- backend 與 web 的部署共用 concurrency group，不會同時執行。
+- 只改 `deploy/` 的 chart 或設定時，`deploy.yml` 會套用到 test 環境（不換映像）；也可在 Actions 頁手動執行。
+- backend、web、deploy 三個 workflow 的部署共用 concurrency group，不會同時執行。
 - 環境暫停中（沒有節點）會略過部署；映像仍會建好推上去。
 
 ## 暫停與恢復

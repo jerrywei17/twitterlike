@@ -1,0 +1,37 @@
+name: deploy
+
+# 只改了部署設定（chart、values、腳本）時，套用到 test 環境；映像不變。
+# 映像更新的部署在 backend.yml、web.yml 的 deploy job。三者共用 concurrency group。
+on:
+  push:
+    branches: [main]
+    paths: ["deploy/charts/**", "deploy/envs/test/**", ".github/workflows/deploy.yml"]
+  workflow_dispatch: # 只能在 main 上執行（WIF 只信任 main）
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-test
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_CI_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/get-gke-credentials@v3
+        with:
+          cluster_name: ${{ vars.GKE_CLUSTER }}
+          location: ${{ vars.GKE_LOCATION }}
+          project_id: ${{ vars.GCP_PROJECT }}
+          use_dns_based_endpoint: true
+      - uses: azure/setup-helm@v5
+        with:
+          version: v4.3.3
+      - name: deploy
+        run: deploy/envs/test/ci-deploy.sh
