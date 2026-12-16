@@ -64,7 +64,7 @@ func TestStreamOutlivesRequestTimeout(t *testing.T) {
 		if err != nil {
 			return nil, err
 		}
-		defer s.Close()
+		defer func() { _ = s.Close() }()
 		var got []int64
 		start := time.Now()
 		for s.Receive() {

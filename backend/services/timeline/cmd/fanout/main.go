@@ -62,7 +62,7 @@ func run() error {
 	defer stop()
 
 	rdb := redisx.NewClient(cfg.Redis)
-	defer rdb.Close()
+	defer func() { _ = rdb.Close() }()
 
 	hc := rpcclient.NewHTTPClient(cfg.UpstreamTimeout)
 	graph := graphv1connect.NewGraphServiceClient(hc, cfg.GraphURL, connect.WithGRPC())

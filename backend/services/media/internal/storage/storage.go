@@ -152,7 +152,7 @@ func (s *Storage) Get(ctx context.Context, key string, maxBytes int64) ([]byte, 
 	if err != nil {
 		return nil, s.mapErr(err)
 	}
-	defer obj.Close()
+	defer func() { _ = obj.Close() }()
 	data, err := io.ReadAll(io.LimitReader(obj, maxBytes+1))
 	if err != nil {
 		return nil, s.mapErr(err)

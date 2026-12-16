@@ -57,6 +57,11 @@ func isHandleByte(b byte) bool {
 	return b == '_' || b >= '0' && b <= '9' || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z'
 }
 
+// blocksMention 回報 @ 緊接在 prev 之後時是否不算提及（email 的 a@b、@@）。
+func blocksMention(prev rune) bool {
+	return unicode.IsLetter(prev) || unicode.IsDigit(prev) || prev == '_' || prev == '@'
+}
+
 // findMentions 找出 text 中所有形如 @handle 的片段。@ 前面不能緊接字母、數字、底線或 @（排除 email 等），
 // 後面的英數字串必須剛好是合法長度的 handle。
 func findMentions(text string) []mentionSpan {
@@ -65,7 +70,7 @@ func findMentions(text string) []mentionSpan {
 	cp := int32(0) // 目前位置的 code point 索引
 	for i := 0; i < len(text); {
 		r, size := utf8.DecodeRuneInString(text[i:])
-		if r == '@' && !(unicode.IsLetter(prev) || unicode.IsDigit(prev) || prev == '_' || prev == '@') {
+		if r == '@' && !blocksMention(prev) {
 			j := i + 1
 			for j < len(text) && isHandleByte(text[j]) {
 				j++

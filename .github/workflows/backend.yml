@@ -41,7 +41,8 @@ jobs:
       - run: go vet ./...
       - uses: golangci/golangci-lint-action@v8
         with:
-          version: latest
+          # 鎖定版本：latest 會在新版加入規則時讓 CI 突然失敗。升級時本機先跑同版本修完再改這裡。
+          version: v2.16.0
           working-directory: backend
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...

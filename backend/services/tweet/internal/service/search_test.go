@@ -45,7 +45,7 @@ func TestSearch(t *testing.T) {
 		}
 		var ids []int64
 		for _, v := range p.Tweets {
-			ids = append(ids, v.Tweet.ID)
+			ids = append(ids, v.ID)
 		}
 		return ids
 	}
@@ -139,7 +139,7 @@ func TestSearchHashtags(t *testing.T) {
 func ids(vs []View) []int64 {
 	var out []int64
 	for _, v := range vs {
-		out = append(out, v.Tweet.ID)
+		out = append(out, v.ID)
 	}
 	return out
 }

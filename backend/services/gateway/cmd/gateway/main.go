@@ -130,7 +130,7 @@ func run() error {
 	}
 	// Redis 故障時限流與停權檢查都會放行（fail open），因此不列入 readiness。
 	rdb := redis.NewClient(&redis.Options{Addr: cfg.RedisAddr, Password: cfg.RedisPassword, DB: cfg.RedisDB})
-	defer rdb.Close()
+	defer func() { _ = rdb.Close() }()
 	if cfg.RateLimitEnabled {
 		pcfg.Limiter = ratelimit.NewRedis(rdb, ratelimit.DefaultLimits)
 	}

@@ -20,6 +20,11 @@ func isHashtagRune(r rune) bool {
 	return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r)
 }
 
+// blocksHashtag 回報 # 緊接在 prev 之後時是否不算標籤（a#b、&#39;、##）。
+func blocksHashtag(prev rune) bool {
+	return isHashtagRune(prev) || prev == '&' || prev == '#' || prev == '＃'
+}
+
 // FindHashtags 找出 text 中的 #標籤（# 或全形 ＃）。# 前面不能緊接字母、數字、底線、& 或 #（排除 a#b、&#39; 等），
 // 標籤由字母、數字、底線組成（中文等也算字母），至少要有一個不是數字或底線的字元（#123 不算）。
 func FindHashtags(text string) []Hashtag {
@@ -28,14 +33,14 @@ func FindHashtags(text string) []Hashtag {
 	cp := int32(0)
 	for i := 0; i < len(text); {
 		r, size := utf8.DecodeRuneInString(text[i:])
-		if (r == '#' || r == '＃') && !(isHashtagRune(prev) || prev == '&' || prev == '#' || prev == '＃') {
+		if (r == '#' || r == '＃') && !blocksHashtag(prev) {
 			j, n, word := i+size, int32(0), false
 			for j < len(text) {
 				c, sz := utf8.DecodeRuneInString(text[j:])
 				if !isHashtagRune(c) {
 					break
 				}
-				word = word || !(c == '_' || unicode.IsDigit(c))
+				word = word || (c != '_' && !unicode.IsDigit(c)) // 不能全是數字與底線
 				j += sz
 				n++
 			}

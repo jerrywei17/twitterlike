@@ -190,7 +190,7 @@ func (s *Service) transcode(ctx context.Context, m store.Media) (video.Info, str
 	if err != nil {
 		return video.Info{}, FailureProcessing, err
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 	in, out, poster := filepath.Join(dir, "in"), filepath.Join(dir, "out.mp4"), filepath.Join(dir, "poster.jpg")
 
 	if err := s.store.Download(ctx, uploadKey(m.ID), in); err != nil {

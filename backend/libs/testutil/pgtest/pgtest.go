@@ -173,7 +173,7 @@ func fingerprint(fsys fs.FS) ([32]byte, error) {
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(h, "%s\x00%d\x00", path, len(data))
+		_, _ = fmt.Fprintf(h, "%s\x00%d\x00", path, len(data)) // hash.Hash 的 Write 不會失敗
 		h.Write(data)
 		return nil
 	})

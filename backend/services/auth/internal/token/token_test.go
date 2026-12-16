@@ -81,7 +81,7 @@ func TestIssueVerifiableWithJWKS(t *testing.T) {
 	if claims.Subject != "12345" || !claims.EmailVerified {
 		t.Errorf("sub = %q, email_verified = %v", claims.Subject, claims.EmailVerified)
 	}
-	if !claims.ExpiresAt.Time.Equal(exp) {
+	if !claims.ExpiresAt.Equal(exp) {
 		t.Errorf("exp = %v, returned %v", claims.ExpiresAt.Time, exp)
 	}
 }

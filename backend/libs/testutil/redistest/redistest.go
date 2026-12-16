@@ -103,7 +103,7 @@ func startContainer(ctx context.Context) (string, error) {
 		return "", err
 	}
 	rdb := redis.NewClient(&redis.Options{Addr: endpoint})
-	defer rdb.Close()
+	defer func() { _ = rdb.Close() }()
 	deadline := time.Now().Add(20 * time.Second)
 	for {
 		err := rdb.Ping(ctx).Err()

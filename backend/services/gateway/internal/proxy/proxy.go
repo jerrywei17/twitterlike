@@ -316,11 +316,15 @@ func validRequestID(id string) bool {
 		return false
 	}
 	for _, c := range id {
-		if !(c == '-' || c == '_' || c == '.' || ('0' <= c && c <= '9') || ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z')) {
+		if !isRequestIDChar(c) {
 			return false
 		}
 	}
 	return true
+}
+
+func isRequestIDChar(c rune) bool {
+	return c == '-' || c == '_' || c == '.' || ('0' <= c && c <= '9') || ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z')
 }
 
 func newRequestID() string {

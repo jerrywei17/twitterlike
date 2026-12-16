@@ -12,6 +12,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
@@ -34,7 +35,7 @@ func run(args []string) error {
 	admin := len(args) == 3 && args[0] == "admin" && (args[1] == "grant" || args[1] == "revoke")
 	republish := len(args) == 2 && args[0] == "suspensions" && args[1] == "republish"
 	if !admin && !republish {
-		return fmt.Errorf(usage)
+		return errors.New(usage)
 	}
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {

@@ -34,7 +34,7 @@ func NewPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 // Migrate 以 goose 執行 migrations（fsys 根目錄下的 *.sql）到最新版本。
 func Migrate(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS) error {
 	db := stdlib.OpenDBFromPool(pool)
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	return migrate(ctx, db, fsys)
 }
 

@@ -75,10 +75,10 @@ func (s *SMTP) Send(ctx context.Context, m Message) error {
 	_ = conn.SetDeadline(time.Now().Add(timeout))
 	c, err := smtp.NewClient(conn, host)
 	if err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return fmt.Errorf("mailer: hello: %w", err)
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }() // 成功時已由 Quit 關閉，這裡只處理錯誤路徑
 
 	if ok, _ := c.Extension("STARTTLS"); ok {
 		if err := c.StartTLS(&tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}); err != nil {

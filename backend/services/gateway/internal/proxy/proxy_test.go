@@ -358,14 +358,14 @@ func TestRequestID(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.Header.Get(requestIDHeader) != "abc-123" || e.upstream.header().Get(requestIDHeader) != "abc-123" {
 		t.Errorf("request id not propagated: resp=%q upstream=%q", resp.Header.Get(requestIDHeader), e.upstream.header().Get(requestIDHeader))
 	}
 	req.Header.Set(requestIDHeader, "bad id with spaces <script>")
 	req.Body = http.NoBody
 	resp, _ = http.DefaultClient.Do(req)
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if got := resp.Header.Get(requestIDHeader); got == "" || strings.Contains(got, " ") {
 		t.Errorf("invalid request id not replaced: %q", got)
 	}

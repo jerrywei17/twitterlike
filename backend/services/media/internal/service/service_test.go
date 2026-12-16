@@ -103,7 +103,7 @@ func postOnce(t *testing.T, up Upload, data []byte) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	_, _ = io.Copy(io.Discard, res.Body)
 	return res.StatusCode, nil
 }
@@ -162,7 +162,7 @@ func TestAvatarUploadFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	body, _ := io.ReadAll(res.Body)
-	res.Body.Close()
+	_ = res.Body.Close()
 	if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "image/jpeg" {
 		t.Fatalf("GET %s = %d %s", svc.URL(m), res.StatusCode, res.Header.Get("Content-Type"))
 	}
@@ -192,7 +192,7 @@ func TestAvatarUploadFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res.Body.Close()
+	_ = res.Body.Close()
 	if res.StatusCode != http.StatusForbidden {
 		t.Errorf("anonymous GET of original = %d, want 403", res.StatusCode)
 	}
@@ -358,7 +358,7 @@ func publicStatus(t *testing.T, url string) int {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res.Body.Close()
+	_ = res.Body.Close()
 	return res.StatusCode
 }
 
@@ -378,7 +378,7 @@ func TestTweetImageFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	body, _ := io.ReadAll(res.Body)
-	res.Body.Close()
+	_ = res.Body.Close()
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(body))
 	if res.StatusCode != http.StatusOK || err != nil || format != "jpeg" || cfg.Width != 2048 || cfg.Height != 683 {
 		t.Fatalf("GET %s = %d, %s %dx%d (%v)", url, res.StatusCode, format, cfg.Width, cfg.Height, err)
