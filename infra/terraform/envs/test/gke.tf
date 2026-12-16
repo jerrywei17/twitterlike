@@ -33,7 +33,7 @@ resource "google_container_cluster" "main" {
 
   master_authorized_networks_config {
     dynamic "cidr_blocks" {
-      for_each = var.master_authorized_cidrs
+      for_each = var.allowed_cidrs
       content {
         cidr_block = cidr_blocks.value
       }

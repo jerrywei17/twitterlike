@@ -31,9 +31,15 @@ variable "github_repository" {
   default     = "jerrywei17/twitterlike"
 }
 
-variable "master_authorized_cidrs" {
-  description = "可以連 GKE control plane 的來源 IP（例如自己家裡的對外 IP/32）。"
+variable "allowed_cidrs" {
+  description = "唯一可以存取測試環境的來源 IP（例如自己家裡的對外 IP/32）：GKE control plane、媒體 bucket、對外入口（Cloud Armor）都只放行這些。"
   type        = list(string)
+}
+
+variable "admin_member" {
+  description = "IP 換掉時仍可修改 bucket IP 過濾設定的人（例如 user:someone@example.com）；未設定時為執行 Terraform 的帳號。"
+  type        = string
+  default     = null
 }
 
 variable "node_machine_type" {

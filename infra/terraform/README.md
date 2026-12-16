@@ -56,6 +56,20 @@ terraform apply -var paused=false   # 恢復（或把 terraform.tfvars 的 pause
 
 完全不用了：`terraform destroy`（資料會消失）。
 
+## 只允許特定 IP
+
+`terraform.tfvars` 的 `allowed_cidrs` 是唯一能進入測試環境的來源 IP：
+
+| 入口 | 怎麼限制 |
+|---|---|
+| GKE control plane（kubectl） | master authorized networks |
+| 媒體 bucket（公開讀取、簽章網址、直傳） | GCS bucket IP filtering；叢集內的 media 服務以 VPC 來源放行 |
+| web、gateway 對外入口 | Cloud Armor policy（`security_policy` 輸出），由 `deploy/` 的 Gateway 掛上 |
+| Cloud SQL、Memorystore、GKE 節點 | 沒有對外 IP，只在 VPC 內 |
+
+IP 變了：更新 `allowed_cidrs` 後 `terraform apply`。執行 Terraform 的帳號有 `storage.buckets.exemptFromIpFilter`，
+即使 IP 已不在白名單內也能更新 bucket 設定，不會被鎖在外面。手機用行動網路時 IP 不同，要連同一個 Wi-Fi 或把該 IP 加進來。
+
 ## 注意
 
 - 機密（DB 密碼、Redis AUTH、HMAC 金鑰、JWT 簽章金鑰）由 Terraform 產生、寫入 Secret Manager，**也會出現在 state 裡**；state bucket 不可公開。

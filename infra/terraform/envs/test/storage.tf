@@ -12,6 +12,19 @@ resource "google_storage_bucket" "media_public" {
   force_destroy               = true
   labels                      = local.labels
 
+  # 只有 allowed_cidrs 與叢集（VPC 內，經 Private Google Access）能存取，含匿名讀取與簽章網址。
+  ip_filter {
+    mode                           = "Enabled"
+    allow_all_service_agent_access = true
+    public_network_source {
+      allowed_ip_cidr_ranges = var.allowed_cidrs
+    }
+    vpc_network_sources {
+      network                = google_compute_network.vpc.id
+      allowed_ip_cidr_ranges = ["0.0.0.0/0"]
+    }
+  }
+
   cors {
     origin          = ["*"]
     method          = ["GET", "HEAD"]
@@ -36,6 +49,19 @@ resource "google_storage_bucket" "media_private" {
   public_access_prevention    = "enforced"
   force_destroy               = true
   labels                      = local.labels
+
+  # 只有 allowed_cidrs 與叢集（VPC 內，經 Private Google Access）能存取，含匿名讀取與簽章網址。
+  ip_filter {
+    mode                           = "Enabled"
+    allow_all_service_agent_access = true
+    public_network_source {
+      allowed_ip_cidr_ranges = var.allowed_cidrs
+    }
+    vpc_network_sources {
+      network                = google_compute_network.vpc.id
+      allowed_ip_cidr_ranges = ["0.0.0.0/0"]
+    }
+  }
 
   # 對應 storage.EnsureBucket：uploads/ 底下的暫存檔 1 天後刪除。
   lifecycle_rule {
@@ -76,4 +102,19 @@ resource "google_storage_bucket_iam_member" "media_rw" {
 
 resource "google_storage_hmac_key" "media" {
   service_account_email = google_service_account.media.email
+}
+
+# 管理者例外：IP 換掉後仍可讀取與修改 bucket 設定（例如更新 ip_filter），不會被鎖在外面。
+data "google_client_openid_userinfo" "me" {}
+
+resource "google_project_iam_custom_role" "ip_filter_admin" {
+  role_id     = "storageIpFilterExempt"
+  title       = "Storage IP filter exempt"
+  permissions = ["storage.buckets.exemptFromIpFilter"]
+}
+
+resource "google_project_iam_member" "ip_filter_admin" {
+  project = var.project_id
+  role    = google_project_iam_custom_role.ip_filter_admin.id
+  member  = coalesce(var.admin_member, "user:${data.google_client_openid_userinfo.me.email}")
 }
