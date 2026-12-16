@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -16,6 +17,10 @@ func TestTyping(t *testing.T) {
 	defer cancel()
 	go func() { _ = l.Run(ctx) }()
 	waitListening(t, pool)
+
+	// WatchInbox 的 goroutine 也會呼叫 svc.now，所以啟動前就換好，之後只改位移（避免 data race）。
+	var nowOffset atomic.Int64
+	svc.now = func() time.Time { return time.Now().Add(time.Duration(nowOffset.Load())) }
 
 	states := make(chan InboxState, 20)
 	go func() {
@@ -85,11 +90,11 @@ func TestTyping(t *testing.T) {
 	g.set(&g.blocks, 2, 1, false)
 
 	// 過期的不回傳：寫入已過期的列不會產生更新
-	svc.now = func() time.Time { return time.Now().Add(-TypingTTL - time.Second) }
+	nowOffset.Store(int64(-TypingTTL - time.Second))
 	if err := svc.SetTyping(ctx, 1, 2, true); err != nil {
 		t.Fatal(err)
 	}
-	svc.now = time.Now
+	nowOffset.Store(0)
 	quiet() // 狀態沒有改變（仍沒有人在輸入）
 
 	if err := svc.SetTyping(ctx, 1, 1, true); err == nil {
