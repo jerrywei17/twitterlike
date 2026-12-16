@@ -15,13 +15,18 @@ output "redis_addr" {
   value = var.paused ? null : "${google_redis_instance.main[0].host}:${google_redis_instance.main[0].port}"
 }
 
-output "media_bucket" {
-  value = google_storage_bucket.media.name
+# media 服務設定：S3_ENDPOINT=https://storage.googleapis.com、S3_BUCKET=<media_private_bucket>、
+# S3_PUBLIC_BUCKET=<media_public_bucket>、MEDIA_PUBLIC_BASE_URL=<media_public_base_url>
+output "media_private_bucket" {
+  value = google_storage_bucket.media_private.name
 }
 
-# media 服務設定：S3_ENDPOINT=https://storage.googleapis.com、S3_BUCKET=<media_bucket>
+output "media_public_bucket" {
+  value = google_storage_bucket.media_public.name
+}
+
 output "media_public_base_url" {
-  value = "https://storage.googleapis.com/${google_storage_bucket.media.name}"
+  value = "https://storage.googleapis.com/${google_storage_bucket.media_public.name}"
 }
 
 output "secret_ids" {
