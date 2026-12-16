@@ -37,8 +37,9 @@ variable "master_authorized_cidrs" {
 }
 
 variable "node_machine_type" {
-  type    = string
-  default = "e2-standard-4"
+  description = "最便宜可用的機型：e2-medium（2 vCPU 共用、4 GB）。跑不下時先把 node_max_count 調高，不必換大機型。"
+  type        = string
+  default     = "e2-medium"
 }
 
 variable "node_spot" {
@@ -48,19 +49,26 @@ variable "node_spot" {
 }
 
 variable "node_max_count" {
-  type    = number
-  default = 3
+  description = "自動擴充上限，也是 GKE 節點費用的上限。"
+  type        = number
+  default     = 2
 }
 
 variable "cloudsql_tier" {
-  description = "db-g1-small 最多 50 條連線；8 個服務各自連線池加總要在這之內。"
+  description = "最便宜的 db-f1-micro 最多 25 條連線，所以 DATABASE_URL 帶 pool_max_conns 限制每個服務的連線池。"
   type        = string
-  default     = "db-g1-small"
+  default     = "db-f1-micro"
 }
 
 variable "redis_memory_gb" {
   type    = number
   default = 1
+}
+
+variable "db_pool_max_conns" {
+  description = "每個服務（每個副本）的 Postgres 連線上限；8 個服務 × 2 = 16，留空間給 migration 與手動連線。"
+  type        = number
+  default     = 2
 }
 
 variable "db_services" {

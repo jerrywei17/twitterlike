@@ -85,7 +85,8 @@ resource "google_container_node_pool" "default" {
   node_config {
     machine_type    = var.node_machine_type
     spot            = var.node_spot
-    disk_size_gb    = 50
+    disk_type       = "pd-standard"
+    disk_size_gb    = 30
     service_account = google_service_account.gke_nodes.email
     oauth_scopes    = ["https://www.googleapis.com/auth/cloud-platform"]
     labels          = local.labels

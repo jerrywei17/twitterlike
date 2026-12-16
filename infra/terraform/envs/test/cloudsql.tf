@@ -10,9 +10,12 @@ resource "google_sql_database_instance" "main" {
     activation_policy = var.paused ? "NEVER" : "ALWAYS" # NEVER＝停機，只收磁碟費
     tier              = var.cloudsql_tier
     availability_type = "ZONAL"
+    disk_type         = "PD_HDD"
     disk_size         = 10
-    disk_autoresize   = true
-    user_labels       = local.labels
+    # 磁碟只會長大不會縮小；設上限，避免程式寫爆時一路長大。
+    disk_autoresize       = true
+    disk_autoresize_limit = 20
+    user_labels           = local.labels
 
     ip_configuration {
       ipv4_enabled    = false
@@ -51,11 +54,12 @@ resource "google_sql_user" "svc" {
 locals {
   database_urls = {
     for s in var.db_services : s => format(
-      "postgres://%s:%s@%s:5432/%s?sslmode=require",
+      "postgres://%s:%s@%s:5432/%s?sslmode=require&pool_max_conns=%d",
       google_sql_user.svc[s].name,
       random_password.db[s].result,
       google_sql_database_instance.main.private_ip_address,
       google_sql_database.svc[s].name,
+      var.db_pool_max_conns,
     )
   }
 }

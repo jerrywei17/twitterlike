@@ -35,14 +35,14 @@ terraform apply tfplan
 
 | 資源 | 約 US$／月 |
 |---|---|
-| Memorystore Basic 1 GB | 40 |
-| GKE 節點：Spot `e2-standard-4` + 50 GB 磁碟 | 35 |
-| Cloud SQL `db-g1-small` + 10 GB SSD | 30 |
-| Cloud NAT（1–3 台 VM，加少量處理流量） | 2 |
-| Secret Manager、Artifact Registry、GCS、state bucket | < 2 |
+| Memorystore Basic 1 GB（已是最小規格） | 40 |
+| GKE 節點：Spot `e2-medium` + 30 GB 標準磁碟，1 台（自動擴充到 2 台時約 20） | 10 |
+| Cloud SQL `db-f1-micro` + 10 GB HDD | 9 |
+| Cloud NAT、Secret Manager、Artifact Registry、GCS、state bucket | < 4 |
 | GKE 叢集管理費（每個帳單帳戶一個 zonal 叢集在免費額度內） | 0 |
 
-合計約 US$110／月（約 US$3.5／天）。之後 `deploy/` 建對外 Gateway（負載平衡器）會再多約 US$20／月。
+合計約 US$60–70／月（約 US$2／天），其中約 2/3 是 Memorystore。之後 `deploy/` 建對外 Gateway（負載平衡器）會再多約 US$20／月。
+機器都已是最小規格；`db-f1-micro` 與 shared-core 機型不在 SLA 內，練習用沒關係。
 
 ## 暫停與恢復
 

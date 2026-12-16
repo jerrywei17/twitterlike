@@ -4,6 +4,9 @@ resource "google_artifact_registry_repository" "images" {
   format        = "DOCKER"
   labels        = local.labels
 
+  # 預設可能只是試跑（dry run）不會真的刪；明確關掉。
+  cleanup_policy_dry_run = false
+
   # 測試環境：只保留最近的映像，避免儲存費用一直累積。
   cleanup_policies {
     id     = "keep-recent"
