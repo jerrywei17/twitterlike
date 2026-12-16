@@ -29,15 +29,32 @@ terraform plan -out=tfplan
 terraform apply tfplan
 ```
 
-## 費用（粗估，asia-east1，全天開著）
+## 費用（粗估，asia-east1，全天開著；實際以 GCP Pricing Calculator 為準）
 
-Cloud SQL `db-g1-small` 約 US$30／月、Memorystore Basic 1 GB 約 US$40／月、GKE 一個 Spot `e2-standard-4` 約 US$30／月（zonal 叢集管理費在免費額度內）、Cloud NAT 約 US$35／月。不用時：
+`terraform apply` 建出資源後開始計費，按存在時間計費（沒流量也算）：
+
+| 資源 | 約 US$／月 |
+|---|---|
+| Memorystore Basic 1 GB | 40 |
+| GKE 節點：Spot `e2-standard-4` + 50 GB 磁碟 | 35 |
+| Cloud SQL `db-g1-small` + 10 GB SSD | 30 |
+| Cloud NAT（1–3 台 VM，加少量處理流量） | 2 |
+| Secret Manager、Artifact Registry、GCS、state bucket | < 2 |
+| GKE 叢集管理費（每個帳單帳戶一個 zonal 叢集在免費額度內） | 0 |
+
+合計約 US$110／月（約 US$3.5／天）。之後 `deploy/` 建對外 Gateway（負載平衡器）會再多約 US$20／月。
+
+## 暫停與恢復
 
 ```bash
-terraform destroy                     # 全部拆掉（資料會消失）
-# 或只停 Cloud SQL：
-gcloud sql instances patch twitterlike-test --activation-policy=NEVER
+terraform apply -var paused=true    # 暫停：Cloud SQL 停機、GKE 節點縮到 0、刪掉 Memorystore
+terraform apply -var paused=false   # 恢復（或把 terraform.tfvars 的 paused 改回 false）
 ```
+
+暫停時每月約 US$2–3（Cloud SQL 磁碟、GKE 節點以外的小額費用）。Memorystore 不能停機，所以是刪掉後重建，
+裡面只有快取；重建後位址與密碼會變，最新值在 Secret Manager 的 `redis-addr`、`redis-password`。
+
+完全不用了：`terraform destroy`（資料會消失）。
 
 ## 注意
 

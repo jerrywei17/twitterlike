@@ -14,6 +14,12 @@ variable "zone" {
   default     = "asia-east1-b"
 }
 
+variable "paused" {
+  description = "true：Cloud SQL 停機、GKE 節點縮到 0、刪掉 Memorystore（只有快取），暫停時只剩磁碟等小額費用。改回 false 再 apply 即恢復。"
+  type        = bool
+  default     = false
+}
+
 variable "env" {
   type    = string
   default = "test"

@@ -66,9 +66,15 @@ resource "google_container_node_pool" "default" {
   cluster  = google_container_cluster.main.id
   location = var.zone
 
-  autoscaling {
-    min_node_count = 1
-    max_node_count = var.node_max_count
+  # 暫停時拿掉 autoscaling、固定 0 台（只設 min 0 的話，kube-system 的 pod 會擋住縮容）。
+  node_count = var.paused ? 0 : null
+
+  dynamic "autoscaling" {
+    for_each = var.paused ? [] : [1]
+    content {
+      min_node_count = 1
+      max_node_count = var.node_max_count
+    }
   }
 
   management {

@@ -7,6 +7,7 @@ resource "google_sql_database_instance" "main" {
   settings {
     # shared-core 機型只有 ENTERPRISE edition 能用。
     edition           = "ENTERPRISE"
+    activation_policy = var.paused ? "NEVER" : "ALWAYS" # NEVER＝停機，只收磁碟費
     tier              = var.cloudsql_tier
     availability_type = "ZONAL"
     disk_size         = 10

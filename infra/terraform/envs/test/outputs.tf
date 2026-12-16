@@ -12,7 +12,7 @@ output "cloudsql_private_ip" {
 }
 
 output "redis_addr" {
-  value = "${google_redis_instance.main.host}:${google_redis_instance.main.port}"
+  value = var.paused ? null : "${google_redis_instance.main[0].host}:${google_redis_instance.main[0].port}"
 }
 
 output "media_bucket" {

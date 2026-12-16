@@ -1,3 +1,5 @@
 # cp terraform.tfvars.example terraform.tfvars（*.tfvars 不進版控）
 project_id              = "your-gcp-project-id"
 master_authorized_cidrs = ["203.0.113.10/32"] # 自己的對外 IP：curl -s ifconfig.me
+
+# paused = true  # 暫停以省錢，見 README

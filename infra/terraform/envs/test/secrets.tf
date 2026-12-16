@@ -9,11 +9,13 @@ locals {
   secrets = merge(
     { for s, url in local.database_urls : "${s}-database-url" => url },
     {
-      "redis-password"  = google_redis_instance.main.auth_string
       "s3-access-key"   = google_storage_hmac_key.media.access_id
       "s3-secret-key"   = google_storage_hmac_key.media.secret
       "jwt-signing-key" = random_bytes.jwt_signing_key.base64
     },
+    # 暫停時 Memorystore 不存在，這兩個 secret 也一起移除。
+    { for r in google_redis_instance.main : "redis-password" => r.auth_string },
+    { for r in google_redis_instance.main : "redis-addr" => "${r.host}:${r.port}" },
   )
 }
 
