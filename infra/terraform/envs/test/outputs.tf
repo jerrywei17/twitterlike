@@ -19,6 +19,11 @@ output "media_bucket" {
   value = google_storage_bucket.media.name
 }
 
+# media 服務設定：S3_ENDPOINT=https://storage.googleapis.com、S3_BUCKET=<media_bucket>
+output "media_public_base_url" {
+  value = "https://storage.googleapis.com/${google_storage_bucket.media.name}"
+}
+
 output "secret_ids" {
   value = { for k, s in google_secret_manager_secret.s : k => s.secret_id }
 }

@@ -30,6 +30,15 @@ resource "google_storage_bucket" "media" {
   depends_on = [google_project_service.apis]
 }
 
+# 練習環境：整個 bucket 公開讀取（MEDIA_PUBLIC_BASE_URL 直接指向 bucket）。
+# 只給 objects.get、不給 list，避免被列出全部檔案；但 dm/、uploads/ 也因此只要猜到網址就能讀，
+# 不要放真實的私人資料。正式環境要拆成公開／私人兩個 bucket。
+resource "google_storage_bucket_iam_member" "media_public_read" {
+  bucket = google_storage_bucket.media.name
+  role   = "roles/storage.legacyObjectReader"
+  member = "allUsers"
+}
+
 resource "google_service_account" "media" {
   account_id   = "${local.name}-media"
   display_name = "media service (${var.env})"

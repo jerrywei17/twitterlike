@@ -60,4 +60,5 @@ terraform apply -var paused=false   # 恢復（或把 terraform.tfvars 的 pause
 
 - 機密（DB 密碼、Redis AUTH、HMAC 金鑰、JWT 簽章金鑰）由 Terraform 產生、寫入 Secret Manager，**也會出現在 state 裡**；state bucket 不可公開。
 - Cloud SQL 用 API 建的帳號都屬於 `cloudsqlsuperuser`，彼此能讀別人的 database；要真正隔離需要另外 `REVOKE`／`GRANT`（之後可用 postgresql provider 處理）。
+- 媒體 bucket 整個公開讀取（不可列出），`dm/`、`uploads/` 猜到網址就能讀；只放測試資料。正式環境要拆公開／私人兩個 bucket。
 - media 用 S3 相容 API 連 GCS（`S3_ENDPOINT=https://storage.googleapis.com`、HMAC 金鑰）。GCS 不支援 S3 bucket policy，所以 `S3_ENSURE_BUCKET` 必須是 `false`，生命週期規則由 Terraform 設定。
