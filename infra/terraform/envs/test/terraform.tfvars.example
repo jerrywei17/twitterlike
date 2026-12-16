@@ -2,4 +2,10 @@
 project_id              = "your-gcp-project-id"
 allowed_cidrs = ["203.0.113.10/32"] # 自己的對外 IP：curl -s ifconfig.me
 
+# Cloudflare（API token 用環境變數 CLOUDFLARE_API_TOKEN，不寫在這裡）
+cloudflare_account_id = "your-account-id"
+cloudflare_zone_id    = "your-zone-id"
+web_hostname          = "twitterlike.example.com"
+api_hostname          = "twitterlike-api.example.com"
+
 # paused = true  # 暫停以省錢，見 README

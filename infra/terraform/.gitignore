@@ -5,3 +5,5 @@
 !*.tfvars.example
 crash.log
 *.tfplan
+# terraform plan -out=tfplan 的輸出：含變數值（IP、帳號），不可進版控
+tfplan

@@ -6,6 +6,10 @@ terraform {
       source  = "hashicorp/google"
       version = "~> 7.0"
     }
+    cloudflare = {
+      source  = "cloudflare/cloudflare"
+      version = "~> 5.0"
+    }
     random = {
       source  = "hashicorp/random"
       version = "~> 3.6"
@@ -17,6 +21,10 @@ terraform {
     prefix = "envs/test"
   }
 }
+
+# 憑證從環境變數 CLOUDFLARE_API_TOKEN 讀取（不寫進檔案）：
+#   . ~/.config/twitterlike-cloudflare.env
+provider "cloudflare" {}
 
 provider "google" {
   project = var.project_id

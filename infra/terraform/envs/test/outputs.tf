@@ -29,6 +29,13 @@ output "media_public_base_url" {
   value = "https://storage.googleapis.com/${google_storage_bucket.media_public.name}"
 }
 
+output "public_urls" {
+  value = {
+    web = "https://${var.web_hostname}"
+    api = "https://${var.api_hostname}"
+  }
+}
+
 output "secret_ids" {
   value = { for k, s in google_secret_manager_secret.s : k => s.secret_id }
 }

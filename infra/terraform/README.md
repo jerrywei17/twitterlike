@@ -23,7 +23,8 @@ gcloud storage buckets create "gs://$PROJECT-tfstate" --location=asia-east1 \
 gcloud storage buckets update "gs://$PROJECT-tfstate" --versioning
 
 cd envs/test
-cp terraform.tfvars.example terraform.tfvars   # 填 project_id、master_authorized_cidrs
+cp terraform.tfvars.example terraform.tfvars   # 填 project_id、allowed_cidrs、Cloudflare 的 ID 與網址
+. ~/.config/twitterlike-cloudflare.env         # export CLOUDFLARE_API_TOKEN=...（權限：Tunnel Edit、Access Apps and Policies Edit、DNS Edit）
 terraform init -backend-config="bucket=$PROJECT-tfstate"
 terraform plan -out=tfplan
 terraform apply tfplan
@@ -64,7 +65,7 @@ terraform apply -var paused=false   # 恢復（或把 terraform.tfvars 的 pause
 |---|---|
 | GKE control plane（kubectl） | master authorized networks |
 | 媒體 bucket（公開讀取、簽章網址、直傳） | GCS bucket IP filtering；叢集內的 media 服務以 VPC 來源放行 |
-| web、gateway 對外入口 | 不開 GCP Load Balancer；叢集內的 cloudflared 以 Cloudflare Tunnel 對外，由 Cloudflare Access 限制 |
+| web、gateway 對外入口 | 不開 GCP Load Balancer；叢集內的 cloudflared 以 Cloudflare Tunnel 對外（`cloudflare.tf`），Cloudflare Access 只放行 `allowed_cidrs`，其他來源一律擋下 |
 | Cloud SQL、Memorystore、GKE 節點 | 沒有對外 IP，只在 VPC 內 |
 
 IP 變了：更新 `allowed_cidrs` 後 `terraform apply`。執行 Terraform 的帳號有 `storage.buckets.exemptFromIpFilter`，

@@ -36,6 +36,35 @@ variable "allowed_cidrs" {
   type        = list(string)
 }
 
+variable "cloudflare_account_id" {
+  type = string
+}
+
+variable "cloudflare_zone_id" {
+  type = string
+}
+
+variable "web_hostname" {
+  description = "web（Next.js）的對外網址。用第一層子網域：Cloudflare 免費憑證只涵蓋 *.<網域>。"
+  type        = string
+}
+
+variable "api_hostname" {
+  description = "gateway 的對外網址（給 iOS／Android App）。"
+  type        = string
+}
+
+variable "web_origin" {
+  description = "cloudflared 轉送 web 的叢集內位址（deploy/ 的 Service）。"
+  type        = string
+  default     = "http://web.twitterlike.svc.cluster.local:3000"
+}
+
+variable "api_origin" {
+  type    = string
+  default = "http://gateway.twitterlike.svc.cluster.local:8080"
+}
+
 variable "admin_member" {
   description = "IP 換掉時仍可修改 bucket IP 過濾設定的人（例如 user:someone@example.com）；未設定時為執行 Terraform 的帳號。"
   type        = string

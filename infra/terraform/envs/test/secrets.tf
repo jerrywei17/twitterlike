@@ -12,6 +12,8 @@ locals {
       "s3-access-key"   = google_storage_hmac_key.media.access_id
       "s3-secret-key"   = google_storage_hmac_key.media.secret
       "jwt-signing-key" = random_bytes.jwt_signing_key.base64
+      # 叢集內 cloudflared 的 TUNNEL_TOKEN
+      "cloudflare-tunnel-token" = data.cloudflare_zero_trust_tunnel_cloudflared_token.main.token
     },
     # 暫停時 Memorystore 不存在，這兩個 secret 也一起移除。
     { for r in google_redis_instance.main : "redis-password" => r.auth_string },
