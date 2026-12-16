@@ -1,0 +1,37 @@
+output "gke_get_credentials" {
+  value = "gcloud container clusters get-credentials ${google_container_cluster.main.name} --zone ${var.zone} --project ${var.project_id}"
+}
+
+output "image_registry" {
+  description = "映像前綴，例如 <這個值>/tweet:<sha>"
+  value       = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.images.repository_id}"
+}
+
+output "cloudsql_private_ip" {
+  value = google_sql_database_instance.main.private_ip_address
+}
+
+output "redis_addr" {
+  value = "${google_redis_instance.main.host}:${google_redis_instance.main.port}"
+}
+
+output "media_bucket" {
+  value = google_storage_bucket.media.name
+}
+
+output "secret_ids" {
+  value = { for k, s in google_secret_manager_secret.s : k => s.secret_id }
+}
+
+# 填進 GitHub repo 的 Actions variables
+output "github_wif_provider" {
+  value = google_iam_workload_identity_pool_provider.github.name
+}
+
+output "github_ci_service_account" {
+  value = google_service_account.ci.email
+}
+
+output "eso_service_account" {
+  value = google_service_account.eso.email
+}

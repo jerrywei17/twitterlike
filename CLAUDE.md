@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-這是 monorepo：`backend/ web/ ios/ android/ deploy/ design-tokens/` 都是同一個 git repo 裡的子目錄（見 `README.md`）。
+這是 monorepo：`backend/ web/ ios/ android/ deploy/ infra/ design-tokens/` 都是同一個 git repo 裡的子目錄（見 `README.md`）。
 
 ## 工作規則
 - commit、branch、PR 都在這個 repo 做；commit 訊息用 scope 標出子系統，例如 `feat(web): ...`、`fix(backend/tweet): ...`。

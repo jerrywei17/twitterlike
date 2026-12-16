@@ -13,6 +13,7 @@ GitHub：[`jerrywei17/twitterlike`](https://github.com/jerrywei17/twitterlike)
 | `ios/` | 原生 Swift，SPM 功能模組（僅能在 macOS 開發） |
 | `android/` | 原生 Kotlin，Gradle 功能模組 |
 | `deploy/` | GitOps（ArgoCD/Flux）各環境 manifests 與 image tag |
+| `infra/` | GCP 基礎設施（Terraform）：網路、GKE、Cloud SQL、Memorystore、GCS、IAM |
 | `design-tokens/` | 三平台共用的 design tokens（DTCG JSON → CSS／Swift／Kotlin） |
 
 ## 快速開始
