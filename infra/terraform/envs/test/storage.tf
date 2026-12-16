@@ -1,7 +1,7 @@
 # 媒體 bucket。media 服務用 S3 相容 API（minio-go）連 GCS 的 XML API，需要 HMAC 金鑰。
 # S3_ENSURE_BUCKET 要保持 false：bucket、生命週期由這裡管理（GCS 不支援 S3 bucket policy）。
 resource "google_storage_bucket" "media" {
-  name                        = "${var.project_id}-${local.name}-media"
+  name                        = "${var.project_id}-media"
   location                    = var.region
   uniform_bucket_level_access = true
   public_access_prevention    = "inherited"
