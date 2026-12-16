@@ -68,8 +68,21 @@ terraform apply -var paused=false   # 恢復（或把 terraform.tfvars 的 pause
 | web、gateway 對外入口 | 不開 GCP Load Balancer；叢集內的 cloudflared 以 Cloudflare Tunnel 對外（`cloudflare.tf`），Cloudflare Access 只放行 `allowed_cidrs`，其他來源一律擋下 |
 | Cloud SQL、Memorystore、GKE 節點 | 沒有對外 IP，只在 VPC 內 |
 
-IP 變了：更新 `allowed_cidrs` 後 `terraform apply`。執行 Terraform 的帳號有 `storage.buckets.exemptFromIpFilter`，
-即使 IP 已不在白名單內也能更新 bucket 設定，不會被鎖在外面。手機用行動網路時 IP 不同，要連同一個 Wi-Fi 或把該 IP 加進來。
+IP 變了（例如浮動 IP）：媒體 bucket 的 IP 過濾會擋住 Terraform 讀取 bucket 的 IAM 設定，直接 `terraform plan` 會失敗（403）。
+執行 Terraform 的帳號有 `storage.buckets.exemptFromIpFilter`，但這只涵蓋 bucket 設定的讀取與修改，不含 IAM。所以要先用 gcloud 改 bucket 的過濾設定，再改 Terraform：
+
+```bash
+IP=$(curl -s ifconfig.me)
+for b in media-public media-private; do
+  gcloud storage buckets describe gs://twitterlike-test-$b --format=json \
+    | python3 -c 'import sys,json; f=json.load(sys.stdin)["ip_filter_config"]; f["publicNetworkSource"]={"allowedIpCidrRanges":[sys.argv[1]+"/32"]}; print(json.dumps(f))' "$IP" \
+    > /tmp/ipf-$b.json
+  gcloud storage buckets update gs://twitterlike-test-$b --ip-filter-file=/tmp/ipf-$b.json
+done
+# 再把 terraform.tfvars 的 allowed_cidrs 改成新 IP，terraform apply（同時更新 GKE 與 Cloudflare Access）
+```
+
+手機用行動網路時 IP 不同，要連同一個 Wi-Fi 或把該 IP 加進 `allowed_cidrs`。
 
 ## 注意
 

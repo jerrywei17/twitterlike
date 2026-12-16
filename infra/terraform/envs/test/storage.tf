@@ -16,6 +16,8 @@ resource "google_storage_bucket" "media_public" {
   ip_filter {
     mode                           = "Enabled"
     allow_all_service_agent_access = true
+    # 個人帳號的 project 沒有 GCP organization，GCS 無法驗證 VPC 屬於「自己的組織」；VPC 仍是本 project 的。
+    allow_cross_org_vpcs = true
     public_network_source {
       allowed_ip_cidr_ranges = var.allowed_cidrs
     }
@@ -32,7 +34,7 @@ resource "google_storage_bucket" "media_public" {
     max_age_seconds = 3600
   }
 
-  depends_on = [google_project_service.apis]
+  depends_on = [google_project_service.apis, google_project_iam_member.ip_filter_admin]
 }
 
 # 只給 objects.get，不給 list：可以讀檔，但不能列出 bucket 內容。
@@ -54,6 +56,8 @@ resource "google_storage_bucket" "media_private" {
   ip_filter {
     mode                           = "Enabled"
     allow_all_service_agent_access = true
+    # 個人帳號的 project 沒有 GCP organization，GCS 無法驗證 VPC 屬於「自己的組織」；VPC 仍是本 project 的。
+    allow_cross_org_vpcs = true
     public_network_source {
       allowed_ip_cidr_ranges = var.allowed_cidrs
     }
@@ -82,7 +86,7 @@ resource "google_storage_bucket" "media_private" {
     max_age_seconds = 3600
   }
 
-  depends_on = [google_project_service.apis]
+  depends_on = [google_project_service.apis, google_project_iam_member.ip_filter_admin]
 }
 
 resource "google_service_account" "media" {
@@ -104,13 +108,18 @@ resource "google_storage_hmac_key" "media" {
   service_account_email = google_service_account.media.email
 }
 
-# 管理者例外：IP 換掉後仍可讀取與修改 bucket 設定（例如更新 ip_filter），不會被鎖在外面。
+# 管理者：可設定 bucket 的 ip_filter，且 IP 換掉後仍可讀取與修改 bucket 設定，不會被鎖在外面。
 data "google_client_openid_userinfo" "me" {}
 
 resource "google_project_iam_custom_role" "ip_filter_admin" {
-  role_id     = "storageIpFilterExempt"
-  title       = "Storage IP filter exempt"
-  permissions = ["storage.buckets.exemptFromIpFilter"]
+  role_id = "storageIpFilterExempt"
+  title   = "Storage IP filter exempt"
+  # Owner 也沒有 setIpFilter／getIpFilter，要另外授予才能建立帶 ip_filter 的 bucket。
+  permissions = [
+    "storage.buckets.exemptFromIpFilter",
+    "storage.buckets.getIpFilter",
+    "storage.buckets.setIpFilter",
+  ]
 }
 
 resource "google_project_iam_member" "ip_filter_admin" {
