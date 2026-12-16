@@ -41,7 +41,7 @@ terraform apply tfplan
 | Cloud NAT、Secret Manager、Artifact Registry、GCS、state bucket | < 4 |
 | GKE 叢集管理費（每個帳單帳戶一個 zonal 叢集在免費額度內） | 0 |
 
-合計約 US$60–70／月（約 US$2／天），其中約 2/3 是 Memorystore。之後 `deploy/` 建對外 Gateway（負載平衡器）會再多約 US$20／月。
+合計約 US$60–70／月（約 US$2／天），其中約 2/3 是 Memorystore。對外入口用 Cloudflare Tunnel（免費），不需要 GCP 負載平衡器。
 機器都已是最小規格；`db-f1-micro` 與 shared-core 機型不在 SLA 內，練習用沒關係。
 
 ## 暫停與恢復
@@ -64,7 +64,7 @@ terraform apply -var paused=false   # 恢復（或把 terraform.tfvars 的 pause
 |---|---|
 | GKE control plane（kubectl） | master authorized networks |
 | 媒體 bucket（公開讀取、簽章網址、直傳） | GCS bucket IP filtering；叢集內的 media 服務以 VPC 來源放行 |
-| web、gateway 對外入口 | Cloud Armor policy（`security_policy` 輸出），由 `deploy/` 的 Gateway 掛上 |
+| web、gateway 對外入口 | 不開 GCP Load Balancer；叢集內的 cloudflared 以 Cloudflare Tunnel 對外，由 Cloudflare Access 限制 |
 | Cloud SQL、Memorystore、GKE 節點 | 沒有對外 IP，只在 VPC 內 |
 
 IP 變了：更新 `allowed_cidrs` 後 `terraform apply`。執行 Terraform 的帳號有 `storage.buckets.exemptFromIpFilter`，

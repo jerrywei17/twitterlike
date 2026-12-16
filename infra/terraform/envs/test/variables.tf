@@ -32,7 +32,7 @@ variable "github_repository" {
 }
 
 variable "allowed_cidrs" {
-  description = "唯一可以存取測試環境的來源 IP（例如自己家裡的對外 IP/32）：GKE control plane、媒體 bucket、對外入口（Cloud Armor）都只放行這些。"
+  description = "唯一可以存取測試環境的來源 IP（例如自己家裡的對外 IP/32）：GKE control plane、媒體 bucket 只放行這些（web／gateway 的對外入口走 Cloudflare Tunnel，由 Cloudflare Access 限制）。"
   type        = list(string)
 }
 

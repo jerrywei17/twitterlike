@@ -48,10 +48,7 @@ resource "google_container_cluster" "main" {
     workload_pool = "${var.project_id}.svc.id.goog"
   }
 
-  # 對外入口用 Gateway API（gateway、web）。
-  gateway_api_config {
-    channel = "CHANNEL_STANDARD"
-  }
+  # 不建 GCP Load Balancer：對外入口是叢集內的 cloudflared（Cloudflare Tunnel，只有對外連線）。
 
   remove_default_node_pool = true
   initial_node_count       = 1

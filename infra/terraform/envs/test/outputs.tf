@@ -29,11 +29,6 @@ output "media_public_base_url" {
   value = "https://storage.googleapis.com/${google_storage_bucket.media_public.name}"
 }
 
-output "security_policy" {
-  description = "Gateway 的 GCPBackendPolicy 用這個名字掛 IP 白名單。"
-  value       = google_compute_security_policy.allowlist.name
-}
-
 output "secret_ids" {
   value = { for k, s in google_secret_manager_secret.s : k => s.secret_id }
 }
