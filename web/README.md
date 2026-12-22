@@ -94,9 +94,9 @@ docker run -p 3000:3000 -e GATEWAY_INTERNAL_URL=http://<gateway>:8080 twitterlik
 ## 追蹤（OpenTelemetry）
 
 設定 `OTEL_EXPORTER_OTLP_ENDPOINT` 即匯出 trace（未設定時不匯出）；其他用標準的 `OTEL_SERVICE_NAME`（預設 `web`）、`OTEL_TRACES_SAMPLER`／`OTEL_TRACES_SAMPLER_ARG`、`OTEL_SDK_DISABLED`。
-對 gateway 的請求帶 W3C `traceparent`，後端接上 tracing 後即為同一條 trace。本機查看：
+對 gateway 的請求帶 W3C `traceparent`；gateway 以 `TRACING_TRUST_INCOMING=true` 啟動時（本機 `make run-gateway` 預設開啟）會沿用它，前後端即為同一條 trace。本機查看：
 
 ```bash
-docker run -d --name jaeger -p 4318:4318 -p 16686:16686 jaegertracing/jaeger:latest
+docker compose --profile tracing up -d jaeger                  # 在 workspace 根目錄；後端以 make run-<服務> TRACING=1 啟動
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 pnpm start   # UI：http://localhost:16686
 ```
