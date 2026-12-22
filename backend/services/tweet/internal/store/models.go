@@ -35,13 +35,14 @@ type Like struct {
 }
 
 type Outbox struct {
-	ID          int64
-	Topic       string
-	Key         []byte
-	Payload     []byte
-	CreatedAt   time.Time
-	PublishedAt pgtype.Timestamptz
-	EventType   string
+	ID           int64
+	Topic        string
+	Key          []byte
+	Payload      []byte
+	CreatedAt    time.Time
+	PublishedAt  pgtype.Timestamptz
+	EventType    string
+	TraceContext []byte
 }
 
 type PinnedTweet struct {

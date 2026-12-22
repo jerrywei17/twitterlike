@@ -71,6 +71,12 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	shutdownTracing, err := observability.SetupTracing(ctx, cfg.ServiceName)
+	if err != nil {
+		return err
+	}
+	defer observability.ShutdownTracing(shutdownTracing)
+
 	pool, err := pgxutil.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err
@@ -95,7 +101,7 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("idgen: %w", err)
 	}
-	users := userv1connect.NewUserServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.UserURL, connect.WithGRPC())
+	users := userv1connect.NewUserServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.UserURL, rpcclient.GRPC())
 	svc := service.New(pool, ids, st, cfg.Media).WithProfiles(users)
 	// 關閉時停止背景轉檔；中斷的轉檔逾時後會在客戶端再次呼叫 CompleteUpload 時重新開始
 	defer svc.Close()
@@ -116,7 +122,7 @@ func run() error {
 	mux := http.NewServeMux()
 	mux.Handle(mediav1connect.NewMediaServiceHandler(
 		handler.New(svc),
-		connect.WithInterceptors(authctx.Interceptor()),
+		connect.WithInterceptors(observability.RPCInterceptor(), authctx.Interceptor()),
 	))
 
 	g, ctx := errgroup.WithContext(ctx)

@@ -65,11 +65,17 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	shutdownTracing, err := observability.SetupTracing(ctx, cfg.ServiceName)
+	if err != nil {
+		return err
+	}
+	defer observability.ShutdownTracing(shutdownTracing)
+
 	rdb := redisx.NewClient(cfg.Redis)
 	defer func() { _ = rdb.Close() }()
 
 	hc := rpcclient.NewHTTPClient(cfg.UpstreamTimeout)
-	grpc := connect.WithGRPC()
+	grpc := rpcclient.GRPC()
 	// 把目前使用者轉傳給 tweet（liked / retweeted 依讀者而定）。
 	asViewer := connect.WithInterceptors(authctx.Interceptor())
 	st := store.New(rdb)
@@ -88,7 +94,7 @@ func run() error {
 	mux := http.NewServeMux()
 	mux.Handle(timelinev1connect.NewTimelineServiceHandler(
 		handler.New(svc, sub, watch),
-		connect.WithInterceptors(authctx.Interceptor()),
+		connect.WithInterceptors(observability.RPCInterceptor(), authctx.Interceptor()),
 	))
 	g, ctx := errgroup.WithContext(ctx)
 	g.Go(func() error { return sub.Run(ctx) })

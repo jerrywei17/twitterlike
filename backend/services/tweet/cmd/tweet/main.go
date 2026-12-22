@@ -73,6 +73,12 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	shutdownTracing, err := observability.SetupTracing(ctx, cfg.ServiceName)
+	if err != nil {
+		return err
+	}
+	defer observability.ShutdownTracing(shutdownTracing)
+
 	pool, err := pgxutil.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err
@@ -90,16 +96,16 @@ func run() error {
 		return fmt.Errorf("idgen: %w", err)
 	}
 
-	users := userv1connect.NewUserServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.UserURL, connect.WithGRPC())
-	media := mediav1connect.NewMediaServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.MediaURL, connect.WithGRPC())
+	users := userv1connect.NewUserServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.UserURL, rpcclient.GRPC())
+	media := mediav1connect.NewMediaServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.MediaURL, rpcclient.GRPC())
 	// GetRelationships 回傳「目前使用者」的關係：以讀者身分呼叫。
-	graph := graphv1connect.NewGraphServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.GraphURL, connect.WithGRPC(),
+	graph := graphv1connect.NewGraphServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.GraphURL, rpcclient.GRPC(),
 		connect.WithInterceptors(authctx.Interceptor()))
 	svc := service.New(pool, ids).WithUsers(users).WithMedia(media).WithGraph(graph)
 	mux := http.NewServeMux()
 	mux.Handle(tweetv1connect.NewTweetServiceHandler(
 		handler.New(svc),
-		connect.WithInterceptors(authctx.Interceptor()),
+		connect.WithInterceptors(observability.RPCInterceptor(), authctx.Interceptor()),
 	))
 
 	g, ctx := errgroup.WithContext(ctx)

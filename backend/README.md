@@ -38,7 +38,8 @@
 | 認證 | 自建 auth：EdDSA（Ed25519）JWT access token + JWKS、輪替式 refresh token、argon2id 密碼雜湊；Google ID token 驗證（go-oidc） |
 | ID | Snowflake 式 64-bit ID（時間可排序，用於分頁游標） |
 | 寄信 | SMTP（本機用 Mailpit） |
-| 設定／日誌 | 環境變數（caarlos0/env）、`log/slog` |
+| 設定／日誌 | 環境變數（caarlos0/env）、`log/slog`（有 trace 時附上 `trace_id`、`span_id`） |
+| Tracing | OpenTelemetry，OTLP/HTTP 匯出；Connect 用 otelconnect、Postgres 用 otelpgx、Redis 用 redisotel；Kafka 事件經 outbox 傳遞 trace context |
 | 測試 | `testing` + go-cmp；testcontainers-go 對真的 Postgres、Redis、Kafka 做整合測試 |
 | 品質 | golangci-lint、govulncheck、`buf lint`、`buf breaking`、產生的程式碼不得與 commit 不同（CI 檢查） |
 | 部署 | 共用多階段 Dockerfile → distroless 映像；之後 Kubernetes + Helm + ArgoCD（`twitterlike/deploy`） |
@@ -76,6 +77,8 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
 
 原則：每個服務只讀寫自己的資料，需要別人的資料就透過 RPC 或事件；服務間呼叫走內部網路的 Connect（gRPC），使用者身分由 gateway 以 `X-Twitterlike-User-Id` 往下傳。
 
+Tracing：W3C `traceparent` 隨 Connect 呼叫往下傳；發出事件時，trace context 與事件一起寫進 outbox（`trace_context` 欄位），relay 送出時以 producer span 接續並放進 Kafka header，消費端再以 consumer span 接續，因此一個請求引發的非同步處理也在同一條 trace 上。gateway 是信任邊界：`TRACING_TRUST_INCOMING=true` 時沿用呼叫端帶來的 trace（本機、test 環境的 API 回歸測試），否則移除外部的 trace header，由 gateway 開始新的 trace。沒有上游的 client／producer span 不會開始新的 trace，背景工作（relay 輪詢、排程）因此不會產生零散的 trace。
+
 ## 目錄結構
 
 ```
@@ -93,14 +96,15 @@ docs/tech-stack.md                    # 技術選擇與理由
 
 | lib | 用途 |
 |---|---|
-| `config`、`observability` | 環境變數設定、slog logger |
+| `config`、`observability` | 環境變數設定、slog logger、OpenTelemetry tracing（`SetupTracing`、`RPCInterceptor`、取樣規則） |
 | `server` | h2c HTTP server、`/healthz`、`/readyz`、graceful shutdown |
 | `authctx`、`jwtauth` | 使用者身分在服務間傳遞；JWT 驗證（JWKS 快取） |
-| `pgxutil`、`redisx`、`kafkax`、`rpcclient` | Postgres 連線／交易／migration、Redis、Kafka、服務間 Connect client |
+| `pgxutil`、`redisx`、`kafkax`、`rpcclient` | Postgres 連線／交易／migration、Redis、Kafka（含 trace header carrier）、服務間 Connect client（`rpcclient.GRPC()`：gRPC + tracing） |
 | `outbox`、`inbox`、`consumer` | 事件發送（outbox + relay）、去重、Kafka consumer group |
 | `idgen`、`pagetoken` | Snowflake ID、分頁 token |
 | `tombstone` | 已刪除使用者的墓碑：拒絕刪除後（舊 token）的寫入，且與資料清除互斥 |
 | `testutil/{pgtest,redistest,kafkatest}` | 整合測試用的一次性容器 |
+| `testutil/oteltest` | 在測試中記錄 span（共用的 recorder，依 trace ID 篩選） |
 
 ## 本機開發
 
@@ -124,6 +128,10 @@ make run-moderation   # :8090
 make authctl ARGS="admin grant you@example.com"  # 指定管理者（重新登入或換發 token 後生效）
 make run-media      # :8088（需要 MinIO；啟動時建立 bucket `media`，`avatars/`、`banners/`、`images/`、`videos/` 可公開讀取，`dm/` 不公開）
 make run-gateway    # :8080（對外入口；需先啟動上面的服務）
+
+# 查看 trace（選用）：在 workspace 根目錄起 Jaeger，再以 TRACING=1 啟動各服務；UI 在 http://localhost:16686
+docker compose --profile tracing up -d jaeger
+make run-tweet TRACING=1   # 其他 run-* 相同；未設定時不輸出 span，但仍會傳遞 traceparent
 
 make generate       # 改了 .proto 或 queries/*.sql 後重新產生
 make test           # 含 testcontainers 整合測試（需要 Docker）

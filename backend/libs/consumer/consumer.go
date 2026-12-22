@@ -3,6 +3,9 @@
 // 投遞語意為 at-least-once：處理完一批才提交 offset，當機或重新分派時事件可能重送，
 // 處理函式應以 libs/inbox 去重。處理失敗會以指數退避重試（會暫停該批後續事件，保持同 key 的順序）；
 // 以 Permanent 包裝的錯誤或無法解析的事件則記錄後略過。
+//
+// 事件帶有 trace context（由 libs/outbox 的 relay 放進 header）時，處理過程是該 trace 上的一個 consumer span，
+// 處理函式收到的 ctx 也在這個 span 底下。
 package consumer
 
 import (
@@ -11,9 +14,14 @@ import (
 	"fmt"
 	"log/slog"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/jerrywei17/twitterlike/backend/libs/kafkax"
 	"github.com/jerrywei17/twitterlike/backend/libs/outbox"
@@ -34,6 +42,8 @@ type Event struct {
 type Handler func(ctx context.Context, e Event) error
 
 var errPermanent = errors.New("permanent")
+
+var tracer = otel.Tracer("github.com/jerrywei17/twitterlike/backend/libs/consumer")
 
 // Permanent 標示重試也不會成功的錯誤（例如 payload 無法解碼）；事件會被記錄後略過。
 func Permanent(err error) error { return fmt.Errorf("%w: %w", errPermanent, err) }
@@ -128,12 +138,48 @@ func (c *Consumer) handle(ctx context.Context, r *kgo.Record) error {
 	if !ok {
 		return nil // 不關心的事件類型
 	}
-	return retry(ctx, c.cfg.MinBackoff, c.cfg.MaxBackoff, func() error { return h(ctx, e) }, func(err error, attempt int, wait time.Duration) {
-		slog.ErrorContext(ctx, "event handler failed; retrying",
+	hctx, span := c.startSpan(ctx, r, e)
+	if span != nil {
+		defer span.End()
+	}
+	err = retry(hctx, c.cfg.MinBackoff, c.cfg.MaxBackoff, func() error { return h(hctx, e) }, func(err error, attempt int, wait time.Duration) {
+		slog.ErrorContext(hctx, "event handler failed; retrying",
 			"type", e.Type, "event_id", e.ID, "attempt", attempt, "retry_in", wait, "err", err)
+		if span != nil {
+			span.RecordError(err, trace.WithAttributes(attribute.Int("attempt", attempt)))
+		}
 	}, func(err error) {
-		slog.ErrorContext(ctx, "skipping event after permanent error", "type", e.Type, "event_id", e.ID, "err", err)
+		slog.ErrorContext(hctx, "skipping event after permanent error", "type", e.Type, "event_id", e.ID, "err", err)
+		if span != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, "skipped after permanent error")
+		}
 	})
+	if err != nil && span != nil {
+		span.SetStatus(codes.Error, err.Error())
+	}
+	return err
+}
+
+// startSpan 在事件帶有 trace context 時開始 consumer span；沒有時回傳原 ctx 與 nil。
+func (c *Consumer) startSpan(ctx context.Context, r *kgo.Record, e Event) (context.Context, trace.Span) {
+	parent := otel.GetTextMapPropagator().Extract(ctx, kafkax.HeaderCarrier{R: r})
+	if !trace.SpanContextFromContext(parent).IsValid() {
+		return ctx, nil
+	}
+	name := e.Type[strings.LastIndexByte(e.Type, '.')+1:]
+	return tracer.Start(parent, "consume "+name,
+		trace.WithSpanKind(trace.SpanKindConsumer),
+		trace.WithAttributes(
+			attribute.String("messaging.system", "kafka"),
+			attribute.String("messaging.operation.type", "process"),
+			attribute.String("messaging.destination.name", r.Topic),
+			attribute.String("messaging.consumer.group.name", c.cfg.Group),
+			attribute.Int("messaging.destination.partition.id", int(r.Partition)),
+			attribute.Int64("messaging.kafka.offset", r.Offset),
+			attribute.String("messaging.message.id", strconv.FormatInt(e.ID, 10)),
+			attribute.String("twitterlike.event.type", e.Type),
+		))
 }
 
 func retry(ctx context.Context, minB, maxB time.Duration, fn func() error, onRetry func(error, int, time.Duration), onSkip func(error)) error {
