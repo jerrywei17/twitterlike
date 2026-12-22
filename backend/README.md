@@ -74,6 +74,7 @@ web / mobile-bff ──► gateway :8080 ──► auth :8082 ──┐
 | `media` | 上傳（presigned POST）、圖片處理、公開網址與私訊圖片的簽章網址 | Postgres `media`、S3 | — | auth、tweet（貼文圖片的使用與刪除）、user（換掉的頭像、封面）、dm（私訊圖片的使用與收回） |
 | `timeline` | 首頁與列表 timeline 讀取（合併、重建、hydrate） | Redis | — | — |
 | `fanout` | 把貼文推入追蹤者的首頁（與 timeline 同目錄，獨立部署） | Redis | — | tweet、graph、auth |
+| `testboard` | 開發工具，不是產品功能：記錄 API 回歸測試（`apitest/`）的結果，網頁顯示每個功能的完整 trace（見下方「API 回歸測試」） | Postgres `testboard` | — | — |
 
 原則：每個服務只讀寫自己的資料，需要別人的資料就透過 RPC 或事件；服務間呼叫走內部網路的 Connect（gRPC），使用者身分由 gateway 以 `X-Twitterlike-User-Id` 往下傳。
 
@@ -90,6 +91,7 @@ services/<service>/
   internal/handler|service|store|...  # API 層、業務邏輯、sqlc 產生的查詢
   queries/*.sql  migrations/*.sql     # sqlc 輸入、goose migration
 libs/                                 # 只放基礎設施，不放業務邏輯（下表）
+apitest/                              # API 回歸測試（build tag apitest）；apitest/harness 是測試框架
 deploy/Dockerfile                     # 所有服務共用（--build-arg SERVICE=<服務> [CMD=<執行檔>]）
 docs/tech-stack.md                    # 技術選擇與理由
 ```
@@ -129,9 +131,16 @@ make authctl ARGS="admin grant you@example.com"  # 指定管理者（重新登�
 make run-media      # :8088（需要 MinIO；啟動時建立 bucket `media`，`avatars/`、`banners/`、`images/`、`videos/` 可公開讀取，`dm/` 不公開）
 make run-gateway    # :8080（對外入口；需先啟動上面的服務）
 
-# 查看 trace（選用）：在 workspace 根目錄起 Jaeger，再以 TRACING=1 啟動各服務；UI 在 http://localhost:16686
-docker compose --profile tracing up -d jaeger
+# 查看 trace（選用）：以 TRACING=1 啟動各服務，span 送到 testboard（:8091），testboard 再轉送給 Jaeger
+make run-testboard         # :8091
 make run-tweet TRACING=1   # 其他 run-* 相同；未設定時不輸出 span，但仍會傳遞 traceparent
+docker compose --profile tracing up -d jaeger   # 選用，在 workspace 根目錄；UI 在 http://localhost:16686
+# 只用 Jaeger、不跑 testboard：make run-tweet TRACING=1 OTEL_ENDPOINT=http://localhost:4318
+
+# API 回歸測試（見下方「API 回歸測試」）
+make run-gateway TRACING=1 GATEWAY_RATE_LIMIT=false   # 測試會建立很多使用者，gateway 關閉限流
+make apitest               # 全部功能；結果在 http://localhost:8091
+make apitest RUN=TestPost  # 只跑名稱符合的功能
 
 make generate       # 改了 .proto 或 queries/*.sql 後重新產生
 make test           # 含 testcontainers 整合測試（需要 Docker）
@@ -388,6 +397,21 @@ curl -XPOST localhost:8080/twitterlike.timeline.v1.TimelineService/GetHomeTimeli
   兩次計算至少間隔 `WATCH_MIN_INTERVAL`（timeline 3s、notification 1s、dm 500ms）。重新計算失敗只記錄，保留上次的值。
 - 串流在 `WATCH_MAX_DURATION`（預設 4m，隨機縮短最多 10%）後正常結束，客戶端重新呼叫：以新的 access token 重新驗證，也避免
   長連線卡在中間代理的閒置逾時（Node fetch 預設 300s 沒有資料就中斷）。gateway 的 `STREAM_TIMEOUT` 須大於此值。
+
+### API 回歸測試與 testboard
+- 目的：主動執行的回歸測試（本機；staging 之後加入），不在 CI 每次 push 時執行。每個測試是一個完整功能，經 gateway 呼叫真的服務，
+  一個功能是一條 trace，testboard 顯示它經過的每個服務、RPC 與 Kafka 事件。
+- 寫法（`apitest/*_test.go`，build tag `apitest`）：`f := harness.Feature(t, "貼文", "發文出現在追蹤者的首頁")`，再以 `f.Step("名稱", func(s *harness.S) {...})`
+  分成幾個步驟。步驟中用 `s.As(user)`／`s.Anon()` 的 client 呼叫 API（自動帶上指向該步驟的 `traceparent`），以 `s.Must`、`s.ExpectCode`、`s.Fatalf` 判斷結果，
+  最終一致的結果（首頁、通知）用 `s.Eventually`。`s.NewUser` 註冊並以 Mailpit 中的驗證碼驗證 email。
+- 執行：`testboardctl run`（`make apitest`）先在 testboard 開始一次執行，再以 `TESTBOARD_URL`、`TESTBOARD_RUN_ID` 執行 `go test -tags apitest ./apitest/`；
+  harness 回報每個功能（含 trace ID）與步驟。直接 `go test -tags apitest ./apitest/` 也可以，只是不記錄。
+- testboard 的 `POST /v1/traces`（OTLP/HTTP）只保留已登記的 trace 的 span；功能結束後再接收 `SPAN_GRACE`（預設 30s），讓較晚結束的非同步處理也收得到。
+  `OTLP_FORWARD_ENDPOINT` 設定時，收到的請求原樣轉送（本機給 Jaeger）。testboard 自己不輸出 span。
+- 網頁：總覽（功能 × 最近 20 次執行，及最近一次經過的服務）、單次執行、功能的 trace 時間軸（預設隱藏資料庫與快取的 span；
+  功能失敗時，在失敗的步驟中標出最早開始、底下沒有其他錯誤的錯誤 span 作為「最可能的原因」）。樣式取自 design-tokens：
+  `services/testboard/scripts/tokens.sh` 依 `design-tokens.version` 產生 `internal/web/static/tokens.css`。
+- 尚未部署：staging 的執行（Kubernetes Job、網頁上的執行按鈕、Mailpit、IAP）是下一階段。
 
 ### 事件
 - 生產端在業務交易中 `outbox.Enqueue`，由 `outbox.Relay` 送進 Kafka（header：`event-id`、`event-type`；key 為使用者 ID 以保證同一人的事件有序）。

@@ -1,0 +1,54 @@
+{{define "content"}}
+{{$v := .V}}
+<p class="crumb"><a href="/">總覽</a> / <a href="/runs/{{$v.Run.ID}}">執行 #{{$v.Run.ID}}</a> / {{$v.Result.Title}}</p>
+<div class="head">
+  <h1>{{$v.Result.Title}} <span class="badge {{status $v.Result.Status}}">{{statusText $v.Result.Status}}</span></h1>
+</div>
+<dl class="meta">
+  <div><dt>測試</dt><dd><code>{{$v.Result.TestName}}</code></dd></div>
+  <div><dt>領域</dt><dd>{{$v.Result.Domain}}</dd></div>
+  <div><dt>耗時</dt><dd>{{dur $v.Result.DurationUs}}</dd></div>
+  <div><dt>trace</dt><dd><code>{{printf "%x" $v.Result.TraceID}}</code></dd></div>
+  <div><dt>經過的服務</dt><dd>{{range $v.Services}}<span class="chip">{{.}}</span>{{else}}—{{end}}</dd></div>
+</dl>
+{{if $v.Result.Failure}}<pre class="failure">{{$v.Result.Failure}}</pre>{{end}}
+
+<div class="tracebar">
+  <span>{{$v.Spans}} 個 span</span>
+  {{if .Storage}}<a href="?">隱藏資料庫與快取</a>{{else if $v.Hidden}}<a href="?storage=1">顯示資料庫與快取（{{$v.Hidden}}）</a>{{end}}
+</div>
+
+<div class="trace" role="table" aria-label="trace 時間軸">
+  <div class="row axis" role="row">
+    <div class="label" role="columnheader">步驟 / span</div>
+    <div class="lane" role="columnheader">
+      {{range .Ticks}}<span class="tick" style="left: {{.Pct}}%">{{.Label}}</span>{{end}}
+    </div>
+  </div>
+  {{range $v.Rows}}
+  <div class="row k-{{.Kind}}{{if .Error}} err{{end}}{{if .RootCause}} cause{{end}}" role="row">
+    <div class="label" role="cell" style="padding-left: {{indent .Depth}}px">
+      {{if eq .Kind "step"}}
+        <span class="seq">{{.Seq}}</span><span class="name">{{.Name}}</span>
+      {{else if eq .Kind "group"}}
+        <span class="name">{{.Name}}</span>
+      {{else}}
+        <details>
+          <summary><span class="kind">{{.Kind}}</span><span class="svcname">{{.Service}}</span> <span class="name" title="{{.Name}}">{{short .Name}}</span>{{if .RootCause}} <span class="cause-tag">最可能的原因</span>{{end}}</summary>
+          <dl class="attrs">
+            {{if .Message}}<div><dt>status</dt><dd>{{.Message}}</dd></div>{{end}}
+            {{range .Attrs}}<div><dt>{{.Key}}</dt><dd>{{.Value}}</dd></div>{{end}}
+          </dl>
+        </details>
+      {{end}}
+      {{if and .Message (eq .Kind "step")}}<span class="msg">{{.Message}}</span>{{end}}
+    </div>
+    <div class="lane" role="cell">
+      {{if ne .Kind "group"}}{{$b := bar .StartUs .EndUs $v.StartUs $v.EndUs}}
+      <svg viewBox="0 0 1000 12" preserveAspectRatio="none" aria-hidden="true"><rect x="{{$b.X}}" y="1" width="{{$b.W}}" height="10" rx="2"/></svg>
+      <span class="d">{{dur (sub64 .EndUs .StartUs)}}</span>{{end}}
+    </div>
+  </div>
+  {{end}}
+</div>
+{{end}}
