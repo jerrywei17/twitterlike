@@ -1,0 +1,138 @@
+syntax = "proto3";
+
+package twitterlike.testboard.v1;
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+
+// TestboardService 記錄 API 回歸測試（backend/apitest）的執行結果，供 testboard 網頁顯示。
+// 只給測試 runner（testboardctl 與 apitest harness）使用，不經 gateway 對外開放。
+//
+// 每個功能（一個 Go 測試）是一條 trace：harness 在功能開始時以 StartFeature 登記 trace ID，
+// 各服務以 OTLP/HTTP 送到 testboard 的 POST /v1/traces 的 span 中，只有已登記 trace ID 的會被保留。
+service TestboardService {
+  // 開始一次執行。
+  rpc StartRun(StartRunRequest) returns (StartRunResponse);
+  // 結束一次執行；執行的狀態由其中各功能的結果決定。
+  rpc FinishRun(FinishRunRequest) returns (FinishRunResponse);
+  // 一個功能開始：登記它的 trace ID，之後收到這條 trace 的 span 才會保留。
+  rpc StartFeature(StartFeatureRequest) returns (StartFeatureResponse);
+  // 一個步驟結束。
+  rpc ReportStep(ReportStepRequest) returns (ReportStepResponse);
+  // 一個功能結束。之後仍會接收這條 trace 的 span 一段時間（非同步處理可能較晚結束）。
+  rpc FinishFeature(FinishFeatureRequest) returns (FinishFeatureResponse);
+  // 讀取一次執行與各功能的結果（例如重跑失敗的功能）。
+  rpc GetRun(GetRunRequest) returns (GetRunResponse);
+}
+
+// Env 是測試的目標環境。
+enum Env {
+  ENV_UNSPECIFIED = 0;
+  ENV_LOCAL = 1;
+  ENV_STAGING = 2;
+}
+
+// Status 是功能、步驟或執行的結果。
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_RUNNING = 1;
+  STATUS_PASSED = 2;
+  STATUS_FAILED = 3;
+  STATUS_SKIPPED = 4;
+}
+
+message StartRunRequest {
+  Env env = 1;
+  // 選擇了哪些功能，例如 "domain=貼文" 或 "-run TestPost"；全部執行時為空。
+  string filter = 2;
+  // 服務名稱 → 版本（image tag）。本機可留空。
+  map<string, string> versions = 3;
+  // 誰啟動的（顯示用），例如 git 使用者名稱。
+  string triggered_by = 4;
+}
+
+message StartRunResponse {
+  int64 run_id = 1;
+  // 這次執行在 testboard 上的網址。
+  string url = 2;
+}
+
+message FinishRunRequest {
+  int64 run_id = 1;
+}
+
+message FinishRunResponse {
+  Run run = 1;
+}
+
+message StartFeatureRequest {
+  int64 run_id = 1;
+  // Go 測試名稱，例如 TestPostAppearsInFollowerHome；跨執行識別同一個功能。
+  string test_name = 2;
+  // 領域，例如「貼文」。
+  string domain = 3;
+  // 功能名稱，例如「發文出現在追蹤者首頁」。
+  string title = 4;
+  // 16 bytes 的 W3C trace ID。
+  bytes trace_id = 5;
+  google.protobuf.Timestamp start_time = 6;
+}
+
+message StartFeatureResponse {
+  int64 feature_result_id = 1;
+}
+
+message ReportStepRequest {
+  int64 feature_result_id = 1;
+  // 從 1 開始的步驟序號。
+  int32 seq = 2;
+  string name = 3;
+  // 8 bytes 的 span ID（步驟本身的 span）。
+  bytes span_id = 4;
+  Status status = 5;
+  google.protobuf.Timestamp start_time = 6;
+  google.protobuf.Duration duration = 7;
+  // 失敗原因（status 為 STATUS_FAILED 時）。
+  string failure = 8;
+}
+
+message ReportStepResponse {}
+
+message FinishFeatureRequest {
+  int64 feature_result_id = 1;
+  Status status = 2;
+  google.protobuf.Duration duration = 3;
+  string failure = 4;
+}
+
+message FinishFeatureResponse {}
+
+message GetRunRequest {
+  int64 run_id = 1;
+}
+
+message GetRunResponse {
+  Run run = 1;
+}
+
+message Run {
+  int64 id = 1;
+  Env env = 2;
+  string filter = 3;
+  Status status = 4;
+  google.protobuf.Timestamp start_time = 5;
+  // 尚未結束時不設定。
+  google.protobuf.Timestamp finish_time = 6;
+  repeated FeatureResult features = 7;
+  string url = 8;
+}
+
+message FeatureResult {
+  int64 id = 1;
+  string test_name = 2;
+  string domain = 3;
+  string title = 4;
+  Status status = 5;
+  google.protobuf.Duration duration = 6;
+  string failure = 7;
+}
