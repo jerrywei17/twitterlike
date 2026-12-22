@@ -11,7 +11,6 @@ import (
 	"syscall"
 	"time"
 
-	"connectrpc.com/connect"
 	"golang.org/x/sync/errgroup"
 
 	"github.com/jerrywei17/twitterlike/backend/gen/twitterlike/graph/v1/graphv1connect"
@@ -61,12 +60,18 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	shutdownTracing, err := observability.SetupTracing(ctx, cfg.ServiceName)
+	if err != nil {
+		return err
+	}
+	defer observability.ShutdownTracing(shutdownTracing)
+
 	rdb := redisx.NewClient(cfg.Redis)
 	defer func() { _ = rdb.Close() }()
 
 	hc := rpcclient.NewHTTPClient(cfg.UpstreamTimeout)
-	graph := graphv1connect.NewGraphServiceClient(hc, cfg.GraphURL, connect.WithGRPC())
-	tweets := tweetv1connect.NewTweetServiceClient(hc, cfg.TweetURL, connect.WithGRPC())
+	graph := graphv1connect.NewGraphServiceClient(hc, cfg.GraphURL, rpcclient.GRPC())
+	tweets := tweetv1connect.NewTweetServiceClient(hc, cfg.TweetURL, rpcclient.GRPC())
 	st := store.New(rdb)
 	f := fanout.New(st, graph, rebuild.New(st, tweets, graph), fanout.Config{
 		CelebrityThreshold: cfg.CelebrityThreshold,

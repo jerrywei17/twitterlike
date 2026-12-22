@@ -74,6 +74,12 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	shutdownTracing, err := observability.SetupTracing(ctx, cfg.ServiceName)
+	if err != nil {
+		return err
+	}
+	defer observability.ShutdownTracing(shutdownTracing)
+
 	pool, err := pgxutil.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err
@@ -90,7 +96,7 @@ func run() error {
 	}
 
 	hc := rpcclient.NewHTTPClient(cfg.UpstreamTimeout)
-	grpc := connect.WithGRPC()
+	grpc := rpcclient.GRPC()
 	// GetRelationships 回傳「目前使用者」的關係：以傳送者身分呼叫。
 	asUser := connect.WithInterceptors(authctx.Interceptor())
 	svc := service.New(pool, ids,
@@ -114,7 +120,7 @@ func run() error {
 	mux := http.NewServeMux()
 	mux.Handle(dmv1connect.NewDirectMessageServiceHandler(
 		handler.New(svc, listener, watch),
-		connect.WithInterceptors(authctx.Interceptor()),
+		connect.WithInterceptors(observability.RPCInterceptor(), authctx.Interceptor()),
 	))
 
 	g, ctx := errgroup.WithContext(ctx)

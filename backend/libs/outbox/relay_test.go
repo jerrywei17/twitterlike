@@ -12,9 +12,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/twmb/franz-go/pkg/kgo"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
+	"github.com/jerrywei17/twitterlike/backend/libs/kafkax"
+	"github.com/jerrywei17/twitterlike/backend/libs/testutil/oteltest"
 	"github.com/jerrywei17/twitterlike/backend/libs/testutil/pgtest"
 )
 
@@ -27,7 +31,8 @@ CREATE TABLE outbox (
     event_type   TEXT        NOT NULL,
     payload      BYTEA       NOT NULL,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-    published_at TIMESTAMPTZ
+    published_at TIMESTAMPTZ,
+    trace_context JSONB
 );
 `)}}
 
@@ -52,7 +57,11 @@ func (f *fakeProducer) ProduceSync(_ context.Context, rs ...*kgo.Record) kgo.Pro
 
 func enqueue(t *testing.T, pool *pgxpool.Pool, ids ...int64) {
 	t.Helper()
-	ctx := context.Background()
+	enqueueCtx(t, context.Background(), pool, ids...)
+}
+
+func enqueueCtx(t *testing.T, ctx context.Context, pool *pgxpool.Pool, ids ...int64) {
+	t.Helper()
 	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		for _, id := range ids {
 			if err := Enqueue(ctx, tx, Message{
@@ -124,6 +133,40 @@ func TestRelay(t *testing.T) {
 		}
 		if n := unpublished(t, pool); n != 0 {
 			t.Errorf("unpublished = %d, want 0", n)
+		}
+	})
+
+	t.Run("carries the request trace through kafka headers", func(t *testing.T) {
+		reset(t)
+		reqCtx, req := oteltest.Start(t, "request")
+		enqueueCtx(t, reqCtx, pool, 40)
+		req.End()
+		enqueue(t, pool, 41) // 沒有 trace 的事件（例如背景工作）
+
+		p := &fakeProducer{}
+		if _, err := NewRelay(pool, p).RunOnce(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if len(p.records) != 2 {
+			t.Fatalf("records = %d", len(p.records))
+		}
+
+		traced := otel.GetTextMapPropagator().Extract(ctx, kafkax.HeaderCarrier{R: p.records[0]})
+		sc := trace.SpanContextFromContext(traced)
+		traceID := req.SpanContext().TraceID()
+		if sc.TraceID() != traceID {
+			t.Fatalf("kafka header trace = %s, want %s", sc.TraceID(), traceID)
+		}
+		pub := oteltest.Find(t, traceID, "publish Int64Value")
+		if pub.SpanKind() != trace.SpanKindProducer || pub.Parent().SpanID() != req.SpanContext().SpanID() {
+			t.Errorf("publish span kind = %v, parent = %s; want producer under the request", pub.SpanKind(), pub.Parent().SpanID())
+		}
+		if sc.SpanID() != pub.SpanContext().SpanID() {
+			t.Error("consumers should continue from the publish span")
+		}
+
+		if got := header(p.records[1], "traceparent"); got != "" {
+			t.Errorf("event without trace got traceparent %q", got)
 		}
 	})
 

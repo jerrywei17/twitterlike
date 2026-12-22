@@ -19,6 +19,11 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/propagation"
+	"go.opentelemetry.io/otel/trace"
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
@@ -26,6 +31,8 @@ import (
 	"github.com/jerrywei17/twitterlike/backend/libs/jwtauth"
 	"github.com/jerrywei17/twitterlike/backend/services/gateway/internal/policy"
 )
+
+var tracer = otel.Tracer("github.com/jerrywei17/twitterlike/backend/services/gateway/internal/proxy")
 
 const (
 	requestIDHeader = "X-Request-Id"
@@ -69,6 +76,9 @@ type Config struct {
 	StreamTimeout time.Duration
 	// Transport 預設為 h2c（明文 HTTP/2），內部服務都支援；gRPC 需要 HTTP/2 才能傳 trailer。
 	Transport http.RoundTripper
+	// TrustIncomingTrace 為 true 時沿用請求帶來的 traceparent（例如 web 的 Next.js server、API 回歸測試）；
+	// false 時捨棄外部的 trace header，由 gateway 開始新的 trace。
+	TrustIncomingTrace bool
 }
 
 type Handler struct {
@@ -135,8 +145,18 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	r.Header.Set(requestIDHeader, reqID)
 	w.Header().Set(requestIDHeader, reqID)
 
+	r, span := h.startSpan(r, reqID)
+	defer span.End()
+
 	var userID int64
 	defer func() {
+		if userID != 0 {
+			span.SetAttributes(attribute.Int64("twitterlike.user_id", userID))
+		}
+		span.SetAttributes(attribute.Int("http.response.status_code", sw.status()))
+		if sw.status() >= 400 {
+			span.SetStatus(codes.Error, http.StatusText(sw.status()))
+		}
 		attrs := []any{
 			"request_id", reqID,
 			"procedure", r.URL.Path,
@@ -268,7 +288,33 @@ func emailNotVerifiedError() *connect.Error {
 	return cerr
 }
 
+// startSpan 開始這個請求的 server span，並把它的 trace context 放進轉發給內部服務的 header。
+func (h *Handler) startSpan(r *http.Request, reqID string) (*http.Request, trace.Span) {
+	prop := otel.GetTextMapPropagator()
+	ctx := r.Context()
+	if h.cfg.TrustIncomingTrace {
+		ctx = prop.Extract(ctx, propagation.HeaderCarrier(r.Header))
+	}
+	for _, k := range prop.Fields() {
+		r.Header.Del(k)
+	}
+	procedure := strings.TrimPrefix(r.URL.Path, "/")
+	service, method, _ := strings.Cut(procedure, "/")
+	ctx, span := tracer.Start(ctx, "gateway "+procedure,
+		trace.WithSpanKind(trace.SpanKindServer),
+		trace.WithAttributes(
+			attribute.String("rpc.service", service),
+			attribute.String("rpc.method", method),
+			attribute.String("twitterlike.request_id", reqID),
+		))
+	prop.Inject(ctx, propagation.HeaderCarrier(r.Header))
+	return r.WithContext(ctx), span
+}
+
 func (h *Handler) writeError(w http.ResponseWriter, r *http.Request, err *connect.Error) {
+	span := trace.SpanFromContext(r.Context())
+	span.SetAttributes(attribute.String("rpc.connect_rpc.error_code", err.Code().String()))
+	span.SetStatus(codes.Error, err.Message())
 	if werr := h.errw.Write(w, r, err); werr != nil {
 		slog.DebugContext(r.Context(), "write error response", "err", werr)
 	}

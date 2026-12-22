@@ -68,6 +68,12 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	shutdownTracing, err := observability.SetupTracing(ctx, cfg.ServiceName)
+	if err != nil {
+		return err
+	}
+	defer observability.ShutdownTracing(shutdownTracing)
+
 	pool, err := pgxutil.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err
@@ -79,7 +85,7 @@ func run() error {
 		}
 	}
 
-	media := mediav1connect.NewMediaServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.MediaURL, connect.WithGRPC())
+	media := mediav1connect.NewMediaServiceClient(rpcclient.NewHTTPClient(cfg.UpstreamTimeout), cfg.MediaURL, rpcclient.GRPC())
 	ids, err := idgen.New(cfg.NodeID)
 	if err != nil {
 		return fmt.Errorf("idgen: %w", err)
@@ -106,7 +112,7 @@ func run() error {
 	mux := http.NewServeMux()
 	mux.Handle(userv1connect.NewUserServiceHandler(
 		handler.New(svc),
-		connect.WithInterceptors(authctx.Interceptor()),
+		connect.WithInterceptors(observability.RPCInterceptor(), authctx.Interceptor()),
 	))
 
 	g, ctx := errgroup.WithContext(ctx)

@@ -110,13 +110,14 @@ type Muted struct {
 }
 
 type Outbox struct {
-	ID          int64
-	Topic       string
-	Key         []byte
-	EventType   string
-	Payload     []byte
-	CreatedAt   time.Time
-	PublishedAt pgtype.Timestamptz
+	ID           int64
+	Topic        string
+	Key          []byte
+	EventType    string
+	Payload      []byte
+	CreatedAt    time.Time
+	PublishedAt  pgtype.Timestamptz
+	TraceContext []byte
 }
 
 type Participant struct {

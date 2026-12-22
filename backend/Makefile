@@ -40,8 +40,13 @@ db-create:
 		docker compose -p twitterlike exec -T postgres psql -U twitterlike -c "CREATE DATABASE \"$$s\""; \
 	done
 
+# 本機 tracing（選用）：先 docker compose --profile tracing up -d jaeger，再以 make run-<服務> TRACING=1 啟動。
+# 未設定 TRACING 時不輸出 span，但仍會傳遞 traceparent。
+OTEL_ENDPOINT ?= http://localhost:4318
+TRACE_ENV = $(if $(TRACING),OTEL_EXPORTER_OTLP_ENDPOINT=$(OTEL_ENDPOINT))
+
 run-tweet:
-	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/tweet?sslmode=disable \
+	$(TRACE_ENV) DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/tweet?sslmode=disable \
 	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8081 KAFKA_AUTO_CREATE_TOPICS=true USER_URL=http://localhost:8083 MEDIA_URL=http://localhost:8088 GRAPH_URL=http://localhost:8084 \
 	go run ./services/tweet/cmd/tweet
 
@@ -49,55 +54,55 @@ run-tweet:
 DEV_JWT_SIGNING_KEY := xlHVmPpN7kAwu0xS4lio0faty2I5G/zHHfZE0nAIV/Y=
 
 run-auth:
-	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/auth?sslmode=disable \
+	$(TRACE_ENV) DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/auth?sslmode=disable \
 	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8082 KAFKA_AUTO_CREATE_TOPICS=true \
 	JWT_SIGNING_KEY=$(DEV_JWT_SIGNING_KEY) JWT_KEY_ID=dev-1 MAIL_MODE=smtp SMTP_ADDR=localhost:1025 \
 	go run ./services/auth/cmd/auth
 
 run-moderation:
-	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/moderation?sslmode=disable \
+	$(TRACE_ENV) DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/moderation?sslmode=disable \
 	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8090 KAFKA_AUTO_CREATE_TOPICS=true \
 	AUTH_URL=http://localhost:8082 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 DM_URL=http://localhost:8089 \
 	go run ./services/moderation/cmd/moderation
 
 run-gateway:
-	AUTH_URL=http://localhost:8082 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 GRAPH_URL=http://localhost:8084 TIMELINE_URL=http://localhost:8085 NOTIFICATION_URL=http://localhost:8087 MEDIA_URL=http://localhost:8088 DM_URL=http://localhost:8089 MODERATION_URL=http://localhost:8090 \
-	LOG_FORMAT=text HTTP_ADDR=:8080 CORS_ALLOWED_ORIGINS=http://localhost:3000 \
+	$(TRACE_ENV) AUTH_URL=http://localhost:8082 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 GRAPH_URL=http://localhost:8084 TIMELINE_URL=http://localhost:8085 NOTIFICATION_URL=http://localhost:8087 MEDIA_URL=http://localhost:8088 DM_URL=http://localhost:8089 MODERATION_URL=http://localhost:8090 \
+	LOG_FORMAT=text HTTP_ADDR=:8080 CORS_ALLOWED_ORIGINS=http://localhost:3000 TRACING_TRUST_INCOMING=true \
 	go run ./services/gateway/cmd/gateway
 
 run-user:
-	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/user?sslmode=disable \
+	$(TRACE_ENV) DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/user?sslmode=disable \
 	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8083 KAFKA_AUTO_CREATE_TOPICS=true MEDIA_URL=http://localhost:8088 \
 	go run ./services/user/cmd/user
 
 run-graph:
-	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/graph?sslmode=disable \
+	$(TRACE_ENV) DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/graph?sslmode=disable \
 	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8084 KAFKA_AUTO_CREATE_TOPICS=true \
 	go run ./services/graph/cmd/graph
 
 run-timeline:
-	LOG_FORMAT=text HTTP_ADDR=:8085 GRAPH_URL=http://localhost:8084 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 \
+	$(TRACE_ENV) LOG_FORMAT=text HTTP_ADDR=:8085 GRAPH_URL=http://localhost:8084 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 \
 	go run ./services/timeline/cmd/timeline
 
 run-fanout:
-	LOG_FORMAT=text HTTP_ADDR=:8086 GRAPH_URL=http://localhost:8084 TWEET_URL=http://localhost:8081 KAFKA_AUTO_CREATE_TOPICS=true \
+	$(TRACE_ENV) LOG_FORMAT=text HTTP_ADDR=:8086 GRAPH_URL=http://localhost:8084 TWEET_URL=http://localhost:8081 KAFKA_AUTO_CREATE_TOPICS=true \
 	go run ./services/timeline/cmd/fanout
 
 run-notification:
-	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/notification?sslmode=disable \
+	$(TRACE_ENV) DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/notification?sslmode=disable \
 	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8087 KAFKA_AUTO_CREATE_TOPICS=true \
 	TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 GRAPH_URL=http://localhost:8084 \
 	go run ./services/notification/cmd/notification
 
 run-dm:
-	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/dm?sslmode=disable \
+	$(TRACE_ENV) DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/dm?sslmode=disable \
 	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8089 KAFKA_AUTO_CREATE_TOPICS=true \
 	GRAPH_URL=http://localhost:8084 USER_URL=http://localhost:8083 MEDIA_URL=http://localhost:8088 \
 	go run ./services/dm/cmd/dm
 
 # 物件儲存是 workspace compose 的 MinIO；S3_ENSURE_BUCKET 在啟動時建立 bucket 與公開讀取規則（僅本機）。
 run-media:
-	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/media?sslmode=disable \
+	$(TRACE_ENV) DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/media?sslmode=disable \
 	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8088 KAFKA_AUTO_CREATE_TOPICS=true USER_URL=http://localhost:8083 \
 	S3_ENDPOINT=http://localhost:9000 S3_ACCESS_KEY=minioadmin S3_SECRET_KEY=minioadmin S3_ENSURE_BUCKET=true \
 	MEDIA_PUBLIC_BASE_URL=http://localhost:9000/media \

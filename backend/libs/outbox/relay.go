@@ -5,12 +5,22 @@ import (
 	"fmt"
 	"log/slog"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/twmb/franz-go/pkg/kgo"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/propagation"
+	"go.opentelemetry.io/otel/trace"
+
+	"github.com/jerrywei17/twitterlike/backend/libs/kafkax"
 )
+
+var tracer = otel.Tracer("github.com/jerrywei17/twitterlike/backend/libs/outbox")
 
 // Producer 是 Relay 需要的 Kafka 能力（*kgo.Client 即滿足）。
 type Producer interface {
@@ -94,7 +104,7 @@ func (r *Relay) RunOnce(ctx context.Context) (int, error) {
 		}
 
 		rows, err := tx.Query(ctx, `
-			SELECT id, topic, key, event_type, payload
+			SELECT id, topic, key, event_type, payload, created_at, trace_context
 			FROM outbox
 			WHERE published_at IS NULL
 			ORDER BY id
@@ -105,6 +115,7 @@ func (r *Relay) RunOnce(ctx context.Context) (int, error) {
 		var (
 			ids     []int64
 			records []*kgo.Record
+			spans   []trace.Span // 與 records 對應；沒有 trace 的事件為 nil
 		)
 		for rows.Next() {
 			var (
@@ -112,13 +123,14 @@ func (r *Relay) RunOnce(ctx context.Context) (int, error) {
 				topic     string
 				key, val  []byte
 				eventType string
+				createdAt time.Time
+				traceCtx  map[string]string
 			)
-			if err := rows.Scan(&id, &topic, &key, &eventType, &val); err != nil {
+			if err := rows.Scan(&id, &topic, &key, &eventType, &val, &createdAt, &traceCtx); err != nil {
 				rows.Close()
 				return fmt.Errorf("scan: %w", err)
 			}
-			ids = append(ids, id)
-			records = append(records, &kgo.Record{
+			rec := &kgo.Record{
 				Topic: topic,
 				Key:   key,
 				Value: val,
@@ -126,7 +138,10 @@ func (r *Relay) RunOnce(ctx context.Context) (int, error) {
 					{Key: HeaderEventID, Value: []byte(strconv.FormatInt(id, 10))},
 					{Key: HeaderEventType, Value: []byte(eventType)},
 				},
-			})
+			}
+			ids = append(ids, id)
+			records = append(records, rec)
+			spans = append(spans, startPublishSpan(ctx, rec, id, eventType, createdAt, traceCtx))
 		}
 		if err := rows.Err(); err != nil {
 			return fmt.Errorf("rows: %w", err)
@@ -135,7 +150,9 @@ func (r *Relay) RunOnce(ctx context.Context) (int, error) {
 			return nil
 		}
 
-		if err := r.producer.ProduceSync(ctx, records...).FirstErr(); err != nil {
+		results := r.producer.ProduceSync(ctx, records...)
+		endPublishSpans(records, spans, results)
+		if err := results.FirstErr(); err != nil {
 			return fmt.Errorf("produce: %w", err)
 		}
 		if _, err := tx.Exec(ctx, `UPDATE outbox SET published_at = now() WHERE id = ANY($1)`, ids); err != nil {
@@ -155,4 +172,52 @@ func (r *Relay) cleanup(ctx context.Context) error {
 		`DELETE FROM outbox WHERE published_at < now() - make_interval(secs => $1)`,
 		r.Retention.Seconds())
 	return err
+}
+
+// startPublishSpan 為有 trace context 的事件開始 producer span，並把它寫進 record 的 header。
+// span 從事件寫入 outbox 的時間開始，長度即事件在 outbox 中等待加上送進 Kafka 的時間。
+func startPublishSpan(ctx context.Context, rec *kgo.Record, id int64, eventType string, createdAt time.Time, traceCtx map[string]string) trace.Span {
+	if len(traceCtx) == 0 {
+		return nil
+	}
+	prop := otel.GetTextMapPropagator()
+	parent := prop.Extract(ctx, propagation.MapCarrier(traceCtx))
+	if !trace.SpanContextFromContext(parent).IsValid() {
+		return nil
+	}
+	sctx, span := tracer.Start(parent, "publish "+shortName(eventType),
+		trace.WithSpanKind(trace.SpanKindProducer),
+		trace.WithTimestamp(createdAt),
+		trace.WithAttributes(
+			attribute.String("messaging.system", "kafka"),
+			attribute.String("messaging.operation.type", "publish"),
+			attribute.String("messaging.destination.name", rec.Topic),
+			attribute.String("messaging.message.id", strconv.FormatInt(id, 10)),
+			attribute.String("twitterlike.event.type", eventType),
+		))
+	prop.Inject(sctx, kafkax.HeaderCarrier{R: rec})
+	return span
+}
+
+// endPublishSpans 結束 span。ProduceSync 的結果依完成順序排列，因此以 record 對應。
+func endPublishSpans(records []*kgo.Record, spans []trace.Span, results kgo.ProduceResults) {
+	errs := make(map[*kgo.Record]error, len(results))
+	for _, res := range results {
+		errs[res.Record] = res.Err
+	}
+	for i, span := range spans {
+		if span == nil {
+			continue
+		}
+		if err := errs[records[i]]; err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, "produce failed")
+		}
+		span.End()
+	}
+}
+
+// shortName 取 protobuf 全名的最後一段，例如 twitterlike.events.v1.TweetCreated → TweetCreated。
+func shortName(fullName string) string {
+	return fullName[strings.LastIndexByte(fullName, '.')+1:]
 }

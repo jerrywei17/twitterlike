@@ -23,6 +23,7 @@ import (
 	"github.com/jerrywei17/twitterlike/backend/libs/jwtauth"
 	"github.com/jerrywei17/twitterlike/backend/libs/kafkax"
 	"github.com/jerrywei17/twitterlike/backend/libs/observability"
+	"github.com/jerrywei17/twitterlike/backend/libs/redisx"
 	"github.com/jerrywei17/twitterlike/backend/libs/server"
 	"github.com/jerrywei17/twitterlike/backend/services/gateway/internal/policy"
 	"github.com/jerrywei17/twitterlike/backend/services/gateway/internal/proxy"
@@ -67,6 +68,10 @@ type Config struct {
 	RequestTimeout     time.Duration `env:"REQUEST_TIMEOUT" envDefault:"30s"`
 	// 串流 RPC 的逾時：須大於上游服務的 WATCH_MAX_DURATION（預設 4m），讓上游先正常結束。
 	StreamTimeout time.Duration `env:"STREAM_TIMEOUT" envDefault:"5m"`
+
+	// 沿用請求帶來的 W3C traceparent。只在呼叫端可信任時開啟（本機、test 環境的 API 回歸測試）；
+	// 關閉時外部的 trace header 會被移除，每個請求由 gateway 開始新的 trace。
+	TracingTrustIncoming bool `env:"TRACING_TRUST_INCOMING" envDefault:"false"`
 }
 
 func main() {
@@ -88,6 +93,12 @@ func run() error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	shutdownTracing, err := observability.SetupTracing(ctx, cfg.ServiceName)
+	if err != nil {
+		return err
+	}
+	defer observability.ShutdownTracing(shutdownTracing)
 
 	upstreams := map[string]*url.URL{}
 	for name, raw := range map[string]string{
@@ -127,9 +138,12 @@ func run() error {
 		RequestTimeout:   cfg.RequestTimeout,
 		Streams:          policy.Streams(),
 		StreamTimeout:    cfg.StreamTimeout,
+
+		TrustIncomingTrace: cfg.TracingTrustIncoming,
 	}
 	// Redis 故障時限流與停權檢查都會放行（fail open），因此不列入 readiness。
 	rdb := redis.NewClient(&redis.Options{Addr: cfg.RedisAddr, Password: cfg.RedisPassword, DB: cfg.RedisDB})
+	redisx.Instrument(rdb)
 	defer func() { _ = rdb.Close() }()
 	if cfg.RateLimitEnabled {
 		pcfg.Limiter = ratelimit.NewRedis(rdb, ratelimit.DefaultLimits)

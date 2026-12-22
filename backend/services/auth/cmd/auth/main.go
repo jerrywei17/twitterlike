@@ -91,6 +91,12 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	shutdownTracing, err := observability.SetupTracing(ctx, cfg.ServiceName)
+	if err != nil {
+		return err
+	}
+	defer observability.ShutdownTracing(shutdownTracing)
+
 	issuer, err := newIssuer(cfg)
 	if err != nil {
 		return err
@@ -145,7 +151,7 @@ func run() error {
 	mux := http.NewServeMux()
 	mux.Handle(authv1connect.NewAuthServiceHandler(
 		handler.New(svc),
-		connect.WithInterceptors(authctx.Interceptor()),
+		connect.WithInterceptors(observability.RPCInterceptor(), authctx.Interceptor()),
 	))
 	mux.Handle("GET /.well-known/jwks.json", handler.JWKS(jwks))
 

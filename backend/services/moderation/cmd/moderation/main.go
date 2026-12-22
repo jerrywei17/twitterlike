@@ -69,6 +69,12 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	shutdownTracing, err := observability.SetupTracing(ctx, cfg.ServiceName)
+	if err != nil {
+		return err
+	}
+	defer observability.ShutdownTracing(shutdownTracing)
+
 	pool, err := pgxutil.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err
@@ -85,7 +91,7 @@ func run() error {
 	}
 
 	hc := rpcclient.NewHTTPClient(cfg.UpstreamTimeout)
-	grpc := connect.WithGRPC()
+	grpc := rpcclient.GRPC()
 	// 檢舉時以檢舉者身分取得貼文與私訊（看不到的不能檢舉）。
 	asUser := connect.WithInterceptors(authctx.Interceptor())
 	svc := service.New(pool, ids,
@@ -115,7 +121,7 @@ func run() error {
 	mux := http.NewServeMux()
 	mux.Handle(moderationv1connect.NewModerationServiceHandler(
 		handler.New(svc),
-		connect.WithInterceptors(authctx.Interceptor()),
+		connect.WithInterceptors(observability.RPCInterceptor(), authctx.Interceptor()),
 	))
 
 	g, ctx := errgroup.WithContext(ctx)
