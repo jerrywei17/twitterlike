@@ -1,0 +1,37 @@
+{{define "content"}}
+<div class="head">
+  <h1>功能 × 最近 {{len .Ov.Runs}} 次執行</h1>
+  <nav class="tabs">
+    <a href="/?env=local" {{if eq (envText .Env) "本機"}}aria-current="page"{{end}}>本機</a>
+    <a href="/?env=staging" {{if eq (envText .Env) "staging"}}aria-current="page"{{end}}>staging</a>
+  </nav>
+</div>
+{{if not .Ov.Runs}}
+<p class="empty">還沒有執行紀錄。在 backend 執行 <code>make apitest</code> 開始一次回歸測試。</p>
+{{else}}
+<div class="scroll">
+<table class="matrix">
+  <thead>
+    <tr>
+      <th class="feat">功能</th>
+      {{range .Ov.Runs}}<th class="runcol"><a href="/runs/{{.ID}}" title="#{{.ID}} · {{when .StartedAt}} · {{.Passed}}/{{.Total}} 通過">#{{.ID}}</a></th>{{end}}
+      <th class="svc">經過的服務（最近一次）</th>
+    </tr>
+  </thead>
+  {{range .Ov.Domains}}
+  <tbody>
+    <tr class="domain"><th colspan="{{add (len $.Ov.Runs) 2}}">{{.Domain}}</th></tr>
+    {{range .Features}}
+    <tr>
+      <th class="feat"><span class="title">{{.Title}}</span><span class="test">{{.TestName}}</span></th>
+      {{range .Cells}}<td class="cell">{{if .ResultID}}<a class="sq {{status .Status}}" href="/results/{{.ResultID}}" title="{{statusText .Status}} · {{dur .DurationUs}}{{if .Failure}} · {{.Failure}}{{end}}"><span class="sr">{{statusText .Status}}</span></a>{{else}}<span class="sq none" title="未執行"></span>{{end}}</td>{{end}}
+      <td class="svc">{{range .Services}}<span class="chip">{{.}}</span>{{end}}</td>
+    </tr>
+    {{end}}
+  </tbody>
+  {{end}}
+</table>
+</div>
+<p class="legend"><span class="sq passed"></span>通過 <span class="sq failed"></span>失敗 <span class="sq running"></span>執行中 <span class="sq skipped"></span>略過 <span class="sq none"></span>未執行</p>
+{{end}}
+{{end}}

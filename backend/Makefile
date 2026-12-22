@@ -1,6 +1,6 @@
 SERVICES := $(notdir $(wildcard services/*))
 
-.PHONY: generate lint test test-short build docker db-create run-tweet run-auth run-user run-graph run-timeline run-fanout run-notification run-media run-dm run-moderation run-gateway check-generated authctl
+.PHONY: generate lint test test-short build docker db-create run-tweet run-auth run-user run-graph run-timeline run-fanout run-notification run-media run-dm run-moderation run-gateway run-testboard apitest check-generated authctl
 
 ## 程式碼產生（產物 commit 進 repo）
 generate:
@@ -16,6 +16,7 @@ check-generated: generate
 lint:
 	buf lint
 	go vet ./...
+	go vet -tags apitest ./apitest/...
 
 test:
 	go test -race ./...
@@ -40,10 +41,15 @@ db-create:
 		docker compose -p twitterlike exec -T postgres psql -U twitterlike -c "CREATE DATABASE \"$$s\""; \
 	done
 
-# 本機 tracing（選用）：先 docker compose --profile tracing up -d jaeger，再以 make run-<服務> TRACING=1 啟動。
+# 本機 tracing（選用）：以 make run-<服務> TRACING=1 啟動，span 送到 testboard（make run-testboard），
+# testboard 再轉送給 Jaeger（docker compose --profile tracing up -d jaeger，沒有啟動也無妨）。
+# 只用 Jaeger、不跑 testboard 時：make run-<服務> TRACING=1 OTEL_ENDPOINT=http://localhost:4318
 # 未設定 TRACING 時不輸出 span，但仍會傳遞 traceparent。
-OTEL_ENDPOINT ?= http://localhost:4318
+OTEL_ENDPOINT ?= http://localhost:8091
+JAEGER_OTLP_ENDPOINT ?= http://localhost:4318
 TRACE_ENV = $(if $(TRACING),OTEL_EXPORTER_OTLP_ENDPOINT=$(OTEL_ENDPOINT))
+# API 回歸測試會建立很多使用者，跑 make apitest 時以 make run-gateway GATEWAY_RATE_LIMIT=false 啟動 gateway。
+GATEWAY_RATE_LIMIT ?= true
 
 run-tweet:
 	$(TRACE_ENV) DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/tweet?sslmode=disable \
@@ -67,8 +73,19 @@ run-moderation:
 
 run-gateway:
 	$(TRACE_ENV) AUTH_URL=http://localhost:8082 TWEET_URL=http://localhost:8081 USER_URL=http://localhost:8083 GRAPH_URL=http://localhost:8084 TIMELINE_URL=http://localhost:8085 NOTIFICATION_URL=http://localhost:8087 MEDIA_URL=http://localhost:8088 DM_URL=http://localhost:8089 MODERATION_URL=http://localhost:8090 \
-	LOG_FORMAT=text HTTP_ADDR=:8080 CORS_ALLOWED_ORIGINS=http://localhost:3000 TRACING_TRUST_INCOMING=true \
+	LOG_FORMAT=text HTTP_ADDR=:8080 CORS_ALLOWED_ORIGINS=http://localhost:3000 TRACING_TRUST_INCOMING=true RATE_LIMIT_ENABLED=$(GATEWAY_RATE_LIMIT) \
 	go run ./services/gateway/cmd/gateway
+
+run-testboard:
+	DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/testboard?sslmode=disable \
+	MIGRATE_ON_BOOT=true LOG_FORMAT=text HTTP_ADDR=:8091 PUBLIC_URL=http://localhost:8091 \
+	OTLP_FORWARD_ENDPOINT=$(JAEGER_OTLP_ENDPOINT) \
+	go run ./services/testboard/cmd/testboard
+
+## API 回歸測試（backend/apitest）：需要服務以 TRACING=1 啟動、gateway 關閉 rate limit、testboard 已啟動。
+## 只跑部分功能：make apitest RUN=TestPost
+apitest:
+	go run ./services/testboard/cmd/testboardctl run -env local $(if $(RUN),-run '$(RUN)')
 
 run-user:
 	$(TRACE_ENV) DATABASE_URL=postgres://twitterlike:twitterlike@localhost:5432/user?sslmode=disable \

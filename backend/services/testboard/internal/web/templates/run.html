@@ -1,0 +1,34 @@
+{{define "content"}}
+<p class="crumb"><a href="/?env={{if eq (envText .Run.Env) "staging"}}staging{{else}}local{{end}}">總覽</a> / 執行 #{{.Run.ID}}</p>
+<div class="head">
+  <h1>執行 #{{.Run.ID}} <span class="badge {{status .Run.Status}}">{{statusText .Run.Status}}</span></h1>
+</div>
+<dl class="meta">
+  <div><dt>環境</dt><dd>{{envText .Run.Env}}</dd></div>
+  <div><dt>開始</dt><dd>{{when .Run.StartedAt}}</dd></div>
+  <div><dt>結果</dt><dd>{{.Passed}} 通過 · {{.Failed}} 失敗 · 共 {{.Total}}</dd></div>
+  {{if .Run.Filter}}<div><dt>篩選</dt><dd><code>{{.Run.Filter}}</code></dd></div>{{end}}
+  {{if .Run.TriggeredBy}}<div><dt>啟動者</dt><dd>{{.Run.TriggeredBy}}</dd></div>{{end}}
+</dl>
+{{range .Domains}}
+<section class="group">
+  <h2>{{.Domain}}</h2>
+  <ul class="results">
+    {{range .Results}}
+    <li>
+      <a href="/results/{{.ID}}">
+        <span class="dot {{status .Status}}"></span>
+        <span class="title">{{.Title}}</span>
+        <span class="test">{{.TestName}}</span>
+        <span class="num">{{.SpanCount}} spans</span>
+        <span class="num">{{dur .DurationUs}}</span>
+      </a>
+      {{if .Failure}}<pre class="failure">{{.Failure}}</pre>{{end}}
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{else}}
+<p class="empty">這次執行還沒有任何功能。</p>
+{{end}}
+{{end}}
